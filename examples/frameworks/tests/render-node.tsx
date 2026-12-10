@@ -1,5 +1,3 @@
-// Prints the SHA-256 of the invoice rendered in Node by @inkoxide/react, with the native engine:
-// what every page must render too. The tests run it with tsx.
 import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 

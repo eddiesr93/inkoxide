@@ -159,7 +159,6 @@ fn boxed(style: &str) -> String {
 #[test]
 fn every_property_at_its_bounds_renders_finite_numbers() {
     let children = vec![
-        // Percentages at ±10000 %.
         boxed(r#""width":"10000%","height":20"#),
         boxed(r#""minWidth":"10000%","maxHeight":"10000%","flexBasis":"10000%""#),
         boxed(r#""margin":{"left":"-10000%","right":"10000%","top":"-10000%"},"padding":{"left":"10000%"}"#),
@@ -168,7 +167,6 @@ fn every_property_at_its_bounds_renders_finite_numbers() {
         boxed(r#""flexDirection":"row","flexWrap":"wrap","gap":"10000%","columnGap":"10000%""#),
         boxed(r#""transform":[{"translate":["10000%","-10000%"]},{"rotate":1000000}],"transformOrigin":["-10000%","10000%"]"#),
         boxed(r#""display":"grid","gridTemplateColumns":["10000%",{"min":"10000%","max":"1000000fr"},{"fitContent":"10000%"}],"gridAutoRows":["10000%"]"#),
-        // Points at ±1000000, where they do not add pages.
         boxed(r#""width":1000000,"maxWidth":1000000,"minHeight":10"#),
         boxed(r#""margin":{"left":-1000000,"bottom":-1000000},"padding":{"right":1000000}"#),
         boxed(r#""position":"absolute","inset":{"left":1000000,"top":-1000000}"#),
@@ -183,21 +181,17 @@ fn every_property_at_its_bounds_renders_finite_numbers() {
         boxed(r#""aspectRatio":0.000001,"width":0.5"#),
         boxed(r#""aspectRatio":1000000,"height":0.5"#),
         boxed(r#""display":"grid","gridTemplateColumns":[1000000,"1000000fr",{"min":0,"max":1000000}],"gridAutoColumns":[{"fitContent":1000000}]"#),
-        // Text at its own bounds.
         text(r#""textIndent":-10000,"lineHeight":100"#, r#","letterSpacing":1000"#),
         text(r#""textIndent":10000"#, r#","letterSpacing":-1000,"decoration":"underline""#),
         text("", r#","size":1000,"verticalAlign":"super","fontFeatures":{"salt":65535}"#)
             .replace(r#""size":12,"#, ""),
         text(r#""lineHeight":100"#, r#","verticalAlign":"sub","decoration":"underline""#),
-        // Images placed at the objectPosition bounds.
         r#"{"type":"image","src":"photo","fit":"none","objectPosition":{"x":"10000%","y":-14400},"style":{"width":"10000%","height":40}}"#.into(),
         r#"{"type":"image","src":"chart","fit":"cover","objectPosition":{"x":14400,"y":"-10000%"},"style":{"transform":[{"scale":[1000000,1000000]}],"height":40}}"#.into(),
         r#"{"type":"box","backgroundImage":{"src":"photo","fit":"none","objectPosition":{"x":"-10000%","y":14400}},"style":{"width":"10000%","height":40,"borderRadius":1000000,"borderWidth":{"top":1000000}}}"#.into(),
         r#"{"type":"box","backgroundImage":{"src":"chart","objectPosition":{"x":-14400,"y":"10000%"}},"style":{"height":40,"padding":{"left":1000000}}}"#.into(),
-        // Images in lines at their bounds.
         text(r#""lineHeight":100"#, r#"},{"font":"Inter-Regular","size":1000,"image":{"src":"photo","width":14400,"height":0.01,"fit":"cover","objectPosition":{"x":"10000%"}},"verticalAlign":-14400"#),
         text("", r#"},{"font":"Inter-Regular","size":0.01,"image":{"src":"chart","height":14400},"verticalAlign":"bottom""#),
-        // Form fields and tables.
         r#"{"type":"field","style":{"width":"10000%","height":20,"transform":[{"translate":[-1000000,0]}]},"field":{"name":"t","kind":"text","font":"Inter-Regular","value":"x"}}"#.into(),
         r#"{"type":"field","style":{"width":1000000,"height":20},"field":{"name":"c","kind":"checkbox","checked":true}}"#.into(),
         r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":1000000},"columns":[{"width":1000000},{"width":"1000000fr"},{"width":"auto"}],
@@ -211,8 +205,6 @@ fn every_property_at_its_bounds_renders_finite_numbers() {
 
 #[test]
 fn percentages_compounding_past_f32_render_finite_numbers() {
-    // Each level is within the bounds, but 10000 % of 10000 % of … forty
-    // levels deep overflows f32 in layout: the writer keeps the PDF valid.
     let mut node =
         r##"{"type":"box","link":"#top","style":{"height":5,"backgroundColor":[0,1,0,1]},
         "children":[{"type":"text","runs":[{"text":"deep","font":"Inter-Regular","size":10}]}]}"##
@@ -233,24 +225,18 @@ fn percentages_compounding_past_f32_render_finite_numbers() {
 
 #[test]
 fn svg_numbers_that_overflow_render_finite_numbers() {
-    // SVG images bring numbers of their own, which the document's bounds
-    // do not cover: the smallest size and viewBox scaled up, and gradient
-    // coordinates and dashes past f32 (usvg reads them as f64).
     const NS: &str = "xmlns='http://www.w3.org/2000/svg'";
     let svgs = [
         format!("<svg {NS} width='1e-5' height='1e-5'><rect width='1' height='1'/></svg>"),
         format!("<svg {NS} width='100000' height='100000' viewBox='0 0 1e-5 1e-5'><rect width='1e-6' height='1e-6'/></svg>"),
         format!("<svg {NS} width='100' height='100'><defs><linearGradient id='g' x1='-1e39' x2='1e39' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue' stop-opacity='0.5'/></linearGradient></defs><rect width='100' height='100' fill='url(#g)'/></svg>"),
         format!("<svg {NS} width='100' height='100'><path d='M0 0 L 50 50' stroke='red' stroke-width='2' stroke-dasharray='1e39 1' stroke-dashoffset='1e39'/></svg>"),
-        // Text whose positions and sizes overflow f32 when laid out.
         format!("<svg {NS} width='100' height='100'><text x='3e38' dx='3e38' dy='-1e39' font-size='3e38' letter-spacing='1e39' text-decoration='underline'>Hi <tspan font-size='1e39'>there</tspan></text></svg>"),
         format!("<svg {NS} width='100' height='100'><text x='5' y='50' textLength='3e38' lengthAdjust='spacingAndGlyphs' rotate='1e39 -1e30'>Hi</text></svg>"),
-        // Text on paths whose numbers overflow, or that have no length.
         format!("<svg {NS} width='100' height='100'><path id='p' d='M0 0H50'/><path id='q' d='M0 0H10' transform='scale(1e30)'/><path id='z' d='M5 5L5 5'/>\
             <text><textPath href='#p' startOffset='1e30'>Hi</textPath><textPath href='#p' startOffset='-1e30%'>Hi</textPath>\
             <textPath href='#p' startOffset='1e30%'>Hi</textPath><textPath href='#q' startOffset='3e38'>Hi</textPath>\
             <textPath href='#q'>Hi <tspan dy='1e39' dx='1e39'>there</tspan></textPath><textPath href='#z'>Hi</textPath></text></svg>"),
-        // Vertical text whose positions overflow.
         format!("<svg {NS} width='100' height='100'><text writing-mode='tb' x='3e38' y='3e38' dy='1e39' textLength='3e38' font-size='1e39'>Hi 縦</text></svg>"),
     ];
     let mut images = ImageStore::new();
@@ -268,10 +254,6 @@ fn svg_numbers_that_overflow_render_finite_numbers() {
 
 #[test]
 fn svgs_too_small_to_scale_are_invalid_images() {
-    // The writer scales an SVG to the unit square by the inverse of its
-    // size, and its viewBox up to that size. Below 1e-5 px the scale is a
-    // number PDF readers cannot parse (qpdf treats the image as null), so
-    // such an SVG is refused where the document names it.
     const NS: &str = "xmlns='http://www.w3.org/2000/svg'";
     let json = doc(
         r#"{"width":200,"height":200}"#,
@@ -303,9 +285,6 @@ fn svgs_too_small_to_scale_are_invalid_images() {
         }
     }
 
-    // The smallest SVG and viewBox accepted, scaled up as far as the
-    // limits allow, write numbers every reader parses: integers within 32
-    // bits (pdf-writer writes digits only past 1e12, reals below it).
     let json = doc(
         r#"{"width":200,"height":200}"#,
         &[
@@ -369,9 +348,6 @@ fn assert_qpdf_check(name: &str, pdf: &[u8]) {
 
 #[test]
 fn huge_svg_numbers_are_written_within_what_readers_parse() {
-    // Finite SVG numbers past what PDF readers parse: pdf-writer writes
-    // them as digits only, integers far past 32 bits. The writer stops
-    // them at ±1e11, as reals.
     const NS: &str = "xmlns='http://www.w3.org/2000/svg'";
     let svg = |body: &str| format!("<svg {NS} width='100' height='100'>{body}</svg>");
     let svgs = [

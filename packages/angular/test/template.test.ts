@@ -28,7 +28,6 @@ function thrown(fn: () => unknown): TemplateError {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `<ink-text class="font-bold">{{ label }}</ink-text>`,
 })
-// Decorated inputs: signal inputs need the AOT compiler, and these tests compile just in time.
 class Line {
   @Input({ required: true }) label!: string;
 }
@@ -200,7 +199,6 @@ describe('templates', () => {
     class Other {}
     const tree = renderTemplate(OuterLabelled, { fonts });
     renderTemplate(Other, { fonts }).dispose();
-    // The page renders of a rebuild run after the other render, with the components of their own.
     const e = thrown(() => tree.rebuild(2));
     expect(e.message).toBe('The template threw: no second page');
     expect(e.componentStack).toBe('\n    in Labelled\n    in Page\n    in Document\n    in OuterLabelled');

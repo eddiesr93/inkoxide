@@ -77,7 +77,6 @@ export function createRenderer<Input, Component>(
     },
     async renderToStream(input, opts = {}) {
       const pdf = await toBuffer(input, opts);
-      // Buffer chunks, as from a file stream; the view shares the PDF's memory.
       return Readable.from([Buffer.from(pdf.buffer, pdf.byteOffset, pdf.byteLength)], { objectMode: false });
     },
     generate: (t, data, opts) => generate(fe, t, data, opts),

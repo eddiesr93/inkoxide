@@ -26,8 +26,6 @@ def gradient(w, h):
 photo = gradient(320, 200)
 photo.save(os.path.join(IMG, "photo.jpg"), quality=85, optimize=False, progressive=False)
 
-# Stored landscape, EXIF orientation 6 (display = rotate 90° clockwise):
-# displayed portrait with the dark square at the top-right.
 exif = Image.Exif()
 exif[0x0112] = 6
 photo.save(os.path.join(IMG, "photo-rot6.jpg"), quality=85, exif=exif.tobytes())

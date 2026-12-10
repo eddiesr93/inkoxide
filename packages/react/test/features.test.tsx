@@ -185,7 +185,6 @@ describe('paint styles', () => {
     expect(thrown(() => tree(<View style={{ width: '3ex' as never }} />)).message).toContain(
       'width: 3ex (unsupported unit "ex")',
     );
-    // A float's shape, as CSS or as the schema's object.
     const shaped = tree(
       <View style={{ float: 'left', shapeOutside: 'circle(50% at left)', shapeMargin: '2mm' }} />,
     );
@@ -199,7 +198,6 @@ describe('paint styles', () => {
     expect(first<BoxNode>(tree(<View style={{ float: 'left', shapeOutside: 'none' }} />)).style).toEqual({
       float: 'left',
     });
-    // Keywords in either order; names of Object.prototype are not keywords.
     const centerLeft = tree(<View style={{ transformOrigin: 'center left', rotate: 10 }} />);
     expect(first<BoxNode>(centerLeft).style?.transformOrigin).toEqual([0, '50%']);
     expect(
@@ -208,7 +206,6 @@ describe('paint styles', () => {
     expect(
       thrown(() => tree(<Text style={{ fontWeight: 'constructor' as never }}>x</Text>)).message,
     ).toContain('CSS weight name');
-    // Colour keywords are case-insensitive.
     const clear = tree(<View style={{ backgroundColor: 'Transparent' }} />);
     expect(first<BoxNode>(clear).style?.backgroundColor).toEqual([0, 0, 0, 0]);
   });
@@ -247,13 +244,10 @@ describe('paint styles', () => {
     expect(a?.style).toEqual({ flexGrow: 1, flexShrink: 1, flexBasis: '0%' });
     expect(b?.style).toEqual({ flexGrow: 2, flexShrink: 3, flexBasis: 28.346457 });
     expect(c?.style).toEqual({ position: 'absolute', inset: { top: 0, right: 28.346457 } });
-    // `<grow> <basis>`, as in Tailwind's `flex-[1_auto]`.
     expect(d?.style).toEqual({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' });
-    // A lone basis is `1 1 <basis>`, as in CSS, in a style and a class.
     const basis = { flexGrow: 1, flexShrink: 1, flexBasis: '30%' };
     expect(first<BoxNode>(tree(<View style={{ flex: '30%' }} />)).style).toEqual(basis);
     expect(first<BoxNode>(tree(<View className="flex-[30%]" />)).style).toEqual(basis);
-    // Grow and shrink are never negative, in a style or a class.
     expect(thrown(() => tree(<View style={{ flex: '-1' }} />)).message).toContain('cannot be negative');
     const numeric = thrown(() => tree(<View style={{ flex: -1 }} />));
     expect([numeric.kind, numeric.message]).toEqual([
@@ -417,13 +411,11 @@ describe('relative units in the style prop', () => {
   });
 
   it('reads blocks for other page sizes too, and names a bad query', () => {
-    // A block is typed as a style object.
     // @ts-expect-error: `wide` is not a length.
     const bad = <View style={{ '@media (width > 9999in)': { width: 'wide' } }} />;
     expect(thrown(() => tree(bad)).message).toBe(
       'Invalid style prop on <View>: @media (width > 9999in): width: wide (cannot evaluate "wide")',
     );
-    // A value the engine would refuse, in a block no page matches.
     expect(thrown(() => tree(<View style={{ '@media (width > 9999in)': { opacity: 1.5 } }} />)).message).toBe(
       'Invalid style prop on <View>: @media (width > 9999in): opacity: must be <= 1',
     );
@@ -436,11 +428,9 @@ describe('relative units in the style prop', () => {
     expect(
       thrown(() => tree(<View style={{ '@media print': 3 } as unknown as StyleProp} />)).message,
     ).toContain('@media print: a block takes a style object, not 3');
-    // `@media` without a query is a key like any other.
     expect(
       thrown(() => tree(<View style={{ '@mediaprint': { width: 1 } } as unknown as StyleProp} />)).message,
     ).toContain('@mediaprint');
-    // A style object that holds itself ends.
     const loop: Record<string, unknown> = { width: 1 };
     loop['@media print'] = loop;
     expect(thrown(() => tree(<View style={loop as StyleProp} />)).message).toContain(
@@ -465,14 +455,12 @@ describe('relative units in the style prop', () => {
     );
     const page = r.document.pages[0];
     expect(page?.margin).toEqual({ top: 20, right: 20, bottom: 20, left: 20 });
-    // The style wins over the classes, its block included.
     expect(((page?.children ?? [])[0] as BoxNode).style?.padding).toEqual({
       top: 1,
       right: 6,
       bottom: 6,
       left: 6,
     });
-    // The header and footer take the page's sides as padding, and their blocks.
     expect((page?.header as BoxNode | undefined)?.style?.padding).toEqual({ top: 7, right: 20, left: 20 });
     expect((page?.footer as BoxNode | undefined)?.style?.padding).toEqual({ right: 20, left: 20 });
   });
@@ -727,7 +715,6 @@ describe('CSS names and shorthands in the style prop', () => {
       { x: 20, y: 0 },
     ]);
     expect(nodes[6]?.fit).toBe('cover');
-    // Not a style property of the box.
     expect(nodes.every((n) => n.style === undefined || !('objectPosition' in n.style))).toBe(true);
   });
 
@@ -768,7 +755,6 @@ describe('ImageBackground', () => {
     expect(a).toMatchObject({ type: 'box', backgroundImage: { src: 'logo' }, link: '#x' });
     expect(a?.style).toMatchObject({ height: 80, borderRadius: 6 });
     expect((a?.children?.[0] as TextNode | undefined)?.runs[0]?.text).toBe('over the image');
-    // The fit prop wins over objectFit; both stay off the box style.
     expect(b?.backgroundImage).toEqual({
       src: 'logo',
       fit: 'contain',
@@ -918,7 +904,6 @@ describe('page filters, sizes and per-page content', () => {
     expect(size(250)).toEqual({ width: 250, height: 250 });
     expect(size('3in')).toEqual({ width: 216, height: 216 });
     expect(size([400, 600], { orientation: 'landscape' })).toEqual({ width: 600, height: 400 });
-    // Each form is typed.
     const typed = renderTemplate(
       <Document>
         <Page size="letter" />
@@ -945,7 +930,6 @@ describe('page filters, sizes and per-page content', () => {
     expect(thrown(() => tree(null, { page: { size: ['10'] } })).message).toContain(
       'size: 10 (expected a length',
     );
-    // `infinity` is a length only inside calc(), in a page size and a style.
     expect(thrown(() => tree(null, { page: { size: 'infinity' } })).message).toContain(
       'Unknown page size "infinity"',
     );
@@ -957,7 +941,6 @@ describe('page filters, sizes and per-page content', () => {
         `width: ${width} (infinity is only allowed inside calc())`,
       );
     }
-    // A page has no font size or page to be relative to, and the types say so.
     expect(thrown(() => tree(null, { page: { size: '10em' } })).message).toContain(
       'Unknown page size "10em"',
     );
@@ -1084,7 +1067,6 @@ describe('fixed', () => {
     );
     const three = tree(footer).rebuild(3);
     const wrapper = body(three)[0] as BoxNode;
-    // The wrapper is the fixed, positioned element; each variant is painted on its page.
     expect(wrapper.break).toEqual({ fixed: true });
     expect(wrapper.style).toMatchObject({
       display: 'grid',
@@ -1097,7 +1079,6 @@ describe('fixed', () => {
       [[2], '2 / 3', undefined],
       [[3], '3 / 3', undefined],
     ]);
-    // Placeholders work too; the engine fills them in on every page.
     const numbers = tree(
       <Text fixed style={corner}>
         <PageNumber /> of <TotalPages />
@@ -1162,7 +1143,6 @@ describe('fixed', () => {
     expect(message(<Field kind="text" name="n" style={corner} {...({ fixed: true } as object)} />)).toContain(
       'a form field cannot be fixed',
     );
-    // Pagination controls do nothing on a fixed element, inside one, or inside a header or footer.
     expect(message(<View fixed style={corner} break />)).toContain(
       '<View fixed>: break, wrap={false} and minPresenceAhead do nothing on a fixed element',
     );
@@ -1203,20 +1183,17 @@ describe('fixed', () => {
         </Footer>,
       ),
     ).toContain('<PageBreak> does nothing inside a <Footer>');
-    // A header or footer is on every page already.
     expect(message(<Header {...({ fixed: true } as object)} />)).toContain(
       '<Header fixed>: a <Header> is already on every page. Remove `fixed`.',
     );
     expect(message(<Footer {...({ fixed: true } as object)} />)).toContain(
       '<Footer fixed>: a <Footer> is already',
     );
-    // Defaults are not controls; outside a fixed element, nothing changes.
     expect(first<BoxNode>(tree(<View fixed style={corner} break={{ before: 'auto' }} />)).break).toEqual({
       before: 'auto',
       fixed: true,
     });
     expect(first<BoxNode>(tree(<View wrap={false} />)).break).toEqual({ inside: 'avoid' });
-    // CSS `position: fixed` points to the prop.
     expect(message(<View className="fixed" />)).toContain('give it the fixed prop and position: absolute');
     expect(message(<View style={{ position: 'fixed' as never }} />)).toContain('give it the fixed prop');
     const e = thrown(() => tree(<View fixed />));
@@ -1413,7 +1390,6 @@ describe('form fields', () => {
     });
     expect(zip?.field.format).toEqual({ type: 'zip' });
     expect(r.validate()).toEqual([]);
-    // The readable key wins.
     const both = tree(
       <TextField name="a" format={{ type: 'number', sepComma: true, separators: '1234,56' }} />,
     );
@@ -1429,10 +1405,8 @@ describe('form fields', () => {
 
   it('gives a format with the other names their defaults', () => {
     const format = (f: TextFormat) => first<FieldNode>(tree(<TextInput name="a" format={f} />)).field.format;
-    // With none of them, the readable defaults (2 decimals, `1,234.56`) apply in the engine.
     expect(format({ type: 'number' })).toEqual({ type: 'number' });
     expect(format({ type: 'number', currency: '$' })).toEqual({ type: 'number', currency: '$' });
-    // With any of them: no decimals and no thousands separator.
     for (const f of [
       { currencyPrepend: true },
       { negStyle: 'MinusBlack' as const },
@@ -1457,7 +1431,6 @@ describe('form fields', () => {
       decimals: 0,
       separators: '1,234.56',
     });
-    // The readable keys keep their values.
     expect(format({ type: 'number', nDec: 1, separators: '1.234,56' })).toEqual({
       type: 'number',
       decimals: 1,
@@ -1478,7 +1451,6 @@ describe('form fields', () => {
     for (const bad of [4, -1, 1.5, '', 'HH:MM', ' 1']) {
       expect(thrown(() => pattern(bad)).message).toContain('param on a time is a style from 0 to 3');
     }
-    // A pattern still works, and wins.
     expect(
       first<FieldNode>(tree(<TextInput name="a" format={{ type: 'time', pattern: 'H:MM', param: 9 }} />))
         .field.format,
@@ -1513,7 +1485,6 @@ describe('form fields', () => {
       'applicant.consent',
     ]);
     expect(r.validate()).toEqual([]);
-    // Fields outside it keep their name.
     expect(first<FieldNode>(tree(<TextField name="plain" />)).field.name).toBe('plain');
     expect(thrown(() => tree(<FieldSet name="">x</FieldSet>)).message).toContain('<FieldSet> needs a name');
   });
@@ -1533,7 +1504,6 @@ describe('form fields', () => {
       [[1], 'page.first'],
       [[2], 'page.later'],
     ]);
-    // One page: a plain set, with its style.
     const one = first<BoxNode>(
       tree(<FieldSet name="s" className="p-2" render={() => <TextField name="a" />} />),
     );
@@ -1699,7 +1669,6 @@ describe('notes', () => {
       ).message,
     ).toContain('A <Note> contains only text');
     expect(thrown(() => tree(<Note />)).message).toContain('<Note> needs text');
-    // Fixed on every page, like a watermark.
     const fixed = tree(
       <Note fixed className="absolute right-0 top-0">
         On every page
@@ -1732,7 +1701,6 @@ describe('notes', () => {
     ]);
     expect(runs[1]).toMatchObject({ note: { contents: 'Check it (3 rows).', author: 'Ana' }, size: 12 });
     expect(runs[1]?.note?.color).toHaveLength(4);
-    // A note carries no link: it takes no room to click.
     expect(runs[4]).toEqual({ note: { contents: 'Linked' }, font: runs[0]?.font, size: 12 });
     expect(r.validate()).toEqual([]);
   });
@@ -1893,15 +1861,12 @@ describe('drawings', () => {
     );
     const img = first<BoxNode>(r).children?.[0] as ImageNode;
     const svg = decode(img.data);
-    // The size around the drawing is its text's default.
     expect(svg).toContain('viewBox="0 0 100 40" font-size="11">');
     expect(svg).toContain(
       `<text lengthAdjust="spacingAndGlyphs" text-anchor="middle" textLength="50" x="10 20" y="30" font-family="'Inter'" font-weight="400">a &lt; b &amp; <tspan baseline-shift="super" dx="2" fill="red" font-size="8" font-family="'Inter'" font-weight="400">2</tspan>`,
     );
-    // Inter has no bold italic: the italic face, the closest it has.
     expect(svg).toContain(`<tspan font-family="'Inter'" font-weight="400" font-style="italic">c</tspan>`);
     expect(svg).toContain(`<text x="5" y="10" font-family="'Noto Sans'" font-weight="400">noto</text>`);
-    // Their fonts are declared.
     expect((r.document.fonts ?? []).map((f) => f.id)).toEqual(
       expect.arrayContaining(['Inter-Regular', 'Inter-Italic', 'NotoSans-Regular']),
     );
@@ -2025,7 +1990,6 @@ describe('drawings', () => {
   });
 
   it('keeps the layout props of Svg out of the drawing', () => {
-    // A fixed element takes no break, so the layout props come in two drawings.
     const r = tree(
       <>
         <Svg width={10} height={10} className="absolute top-0" fixed debug fill="red">
@@ -2100,7 +2064,6 @@ describe('drawings', () => {
       p.restore();
       p.rect(0, 0, 100, 100).fill('blue');
       p.restore().rect(0, 0, 10, 10).fill('green');
-      // A clip outside save() lasts to the end of the drawing.
       p.clip();
     });
     expect(svg).toContain(
@@ -2146,7 +2109,6 @@ describe('drawings', () => {
     );
     const img = (first<BoxNode>(r).children ?? [])[0] as ImageNode;
     const svg = decode(img.data);
-    // The canvas's family, at 12 points, its top at y.
     expect(svg).toContain(
       `<text x="10" y="20" xml:space="preserve" font-family="'Noto Sans'" font-weight="400" font-size="12" dominant-baseline="text-before-edge" fill="black">A  &amp; &lt;b&gt;</text>`,
     );
@@ -2156,8 +2118,6 @@ describe('drawings', () => {
     expect(svg).toContain(
       `<text x="25" y="0" xml:space="preserve" font-family="'Roboto Mono'" font-weight="400" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="none" stroke="#00f" stroke-width="0.5" stroke-miterlimit="10">mono</text>`,
     );
-    // A standard name: the canvas's family in its weight and style (Noto Sans has one face), with
-    // a warning.
     expect(svg).toContain(`font-family="'Noto Sans'" font-weight="400" font-size="9" dominant-baseline`);
     expect(r.warnings).toContain(
       'Font "Noto Sans 700 italic" is not registered; using NotoSans-Regular (Canvas in View).',
@@ -2181,7 +2141,6 @@ describe('drawings', () => {
       `font-family="'Inter'" font-weight="700"`,
     );
     expect(r.warnings).toEqual([]);
-    // A registered family of the same name as the standard font does not win over the canvas's.
     const reg = registry().register({ id: 'Times-Face', family: 'Times' });
     const named = renderTemplate(
       <Document>
@@ -2209,7 +2168,6 @@ describe('drawings', () => {
       p.translate(50, 0).fillColor(g).rect(0, 0, 50, 50).fill();
       const r = p.radialGradient(30, 30, 5, 50, 50, 40).stop(0, 'red').stop(1, '<"&>');
       p.lineWidth(4).circle(50, 50, 20).fillAndStroke(r, g);
-      // A stop added after the gradient was used makes a new one.
       g.stop(0.5, 'red');
       p.strokeColor(g).moveTo(0, 0).lineTo(10, 10).stroke();
     });
@@ -2571,7 +2529,6 @@ describe('debug', () => {
       true,
       undefined,
     ]);
-    // Inline text has no box of its own: only the paragraph is outlined.
     const view = nodes[0] as BoxNode;
     expect(view.children?.map((n) => ('debug' in n ? n.debug : undefined))).toEqual([true, undefined]);
     const table = nodes[6] as TableNode;
@@ -2684,12 +2641,10 @@ describe('box style cache', () => {
     const border = { borderBottomWidth: 1 } as never;
     const a = boxStyle(border, [0, 0, 0, 1]);
     expect(a?.borderColor).toBeDefined();
-    // The builder makes a colour array of its own on every build.
     expect(boxStyle(border, [0, 0, 0, 1])).toBe(a);
     const red = boxStyle(border, [1, 0, 0, 1]);
     expect(red).not.toBe(a);
     expect(boxStyle(border, [1, 0, 0, 1])).toBe(red);
-    // More colours than are kept: each still gets its own.
     for (let i = 0; i < 40; i++) boxStyle(border, [i / 40, 0, 0, 1]);
     expect(boxStyle(border, [0.5, 0, 0, 1])).toEqual(boxStyle(border, [0.5, 0, 0, 1]));
     expect(boxStyle(border, [0.25, 0, 0, 1])).not.toEqual(boxStyle(border, [0.75, 0, 0, 1]));
@@ -2804,7 +2759,6 @@ describe('props and style values that would do nothing', () => {
     expect(thrown(inline(<Image src="logo" role="artifact" alt="" />)).message).toBe(
       'An <Image> inside <Text> is part of the line, so `role` does not apply to it.',
     );
-    // On the paragraph itself, and on a block image, it is what it was.
     expect(first<TextNode>(tree(<Text role="h1">Title</Text>)).role).toBe('h1');
   });
 
@@ -2820,7 +2774,6 @@ describe('props and style values that would do nothing', () => {
     );
     expect(cls.kind).toBe('tailwind');
     expect(thrown(() => tree(<View className="align-super" />)).message).toContain('not <View>');
-    // The places it applies to.
     expect(() =>
       tree(
         <>
@@ -2850,7 +2803,6 @@ describe('props and style values that would do nothing', () => {
     expect(style(<Text style={{ hyphenationPenalty: 0 }}>x</Text>)?.hyphenationPenalty).toBe(0);
     const fromPage = first<TextNode>(tree(<Text>x</Text>, { page: { style: { hyphenationPenalty: 300 } } }));
     expect(fromPage.style?.hyphenationPenalty).toBe(300);
-    // 50 is the engine's default.
     expect(style(<Text hyphenationPenalty={50}>x</Text>)?.hyphenationPenalty).toBeUndefined();
     const run = thrown(() =>
       tree(
@@ -2920,7 +2872,6 @@ describe('props and style values that would do nothing', () => {
     expect(thrown(svg(<Path d="M0 0L5 5" {...{ minPresenceAhead: 10 }} />)).message).toContain(
       '`minPresenceAhead`',
     );
-    // On the Svg they are about its box, and stay out of the drawing.
     const extra = { bookmark: 'Chart', wrap: false, minPresenceAhead: 10 };
     const node = first<ImageNode>(
       tree(
@@ -2947,7 +2898,6 @@ describe('props and style values that would do nothing', () => {
       </Svg>,
     );
     const svg = decode(first<ImageNode>(r).data);
-    // The drawing inherits the paint of the Svg's own classes.
     expect(svg).toMatch(/<svg [^>]* fill="rgb\(0,0,255\)" stroke-width="2" font-size="10">/);
     expect(svg).toContain('<rect fill="rgb(255,0,0)" height="5" opacity="0.5" width="5"/>');
     expect(svg).toContain('<circle fill="teal" r="2" stroke-width="3"/>');
@@ -2956,7 +2906,6 @@ describe('props and style values that would do nothing', () => {
       /<text font-size="9" letter-spacing="1" text-decoration="underline" x="1" y="15" font-family="[^"]+" font-weight="700">a<\/text>/,
     );
     expect(r.validate()).toEqual([]);
-    // Outside an Svg they draw nothing.
     expect(thrown(() => tree(<View className="fill-[#ff0000]" />)).message).toBe(
       'fill (from className="fill-[#ff0000]") applies to an <Svg> and the elements inside it, not <View>.',
     );
@@ -2976,15 +2925,12 @@ describe('props and style values that would do nothing', () => {
       );
       return decode(((first<BoxNode>(r).children ?? [])[0] as ImageNode).data);
     };
-    // What it inherits from the View: currentColor is red, the text bold.
     const inherited = drawing();
     expect(inherited).toMatch(/<svg [^>]* color="rgb\(255,0,0\)" font-size="10">/);
     expect(inherited).toContain('font-weight="700"');
-    // Its own classes win over what it inherits.
     const own = drawing('text-[#0000ff] text-xs font-normal');
     expect(own).toMatch(/<svg [^>]* color="rgb\(0,0,255\)" font-size="9">/);
     expect(own).toContain('font-weight="400"');
-    // With the default colour there is nothing to say.
     const plain = decode(
       first<ImageNode>(
         tree(

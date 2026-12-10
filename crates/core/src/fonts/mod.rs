@@ -244,8 +244,6 @@ impl FontData {
             Some(sfnt) => sfnt.into(),
             None => bytes,
         };
-        // A collection holds several fonts, and the PDF needs the program of
-        // one font, not the whole file.
         if bytes.starts_with(b"ttcf") {
             return Err(err(
                 "font collections (.ttc) are not supported; register each font as its own \
@@ -253,9 +251,7 @@ impl FontData {
             ));
         }
         let (font, outlines, color) = {
-            // Only an sfnt: read-fonts also models bare CFF and Type 1 fonts.
             let tables = FontRef::new(&bytes).map_err(|e| invalid(&e.to_string()))?;
-            // The tables every font needs, which the model would do without.
             let head = tables.head().map_err(|_| invalid("no valid head table"))?;
             if tables.hhea().is_err() || tables.maxp().is_err() {
                 return Err(invalid("no valid hhea or maxp table"));
@@ -264,8 +260,6 @@ impl FontData {
                 return Err(invalid("its units per em are out of range"));
             }
             let font = model_font(&bytes).ok_or_else(|| invalid("unreadable"))?;
-            // Read only with their companion tables (`CBLC`, `CPAL`): a
-            // `COLR` glyph's colours are in `CPAL`.
             let bitmaps = matches!(
                 font.bitmap_strikes().source(),
                 Some(
@@ -326,7 +320,6 @@ impl FontData {
         }
         let mut coords: Vec<Coord> = Vec::new();
         for axis in &self.axes {
-            // The last value written for the axis wins, as in CSS.
             let Some(v) = variations
                 .iter()
                 .rev()
@@ -419,7 +412,6 @@ impl FontData {
                 })?
                 .into()
         } else if self.outlines == Outlines::Cff {
-            // Checked at registration.
             cff::full_program(&self.bytes)
                 .ok_or_else(|| InkoxideError::Internal("CFF conversion failed".into()))?
                 .into()
@@ -513,8 +505,6 @@ fn read_metrics(font: &model::Font, fallback_name: &str, color: bool) -> FontMet
         })
         .filter(|&h| h > 0.0)
         .unwrap_or(upem * 0.5);
-    // Fonts without an OS/2 table, or with sizes of 0, get values close
-    // to what browsers use.
     let script = |m: Option<model::metrics::ScriptMetrics>, offset: f32| {
         m.filter(|m| m.y_size.to_f32() > 0.0)
             .map_or((upem * offset, upem * SCRIPT_SIZE), |m| {
@@ -542,13 +532,11 @@ fn read_metrics(font: &model::Font, fallback_name: &str, color: bool) -> FontMet
         weight: os2
             .as_ref()
             .map_or(400, read_fonts::tables::os2::Os2::us_weight_class),
-        // Italic by its style, or by its slant.
         is_italic: os2.as_ref().is_some_and(|t| {
             t.fs_selection()
                 .contains(read_fonts::tables::os2::SelectionFlags::ITALIC)
         }) || italic_angle != 0.0,
         is_fixed_pitch: style.is_fixed_pitch.unwrap_or(false),
-        // OS/2 sFamilyClass: IBM classes 1..=7 are serifs.
         is_serif: os2
             .as_ref()
             .is_some_and(|t| (1..=7).contains(&(t.s_family_class() as u16 >> 8))),
@@ -579,7 +567,6 @@ fn outlines(
     bitmaps: bool,
 ) -> Result<Outlines, &'static str> {
     let raw = |tag: &[u8; 4]| tables.table_data(Tag::new(tag));
-    // By the tables present, as the subsetter picks them, parsed or not.
     let has = |tag: &[u8; 4]| raw(tag).is_some();
     let axes = font.axes();
     if axes.is_empty() && !has(b"CFF2") {
@@ -589,7 +576,6 @@ fn outlines(
         if !has(b"CFF ") {
             return Ok(Outlines::None);
         }
-        // It checks the reals before the subsetter reads them.
         if cff::full_program(bytes).is_some() {
             return Ok(Outlines::Cff);
         }
@@ -598,15 +584,12 @@ fn outlines(
         }
         return Ok(Outlines::None);
     }
-    // The subsetter reads CFF before CFF2, and CFF has no variations.
     if !has(b"glyf") && (has(b"CFF ") || !has(b"CFF2")) {
         return Err("variable fonts need TrueType (glyf) or CFF2 outlines");
     }
     if has(b"glyf") && !has(b"gvar") {
         return Err("a variable font with TrueType outlines needs a gvar table");
     }
-    // Read whole: read-fonts reads a glyph's offsets only when it varies
-    // the glyph.
     let gvar_reads = tables.gvar().is_ok_and(|gvar| {
         (0..gvar.glyph_count()).all(|g| gvar.data_for_gid(GlyphId::from(g)).is_ok())
     });
@@ -619,7 +602,6 @@ fn outlines(
     if raw(b"avar").is_some_and(|t| t.as_bytes().get(..2) != Some(&[0, 1])) {
         return Err("only version 1.0 of the avar table is supported (this font has another)");
     }
-    // Away from the default location, where the variation data are read.
     let coords: Vec<(subsetter::Tag, f32)> = axes
         .iter()
         .filter_map(|a| {
@@ -1131,7 +1113,6 @@ impl<'a> FontSet<'a> {
     ) -> Result<Self, InkoxideError> {
         let needed = Needed::default();
         let missing = |id: &str| store.get(id).is_none() && deferred.iter().any(|d| d == id);
-        // Any registered font of the document can stand in.
         let stand_in = doc.fonts.iter().find_map(|d| store.get(d.source()));
         let mut fonts = Vec::with_capacity(doc.fonts.len());
         let mut by_id = BTreeMap::new();
@@ -1170,8 +1151,6 @@ impl<'a> FontSet<'a> {
                 _ => None,
             };
             let font = instance.as_ref().map_or(&data.font, |i| &i.font).clone();
-            // Validation allows at most 256 declarations (`MAX_FONTS`), and
-            // `add_variants` adds at most `MAX_ALL_VARIANTS`: every key fits.
             by_id.insert(decl.id.as_str(), fonts.len() as FontKey);
             fonts.push(LoadedFont {
                 id: &decl.id,
@@ -1183,8 +1162,6 @@ impl<'a> FontSet<'a> {
                 deferred: is_deferred.then(|| needed.clone()),
             });
         }
-        // Each font once, where it is first listed: a font that lacks a
-        // character lacks it the second time too.
         let mut fallbacks: Vec<FontKey> = Vec::new();
         for id in &doc.fallback_fonts {
             if let Some(&key) = by_id.get(id.as_str()) {
@@ -1394,13 +1371,13 @@ mod tests {
             .collect();
         edit(&mut tables);
         let start = 12 + 16 * tables.len();
-        let mut out = sfnt[..4].to_vec(); // sfnt version
+        let mut out = sfnt[..4].to_vec();
         out.extend_from_slice(&(tables.len() as u16).to_be_bytes());
-        out.extend_from_slice(&[0; 6]); // searchRange, entrySelector, rangeShift
+        out.extend_from_slice(&[0; 6]);
         let mut data = Vec::new();
         for (tag, table) in &tables {
             out.extend_from_slice(tag);
-            out.extend_from_slice(&[0; 4]); // checksum
+            out.extend_from_slice(&[0; 4]);
             out.extend_from_slice(&((start + data.len()) as u32).to_be_bytes());
             out.extend_from_slice(&(table.len() as u32).to_be_bytes());
             data.extend_from_slice(table);
@@ -1445,7 +1422,6 @@ mod tests {
             .unwrap();
         let none = s.get("none").unwrap();
         assert!(!none.has_color() && none.has_outlines());
-        // One colour left of the palette: the smile paints with others.
         let short = edit_tables(&colr, |t| {
             t.get_mut(b"CPAL").unwrap()[2..4].copy_from_slice(&1u16.to_be_bytes());
         });
@@ -1478,10 +1454,7 @@ mod tests {
             })
         };
         let none = "neither TrueType (glyf) nor embeddable CFF outlines, nor colour bitmaps";
-        // A CFF header with nothing after it.
         let cut = vec![1, 0, 4, 1];
-        // Name INDEX ("A"), and a Top DICT whose FontMatrix (12 7) is the
-        // real 1E999, which overflows `f32`.
         let mut huge = vec![1, 0, 4, 1, 0, 1, 1, 1, 2, b'A', 0, 1, 1, 1, 7];
         huge.extend([30, 0x1b, 0x99, 0x9f, 12, 7]);
         let e = refused(with_cff(&otf, &cut));
@@ -1492,8 +1465,6 @@ mod tests {
         assert!(e.contains(none), "{e}");
         let e = refused(with_cff(&otf, &huge));
         assert!(e.contains("a number in a DICT is out of range"), "{e}");
-        // With colour bitmaps, CFF that cannot be embedded is no outlines:
-        // the font draws its colour glyphs only.
         for cff in [&cut, &huge] {
             let mut s = FontStore::new();
             s.register("x", with_cff(&sbix, cff)).unwrap();
@@ -1504,7 +1475,6 @@ mod tests {
             t.remove(b"cmap");
         }));
         assert!(e.contains("no Unicode cmap"), "{e}");
-        // A symbol `cmap` stands in for a Unicode one, as in browsers.
         let symbol = edit_tables(&otf, |t| {
             let cmap = t.get_mut(b"cmap").unwrap();
             let u16_at = |c: &[u8], at: usize| usize::from(u16::from_be_bytes([c[at], c[at + 1]]));
@@ -1512,7 +1482,6 @@ mod tests {
                 let record = 4 + 8 * i;
                 let offset =
                     u32::from_be_bytes(cmap[record + 4..record + 8].try_into().unwrap()) as usize;
-                // Variation sequences (format 14) are not a mapping.
                 if u16_at(cmap, offset) != 14 {
                     cmap[record..record + 4].copy_from_slice(&[0, 3, 0, 0]);
                 }
@@ -1557,7 +1526,6 @@ mod tests {
             let e = s.register("x", fixture(file)).expect_err(file).to_string();
             assert!(e.contains(why), "{file}: {e}");
         }
-        // CFF2 outlines the instancer cannot read.
         let unreadable = edit_tables(&fixture("VarTest-CFF2.otf"), |t| {
             t.get_mut(b"CFF2").unwrap().fill(0);
         });
@@ -1608,24 +1576,19 @@ mod tests {
         let small = set.variant(o, Ask::sized(8.0));
         assert_ne!(small, o);
         assert_eq!(coords(small), [(*b"opsz", 8.0)]);
-        // Clamped to the axis; at its default, the declaration's own.
         assert_eq!(
             coords(set.variant(o, Ask::sized(1000.0))),
             [(*b"opsz", 72.0)]
         );
         assert_eq!(set.variant(o, Ask::sized(12.0)), o);
-        // Not asked for before shaping: the declaration's own.
         assert_eq!(set.variant(o, Ask::sized(30.0)), o);
-        // `opticalSizing: none`, and `opsz` in the variations, keep theirs.
         assert_eq!(set.variant(fixed, Ask::sized(8.0)), fixed);
         assert_eq!(set.variant(opsz_set, Ask::sized(8.0)), opsz_set);
         assert_eq!(coords(opsz_set), [(*b"opsz", 20.0)]);
-        // SVG text draws at its weight and width, within the ranges.
         let light = set.variant(r, svg(300.0, 75.0));
         assert_eq!(coords(light), [(*b"wdth", 75.0), (*b"wght", 300.0)]);
         let heavy = set.variant(r, svg(1000.0, 10.0));
         assert_eq!(coords(heavy), [(*b"wdth", 50.0), (*b"wght", 900.0)]);
-        // Text that is not SVG text draws a range's font at its default.
         assert_eq!(set.variant(r, Ask::sized(10.0)), r);
         assert_eq!(set.get(light).id, "r");
     }
@@ -1639,7 +1602,6 @@ mod tests {
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
         let mut set = FontSet::load(&doc, &store).unwrap();
         let o = set.key("o").unwrap();
-        // In reverse, to show the smallest sizes win whatever the order.
         let sizes: Vec<f32> = (0..100).map(|i| 72.0 - 0.5 * i as f32).collect();
         set.add_variants(sizes.iter().map(|&s| (o, Ask::sized(s))));
         let made = sizes
@@ -1665,14 +1627,12 @@ mod tests {
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
         let mut set = FontSet::load(&doc, &store).unwrap();
         let keys: Vec<FontKey> = set.variable().collect();
-        // 64 sizes of each of the 20 declarations: 1280 asked.
         let asks: Vec<(FontKey, Ask)> = keys
             .iter()
             .flat_map(|&k| (0..64).map(move |i| (k, Ask::sized(72.0 - 0.5 * i as f32))))
             .collect();
         set.add_variants(asks);
         assert_eq!(set.fonts.len(), keys.len() + MAX_ALL_VARIANTS);
-        // In order of key: the first 16 declarations have all theirs.
         assert_ne!(set.variant(keys[15], Ask::sized(72.0)), keys[15]);
         assert_eq!(set.variant(keys[16], Ask::sized(72.0)), keys[16]);
     }
@@ -1699,7 +1659,6 @@ mod tests {
                 set.variant(d, Ask::sized(8.0)),
             )
         };
-        // Missing, `d` has no variant; registered, its variant follows `v`'s.
         assert_eq!(small(&missing), (2, 0));
         assert_eq!(small(&registered), (2, 3));
     }
@@ -1716,12 +1675,10 @@ mod tests {
     #[test]
     fn instance_names_are_cut_to_63_characters() {
         let at = |base: &str| instance_name(base, &[(*b"wght", 900.0)]);
-        // 55 characters and `_900wght`: 63, kept whole.
         assert_eq!(at(&"A".repeat(55)), format!("{}_900wght", "A".repeat(55)));
         let cut = at(&"A".repeat(56));
         assert_eq!(cut.len(), 63);
         assert!(cut.starts_with(&format!("{}-", "A".repeat(46))), "{cut}");
-        // The hash is of the whole name: other coordinates, another name.
         let other = instance_name(&"A".repeat(56), &[(*b"wght", 800.0)]);
         assert_eq!(other.len(), 63);
         assert_ne!(cut, other);
@@ -1738,7 +1695,6 @@ mod tests {
             at(100.0 + i as f32);
         }
         assert!(Arc::ptr_eq(&first, &at(100.0)));
-        // One more instance: the oldest is made again when asked.
         at(500.0);
         let again = at(100.0);
         assert!(!Arc::ptr_eq(&first, &again));
@@ -1750,7 +1706,6 @@ mod tests {
         let mut s = FontStore::new();
         s.register("v", fixture("VarTest-glyf.ttf")).unwrap();
         let data = s.get("v").unwrap();
-        // The default location, an axis the font lacks, nothing.
         assert!(data
             .instance(&variations(&[("wght", 400.0)]), |_| {})
             .is_none());
@@ -1758,7 +1713,6 @@ mod tests {
             .instance(&variations(&[("ZZZZ", 3.0)]), |_| {})
             .is_none());
         assert!(data.instance(&[], |_| {}).is_none());
-        // Clamped, defaults left out, the last value of an axis kept.
         let a = data
             .instance(
                 &variations(&[("wght", 100.0), ("wdth", 100.0), ("wght", 2000.0)]),
@@ -1771,7 +1725,6 @@ mod tests {
         assert!(Arc::ptr_eq(&a, &b));
         assert_eq!(&*a.coords, &[(*b"wght", 900.0)]);
         assert_eq!(a.metrics.weight, 900);
-        // MVAR moves the x-height and cap height.
         assert_eq!((a.metrics.x_height, a.metrics.cap_height), (520.0, 710.0));
         assert_eq!(data.metrics.x_height, 500.0);
         assert_eq!(a.metrics.post_script_name, "VarTest_900wght");
@@ -1831,7 +1784,6 @@ mod tests {
             assert!(program.axes().is_empty() && glyph_count(&program) == font.glyph_count());
             assert_eq!(length, whole.len());
         }
-        // The stems grow with the weight.
         let stem = |key: FontKey| {
             let font = set.get(key);
             font.glyph_bbox(font.glyph('I').unwrap()).unwrap()[2]
@@ -1929,7 +1881,6 @@ mod tests {
     fn registers_woff() {
         let ttf = fixture("RobotoMono-Regular.ttf");
         assert_same_font(&ttf, fixture("woff/RobotoMono-Regular.woff"));
-        // WOFF keeps every table byte for byte.
         let mut s = FontStore::new();
         s.register("web", fixture("woff/RobotoMono-Regular.woff"))
             .unwrap();
@@ -1947,7 +1898,6 @@ mod tests {
 
     #[test]
     fn registers_woff2() {
-        // glyf and loca are rebuilt from the WOFF2 transform.
         assert_same_font(
             &fixture("RobotoMono-Regular.ttf"),
             fixture("woff/RobotoMono-Regular.woff2"),
@@ -1985,7 +1935,6 @@ mod tests {
 
     #[test]
     fn embeds_the_glyphs_used_of_an_instance_not_every_glyph_has() {
-        // One glyph's outline cannot be varied; the text does not use it.
         let mut bytes = fixture("VarTest-glyf.ttf");
         bytes[1354..1358].copy_from_slice(&[0xff, 0xff, 0xff, 0x1f]);
         let mut fonts = FontStore::new();
@@ -2023,7 +1972,6 @@ mod tests {
         out.extend(1u32.to_be_bytes());
         out.extend(HEADER.to_be_bytes());
         let mut face = font.to_vec();
-        // Table offsets count from the start of the file.
         let tables = u16::from_be_bytes([face[4], face[5]]) as usize;
         for i in 0..tables {
             let at = 12 + 16 * i + 8;
@@ -2049,16 +1997,16 @@ mod tests {
     /// 0.2.6, which writes the real back as `inf`.
     #[test]
     fn rejects_cff_numbers_out_of_range() {
-        let matrix_real = [0x1e, 0xa0, 0x00, 0x48, 0x82, 0x8f]; // .00048828
+        let matrix_real = [0x1e, 0xa0, 0x00, 0x48, 0x82, 0x8f];
         let font = fixture("InterDisplay-Bold.otf");
         let at = font
             .windows(matrix_real.len())
             .position(|w| w == matrix_real)
             .unwrap();
         for (nibbles, ok) in [
-            ([0x1b, 0x99, 0x99, 0x99, 0x9f], false), // 1E9999999: inf
-            ([0x1b, 0x00, 0x00, 0x03, 0x1f], false), // 1E31, above 1E30
-            ([0x1b, 0x00, 0x00, 0x00, 0x3f], true),  // 1E3
+            ([0x1b, 0x99, 0x99, 0x99, 0x9f], false),
+            ([0x1b, 0x00, 0x00, 0x03, 0x1f], false),
+            ([0x1b, 0x00, 0x00, 0x00, 0x3f], true),
         ] {
             let mut bad = font.clone();
             bad[at + 1..at + 6].copy_from_slice(&nibbles);
@@ -2081,8 +2029,6 @@ mod tests {
 
     #[test]
     fn shapes_with_coverage_offsets_that_do_not_resolve() {
-        // The fuzz finding, and Noto Sans Hebrew with a null lookahead
-        // offset in its chained context format 3 lookup of each table.
         let hebrew = fixture("NotoSansHebrew-Regular.ttf");
         let mut fonts = vec![fixture(BAD_COVERAGE)];
         for (table, lookup) in [(b"GSUB", 3), (b"GPOS", 0)] {
@@ -2096,9 +2042,6 @@ mod tests {
             font[ahead_at + 2..ahead_at + 4].fill(0);
             fonts.push(font);
         }
-        // An `i` before a soft hyphen reaches the broken lookup of the fuzz
-        // finding; enough paragraphs for `TextCache::prepare_all` to shape
-        // them in parallel.
         let para = r#"{"type":"text","runs":[{"text":"i\u00ad \u05e9\u05dc\u05d5\u05dd","font":"bad","size":12}]}"#;
         let doc = format!(
             r#"{{"version":1,"fonts":[{{"id":"bad","family":"Bad"}}],
@@ -2175,8 +2118,6 @@ mod tests {
             };
             let weight = case["weight"].as_f64().unwrap() as f32;
             let stretch = case["stretch"].as_f64().unwrap_or(100.0) as f32;
-            // `exact` is for the registry, which warns when a face falls
-            // back.
             let key = set.select(&families, weight, style, stretch).unwrap();
             assert_eq!(set.get(key).id, case["id"].as_str().unwrap(), "{name}");
         }
@@ -2218,7 +2159,6 @@ mod tests {
                 "{id} {m:?}"
             );
         }
-        // Inter's OS/2 table.
         let inter = &s.get("Inter").unwrap().metrics;
         assert_eq!(
             [
@@ -2248,7 +2188,6 @@ mod tests {
         let mut s = FontStore::new();
         s.register("x", font).unwrap();
         let m = &s.get("x").unwrap().metrics;
-        // The top of `x`, which Inter's sxHeight also gives.
         assert_eq!(m.x_height, INTER_OS2[0]);
         assert_eq!(
             [
@@ -2259,13 +2198,10 @@ mod tests {
             ],
             [2048.0 * 0.2, 2048.0 * 0.65, 2048.0 * 0.34, 2048.0 * 0.65]
         );
-        // In the script's own size, a script at 0.65 em sits as browsers
-        // put one: raised 0.34 em, lowered 0.2 em of the text around it.
         assert!((m.superscript_shift() - 0.34 / 0.65).abs() < 1e-6);
         assert!((m.subscript_shift() - 0.2 / 0.65).abs() < 1e-6);
         assert!((m.superscript_shift() - 0.523).abs() < 1e-3);
         assert!((m.subscript_shift() - 0.308).abs() < 1e-3);
-        // OS/2 sizes that make no ratio in (0, 1] fall back the same way.
         let odd = FontMetrics {
             superscript_size: 100.0,
             superscript_offset: 300.0,
@@ -2275,7 +2211,6 @@ mod tests {
         };
         assert_eq!(odd.superscript_shift(), m.superscript_shift());
         assert_eq!(odd.subscript_shift(), m.subscript_shift());
-        // Inter's own: the OS/2 offset over the OS/2 size.
         let inter = fixture("Inter-Regular.ttf");
         s.register("Inter", inter).unwrap();
         let inter = &s.get("Inter").unwrap().metrics;
@@ -2304,7 +2239,6 @@ mod tests {
                 (y1 - font.data.metrics.x_height).abs() < 0.02 * font.data.metrics.units_per_em
             );
             assert!(x1 <= font.advance(x) + 1.0, "{}", font.id);
-            // A descender reaches below the baseline.
             assert!(font.glyph_bbox(font.glyph('p').unwrap()).unwrap()[1] < -100.0);
             assert_eq!(
                 font.glyph_bbox(font.glyph(' ').unwrap()),

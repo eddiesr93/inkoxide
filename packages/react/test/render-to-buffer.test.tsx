@@ -95,7 +95,6 @@ describe('renderToBuffer', () => {
 
   it('gives bytes that are the body of a Response and a part of a Blob, as they are', async () => {
     const pdf = await renderToBuffer(<Receipt customer="Ada" lines={[]} />);
-    // Typed with their own buffer: with a buffer that may be shared, neither line compiles.
     const body = await new Response(pdf, { headers: { 'Content-Type': 'application/pdf' } }).arrayBuffer();
     expect(body.byteLength).toBe(pdf.byteLength);
     expect(new Blob([pdf]).size).toBe(pdf.byteLength);
@@ -173,7 +172,6 @@ describe('renderToBuffer', () => {
     expect(bytes).toContain('/T (address)');
     expect(bytes).toContain('/T (street)');
     expect(bytes).toContain('/T (city)');
-    // Both fields have the group as their parent.
     const group = bytes.split('endobj').find((o) => o.includes('/T (address)')) ?? '';
     const ref = /(\d+) 0 obj/.exec(group)?.[1];
     expect(bytes.split(`/Parent ${ref} 0 R`)).toHaveLength(3);
@@ -252,7 +250,6 @@ describe('renderToBuffer', () => {
     );
     expect(countPages(pdf)).toBe(3);
     const bytes = Buffer.from(pdf).toString('latin1');
-    // One link per page from the fixed element, and the one to it on page 2.
     expect(bytes.match(/https:\/\/example\.com\/stamp/g)).toHaveLength(3);
     expect(bytes.match(/\/Subtype ?\/Link/g)).toHaveLength(4);
     expect(bytes.match(/\/Title ?\((Stamp|Body)\)/g)).toEqual(['/Title (Stamp)', '/Title (Body)']);
@@ -330,7 +327,6 @@ describe('renderToBuffer', () => {
     expect(countPages(debug)).toBe(countPages(plain));
     const text = (pdf: Uint8Array) => Buffer.from(pdf).toString('latin1');
     expect(text(debug).match(/\/Subtype ?\/Link/g)).toHaveLength(1);
-    // Labels are drawn with lines: no font is added.
     const fonts = (pdf: Uint8Array) => text(pdf).match(/\/Type ?\/Font\b/g)?.length;
     expect(fonts(debug)).toBe(fonts(plain));
   });
@@ -395,13 +391,11 @@ describe('renderToBuffer', () => {
       Buffer.from(pdf)
         .toString('latin1')
         .match(/\/FontFile2/g)?.length;
-    // Inter Bold, used only in the drawing, is embedded too.
     expect(fonts(await renderToBuffer(doc(true)))).toBe(2);
     expect(fonts(await renderToBuffer(doc(false)))).toBe(1);
   });
 
   it('lays one component out by the size of each page it is on', async () => {
-    // Taller on a page narrower than 150mm: two of them fill more than an A5 page.
     const Block = () => <View style={{ height: 100, '@media (width < 150mm)': { height: 400 } }} />;
     const doc = (narrow: boolean) => (
       <Document>
@@ -440,8 +434,6 @@ describe('renderToBuffer', () => {
       </Document>,
       { compress: false },
     );
-    // The drawing is a form, compressed whatever the option: its stream
-    // inflated.
     const raw = Buffer.from(pdf).toString('latin1');
     const forms = [...raw.matchAll(/FlateDecode[^]*?stream\r?\n/g)].map((m) => {
       const start = (m.index ?? 0) + m[0].length;
@@ -453,9 +445,7 @@ describe('renderToBuffer', () => {
       }
     });
     const text = forms.join('');
-    // Each glyph on the curve is turned: a text matrix of its own.
     expect(text.match(/ Tm/g)?.length ?? 0).toBeGreaterThan(10);
-    // Extraction reads it in order.
     expect(text).toContain('/ActualText');
   });
 
@@ -473,7 +463,6 @@ describe('renderToBuffer', () => {
     const plain = await renderToBuffer(doc(false));
     const tnum = await renderToBuffer(doc(true));
     expect(countPages(plain)).toBe(1);
-    // Other glyphs: tabular digits and a slashed zero.
     expect(Buffer.compare(tnum, plain)).not.toBe(0);
   });
 
@@ -516,7 +505,6 @@ describe('renderToBuffer', () => {
       <Document>
         <Page>
           <Text>
-            {/* A View inside a Text is not allowed. */}
             <View />
           </Text>
         </Page>
@@ -526,7 +514,6 @@ describe('renderToBuffer', () => {
   });
 
   it('fails with a RenderError when a render prop throws on a later pass', async () => {
-    // The first pass renders with one page; the throw comes from the rebuild with the real count.
     const Growing = () => (
       <Document>
         <Page>
@@ -592,7 +579,6 @@ describe('renderToBuffer', () => {
       expect((err as RenderError).message).toContain(path.slice('options.'.length));
       expect((err as RenderError).message).not.toContain('<Document>');
     }
-    // null is an option left out.
     const nulls = {
       threads: null,
       compress: null,
@@ -601,7 +587,6 @@ describe('renderToBuffer', () => {
       attachments: null,
     } as unknown as RenderToBufferOptions;
     expect(countPages(await renderToBuffer(<Receipt customer="Ada" lines={[]} />, nulls))).toBe(1);
-    // A <Document> permission of the wrong type, from JavaScript, is the same.
     const props = { userPassword: 'u', ownerPassword: 'o', permissions: { copying: 'yes' } };
     const fromProps = await renderToBuffer(
       <Document {...(props as unknown as DocumentProps)}>
@@ -680,11 +665,9 @@ describe('renderToBuffer', () => {
     expect(locked).not.toContain(secret);
     expect(locked).not.toContain('Locked');
     expect(await text(doc(props))).toBe(locked);
-    // The option replaces the props as a whole: no permissions now.
     const replaced = await text(doc(props), { encryption: { userPassword: 'other' } });
     expect(replaced).toMatch(/\/P -3392\b/);
     expect(await text(doc({}))).not.toMatch(/\/Encrypt/);
-    // A bad value names its path and never the password.
     for (const [p, opts, path] of [
       [{ userPassword: secret, permissions: {} }, {}, 'options.encryption.permissions'],
       [
@@ -702,7 +685,6 @@ describe('renderToBuffer', () => {
       expect(JSON.stringify(err)).not.toContain(secret);
       expect((err as Error).message).not.toContain(secret);
     }
-    // A password of another type is refused before the engine converts it, without its value.
     const typed = await renderToBuffer(doc({}), {
       encryption: {
         userPassword: 1234 as unknown as string,
@@ -720,7 +702,6 @@ describe('renderToBuffer', () => {
     }).catch((e: unknown) => e);
     expect(badEntropy).toMatchObject({ code: 'ENGINE_REJECTED', path: 'options.encryption.entropy' });
     expect((badEntropy as Error).message).not.toContain(secret);
-    // Unicode passwords; with entropy, each render gets other keys.
     expect(await text(doc({ userPassword: 'parolă' }))).toMatch(/\/R 6/);
     const random = { userPassword: 'u', entropy: true };
     expect(await text(doc(random))).not.toBe(await text(doc(random)));

@@ -18,7 +18,6 @@ describe('the bundled assets of the browser host', () => {
 
 describe('a worker the application makes', () => {
   it('is the one the engine starts in, in place of the one of the package', async () => {
-    // Answers as the engine's worker does, without an engine.
     const asked: string[] = [];
     const made: object[] = [];
     const make = (): Worker => {

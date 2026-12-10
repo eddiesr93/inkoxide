@@ -29,7 +29,6 @@ fn fonts() -> FontStore {
 fn store() -> AttachmentStore {
     let mut store = AttachmentStore::new();
     store.insert("invoice-xml", XML.as_bytes().to_vec());
-    // Compresses well, so it is stored compressed.
     store.insert("notes", "note ".repeat(200).into_bytes());
     store
 }
@@ -37,7 +36,7 @@ fn store() -> AttachmentStore {
 /// Two pages; a file from the store and one inline; an icon in the header
 /// (on both pages), one in the flow and one in a line of text.
 fn doc(meta: &str) -> String {
-    let inline = "aGVsbG8gd29ybGQ="; // "hello world"
+    let inline = "aGVsbG8gd29ybGQ=";
     format!(
         r#"{{"version":1,"meta":{{"title":"Attachments","lang":"en"{meta}}},
         "fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
@@ -162,13 +161,10 @@ fn files_come_out_as_they_went_in() {
         .with_compress(false);
     let pdf = render(&doc(""), &options).unwrap();
     let text = String::from_utf8_lossy(&pdf);
-    // Each file is written once, however many icons open it.
     assert_eq!(text.matches("/Type /Filespec").count(), 3);
     assert_eq!(text.matches("/Subtype /FileAttachment").count(), 4);
     assert!(text.contains("/AFRelationship /Data"), "{text}");
     assert!(text.contains("/Subtype /text#2Fxml"));
-    // Each icon is associated with its file; not PDF/A-3, so the catalog
-    // lists no associated files.
     assert_eq!(text.matches("/AF [").count(), 4);
     let file = out_dir().join("plain.pdf");
     fs::write(&file, &pdf).unwrap();
@@ -186,7 +182,6 @@ fn files_come_out_as_they_went_in() {
     if installed("pdfdetach", "-v") {
         assert_eq!(detached(&file, None), expected_files());
     }
-    // Without a creation date, only a declared date is written.
     let undated = RenderOptions::default()
         .with_attachments(store())
         .with_compress(false);
@@ -272,14 +267,12 @@ fn pdf_a_3b_carries_files_and_their_metadata() {
         .with_compress(false);
     let pdf = render(&doc(FACTUR_X), &options).unwrap();
     let text = String::from_utf8_lossy(&pdf);
-    // The catalog's associated files, besides the four icons'.
     assert_eq!(text.matches("/AF [").count(), 5, "no associated files");
     assert!(text.contains("<fx:DocumentType>INVOICE</fx:DocumentType>"));
     assert!(text.contains("<pdfaSchema:prefix>fx</pdfaSchema:prefix>"));
     let file = out_dir().join("pdf-a-3b.pdf");
     fs::write(&file, &pdf).unwrap();
     verapdf("3b", &[file]);
-    // The files are part of the identifier.
     let other = {
         let mut s = store();
         s.insert("invoice-xml", b"<Invoice/>".to_vec());
@@ -313,12 +306,10 @@ fn levels_and_documents_that_cannot_carry_them_are_refused() {
             "{level:?}"
         );
     }
-    // XMP extensions need the PDF/A metadata.
     assert_eq!(
         code(&doc(FACTUR_X), &options),
         ("INVALID_VALUE".into(), "meta.xmpExtensions".into())
     );
-    // A render looks the files up in its store.
     assert_eq!(
         code(&doc(""), &RenderOptions::default()),
         (
@@ -326,7 +317,6 @@ fn levels_and_documents_that_cannot_carry_them_are_refused() {
             "attachments[0].src".into()
         )
     );
-    // A file the caller found too large to read.
     let mut big = store();
     big.insert_too_large("invoice-xml", 100 << 20);
     let e = render(&doc(""), &RenderOptions::default().with_attachments(big)).unwrap_err();
@@ -405,7 +395,6 @@ fn bad_declarations_and_icons_are_reported_at_their_paths() {
     ] {
         assert_eq!(codes(decl, ""), one(code, path), "{decl}");
     }
-    // Too large is told before the bytes are decoded.
     let big = format!(
         r#"{{"name":"big","data":"{}"}}"#,
         "A".repeat((64 << 20) / 3 * 4 + 8)

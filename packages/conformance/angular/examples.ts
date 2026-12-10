@@ -1,5 +1,3 @@
-// The examples of examples/ as Angular template components, compiled just in time: decorated
-// inputs, since signal inputs need the AOT compiler.
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, Input } from '@angular/core';
 import { injectPage } from '@inkoxide/angular';
 

@@ -1,8 +1,3 @@
-// `@inkoxide/tree`: what every front end shares. The components' host types and props, where each
-// may go, and the conversion of the host nodes a front end renders (React, Vue, Svelte, Angular)
-// into the engine's document tree, with fonts, images, Tailwind classes and errors that name the
-// component at fault.
-
 export type { CanvasGradient, CanvasTextOptions, DrawingFont, Painter } from './canvas.ts';
 export * from './components/index.ts';
 export { TemplateError, type TemplateErrorInit, type TemplateErrorKind } from './errors.ts';

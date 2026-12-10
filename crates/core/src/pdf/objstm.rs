@@ -53,8 +53,6 @@ impl Packed {
         if self.objects.is_empty() {
             return Ok(pdf.finish());
         }
-        // Each stream: the number and offset of each object, then the
-        // objects (7.5.7).
         let streams: Vec<(Vec<u8>, usize, usize)> = self
             .objects
             .chunks(PER_STREAM)
@@ -76,10 +74,6 @@ impl Packed {
             .iter()
             .map(|(data, ..)| super::deflate(data, self.level))
             .collect::<Result<Vec<_>, _>>()?;
-        // The cross-reference stream's fields are as wide as its own
-        // offset needs, and must hold every object number: the file is at
-        // least as long as the largest number when every object takes a
-        // byte, which the streams do uncompressed.
         let refs = streams.len() + 1;
         let largest = i64::from(alloc.0) + refs as i64;
         let long = pdf.len() + compressed.iter().map(Vec::len).sum::<usize>();
@@ -152,25 +146,13 @@ mod tests {
 
     #[test]
     fn packed_entries_point_into_their_stream() {
-        // Objects 0 (free), 1 (in the file), 2 (packed), 3 (free), 4 (in
-        // the file), fields 2 bytes wide.
         let mut raw = vec![
-            0, 0, 3, 0xFF, 0xFF, //
-            1, 0, 10, 0, 0, //
-            0, 0, 3, 0, 0, //
-            0, 0, 0, 0, 0, //
-            1, 0, 99, 0, 0,
+            0, 0, 3, 0xFF, 0xFF, 1, 0, 10, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 99, 0, 0,
         ];
         fill_entries(&mut raw, &[None, None, Some((4, 7)), None, None]);
         assert_eq!(
             raw,
-            [
-                0, 0, 3, 0xFF, 0xFF, //
-                1, 0, 10, 0, 0, //
-                2, 0, 4, 0, 7, //
-                0, 0, 0, 0, 0, //
-                1, 0, 99, 0, 0,
-            ]
+            [0, 0, 3, 0xFF, 0xFF, 1, 0, 10, 0, 0, 2, 0, 4, 0, 7, 0, 0, 0, 0, 0, 1, 0, 99, 0, 0,]
         );
     }
 }

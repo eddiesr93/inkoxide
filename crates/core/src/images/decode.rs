@@ -73,8 +73,6 @@ impl DecodedImage {
     /// SVG keeps its fractional size).
     pub fn display_size(&self) -> (f32, f32) {
         if let ImageBody::Svg { tree, probed, .. } = &self.body {
-            // A render's copy has the size of the SVG without its text,
-            // the size its form has: `tree` was converted with the text.
             let s = probed.as_ref().map_or(tree.size(), |p| p.size);
             return (s.width(), s.height());
         }
@@ -162,7 +160,6 @@ impl DecodedImage {
         let (mut samples, plane, channels) = self.raw_with_alpha()?;
         for (px, &a) in samples.chunks_exact_mut(channels).zip(&plane) {
             for c in px {
-                // c·a + 255·(1 − a), rounded.
                 let clear = (255 - u32::from(*c)) * u32::from(a);
                 *c = 255 - ((clear + 127) / 255) as u8;
             }
@@ -219,7 +216,6 @@ impl ImageDecoder for ImageCrateDecoder {
                 },
             }),
             ImageFormat::Png => decode_raster(bytes, image::ImageFormat::Png),
-            // The first frame of an animation.
             ImageFormat::Gif => decode_raster(bytes, image::ImageFormat::Gif),
             ImageFormat::WebP => decode_raster(bytes, image::ImageFormat::WebP),
             ImageFormat::Svg => Err("SVG was not recognised".into()),
@@ -267,7 +263,6 @@ fn decode_raster(bytes: &[u8], format: image::ImageFormat) -> Result<DecodedImag
     } else {
         (img.into_rgb8().into_raw(), None, RawColor::Rgb)
     };
-    // A fully opaque alpha plane is dropped (no SMask needed).
     let alpha = match alpha_plane {
         Some(a) if a.iter().any(|&v| v != 255) => Some(Alpha {
             plane: zlib(&a)?,

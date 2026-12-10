@@ -145,14 +145,11 @@ mod tests {
         assert_eq!(lru.get(&1), Some('a'));
         lru.insert(4, 'd', 25);
         lru.insert(5, 'e', 25);
-        // 2 was the least recently used.
         assert!(!lru.contains(&2));
         assert!(lru.contains(&1) && lru.contains(&3) && lru.contains(&5));
         assert!(lru.total() <= 100);
-        // Too large for the cache: not kept.
         lru.insert(6, 'f', 26);
         assert!(!lru.contains(&6));
-        // First value wins.
         lru.insert(1, 'z', 1);
         assert_eq!(lru.get(&1), Some('a'));
     }

@@ -1,5 +1,3 @@
-// Prints the SHA-256 of the invoice and of the letter rendered in Node, with the native engine,
-// as JSON: what the page must render too. The tests run it with tsx.
 import { createHash } from 'node:crypto';
 
 import { renderToBuffer } from '@inkoxide/react';

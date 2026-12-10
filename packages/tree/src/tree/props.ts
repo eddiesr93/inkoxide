@@ -1,5 +1,3 @@
-// What the props of an element say besides its style: block-only and flow-only props, breaks,
-// bookmarks, and the props every node takes.
 import type { Bookmark, Break } from '@inkoxide/schema';
 
 import type { BookmarkProp, BreakProp } from '../components/index.ts';

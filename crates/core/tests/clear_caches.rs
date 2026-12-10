@@ -40,7 +40,6 @@ fn renders_the_same_after_clearing_the_caches() {
         assert_eq!(render(), first, "a render from the caches");
         inkoxide::clear_caches();
         assert_eq!(render(), first, "a render after clearing them");
-        // Clearing empty caches is harmless.
         inkoxide::clear_caches();
         inkoxide::clear_caches();
         assert_eq!(render(), first, "a render after clearing them twice");

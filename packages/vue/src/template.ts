@@ -1,5 +1,3 @@
-// Vue templates to document trees: Vue renders once, synchronously, then the host nodes are
-// walked into the schema tree.
 import {
   type Container,
   type Instance,

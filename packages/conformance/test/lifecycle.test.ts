@@ -107,7 +107,6 @@ describe('a render', () => {
     'in %s gives the page to a component in a render prop, and releases what it rendered',
     async (_, pdf) => {
       expect(sha(await pdf())).toBe(react);
-      // The document's component, and a label in each page's root of each pass.
       expect(live.created).toBeGreaterThan(2);
       expect(live.released).toBe(live.created);
     },

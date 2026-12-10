@@ -51,7 +51,6 @@ export async function themeSources(css: string, base: string): Promise<ThemeSour
   const compiled = await compile(css, {
     base,
     onDependency: (path) => files.push(path),
-    // Tailwind's stylesheets name no sources: this package's will do, wherever the theme is.
     customCssResolver: (id) => tailwindStylesheet(id),
   });
   const sources: ThemeSources = {
@@ -76,8 +75,6 @@ export async function themeSources(css: string, base: string): Promise<ThemeSour
       }
     }
   }
-  // Tailwind keeps `inline` to itself: the theme's text and that of what it imports, without
-  // comments.
   for (const text of [css, ...files.map((f) => readFileSync(f, 'utf8'))]) {
     for (const m of text.replace(COMMENT, '').matchAll(INLINE)) {
       const classes = (m[3] as string).split(/\s+/).filter(Boolean).flatMap(expand);
@@ -105,7 +102,6 @@ function globOf(base: string, pattern: string): string | SourceGlob {
   const parts = pattern.split('/');
   const fixed = parts.findIndex((p) => GLOB.test(p));
   if (fixed < 0) return resolve(base, pattern);
-  // `/abs/**` starts at the root: its first part is empty.
   const dir = resolve(base, parts.slice(0, fixed).join('/') || '.');
   return { dir, match: globRegExp(parts.slice(fixed).join('/')) };
 }
@@ -116,7 +112,6 @@ export function globRegExp(glob: string): RegExp {
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i] as string;
     if (c === '*' && glob[i + 1] === '*') {
-      // `**/` is any number of directories, none too; `**` at the end, anything.
       const slash = glob[i + 2] === '/';
       re += slash ? '(?:.*/)?' : '.*';
       i += slash ? 2 : 1;
@@ -179,7 +174,6 @@ export function expand(pattern: string): string[] {
       if (alternatives.length > MAX_EXPANDED) break;
     }
   } else if (commas.length === 0) {
-    // Not a list: the braces stay.
     alternatives = expand(inner).map((a) => `{${a}}`);
   } else {
     const bounds = [open, ...commas, close];

@@ -6,7 +6,6 @@ const Invoice = () => null;
 const Receipt = () => null;
 const invoice = { number: 1 };
 
-// What React's `createElement` and Vue's `h` make, as far as the comparison reads them.
 const createElement = (type: unknown, { key = null, ...props }: Record<string, unknown> = {}) => ({
   $$typeof: Symbol.for('react.transitional.element'),
   type,
@@ -19,7 +18,6 @@ const h = (type: unknown, props: Record<string, unknown> | null = null, children
   key: null,
   props,
   children,
-  // The instance it mounts: null until then.
   component: null,
 });
 
@@ -69,7 +67,6 @@ describe('sameDocument', () => {
   });
 
   it('compares components given alone by identity', () => {
-    // Vue components are objects, which two components declaring the same props must not equal.
     const props = { invoice: Object };
     const A = { name: 'A', props, setup: () => null };
     const B = { name: 'B', props, setup: () => null };

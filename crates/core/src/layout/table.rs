@@ -17,7 +17,6 @@
 //!   band (`row_y`/`row_h`) includes the spacing below it, and above it
 //!   for the first row; cells sit inside the bands.
 
-// Grid code walks parallel arrays by index; iterators would obscure it.
 #![allow(clippy::needless_range_loop)]
 
 use super::{AvailableSpace, LayoutCtx, NodeIdx, Part, Tree};
@@ -161,7 +160,6 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
     let cols = table.columns.len();
     let rows = table.rows.len();
     let mut cells = Vec::new();
-    // owner[r][c] = index into `cells` covering that slot.
     let mut owner: Vec<Vec<Option<usize>>> = vec![vec![None; cols]; rows];
     for (r, row_idx) in tree.children(idx).enumerate() {
         let mut c = 0usize;
@@ -204,8 +202,6 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
             color: s.border_color.map_or(BLACK, |b| side.of(b.get(BLACK))),
         }
     };
-    // CSS conflict resolution: the wider border wins, then the higher
-    // ranked style; on a full tie the later cell (document order) wins.
     let rank = |b: &Border| (b.width, style_rank(b.style));
     let resolve = |a: Option<(usize, CellSide)>, b: Option<(usize, CellSide)>| -> Option<Border> {
         let ca = a.map(|(k, s)| (k, border(k, s)));
@@ -226,7 +222,6 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
     };
 
     let mut h_edges = Vec::new();
-    // Separate borders belong to their cells: no shared edges.
     let edge_rows = if separate { 0 } else { rows + 1 };
     let edge_cols = if separate { 0 } else { cols + 1 };
     for line in 0..edge_rows {
@@ -234,7 +229,7 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
             let above = if line > 0 { owner[line - 1][c] } else { None };
             let below = if line < rows { owner[line][c] } else { None };
             if above.is_some() && above == below {
-                continue; // inside a row span
+                continue;
             }
             if let Some(b) = resolve(
                 above.map(|k| (k, CellSide::Bottom)),
@@ -256,7 +251,6 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
         while r < rows {
             let left = if line > 0 { owner[r][line - 1] } else { None };
             let right = if line < cols { owner[r][line] } else { None };
-            // One segment per owning cell (a row span covers several rows).
             let span_rows = [left, right]
                 .iter()
                 .flatten()
@@ -282,7 +276,6 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
             r += span_rows;
         }
     }
-    // Row order lets painting find a page's edges by binary search.
     v_edges.sort_by_key(|e| (e.row, e.line));
     let mut h_w = vec![0.0f32; (rows + 1) * cols];
     for e in &h_edges {
@@ -354,7 +347,6 @@ pub(crate) fn compute(
     };
     let style = tree.nodes[idx as usize].style();
     let separate = style.border_collapse == Some(BorderCollapse::Separate);
-    // Spacing between cells and around them (separate borders only).
     let sp = if separate {
         style.border_spacing.unwrap_or(0.0)
     } else {
@@ -375,10 +367,8 @@ pub(crate) fn compute(
         })
         .collect();
 
-    // --- Column widths ------------------------------------------------
     let ncols = g.cols;
     let mut col_w = vec![0.0f32; ncols];
-    // Width taken by spacing; columns share the rest.
     let gaps_w = sp * (ncols + 1) as f32;
     let available = match space {
         AvailableSpace::Definite(w) => Some((w - gaps_w).max(0.0)),
@@ -388,14 +378,11 @@ pub(crate) fn compute(
         c.width == ColumnWidth::Auto
             || (available.is_none() && matches!(c.width, ColumnWidth::Fr(_)))
     });
-    // Whether column `c` takes the width of its content.
     let wants = |c: usize| match table.columns[c].width {
         ColumnWidth::Auto => true,
         ColumnWidth::Fr(_) => available.is_none(),
         ColumnWidth::Points(_) => false,
     };
-    // (min-content, max-content) per column from single-span cells, then
-    // widened for the cells that span columns.
     let mut content = vec![(0.0f32, 0.0f32); ncols];
     if needs_content {
         let mut spanning = Vec::new();
@@ -417,9 +404,6 @@ pub(crate) fn compute(
             content[c].0 = content[c].0.max(min);
             content[c].1 = content[c].1.max(max.max(min));
         }
-        // A cell that spans columns widens those that take the width of
-        // their content, by equal parts, to hold its own (narrower spans
-        // first), unless an `fr` column in the span takes the room left.
         spanning.sort_by_key(|&k| g.cells[k].col_span);
         for k in spanning {
             let cell = &g.cells[k];
@@ -477,7 +461,6 @@ pub(crate) fn compute(
         Some(avail) => {
             let mut remaining = avail - fixed;
             if remaining < 0.0 {
-                // Shrink auto columns towards their min-content widths.
                 let shrinkable: f32 = table
                     .columns
                     .iter()
@@ -505,7 +488,6 @@ pub(crate) fn compute(
             }
         }
         None => {
-            // Content sizing: fr columns take their content width.
             for (c, s) in table.columns.iter().enumerate() {
                 if let ColumnWidth::Fr(_) = s.width {
                     col_w[c] = match space {
@@ -524,14 +506,12 @@ pub(crate) fn compute(
     }
     let width = x;
 
-    // --- Row heights ----------------------------------------------------
     let nrows = g.rows;
     let mut row_h: Vec<f32> = table
         .rows
         .iter()
         .map(|r| r.min_height.unwrap_or(0.0))
         .collect();
-    // A spanning cell also covers the spacing between its columns/rows.
     let span_w = |c: usize, cs: usize| col_w[c..c + cs].iter().sum::<f32>() + sp * (cs - 1) as f32;
     let mut cell_h = Vec::with_capacity(g.cells.len());
     for (k, cell) in g.cells.iter().enumerate() {
@@ -557,9 +537,6 @@ pub(crate) fn compute(
             }
         }
     }
-    // Cell heights per row; `row_h` becomes the row's band, which also
-    // holds the spacing below it (and above it, for the first row), so
-    // pagination can treat rows as contiguous.
     let content_h = row_h.clone();
     let top_gap = |r: usize| if r == 0 { sp } else { 0.0 };
     if sp > 0.0 {
@@ -575,7 +552,6 @@ pub(crate) fn compute(
     }
     let height = y;
 
-    // --- Cells and row groups ---------------------------------------------
     let cells: Vec<CellBox> = g
         .cells
         .iter()

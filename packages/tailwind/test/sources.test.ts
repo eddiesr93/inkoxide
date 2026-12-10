@@ -27,7 +27,6 @@ describe('brace expansion', () => {
       'bg-red-950',
     ]);
     expect(expand('m-{3..1}')).toEqual(['m-3', 'm-2', 'm-1']);
-    // Not a list: the braces stay, as do braces that never close.
     expect(expand('a{b}c')).toEqual(['a{b}c']);
     expect(expand('a{b,c')).toEqual(['a{b,c']);
   });

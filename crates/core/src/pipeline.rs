@@ -50,7 +50,6 @@ impl<T: LeafMeasure> LeafMeasure for Leaves<'_, T> {
         match node.kind {
             NodeKind::Image { .. } => self.images.measure(node, known, available),
             NodeKind::Field(ref f) => crate::forms::measure(f, available),
-            // It takes no space.
             NodeKind::Note(_) | NodeKind::Attachment(_) => Size::ZERO,
             _ => self.text.measure(node, known, available),
         }
@@ -157,8 +156,6 @@ pub(crate) fn run<'d, T: Send>(
     (profile, plan): (Profile, Option<&crate::tag::Plan>),
     encode: impl Fn(PageContent) -> Result<T, InkoxideError> + Sync,
 ) -> Result<(Vec<T>, Marks<'d>, ColorGlyphs), InkoxideError> {
-    // Shaping is the bulk of layout and independent per paragraph: do it
-    // up front, in parallel.
     let mut texts = Vec::new();
     for spec in &doc.pages {
         let fixed = spec.header.iter().chain(&spec.footer).map(|b| &**b);
@@ -167,7 +164,6 @@ pub(crate) fn run<'d, T: Send>(
         }
     }
     text.prepare_all(&texts, parallel);
-    // A render whose shaping failed fails: nothing more to lay out.
     if let Some(e) = text.shaping_error() {
         return Err(e);
     }
@@ -207,16 +203,12 @@ pub(crate) fn run<'d, T: Send>(
     page_count(&laid)?;
     number_flows(&mut laid, text, images)?;
 
-    // The painter draws each page's digits in placeholders, and headers
-    // and footers that show them are laid out per page.
     let total = page_count(&laid)?;
     let marks = Marks::of(&laid);
     let longest_title = marks.outline.iter().map(|e| e.title.len()).max();
     repeated_size(&laid, text, plan.is_some(), longest_title.unwrap_or(0))?;
     leader_glyphs(&laid, text)?;
     let refs = marks.page_refs();
-    // The bookmark titles headers, footers and overlays show are known
-    // now: their paragraphs are shaped as they read on each page.
     let titled = titled_text(&laid, &marks);
     texts.extend(titled.nodes());
     text.prepare_all(&texts, parallel);
@@ -226,7 +218,6 @@ pub(crate) fn run<'d, T: Send>(
     let color = |k| fonts.get(k).has_color();
     let mut used = text.glyph_colors(&texts, color);
     drop(texts);
-    // SVG text draws colour glyphs in black.
     for (k, glyphs) in images.svg_text_glyphs(color) {
         for g in glyphs {
             used.entry((k, g))

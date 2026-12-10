@@ -52,7 +52,6 @@ fn row_with_grow_percent_and_gap() {
             {"type":"box","style":{"flexGrow":1,"height":10}}]}"#,
     );
     let g = layout(&d, 210.0);
-    // Content box is 200 wide: 50% = 100, gap 10, rest 90.
     assert_eq!(g[2], (5.0, 0.0, 100.0, 10.0));
     assert_eq!(g[3], (115.0, 0.0, 90.0, 10.0));
 }
@@ -108,7 +107,6 @@ fn grid_tracks_and_spans() {
 
 #[test]
 fn grid_lines_win_over_span_and_end_takes_a_span() {
-    // With both lines set, `span` is ignored (CSS: `span 5` then `1` and `3` gives 1 / 3).
     let d = doc(
         r#"{"type":"box","style":{"display":"grid","gridTemplateColumns":[10,10,10,10,10,10],"gridTemplateRows":[10,10]},"children":[
             {"type":"box","style":{"gridColumn":{"start":1,"end":3,"span":5}}},
@@ -144,7 +142,6 @@ fn page_children_take_percentage_heights_of_the_page() {
     assert_eq!(g(4), (0.0, 100.0), "half of its parent");
     assert_eq!(g(2), (200.0, 40.0), "minHeight wins over maxHeight");
     assert_eq!(g(3).0, 240.0);
-    // Without a page height (a header or footer), they stay `auto`.
     let mut tree = Tree::build(&d.pages[0].children);
     compute(&mut tree, 100.0, 0.0, &mut NoContent).unwrap();
     assert_eq!(tree.nodes[1].geo.h, 0.0);
@@ -152,9 +149,6 @@ fn page_children_take_percentage_heights_of_the_page() {
 
 #[test]
 fn page_children_take_percentage_offsets_of_the_page() {
-    // Relative and absolute, without and with a float (which lays the page
-    // out in `flow.rs`): `top` and `height` are shares of the page content
-    // height, not of the flow.
     let float = r#"{"type":"box","style":{"float":"right","width":5,"height":5}},"#;
     for float in ["", float] {
         let d = doc(&format!(
@@ -181,9 +175,7 @@ fn a_cell_height_is_a_minimum() {
                 {{"cells":[{{"children":[{{"type":"box","style":{{"height":5}}}}]}}]}}]}}"#
         ))
     };
-    // `minHeight` is the same minimum.
     for prop in ["height", "minHeight"] {
-        // Root, table, two rows, two cells, a box in each cell.
         let short = layout(&table(prop, 10), 100.0);
         assert_eq!(short[2].3, 30.0, "{prop}: the row grows to the content");
         assert_eq!(short[3].1, 30.0, "{prop}");
@@ -210,27 +202,21 @@ fn a_cell_spanning_auto_columns_widens_them() {
                            {{"children":[{{"type":"box","style":{{"width":40,"height":10}}}}]}}]}}]}}"#
         ))
     };
-    // Root, table, two rows, three cells, a box in each cell. The 240
-    // points the columns lack are shared out evenly.
     let g = layout(&table(r#"{"width":"auto"},{"width":"auto"}"#), 500.0);
     assert_eq!(g[4].2, 300.0);
     assert_eq!((g[5].2, g[6].0, g[6].2), (140.0, 140.0, 160.0));
-    // An `fr` column in the span takes the room: the auto column keeps the
-    // width of its own cells.
     let g = layout(&table(r#"{"width":"auto"},{"width":"1fr"}"#), 500.0);
     assert_eq!((g[5].2, g[6].2), (20.0, 480.0));
 }
 
 #[test]
 fn vertical_align_places_a_cell_s_content_whatever_its_layout() {
-    // A cell as high as its neighbour's box (100), holding a 10 × 10 box.
     let case = |style: &str, align: &str| {
         let d = doc(&format!(
             r#"{{"type":"table","columns":[{{"width":150}},{{"width":50}}],"rows":[{{"cells":[
                 {{"style":{{"verticalAlign":"{align}"{style}}},"children":[{{"type":"box","style":{{"width":10,"height":10}}}}]}},
                 {{"children":[{{"type":"box","style":{{"height":100}}}}]}}]}}]}}"#
         ));
-        // Root, table, row, two cells, a box in each.
         let g = layout(&d, 200.0);
         (g[5].0, g[5].1)
     };
@@ -245,7 +231,6 @@ fn vertical_align_places_a_cell_s_content_whatever_its_layout() {
         assert_eq!(case(style, "middle").1, 45.0, "{style}");
         assert_eq!(case(style, "bottom").1, 90.0, "{style}");
     }
-    // Across, the content stays where the cell's own layout puts it.
     assert_eq!(case(r#","flexDirection":"row""#, "middle").0, 0.0);
     assert_eq!(case(r#","display":"grid""#, "bottom").0, 0.0);
 }
@@ -258,7 +243,6 @@ fn a_cell_with_floats_takes_its_vertical_align() {
             {"type":"box","style":{"height":10}}]},
         {"children":[{"type":"box","style":{"height":100}}]}]}]}"#;
     with_floats(children, 200.0, |tree, _| {
-        // Root, table, row, two cells, the float and the box, the box.
         assert_eq!(tree.nodes[5].geo.y, 90.0, "the float");
         assert_eq!(tree.nodes[6].geo.y, 90.0, "the box beside it");
     });
@@ -390,10 +374,7 @@ fn random_node(r: &mut Rng, depth: u32) -> String {
     if r.below(4) == 0 {
         style.push(format!(r#""borderWidth":{{"bottom":{}}}"#, r.below(5)));
     }
-    // A minimum wider than a set width makes Taffy size a box's content
-    // at the set width first: not generated.
     if r.below(4) == 0 {
-        // Boxes narrower than their padding: not generated either.
         let w = if kind == 0 {
             format!("{}", 30 + r.below(200))
         } else {
@@ -401,12 +382,8 @@ fn random_node(r: &mut Rng, depth: u32) -> String {
         };
         style.push(format!(r#""width":{w}"#));
     } else if kind != 1 && r.below(5) == 0 {
-        // A text leaf wider than its room is measured in the room by Taffy,
-        // and at its own width here: not generated.
         style.push(format!(r#""minWidth":{}"#, r.below(80)));
     }
-    // Taffy sizes the content of a stretched box or text with a maximum
-    // width at another width than the one it ends up with: not generated.
     if kind == 2 && r.below(6) == 0 {
         style.push(format!(r#""maxWidth":{}"#, 20 + r.below(200)));
     }
@@ -439,8 +416,6 @@ fn random_node(r: &mut Rng, depth: u32) -> String {
             if r.below(3) == 0 {
                 style.push(format!(r#""rowGap":{}"#, r.below(12)));
             }
-            // No set height: a column flexbox shrinks its items to fit one,
-            // which a box with floats does not do.
             if r.below(4) == 0 {
                 style.push(format!(r#""minHeight":{}"#, 50 + r.below(150)));
             }
@@ -570,8 +545,6 @@ fn text_wraps_beside_a_float_and_the_container_holds_it() {
     with_floats(&children, 300.0, |tree, cache| {
         let (b, f, t) = (&tree.nodes[1], &tree.nodes[2], &tree.nodes[3]);
         assert_eq!((f.geo.x, f.geo.y, f.geo.w, f.geo.h), (0.0, 0.0, 80.0, 50.0));
-        // The paragraph keeps its full width; its lines beside the float
-        // are narrower.
         assert_eq!((t.geo.x, t.geo.y, t.geo.w), (0.0, 0.0, 300.0));
         let boxes = tree.line_boxes(3);
         assert!(boxes.banded());
@@ -587,7 +560,6 @@ fn text_wraps_beside_a_float_and_the_container_holds_it() {
         }
         assert!((t.geo.h - layout.height).abs() < 1e-3);
         assert!(b.geo.h >= t.geo.h.max(50.0) - 1e-3);
-        // The group: the float and the lines beside it.
         let end = tree.float_groups[&2];
         assert!(end > 50.0 && end <= t.geo.h, "{end}");
     });
@@ -595,8 +567,6 @@ fn text_wraps_beside_a_float_and_the_container_holds_it() {
 
 #[test]
 fn lines_wrap_around_a_float_s_shape_and_boxes_beside_its_margin_box() {
-    // A circle 60 across, on the left, with lines 2 from it, and a box
-    // 10 high before the text.
     let children = format!(
         r#"{{"type":"box","children":[
             {{"type":"box","style":{{"float":"left","width":60,"height":60,
@@ -606,7 +576,6 @@ fn lines_wrap_around_a_float_s_shape_and_boxes_beside_its_margin_box() {
         text("")
     );
     with_floats(&children, 300.0, |tree, cache| {
-        // The box takes the room beside the margin box.
         let g = tree.nodes[3].geo;
         assert_eq!((g.x, g.y, g.w), (60.0, 0.0, 240.0));
         let t = &tree.nodes[4];
@@ -619,8 +588,6 @@ fn lines_wrap_around_a_float_s_shape_and_boxes_beside_its_margin_box() {
             .zip(&layout.boxes)
             .map(|(line, b)| (line.top + 10.0, b.left))
             .collect();
-        // Beside the circle's middle, the margin box's edge (the margin
-        // is within it); lower down, nearer the left as it narrows.
         let at = |y: f32| {
             lefts
                 .iter()
@@ -633,7 +600,6 @@ fn lines_wrap_around_a_float_s_shape_and_boxes_beside_its_margin_box() {
             at(50.0) < 59.0 && at(59.0) < 50.0 && at(59.0) > 30.0,
             "{lefts:?}"
         );
-        // Past the float, the full width.
         assert!(lefts
             .iter()
             .filter(|(top, _)| *top >= 60.0)
@@ -654,9 +620,7 @@ fn a_box_beside_a_float_is_narrowed_or_moved_below_it() {
             (g.x, g.y, g.w, g.h)
         };
         assert_eq!(g(2), (200.0, 0.0, 100.0, 40.0));
-        // Narrowed to the room on the left of the float.
         assert_eq!(g(3), (0.0, 0.0, 200.0, 10.0));
-        // Too wide for that room: below the float.
         assert_eq!(g(4), (0.0, 40.0, 250.0, 10.0));
         assert_eq!(g(5), (0.0, 50.0, 300.0, 10.0));
         assert_eq!(g(1).3, 60.0);
@@ -673,10 +637,8 @@ fn clear_and_the_container_height_count_the_floats() {
     with_floats(children, 300.0, |tree, _| {
         let n = &tree.nodes;
         assert_eq!((n[4].geo.x, n[4].geo.y), (50.0, 0.0));
-        // Its border box below both floats' margin boxes.
         assert_eq!(n[5].geo.y, 70.0);
         assert_eq!(n[1].geo.h, 75.0);
-        // A box with only a float is as tall as the float.
         assert_eq!(n[2].geo.h, 90.0);
         assert_eq!(n[2].geo.y, 75.0);
     });
@@ -699,7 +661,6 @@ fn floats_shrink_to_fit_and_work_in_cells_and_the_page() {
             "{note:?}"
         );
         assert!(tree.wraps.contains_key(&2));
-        // In the cell: the text after the float wraps beside it.
         let wrapped: Vec<_> = tree.wraps.keys().copied().collect();
         assert_eq!(wrapped.len(), 2, "{wrapped:?}");
     });
@@ -717,7 +678,6 @@ fn a_note_in_a_box_with_floats_is_a_zero_height_leaf() {
     with_floats(&children, 300.0, |tree, _| {
         let note = tree.nodes[3].geo;
         assert_eq!((note.y, note.h), (0.0, 0.0));
-        // The text after it still wraps beside the float.
         assert_eq!(tree.nodes[4].geo.y, 0.0);
         assert!(tree.wraps.contains_key(&4));
     });
@@ -725,8 +685,6 @@ fn a_note_in_a_box_with_floats_is_a_zero_height_leaf() {
 
 #[test]
 fn a_narrowed_box_keeps_clear_of_a_wider_float_lower_down() {
-    // A second, wider float sits below the first; a box 80 tall beside
-    // the first reaches down beside the second too.
     let floats = r#"{"type":"box","style":{"float":"left","width":100,"height":50}},
         {"type":"box","style":{"float":"left","width":350,"height":50}}"#;
     let children = format!(
@@ -735,18 +693,14 @@ fn a_narrowed_box_keeps_clear_of_a_wider_float_lower_down() {
            {{"type":"box","children":[{floats},{{"type":"box","style":{{"width":60,"height":80}}}}]}}"#
     );
     with_floats(&children, 400.0, |tree, _| {
-        // In its parent's content box.
         let g = |i: usize| {
             let g = tree.nodes[i].geo;
             let p = tree.nodes[tree.nodes[i].parent as usize].geo;
             (g.x - p.x, g.y - p.y, g.w, g.h)
         };
         assert_eq!(g(5), (0.0, 50.0, 350.0, 50.0));
-        // Beside both floats, right of the wider one.
         assert_eq!(g(6), (350.0, 0.0, 50.0, 80.0));
-        // A box that stretches is narrowed to the room beside both.
         assert_eq!(g(9), (350.0, 0.0, 50.0, 80.0));
-        // Too wide for that room: below both floats.
         assert_eq!(g(12), (0.0, 100.0, 60.0, 80.0));
         for (f, b) in [(4, 6), (5, 6), (7, 9), (8, 9), (10, 12), (11, 12)] {
             let (f, b) = (tree.nodes[f].geo, tree.nodes[b].geo);
@@ -770,7 +724,6 @@ fn auto_margins_share_the_free_room_beside_floats() {
             let g = tree.nodes[i].geo;
             (g.x, g.y, g.w, g.h)
         };
-        // Pushed to the bottom, as without the float.
         assert_eq!(g(4), (0.0, 180.0, 300.0, 20.0));
         assert_eq!(tree.nodes[4].geo.margin.top, 160.0);
         assert_eq!(g(3), (50.0, 0.0, 250.0, 20.0));
@@ -794,11 +747,8 @@ fn text_in_a_box_beside_a_float_wraps_line_by_line() {
             let g = tree.nodes[i].geo;
             (g.x, g.y, g.w, g.h)
         };
-        // The float, and the box after it as wide as without it.
         assert_eq!(g(2), (0.0, 0.0, 80.0, 50.0));
         assert_eq!((g(3).0, g(3).1, g(3).2), (0.0, 0.0, 300.0));
-        // The text two boxes down: its own box full width, its lines
-        // beside the float narrower, those below it full width.
         let t = 8;
         let tg = tree.nodes[t].geo;
         assert_eq!((tg.x, tg.y, tg.w), (5.0, 4.0, 295.0));
@@ -817,13 +767,9 @@ fn text_in_a_box_beside_a_float_wraps_line_by_line() {
             }
         }
         assert!(beside >= 2 && layout.lines.len() > beside, "{beside}");
-        // `clear` in the box clears the float around it.
         assert!(g(6).1 >= 50.0, "{:?}", g(6));
-        // The group of the float ends with the last line beside it.
         let end = tree.float_groups[&2];
         assert!(end > 50.0 && end < g(3).1 + g(3).3, "{end}");
-        // A box that clips is narrowed over its whole height, as before,
-        // or moved below the float: its text does not wrap beside it.
         assert!(g(4).1 >= 50.0 || g(4).0 >= 90.0, "{:?}", g(4));
         assert!(!tree.line_boxes(7).banded());
     });
@@ -847,23 +793,16 @@ fn growing_children_take_the_free_room_beside_floats() {
             let g = tree.nodes[i].geo;
             (g.x, g.y, g.w, g.h)
         };
-        // 140 of free room, a quarter and three quarters: the first grows
-        // past the float, so the room beside it is narrower over all of it.
         assert_eq!(g(5), (50.0, 0.0, 250.0, 55.0));
         assert_eq!(g(6), (0.0, 55.0, 300.0, 125.0));
         assert_eq!(g(7), (0.0, 180.0, 300.0, 20.0));
-        // A quarter of the room below the float (70) for a `flexGrow` of
-        // 0.25.
         assert_eq!(g(9), (50.0, 200.0, 250.0, 37.5));
-        // Within its `maxHeight`.
         assert_eq!(g(11), (50.0, 300.0, 250.0, 45.0));
     });
 }
 
 #[test]
 fn growing_children_take_the_free_room_before_auto_margins_beside_floats() {
-    // As in a column box without floats: the children that grow take the
-    // room, and `auto` margins what they leave.
     let children = r#"{"type":"box","style":{"height":200},"children":[
         {"type":"box","style":{"float":"right","width":20,"height":20}},
         {"type":"box","style":{"minHeight":10,"flexGrow":1}},
@@ -877,11 +816,9 @@ fn growing_children_take_the_free_room_before_auto_margins_beside_floats() {
             let g = tree.nodes[i].geo;
             (g.x, g.y, g.w, g.h)
         };
-        // 170 of free room, all to the box that grows.
         assert_eq!(g(4), (0.0, 0.0, 280.0, 180.0));
         assert_eq!(g(5), (0.0, 180.0, 300.0, 20.0));
         assert_eq!(tree.nodes[5].geo.margin.top, 0.0);
-        // 70: half of it to a `flexGrow` of 0.5, the rest to the margin.
         assert_eq!(g(7), (0.0, 200.0, 280.0, 45.0));
         assert_eq!(g(8), (0.0, 280.0, 300.0, 20.0));
         assert_eq!(tree.nodes[8].geo.margin.top, 35.0);
@@ -902,11 +839,9 @@ fn justify_content_sets_the_free_room_around_the_children_and_floats() {
             (n[2].geo.y, n[3].geo.y, n[3].geo.x, n[4].geo.y)
         })
     };
-    // Free room: 200 less 30 (the float, beside the first box) and 20.
     assert_eq!(case("flex-start"), (0.0, 0.0, 50.0, 20.0));
     assert_eq!(case("flex-end"), (160.0, 160.0, 50.0, 180.0));
     assert_eq!(case("center"), (80.0, 80.0, 50.0, 100.0));
-    // Between the boxes, the second leaves the float's side.
     assert_eq!(case("space-between"), (0.0, 0.0, 50.0, 180.0));
     assert_eq!(case("space-around"), (40.0, 40.0, 50.0, 140.0));
     let (a, b, x, c) = case("space-evenly");
@@ -917,7 +852,6 @@ fn justify_content_sets_the_free_room_around_the_children_and_floats() {
 
 #[test]
 fn the_max_content_width_counts_the_floats_beside_a_child() {
-    // Floats shrink to fit: to their max-content width here.
     let children = r#"{"type":"box","children":[{"type":"box","style":{"float":"left"},"children":[
             {"type":"box","style":{"float":"left","width":50,"height":20}},
             {"type":"box","style":{"width":30,"height":10}}]}]},
@@ -926,10 +860,8 @@ fn the_max_content_width_counts_the_floats_beside_a_child() {
             {"type":"box","style":{"width":30,"height":10,"clear":"left"}}]}]}"#;
     with_floats(children, 300.0, |tree, _| {
         let n = &tree.nodes;
-        // The box sits beside the float: the floated box holds both.
         assert_eq!(n[3].geo.w, 80.0);
         assert_eq!(n[6].geo.x - n[3].geo.x, 50.0);
-        // Below it, after `clear`: as wide as the wider of the two.
         assert_eq!(n[4].geo.w, 50.0);
         assert_eq!(n[8].geo.y - n[4].geo.y, 20.0);
     });
@@ -950,7 +882,6 @@ fn text_with_a_width_or_an_alignment_wraps_line_by_line() {
         );
         with_floats(&children, 300.0, |tree, cache| {
             let t = tree.nodes[3].geo;
-            // Its own box, beside the float: not moved below it.
             assert_eq!(t.y, 0.0, "{style}");
             assert!(tree.wraps.contains_key(&3), "{style}");
             let boxes = tree.line_boxes(3);
@@ -961,7 +892,6 @@ fn text_with_a_width_or_an_alignment_wraps_line_by_line() {
             for (line, b) in layout.lines.iter().zip(&layout.boxes) {
                 assert!(line.width <= b.width + 1e-3, "{style}: {line:?}");
                 if line.top < 50.0 {
-                    // Right of the float.
                     assert!(cx + b.left >= 80.0 - 1e-3, "{style}: {b:?}");
                 } else {
                     assert_eq!((b.left, b.width), (0.0, cw), "{style}");
@@ -981,8 +911,6 @@ fn words(size: u32, style: &str) -> String {
 
 #[test]
 fn baseline_alignment_lines_up_first_baselines() {
-    // Texts of different sizes, one below padding and one in a box below
-    // its padding and border: their first baselines line up, as in CSS.
     let children = format!(
         r#"{{"type":"box","style":{{"flexDirection":"row","alignItems":"baseline"}},"children":[
             {},{},
@@ -1007,14 +935,12 @@ fn baseline_alignment_lines_up_first_baselines() {
                 c.y + l.lines[0].top + l.lines[0].ascent
             })
             .collect();
-        // Breadth first: the row's three texts, then the one in the box.
         let &[big, padded, start, nested] = &baselines[..] else {
             panic!("{baselines:?}");
         };
         for b in [padded, nested] {
             assert!((b - big).abs() < 1e-3, "{baselines:?}");
         }
-        // The flex-start one is at the top, out of baseline alignment.
         assert!(start < big - 1.0, "{baselines:?}");
     });
 }

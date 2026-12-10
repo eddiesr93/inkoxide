@@ -1,11 +1,7 @@
-// Loader for the native binding plus the JS-side error type. Hand-written
-// and reviewed together with index.d.ts (the public contract).
-
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-// Native addons (.node files) load through require, also from an ES module.
 const require = createRequire(import.meta.url);
 
 function isMusl() {
@@ -18,8 +14,6 @@ function isMusl() {
   }
 }
 
-// The names of scripts/platforms.mjs, which the build and release scripts use; this copy stays
-// here because the published loader cannot import them.
 function platformTriple() {
   const { platform, arch } = process;
   if (platform === 'linux') return `linux-${arch}-${isMusl() ? 'musl' : 'gnu'}`;
@@ -52,7 +46,6 @@ export class InkoxideError extends Error {
   }
 }
 
-// napi statuses that mean a JS value had the wrong type.
 const ARGUMENT_STATUSES = new Set([
   'InvalidArg',
   'ObjectExpected',
@@ -69,14 +62,11 @@ const ARGUMENT_STATUSES = new Set([
 
 function engineError(code, path, message, cause) {
   const err = new InkoxideError(code, path, message);
-  // Keep `message` the engine's text, as documented.
   Object.defineProperty(err, 'message', { value: message, enumerable: false, writable: true });
   if (cause) err.cause = cause;
   return err;
 }
 
-// Every failure surfaces as an InkoxideError: the engine's own codes, or
-// INVALID_ARGUMENT for values napi could not convert, or INTERNAL.
 function wrapError(e) {
   if (e instanceof InkoxideError) return e;
   const text = e && typeof e.message === 'string' ? e.message : String(e);
@@ -84,18 +74,12 @@ function wrapError(e) {
     try {
       const { code, path, message } = JSON.parse(text);
       return engineError(code, path, message);
-    } catch {
-      /* not ours */
-    }
+    } catch {}
   }
   const code = e && ARGUMENT_STATUSES.has(e.code) ? 'INVALID_ARGUMENT' : 'INTERNAL';
   return engineError(code, '', text, e);
 }
 
-// The types of the render options, checked before napi converts them: napi's conversion error has
-// no path, so a caller's mistake would read as a bug of the engine, and it may show the value,
-// which may be a password. Messages name the option and the type, never the value. napi takes
-// undefined for an option left out, and refuses null.
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const OPTION_TYPES = {
@@ -119,7 +103,6 @@ const PERMISSION_TYPES = {
   documentAssembly: 'boolean',
 };
 
-// A value of the wrong type at `at.key`, for each key of `types`.
 function checkTypes(object, types, at) {
   for (const [key, type] of Object.entries(types)) {
     const v = object[key];
@@ -168,7 +151,6 @@ function checkOptions(options) {
   checkTypes(encryption.permissions, PERMISSION_TYPES, 'options.encryption.permissions');
 }
 
-// `encryption.entropy`: `true` is 32 random bytes, drawn once per render, `false` none.
 function resolveEntropy(options) {
   const entropy = options?.encryption?.entropy;
   if (typeof entropy !== 'boolean') return options;
@@ -185,7 +167,6 @@ function call(fn, args) {
 }
 
 function toUint8Array(b) {
-  // Buffer is a Uint8Array subclass; hand back a plain view, no copy.
   return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
 }
 
@@ -212,6 +193,4 @@ export const renderSync = (doc, options) => {
   return toUint8Array(call(native.renderSync, [doc, resolveEntropy(options) ?? undefined]));
 };
 export const version = () => call(native.version, []);
-// Test hook, not public API and not in index.d.ts: a panic behind the native boundary. A
-// non-enumerable property of InkoxideError, so it is not on the module namespace.
 Object.defineProperty(InkoxideError, '__testPanic', { value: () => call(native.__testPanic, []) });

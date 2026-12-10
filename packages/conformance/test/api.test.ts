@@ -1,7 +1,4 @@
-// Every front end exports the same names, from the same entries: what the guide documents for
-// one is there in each.
 import * as react from '@inkoxide/react';
-// Angular's libraries are partially compiled; outside an Angular build they need the JIT compiler.
 import '@angular/compiler';
 import * as reactBrowser from '@inkoxide/react/browser';
 import * as reactTemplates from '@inkoxide/react/templates';
@@ -74,7 +71,6 @@ describe('Angular', () => {
 });
 
 describe('Svelte', () => {
-  // Svelte's way to keep state in a function: `createPdf`, with runes, for React's hook.
   const svelteNames = (list: string[]) => list.map((n) => (n === 'usePdf' ? 'createPdf' : n)).sort();
 
   it('exports the names of @inkoxide/react, from each entry', async () => {
@@ -96,7 +92,6 @@ describe('components', () => {
     for (const entry of [react, vue, svelte]) {
       expect(COMPONENTS.filter((name) => !(name in entry))).toEqual([]);
     }
-    // Angular writes them as elements.
     const { tagName } = await import('@inkoxide/tree');
     expect(COMPONENTS.filter((name) => !TAGS.has(tagName(name)))).toEqual([]);
   });

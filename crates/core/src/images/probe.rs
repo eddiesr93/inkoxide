@@ -83,7 +83,6 @@ pub(crate) fn probe(bytes: &[u8]) -> Result<ImageInfo, ProbeError> {
         Some(ImageFormat::Gif) => probe_gif(bytes)?,
         Some(ImageFormat::WebP) => probe_webp(bytes)?,
         Some(ImageFormat::Svg) => {
-            // No header to read: parsing is the only real check.
             let size = super::svg::parse(bytes)?.0.size();
             return Ok(raster(
                 ImageFormat::Svg,
@@ -121,7 +120,6 @@ fn be32(b: &[u8], i: usize) -> Option<u32> {
 }
 
 fn probe_png(b: &[u8]) -> Result<ImageInfo, String> {
-    // Signature, then IHDR: length(4) "IHDR" width(4) height(4).
     if b.get(12..16) != Some(b"IHDR") {
         return Err("PNG is missing its IHDR chunk".into());
     }
@@ -206,7 +204,6 @@ fn probe_jpeg(b: &[u8]) -> Result<ImageInfo, String> {
     let mut frame = None;
     let mut scanned = false;
     loop {
-        // Skip fill bytes before a marker.
         while b.get(i) == Some(&0xFF) && b.get(i + 1) == Some(&0xFF) {
             i += 1;
         }
@@ -215,7 +212,6 @@ fn probe_jpeg(b: &[u8]) -> Result<ImageInfo, String> {
         }
         let marker = *b.get(i + 1).ok_or("JPEG is truncated")?;
         i += 2;
-        // Markers without a length.
         if marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
             continue;
         }
@@ -242,8 +238,6 @@ fn probe_jpeg(b: &[u8]) -> Result<ImageInfo, String> {
         }
         let seg = &b[i + 2..i + len];
         match marker {
-            // Baseline, extended and progressive Huffman coding: what
-            // `DCTDecode` reads.
             0xC0..=0xC2 => {
                 if frame.is_some() {
                     return Err("JPEG has more than one frame header".into());
@@ -265,8 +259,6 @@ fn probe_jpeg(b: &[u8]) -> Result<ImageInfo, String> {
                 }
                 frame = Some((w, h, components));
             }
-            // The other SOFn (not DHT/JPG/DAC): lossless, hierarchical or
-            // arithmetic coding.
             0xC3..=0xCF if !matches!(marker, 0xC4 | 0xC8 | 0xCC) => {
                 return Err(
                     "JPEG uses lossless, hierarchical or arithmetic coding; only baseline and progressive JPEGs are supported"
@@ -295,9 +287,7 @@ fn scan_end(b: &[u8], mut i: usize) -> Result<usize, String> {
         i += b[i..].iter().position(|&x| x == 0xFF).ok_or(TRUNCATED)?;
         match b.get(i + 1) {
             None => return Err(TRUNCATED.into()),
-            // A stuffed 0xFF byte or a restart marker.
             Some(0x00 | 0xD0..=0xD7) => i += 2,
-            // Fill bytes before a marker.
             Some(0xFF) => i += 1,
             Some(_) => return Ok(i),
         }

@@ -50,7 +50,6 @@ function propsOf(tag: string, entry: TableEntry | undefined): Record<string, unk
   if (!entry) return props;
   for (const [name, value] of Object.entries(entry.props)) assignProp(props, name, value);
   if (entry.render) {
-    // The builder calls `render` for each page; `renderPage` renders the snippet it carries.
     props.render = Object.assign(() => undefined, {
       snippet: entry.render.snippet,
       contexts: entry.render.contexts,
@@ -64,7 +63,6 @@ function element(table: PropsTable, tag: string, id: string | null, parent: Inst
   const known = TAGS.get(tag);
   const entry = id === null ? undefined : table.entries[Number(id)];
   if (known && entry?.tag !== tag) {
-    // Not rendered by its component: written in the template, or in markup `{@html}` inserts.
     throw new TemplateError(
       `<${tag}> is rendered by the ${hostName(known.type)} component: write <${hostName(known.type)}>, not the element, and no Inkoxide markup in {@html}.`,
       { kind: 'structure', componentStack: formatStack(around(parent)) },

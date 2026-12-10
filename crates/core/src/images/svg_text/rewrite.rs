@@ -118,7 +118,6 @@ fn corners(ink: [f32; 4], index: u32, bits: u32) -> [f32; 4] {
     let (mut x0, mut x1) = (x0.min(x1), x0.max(x1));
     let (mut y0, mut y1) = (y0.min(y1), y0.max(y1));
     let mask = (1u32 << bits) - 1;
-    // Wide enough that the index keeps the sides apart.
     let least = 2 << bits;
     x1 = x1.max(x0 + least);
     y1 = y1.max(y0 + least);
@@ -174,7 +173,6 @@ fn placeholder(
         out.push_str(r#""/>"#);
     };
     if text.in_clip {
-        // Clip paths take shapes only: one bare probe each.
         for (k, &paint) in paints.iter().enumerate() {
             let attrs = if k == 0 { text.attrs.as_str() } else { "" };
             probe(out, paint, &text.effects, attrs);
@@ -249,7 +247,6 @@ enum Edit {
 /// `defs` at the end of the root element.
 fn assemble(source: &str, doc: &SvgTextDoc, mut put: impl FnMut(&mut String, usize)) -> String {
     let mut out = String::with_capacity(source.len().saturating_add(most_bytes(doc)));
-    // The texts are in source order, and so are the `use` elements.
     let hrefs = doc
         .copies
         .iter()
@@ -355,10 +352,8 @@ mod tests {
                 assert!((v - w).abs() <= w.abs() * 1e-5, "{r:?}");
             }
         }
-        // A box without area, at zero, gets one.
         let r = corners([0.0, -0.0, 0.0, 0.0], 3, index_bits(4));
         assert!(r[0] < r[2] && r[1] < r[3], "{r:?}");
-        // One probe: its corners are the box's.
         assert_eq!(corners(ink, 0, index_bits(1)), ink);
     }
 

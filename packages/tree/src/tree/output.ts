@@ -1,4 +1,3 @@
-// What a `<Document>` sets besides the tree: its PDF/A level and its encryption.
 import type { Permissions } from '../components/index.ts';
 import type { Fail } from '../errors.ts';
 

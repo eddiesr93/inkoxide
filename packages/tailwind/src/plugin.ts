@@ -137,7 +137,6 @@ class SourceScan {
     const builder = await TableBuilder.create(theme);
     const named =
       theme.css === undefined ? undefined : await themeSources(theme.css, theme.base ?? this.root);
-    // The plugin's `sources`, else where the theme starts the scan, else the project root.
     const roots: (string | SourceGlob)[] = [
       ...(this.options.sources?.map((s) => resolve(this.root, s)) ?? named?.root ?? [this.root]),
       ...(named?.include ?? []),
@@ -209,12 +208,10 @@ export function inkoxideTailwind(options: TailwindPluginOptions = {}): TailwindP
   return {
     name: 'inkoxide-tailwind',
     enforce: 'pre',
-    // Vite would bundle the package ahead of time, around this plugin.
     config: () => ({ optimizeDeps: { exclude: ['@inkoxide/tailwind'] } }),
     configResolved(config) {
       sources = new SourceScan(options, config.root, config.build?.outDir);
     },
-    // Each build scans again (Rollup's watch mode builds again); a dev server builds once.
     async buildStart() {
       sources.restart();
       for (const f of await sources.files()) this.addWatchFile?.(f);
@@ -228,16 +225,12 @@ export function inkoxideTailwind(options: TailwindPluginOptions = {}): TailwindP
       if (fileOf(id) !== slashed(TABLE_FILE)) return null;
       return { code: (await sources.table()).code, map: null };
     },
-    // A file created or changed in the browser's environment (only it has the table; a removed
-    // file's classes stay until the next build), or the theme.
     async hotUpdate({ type, file, read }) {
       const env = this.environment;
       if (type === 'delete' || env.config.consumer !== 'client') return undefined;
       const path = resolve(file);
-      // The theme, which may name other sources: a new scan.
       if (await sources.isTheme(path)) sources.restart();
       else if (!(await sources.update(path, read))) return undefined;
-      // A new class or theme: the table again, and the page, whose styles are cached.
       const mod = env.moduleGraph.getModuleById(slashed(TABLE_FILE));
       if (mod) env.moduleGraph.invalidateModule(mod as never);
       env.hot.send({ type: 'full-reload' });
@@ -276,7 +269,6 @@ export function inkoxideTailwindEsbuild(options: TailwindPluginOptions = {}): Ta
       const { platform = 'browser', absWorkingDir = process.cwd(), outdir, outfile } = build.initialOptions;
       if (platform !== 'browser') return;
       const sources = new SourceScan(options, absWorkingDir, outdir ?? outfile);
-      // Each build scans again (in watch mode, and in a context built again).
       build.onStart(() => sources.restart());
       build.onResolve({ filter: /^@inkoxide\/tailwind$/ }, () => ({ path: PRECOMPILED }));
       build.onLoad({ filter: /[\\/]table\.[jt]s$/ }, async ({ path }) => {
@@ -336,7 +328,6 @@ export function inkoxideTailwindWebpack(options: TailwindPluginOptions = {}): Ta
       compiler.hooks.run.tap('inkoxide-tailwind', restart);
       compiler.hooks.watchRun.tap('inkoxide-tailwind', restart);
       const resolveOptions = (compiler.options.resolve ??= {});
-      // `$`: `@inkoxide/tailwind` itself, not its other entries.
       const alias = { '@inkoxide/tailwind$': PRECOMPILED };
       if (Array.isArray(resolveOptions.alias)) {
         resolveOptions.alias.push({ name: '@inkoxide/tailwind', alias: PRECOMPILED, onlyModule: true });
@@ -391,11 +382,8 @@ export * from ${JSON.stringify(precompiled)};
 `;
   try {
     if (readFileSync(file, 'utf8') === text) return;
-  } catch {
-    // Not written yet.
-  }
+  } catch {}
   mkdirSync(dirname(file), { recursive: true });
-  // Its own package: an app whose package.json says `"sideEffects": false` would drop the table.
   writeFileSync(join(dirname(file), 'package.json'), '{ "type": "module", "sideEffects": true }\n');
   writeFileSync(file, text);
 }

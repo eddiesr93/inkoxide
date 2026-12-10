@@ -41,7 +41,6 @@ function classStrings(files: string[]): string[] {
     for (const re of patterns) {
       for (const m of text.matchAll(re)) {
         const value = (m[2] ?? m[1]) as string;
-        // A template's literal parts.
         for (const part of value.split(/\$\{[^}]*\}/)) if (part.trim()) out.add(part.trim());
       }
     }
@@ -118,7 +117,6 @@ describe('the precompiled entry', () => {
   it('maps every class string of the examples, benchmarks and tests as the compiler does', () => {
     expect(strings.length).toBeGreaterThan(200);
     for (const s of strings) expect(outcome(precompiled, s), s).toEqual(outcome(compiler, s));
-    // Without units too, where a relative value is an error.
     for (const s of strings) {
       expect(outcome(precompiled, s, undefined), s).toEqual(outcome(compiler, s, undefined));
     }
@@ -129,7 +127,6 @@ describe('the precompiled entry', () => {
     const source = new TableSource(table);
     const usable = Object.keys(table.classes).filter((c) => !('problem' in (table.classes[c] ?? {})));
     expect(usable.length).toBeGreaterThan(300);
-    // A fixed sequence, so that a failure repeats.
     let seed = 42;
     const next = (n: number) => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
@@ -142,7 +139,6 @@ describe('the precompiled entry', () => {
   });
 
   it('says that a class the build did not see may have been put together at run time', () => {
-    // Put together here, as a template would, so that the scan does not see it.
     const unseen = ['bg', 'lime', '950'].join('-');
     let message = '';
     try {
@@ -152,7 +148,6 @@ describe('the precompiled entry', () => {
     }
     expect(message).toContain(`Unsupported Tailwind class "${unseen}"`);
     expect(message).toContain('the build did not see');
-    // The compiler knows it.
     expect(outcome(compiler, unseen)).toEqual({ backgroundColor: expect.any(Array) });
   });
 

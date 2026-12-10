@@ -72,7 +72,6 @@ fn unsupported_version_wins_over_structure() {
         "{}",
         e[0].message
     );
-    // Not a number: the wrong type, as in MessagePack.
     for v in [r#""1""#, "true", "null"] {
         let d = format!(r#"{{"version":{v},"pages":[{{"size":{{"width":1,"height":1}}}}]}}"#);
         assert_eq!(one(&d), (C::InvalidType, "version".into()), "{v}");
@@ -123,8 +122,6 @@ fn invalid_values() {
         (C::InvalidType, "pages[0].children[0].style.opacity")
     );
 
-    // A value of the wrong type says what the property takes, not the
-    // name of a type inside the engine.
     for (node, path) in [
         (
             r#"{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9,"verticalAlign":true}]}"#,
@@ -151,7 +148,6 @@ fn invalid_values() {
         (C::InvalidValue, "pages[0].children[0].type")
     );
 
-    // A PDF without pages is not a valid PDF.
     assert_eq!(
         one(r#"{"version":1,"pages":[]}"#),
         (C::InvalidValue, "pages".into())
@@ -211,7 +207,6 @@ fn font_sources_and_variations_are_checked() {
     };
     let codes =
         |d: &str| -> Vec<(C, String)> { run(d).into_iter().map(|e| (e.code, e.path)).collect() };
-    // A declaration draws with its source; the id need not be registered.
     let ok = fonts(
         r#"{"id":"Heavy","family":"Inter","source":"Inter-Regular","variations":{"wght":900}}"#,
     );
@@ -371,7 +366,6 @@ fn pagination_controls_only_apply_in_the_flow() {
     ] {
         assert_eq!(one(&d), (C::InvalidValue, path.into()), "{d}");
     }
-    // The defaults are not pagination controls.
     let defaults = r#"{"type":"box","break":{"before":"auto","inside":"auto","fixed":false}}"#;
     assert_eq!(run(&page("", &cell(defaults))), vec![]);
 }
@@ -403,7 +397,6 @@ fn headers_and_footers_are_placed_as_page_children() {
 
 #[test]
 fn pagination_controls_do_not_apply_in_overlays() {
-    // An overlay: fixed and absolutely positioned, directly in the page.
     let overlay = |brk: &str, children: &str| {
         doc(&format!(
             r#"{{"type":"box","break":{{"fixed":true{brk}}},"style":{{"position":"absolute"}},
@@ -424,7 +417,6 @@ fn pagination_controls_do_not_apply_in_overlays() {
             "{brk}"
         );
     }
-    // Inside it, like inside a header.
     let inside = "pages[0].children[0].children[0]";
     for (child, at) in [
         (
@@ -456,8 +448,6 @@ fn pagination_controls_do_not_apply_in_overlays() {
         (code, path.as_str()),
         (C::InvalidNode, "pages[0].children[0].children[0]")
     );
-    // A fixed node in the flow, or an absolute one that is not fixed, keeps
-    // its pagination controls.
     for flowing in [
         r#"{"type":"box","break":{"fixed":true,"before":"page"}}"#,
         r#"{"type":"box","break":{"inside":"avoid"},"style":{"position":"absolute"}}"#,
@@ -493,7 +483,6 @@ fn forced_breaks_are_refused_where_they_would_do_nothing() {
             "{style}{brk}"
         );
     }
-    // `break.before/after: page` inside them, or on an absolute node.
     for (d, path) in [
         (
             doc(
@@ -514,8 +503,6 @@ fn forced_breaks_are_refused_where_they_would_do_nothing() {
     ] {
         assert_eq!(one(&d), (C::InvalidValue, path), "{d}");
     }
-    // A forced break wins over `inside: avoid`, and a rotated or fixed node
-    // in the flow keeps its own.
     for ok in [
         in_box("", r#","break":{"inside":"avoid"}"#),
         doc(r#"{"type":"box","break":{"before":"page","after":"page"},"style":{"rotate":90}}"#),
@@ -563,7 +550,6 @@ fn rejects_corrupt_and_unknown_images() {
             ("INVALID_IMAGE", "pages[0].children[3].data"),
         ]
     );
-    // SVG text needs a font to be drawn with.
     assert!(
         e[3].message.contains("declares no fonts"),
         "{}",
@@ -584,7 +570,6 @@ fn rejects_corrupt_and_unknown_images() {
 
 #[test]
 fn images_over_the_pixel_limit_are_too_large() {
-    // A PNG header claiming 100000×100000 pixels: the probe reads no further.
     let mut huge = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
     huge.extend_from_slice(&100_000u32.to_be_bytes());
     huge.extend_from_slice(&100_000u32.to_be_bytes());
@@ -620,10 +605,8 @@ fn images_that_do_not_decode_are_invalid() {
     let fixture = crate::test_fixtures::fixture;
     let photo = fixture("images/photo.jpg");
     let sos = photo.windows(2).position(|w| w == [0xFF, 0xDA]).unwrap();
-    // Cut 20 bytes into the image data and padded with junk.
     let mut cut_jpeg = photo[..sos + 20].to_vec();
     cut_jpeg.extend_from_slice(&[0x5A; 64]);
-    // Lossless coding: the frame marker made SOF3.
     let mut lossless = photo.clone();
     let sof = lossless.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
     lossless[sof + 1] = 0xC3;
@@ -671,7 +654,6 @@ fn images_that_do_not_decode_are_invalid() {
     assert!(e[3].message.contains("truncated"), "{}", e[3].message);
     assert!(e[4].message.contains("lossless"), "{}", e[4].message);
 
-    // Render reports the same problem, at its path.
     let err = crate::render(
         doc.as_bytes(),
         InputFormat::Json,
@@ -691,7 +673,6 @@ fn images_that_do_not_decode_are_invalid() {
 
 #[test]
 fn validate_without_images_checks_everything_else() {
-    // More image references than the error cap, then an undeclared font.
     let images = vec![r#"{"type":"image","src":"logo"}"#; 100].join(",");
     let d = doc(&format!(
         r#"{images},{{"type":"image","data":"!!"}},
@@ -812,7 +793,6 @@ fn links_and_bookmarks() {
             C::UnknownField,
             "pages[0].children[1].link",
         ),
-        // The page of a node is that of a destination.
         (
             r#"{"type":"text","runs":[{"pageOf":"nope","font":"Inter-Regular","size":9}]}"#,
             C::UnknownAnchor,
@@ -833,7 +813,6 @@ fn links_and_bookmarks() {
             C::InvalidValue,
             "pages[0].children[1].runs[0].pageOf",
         ),
-        // An id under `display: none` is not a destination.
         (
             r##"{"type":"box","style":{"display":"none"},"children":[{"type":"box","id":"h"}]},{"type":"box","link":"#h"}"##,
             C::UnknownAnchor,
@@ -844,15 +823,12 @@ fn links_and_bookmarks() {
         assert_eq!(one(&d), (code, path.to_string()), "{child}");
     }
 
-    // A header shows the page of a node of the body.
     let d = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":100,"height":100},
         "header":{"type":"text","runs":[{"pageOf":"b","font":"Inter-Regular","size":9}]},
         "children":[{"type":"box","id":"b"}]}]}"#;
     assert_eq!(run(d), vec![]);
 
-    // A header, a footer and an overlay show the title of a bookmark; the
-    // flow does not, and the level is a bookmark's.
     let titled = |header: &str, child: &str| {
         format!(
             r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
@@ -910,7 +886,6 @@ fn links_and_bookmarks() {
         assert_eq!(one(&d), (code, path.to_string()), "{header} {child}");
     }
 
-    // A leader is a short pattern, in place of text.
     let led = |run: &str| doc(&format!(r#"{{"type":"text","runs":[{run}]}}"#));
     assert_eq!(
         run(&led(
@@ -935,7 +910,6 @@ fn links_and_bookmarks() {
         );
     }
 
-    // Ids in headers are not destinations; bookmarks are not allowed there.
     let d = r##"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},
         "header":{"type":"box","id":"h","bookmark":{"title":"H"}},
         "children":[{"type":"box","link":"#h"}]}]}"##;
@@ -1073,7 +1047,6 @@ fn grid_parity() {
             C::InvalidValue,
             "gridArea",
         ),
-        // Not in the parent's areas (the page root has none).
         (r#""gridArea":"a""#, C::InvalidValue, "gridArea"),
     ] {
         let d = doc(&format!(r#"{{"type":"box","style":{{{style}}}}}"#));
@@ -1232,7 +1205,6 @@ fn form_fields() {
            {"type":"field","field":{"name":"c","kind":"checkbox","checked":true}}"#,
     );
     assert_eq!(run(&ok), vec![]);
-    // At most one button of a radio group is checked.
     let two = doc(
         r#"{"type":"field","field":{"name":"r","kind":"radio","value":"1","checked":true}},
            {"type":"field","field":{"name":"q","kind":"radio","value":"1","checked":true}},
@@ -1296,7 +1268,6 @@ fn form_fields() {
     for (node, code, field) in cases {
         assert_eq!(one(&doc(node)), (code, format!("{f}.{field}")), "{node}");
     }
-    // List boxes: one value, or several with `multiSelect`.
     let list = |extra: &str| {
         doc(&format!(
             r#"{{"type":"field","field":{{"name":"l","kind":"list","font":"Inter-Regular","options":["x","y","z"]{extra}}}}}"#
@@ -1372,8 +1343,6 @@ fn form_fields() {
     ] {
         assert_eq!(one(&doc(node)), (code, format!("{f}.{path}")), "{node}");
     }
-    // Formats: on single-line text fields, with the keys of their type,
-    // and a value that fits.
     let text = |format: &str, value: &str| {
         doc(&format!(
             r#"{{"type":"field","field":{{"name":"t","kind":"text","font":"Inter-Regular","format":{format}{value}}}}}"#
@@ -1395,7 +1364,6 @@ fn form_fields() {
         ),
         (r#"{"type":"zip"}"#, r#","value":"02134""#),
         (r#"{"type":"ssn"}"#, ""),
-        // A time value is a time of day, or a date with a time.
         (
             r#"{"type":"time","pattern":"HH:MM:ss"}"#,
             r#","value":"2026-10-14T18:30:05""#,
@@ -1403,14 +1371,12 @@ fn form_fields() {
     ] {
         assert_eq!(run(&text(format, value)), vec![], "{format}");
     }
-    // A pattern is at most 64 characters.
     let pattern = |n: usize| format!(r#"{{"type":"date","pattern":"{}"}}"#, "d/".repeat(n / 2));
     assert_eq!(run(&text(&pattern(64), "")), vec![]);
     assert_eq!(
         one(&text(&pattern(66), "")),
         (C::InvalidValue, format!("{f}.format.pattern"))
     );
-    // A date value has no time of its own.
     assert_eq!(
         one(&text(
             r#"{"type":"date","pattern":"dd"}"#,
@@ -1518,7 +1484,6 @@ fn form_fields() {
         )),
         (C::InvalidValue, format!("{f}.format"))
     );
-    // Options and values are bounded.
     let select = |options: &[String]| {
         doc(&format!(
             r#"{{"type":"field","field":{{"name":"s","kind":"select","font":"Inter-Regular","options":{}}}}}"#,
@@ -1551,7 +1516,6 @@ fn form_fields() {
             "pages[0].children[1].field.name".to_string()
         )
     );
-    // Dots make groups; a name is either a field or a group.
     let ok = doc(
         r#"{"type":"field","field":{"name":"a.b","kind":"checkbox"}},
            {"type":"field","field":{"name":"a.c.d","kind":"checkbox"}},
@@ -1579,8 +1543,6 @@ fn form_fields() {
             "{pair}"
         );
     }
-    // A name with an error makes no groups and takes no name: the next
-    // field's `a` is not reported again.
     let bad = format!("a.{}", "b".repeat(129));
     let errs = run(&doc(&format!(
         r#"{{"type":"field","field":{{"name":"{bad}","kind":"checkbox"}}}},{{"type":"field","field":{{"name":"a","kind":"checkbox"}}}},{{"type":"field","field":{{"name":"{bad}","kind":"checkbox"}}}}"#
@@ -1783,8 +1745,6 @@ fn image_object_position_is_bounded() {
             r#"{{"type":"image","src":"logo","objectPosition":{position}}}"#
         ))
     };
-    // Points within ±14400 (the largest page edge), percentages within
-    // ±10000 %, bounds included.
     for ok in [
         r#"{"x":14400,"y":-14400}"#,
         r#"{"x":-14400,"y":14400}"#,
@@ -1811,7 +1771,6 @@ fn image_object_position_is_bounded() {
             "{bad}"
         );
     }
-    // Both axes are reported.
     let errs = run(&image(r#"{"x":"-20000%","y":20000}"#));
     let paths: Vec<_> = errs.iter().map(|e| (e.code, e.path.as_str())).collect();
     assert_eq!(
@@ -1870,7 +1829,6 @@ fn lengths_and_numbers_at_their_bounds_are_valid() {
 #[test]
 fn lengths_and_numbers_are_bounded() {
     for (node, path) in [
-        // Percentages, past ±10000 % or far past it.
         (format!(r#"{{"type":"box","style":{{"width":{HUGE_PERCENT}}}}}"#), "style.width"),
         (r#"{"type":"box","style":{"height":"10000.5%"}}"#.into(), "style.height"),
         (r#"{"type":"box","style":{"maxWidth":"20000%"}}"#.into(), "style.maxWidth"),
@@ -1884,7 +1842,6 @@ fn lengths_and_numbers_are_bounded() {
         (r#"{"type":"box","style":{"transformOrigin":["-10001%",0]}}"#.into(), "style.transformOrigin[0]"),
         (r#"{"type":"box","style":{"display":"grid","gridTemplateColumns":[10,{"repeat":2,"tracks":[10,"10001%"]}]}}"#.into(), "style.gridTemplateColumns[1].tracks[1]"),
         (r#"{"type":"box","style":{"display":"grid","gridAutoColumns":[{"fitContent":"10001%"}]}}"#.into(), "style.gridAutoColumns[0].fitContent"),
-        // Points past ±1000000, including numbers that are infinite as f32.
         (r#"{"type":"box","style":{"width":1000000.5}}"#.into(), "style.width"),
         (r#"{"type":"box","style":{"minHeight":1e30}}"#.into(), "style.minHeight"),
         (r#"{"type":"box","style":{"margin":{"bottom":-1e30}}}"#.into(), "style.margin.bottom"),
@@ -1899,7 +1856,6 @@ fn lengths_and_numbers_are_bounded() {
         (r#"{"type":"box","style":{"borderRadius":1e39}}"#.into(), "style.borderRadius"),
         (r#"{"type":"box","style":{"borderRadius":{"bottomLeft":2e6}}}"#.into(), "style.borderRadius.bottomLeft"),
         (r#"{"type":"box","break":{"minPresenceAhead":1e39}}"#.into(), "break.minPresenceAhead"),
-        // Other numbers: factors and angles within ±1000000.
         (r#"{"type":"box","style":{"flexGrow":1e39}}"#.into(), "style.flexGrow"),
         (r#"{"type":"box","style":{"flexShrink":2e6}}"#.into(), "style.flexShrink"),
         (r#"{"type":"box","style":{"aspectRatio":1e-30}}"#.into(), "style.aspectRatio"),
@@ -1908,13 +1864,11 @@ fn lengths_and_numbers_are_bounded() {
         (r#"{"type":"box","style":{"transform":[{"rotate":-2e6}]}}"#.into(), "style.transform[0].rotate"),
         (r#"{"type":"box","style":{"transform":[{"scale":[1,3e38]}]}}"#.into(), "style.transform[0].scale[1]"),
         (r#"{"type":"box","style":{"transform":[{"matrix":[1,0,0,1,0,-1e30]}]}}"#.into(), "style.transform[0].matrix[5]"),
-        // Tables.
         (r#"{"type":"table","columns":[{"width":1e39}],"rows":[]}"#.into(), "columns[0].width"),
         (r#"{"type":"table","columns":[{"width":10},{"width":"2000000fr"}],"rows":[]}"#.into(), "columns[1].width"),
         (r#"{"type":"table","columns":[{"width":10}],"rows":[{"minHeight":1e39,"cells":[{}]}]}"#.into(), "rows[0].minHeight"),
         (r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":1e39},"columns":[{"width":10}],"rows":[]}"#.into(), "style.borderSpacing"),
         (r#"{"type":"table","columns":[{"width":10}],"rows":[{"cells":[{"style":{"padding":{"left":"10001%"}}}]}]}"#.into(), "rows[0].cells[0].style.padding.left"),
-        // Text: the existing bounds also reject infinity.
         (r#"{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":10,"letterSpacing":1e39}]}"#.into(), "runs[0].letterSpacing"),
         (r#"{"type":"text","style":{"textIndent":1e39},"runs":[{"text":"x","font":"Inter-Regular","size":10}]}"#.into(), "style.textIndent"),
     ] {
@@ -1958,7 +1912,6 @@ fn images_1b() -> ImageStore {
         "veil",
         &br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" opacity="0.5"/></svg>"#[..],
     );
-    // Text is painted like a shape: its fill opacity is transparency.
     images.insert(
         "faint",
         &br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text y="8">a<tspan fill-opacity="0.5">b</tspan></text></svg>"#[..],
@@ -2064,7 +2017,6 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
             "children[0].runs[0].image.src",
             "image `logo` (partial alpha;",
         ),
-        // The first use is reported.
         (
             format!(r#"{{"type":"box","children":[{},{{"type":"box","style":{{"opacity":0.5}}}}]}}"#, text(r#","color":[0,0,0,0.5]"#)),
             "children[0].children[0].runs[0].color",
@@ -2072,8 +2024,6 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         ),
     ];
     for (child, path, what) in cases {
-        // `validate` does not know the level; with the render's options it
-        // reports what the render does.
         let d = doc(&child);
         let errors = validate(d.as_bytes(), InputFormat::Json, &fonts(), &images_1b());
         assert_eq!(errors, [], "{child}");
@@ -2099,7 +2049,6 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         ("PDFA_CONFLICT", true)
     );
 
-    // What draws nothing, or ignores alpha, is opaque.
     for child in [
         r#"{"type":"box","style":{"backgroundColor":[0,0,0,0]}}"#,
         r#"{"type":"box","style":{"opacity":0},"children":[{"type":"image","src":"photo"}]}"#,
@@ -2111,7 +2060,6 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
     ] {
         render_1b(&doc(child)).unwrap_or_else(|e| panic!("{child}: {e}"));
     }
-    // An emoji image with alpha: at its key.
     let emoji = |id: &str| {
         format!(
             r#"{{"version":1,"emojiImages":{{"😀":"{id}"}},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
@@ -2128,7 +2076,6 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         r#"{"version":1,"pages":[{"size":{"width":10,"height":10},"background":[1,0,0,0.5]}]}"#,
     )
     .unwrap();
-    // Another problem wins over transparency.
     let e = render_1b(&doc(r#"{"type":"box","debug":true,"style":{"width":-1}}"#)).unwrap_err();
     assert_eq!(e.code(), "OUT_OF_RANGE");
 }
@@ -2161,11 +2108,9 @@ fn pdf_a_1b_masks_binary_alpha_and_flattens_partial_alpha_when_asked() {
     let two_b = crate::RenderOptions::default()
         .with_pdf_a_level(crate::PdfALevel::A2b)
         .with_flatten_alpha(true);
-    // A stencil mask, with or without the option.
     assert_eq!(render("gif", &one_b).unwrap(), (false, true, true));
     assert_eq!(render("gif", &flatten).unwrap(), (false, true, true));
     assert_eq!(render("gif", &two_b).unwrap(), (true, false, false));
-    // Partial alpha: refused, or drawn on white, with no mask.
     let e = render("logo", &one_b).unwrap_err();
     assert!(e.to_string().contains("`flattenAlpha`"), "{e}");
     assert_eq!(render("logo", &flatten).unwrap(), (false, false, false));
@@ -2204,12 +2149,10 @@ fn validation_with_options_reports_what_the_render_would() {
         .with_pdf_a(true)
         .with_encryption(crate::Encryption::new().with_user_password("secret"));
     assert_eq!(check(&d, &encrypted)[0].path, "options.encryption");
-    // The document's own problems come first.
     let bad = doc(r#"{"type":"box","style":{"width":-1}}"#);
     let errors = check(&bad, &dated);
     assert_eq!(errors.len(), 2);
     assert_eq!(errors[1].path, "options.creationDate");
-    // A font that a render may be given later.
     let later = r#"{"version":1,"fonts":[{"id":"Later","family":"L"}],"pages":[{"size":{"width":10,"height":10}}]}"#;
     assert_eq!(check(later, &plain)[0].code, C::FontNotRegistered);
     assert_eq!(
@@ -2279,7 +2222,6 @@ fn pdf_a_rejects_pages_under_3_points() {
     for level in crate::PdfALevel::ALL {
         render(&pages(&[(3.0, 3.0), (3.0, 14400.0)]), Some(level)).unwrap();
     }
-    // Another problem wins.
     let e = render(
         &pages(&[(1.0, 1.0), (0.0, 1.0)]),
         Some(crate::PdfALevel::A2b),
@@ -2291,7 +2233,6 @@ fn pdf_a_rejects_pages_under_3_points() {
 #[test]
 fn background_images_are_checked_like_images() {
     let bg = |b: &str| doc(&format!(r#"{{"type":"box","backgroundImage":{b}}}"#));
-    // A 4 × 4 SVG.
     let data = "PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0JyBoZWlnaHQ9JzQnPjxyZWN0IHdpZHRoPSc0JyBoZWlnaHQ9JzQnIGZpbGw9J3JlZCcvPjwvc3ZnPg==";
     for ok in [
         r#"{"src":"logo"}"#.to_string(),
@@ -2335,7 +2276,6 @@ fn background_images_are_checked_like_images() {
         let (c, got) = one(&bg(bad));
         assert_eq!((c, got.as_str()), (code, path.as_str()), "{bad}");
     }
-    // Boxes only.
     for node in [
         r#"{"type":"text","runs":[],"backgroundImage":{"src":"logo"}}"#,
         r#"{"type":"image","src":"logo","backgroundImage":{"src":"logo"}}"#,
@@ -2389,7 +2329,6 @@ fn choice_options_spelling_and_alignment_are_checked_per_kind() {
         (code, path.as_str()),
         (C::InvalidValue, "pages[0].children[0].field.align")
     );
-    // A typed value needs the font's glyphs too.
     let (code, path) = one(&field(
         r#""kind":"select","options":["a"],"edit":true,"value":"☃""#,
     ));
@@ -2397,7 +2336,6 @@ fn choice_options_spelling_and_alignment_are_checked_per_kind() {
         (code, path.as_str()),
         (C::InvalidValue, "pages[0].children[0].field.value")
     );
-    // Notes take one of the standard icons.
     assert_eq!(
         run(&doc(
             r#"{"type":"note","note":{"contents":"x","icon":"newParagraph"}}"#
@@ -2460,7 +2398,6 @@ fn form_fields_show_only_characters_their_font_has() {
         );
         assert!(errs[0].message.contains("U+"), "{}", errs[0].message);
     }
-    // Line breaks are not drawn; a password's value is not shown.
     for extra in [
         r#""kind":"text","multiline":true,"value":"Käse\nCafé €""#,
         r#""kind":"text","password":true,"value":"日本""#,
@@ -2513,7 +2450,6 @@ fn vertical_align_of_a_run_is_baseline_super_or_sub() {
             vec![]
         );
     }
-    // The cell values are not run values.
     for v in ["middle", "top", "Super"] {
         assert_eq!(
             one(&text_run(&format!(r#","verticalAlign":"{v}""#))),
@@ -2581,7 +2517,6 @@ fn a_document_uses_a_bounded_number_of_feature_sets() {
     };
     let text = |n: usize| doc(&format!(r#"{{"type":"text","runs":[{}]}}"#, runs(n)));
     assert_eq!(run(&text(MAX_FEATURE_SETS)), vec![]);
-    // The same sets again, in another node and order, are not new.
     let again = doc(&format!(
         r#"{{"type":"text","runs":[{}]}},{{"type":"text","runs":[{}]}}"#,
         runs(MAX_FEATURE_SETS),
@@ -2780,7 +2715,6 @@ fn emoji_images_are_checked() {
         let (c, got) = one(&with(bad));
         assert_eq!((c, got.as_str()), (code, path), "{bad}");
     }
-    // At most 64 bytes: a ZWJ chain of 34 characters is 119.
     let long = ["👩"; 17].join("\u{200D}");
     assert!(long.chars().count() < 64 && long.len() > 64);
     let (c, path) = one(&with(&format!(r#""{long}":"logo""#)));
@@ -2791,7 +2725,6 @@ fn emoji_images_are_checked() {
     images.insert("svg", svg.as_bytes());
     images.insert("bad", b"not an image".as_slice());
     let errors = |map: &str| validate(with(map).as_bytes(), InputFormat::Json, &fonts(), &images);
-    // An image is checked as anywhere else: an SVG with text needs fonts.
     let e = errors(r#""😀":"svg""#);
     assert_eq!(
         (e[0].code, e[0].path.as_str()),
@@ -2807,7 +2740,6 @@ fn emoji_images_are_checked() {
         (e[0].code, e[0].path.as_str()),
         (C::InvalidImage, "emojiImages.😀")
     );
-    // At most 4096, reported once.
     let many: Vec<String> = (0..4097).map(|i| format!(r#""k{i}":"logo""#)).collect();
     assert_eq!(
         one(&with(&many.join(","))),
@@ -2883,12 +2815,10 @@ fn pdf_a_1b_rejects_colour_glyphs_that_need_transparency() {
         "{}",
         e.message
     );
-    // The COLR flag has solid layers only: it keeps its colour.
     let pdf = render("EmojiTest-COLR", "🇫🇷 b").unwrap();
     let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|w| w == &needle).count();
     assert_eq!(count(b"/Subtype /Form"), 1);
     assert_eq!(count(b"/SMask"), 0);
-    // The CBDT image's alpha is binary: a stencil mask.
     let pdf = render("EmojiTest-CBDT", "😀 b").unwrap();
     let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|w| w == &needle).count();
     assert_eq!((count(b"/ImageMask true"), count(b"/SMask")), (1, 0));
@@ -2899,7 +2829,6 @@ fn pdf_a_1b_rejects_colour_glyphs_that_need_transparency() {
 /// for an inline image.
 #[test]
 fn pdf_a_1b_names_the_source_of_an_svg_with_colour_glyphs() {
-    // `<svg …><text font-family="E" font-size="12">😀</text></svg>`.
     const SVG: &str = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+PHRleHQgeD0iMCIgeT0iMTUiIGZvbnQtZmFtaWx5PSJFIiBmb250LXNpemU9IjEyIj7wn5iAPC90ZXh0Pjwvc3ZnPg==";
     let mut fonts = fonts();
     fonts
@@ -2981,7 +2910,6 @@ fn floats_go_in_column_boxes_and_do_not_grow() {
     ] {
         assert_eq!(one(&doc(&json)), (code, path.into()), "{json}");
     }
-    // A forced break inside a float does nothing.
     let (code, path) = one(&doc(
         r#"{"type":"box","style":{"float":"left"},"children":[{"type":"pageBreak"},{"type":"box"}]}"#,
     ));
@@ -3107,7 +3035,6 @@ fn a_document_holds_a_bounded_number_of_table_slots() {
         one(&doc(&spanned_table(cols, rows + 1))),
         (C::OutOfRange, "pages[0].children[0].rows".into())
     );
-    // The slots of all the tables count.
     let two = format!(
         "{},{}",
         spanned_table(cols, rows / 2),
@@ -3148,7 +3075,6 @@ fn the_largest_spans_do_not_fit() {
         one(&table(r#"{},{"rowSpan":4294967295}"#)),
         (C::InvalidTable, format!("{path}.rowSpan"))
     );
-    // From the second row on, the row it reaches is past `u32::MAX`.
     let two_rows = doc(
         r#"{"type":"table","columns":[{"width":10},{"width":10}],"rows":[{"cells":[{},{}]},{"cells":[{"rowSpan":4294967295},{}]}]}"#,
     );

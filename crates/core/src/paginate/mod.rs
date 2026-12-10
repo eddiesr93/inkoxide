@@ -268,15 +268,9 @@ pub(crate) fn paginate(tree: &Tree<'_>, page_h: f32, lines: &mut dyn LineSource)
             header_above: std::collections::BTreeMap::new(),
         },
     };
-    // The synthetic root is a splittable column. A forced break still
-    // pending at its end has nothing to move, so it adds no page.
     p.place_children(0, 0.0);
     p.out.shift_bottom[0] = p.shift;
 
-    // Page ranges, bottom-up (children have larger indices than parents).
-    // Only nodes with a height make pages: a zero-height one (a trailing
-    // `pageBreak`, an empty box) at the top of a page after the last
-    // content stays at the foot of the last page instead.
     let mut last_page = 0u32;
     for i in (0..n).rev() {
         let (top, h) = p.out.paged_rect(tree, i as NodeIdx);
@@ -293,7 +287,6 @@ pub(crate) fn paginate(tree: &Tree<'_>, page_h: f32, lines: &mut dyn LineSource)
         }
         p.out.page_range[i] = range;
     }
-    // The root's own extent (min-height = one page) counts too.
     let (rt, rh) = p.out.paged_rect(tree, 0);
     last_page = last_page.max(p.out.page_of_bottom(rt + rh));
     p.out.pages = last_page.saturating_add(1);
@@ -302,9 +295,6 @@ pub(crate) fn paginate(tree: &Tree<'_>, page_h: f32, lines: &mut dyn LineSource)
     }
     p.out.page_range[0] = (0, last_page);
 
-    // Fixed nodes (outermost only), in the order the flow would paint
-    // them: depth first, siblings by `zIndex` then document order (the
-    // arena is breadth first).
     let mut stack = vec![0];
     while let Some(i) = stack.pop() {
         if i != 0 && tree.nodes[i as usize].node().is_some_and(|nd| nd.brk.fixed) {
@@ -365,7 +355,6 @@ fn in_flow(tree: &Tree<'_>, c: NodeIdx) -> bool {
 fn forced_breaks(tree: &Tree<'_>) -> (Vec<bool>, Vec<bool>) {
     let n = tree.nodes.len();
     let (mut forced, mut leads) = (vec![false; n], vec![false; n]);
-    // Children have larger indices than parents.
     for i in (0..n).rev() {
         let kids: Vec<(NodeIdx, &Node)> = tree
             .children(i as NodeIdx)
@@ -380,8 +369,6 @@ fn forced_breaks(tree: &Tree<'_>) -> (Vec<bool>, Vec<bool>) {
                 || forced[c as usize];
         }
         if let Some(&(c, node)) = kids.first() {
-            // A leading `pageBreak` is taken by the next node that is not
-            // one; without one it is not taken at all.
             let followed = kids[1..].iter().any(|&(_, nd)| !page_break(nd));
             leads[i] = (page_break(node) && followed)
                 || node.brk.before == BreakMode::Page
@@ -430,7 +417,6 @@ impl Paginator<'_, '_, '_> {
         if moves_whole(node) {
             return true;
         }
-        // Kept together only while that is possible.
         let tall = self.tree.nodes[i as usize].geo.h > self.h + PAGED_EPS;
         if node.brk.inside == InsideMode::Avoid && !tall && !self.forced[i as usize] {
             return true;
@@ -483,8 +469,6 @@ impl Paginator<'_, '_, '_> {
                     return g.h;
                 };
                 let (orphans, widows) = self.orphans_widows_of(i, node, &l);
-                // Too short to leave `orphans` and carry `widows` lines: it
-                // moves whole.
                 if orphans > 0 && l.lines.len() >= orphans + widows {
                     let last = &l.lines[orphans - 1];
                     (cy - g.y) + last.top + last.height
@@ -493,14 +477,11 @@ impl Paginator<'_, '_, '_> {
                 }
             }
             NodeKind::Table(_) => {
-                // Header rows plus the first body row group.
                 let Some(t) = self.tree.tables.get(&i).cloned() else {
                     return g.h;
                 };
                 let Rect { y: cy, .. } = g.content_box();
                 let first_body = t.groups.iter().find(|r| r.start >= t.header_rows);
-                // A first row taller than a page splits inside its cells
-                // (`split_table`): only the first line of each cell counts.
                 if let Some(r) = first_body.filter(|r| {
                     r.len() == 1 && t.row_h[r.start] + t.header_height() > self.h + PAGED_EPS
                 }) {
@@ -528,7 +509,6 @@ impl Paginator<'_, '_, '_> {
                 }
                 need
             }
-            // Kept together up to its first forced break.
             NodeKind::Box { .. }
                 if node.brk.inside == InsideMode::Avoid && self.forced[i as usize] =>
             {
@@ -624,7 +604,6 @@ impl Paginator<'_, '_, '_> {
         let Some(node) = ln.node() else { return };
         let g = ln.geo;
         let atomic = self.atomic(i, node);
-        // The parent's break already moved this node to a new page.
         let taken = std::mem::take(&mut self.lead_taken);
 
         if matches!(node.kind, NodeKind::PageBreak) {
@@ -635,8 +614,6 @@ impl Paginator<'_, '_, '_> {
             }
             return;
         }
-        // A break before this node: one pending from the content before
-        // it, or its own (or its first child's) `before`.
         let lead =
             !taken && (node.brk.before == BreakMode::Page || (!atomic && self.leads[i as usize]));
         let broke = match self.pending.take() {
@@ -644,9 +621,6 @@ impl Paginator<'_, '_, '_> {
             None => lead.then_some(g.y + self.shift),
         };
         if let Some(y) = broke {
-            // Never an empty page: with nothing above the break on its page
-            // (at the start of the flow, below a top margin), the node
-            // starts a page already.
             if self.content_above(y) {
                 self.push(y);
             }
@@ -757,9 +731,6 @@ impl Paginator<'_, '_, '_> {
             return;
         };
         let rows: Vec<NodeIdx> = self.tree.children(i).collect();
-        // Room kept at the top of a continuation page: this table's header
-        // rows, below those of the tables it is nested in. Header rows that
-        // leave no room on a page are not repeated.
         let header_h = if t.repeats_header(self.reserve, self.h) {
             self.reserve + t.header_height()
         } else {
@@ -768,8 +739,6 @@ impl Paginator<'_, '_, '_> {
         if self.reserve > 0.0 && t.header_rows > 0 {
             self.out.header_above.insert(i, self.reserve);
         }
-        // Paged y where body rows start on the current continuation page;
-        // a group placed there is never pushed again (it is sliced).
         let mut fresh_start = f32::NEG_INFINITY;
         let table_top = self.tree.nodes[i as usize].geo.y + self.shift;
         for group in &t.groups {
@@ -778,17 +747,13 @@ impl Paginator<'_, '_, '_> {
             let g_h: f32 = t.row_h[group.clone()].iter().sum();
             let top = g_top + self.shift;
             let is_header = group.end <= t.header_rows;
-            // A single row taller than a page splits inside its cells.
             let splits = !is_header && group.len() == 1 && g_h + header_h > self.h + PAGED_EPS;
             if !is_header && (top - fresh_start).abs() > PAGED_EPS {
                 let mut overflows =
                     top + g_h > self.page_end(top) + PAGED_EPS && !self.at_page_top(top);
                 if splits && top + self.row_head(first) <= self.page_end(top) + PAGED_EPS {
-                    // It starts here if the first line of every cell fits.
                     overflows = false;
                 }
-                // A group that lands exactly at the top of a later page
-                // (without being pushed) also needs room for the header.
                 let at_new_page =
                     self.at_page_top(top) && self.out.page_of(top) > self.out.page_of(table_top);
                 if overflows || at_new_page {
@@ -875,20 +840,17 @@ impl Paginator<'_, '_, '_> {
         let lines = &layout.lines;
         let n = lines.len();
         let mut shifts: Vec<f32> = Vec::with_capacity(n);
-        // First line on the current page.
         let mut chunk = 0usize;
         let mut k = 0usize;
         while k < n {
             let top = cy + lines[k].top + self.shift;
             let overflows =
                 top + lines[k].height > self.page_end(top) + PAGED_EPS && !self.at_page_top(top);
-            // A line that lands exactly on a later page top breaks too.
             let new_page = k > chunk
                 && self.out.page_of(top) > self.out.page_of(cy + lines[k - 1].top + shifts[k - 1]);
             if overflows || new_page {
                 let wanted = n.saturating_sub(widows);
                 if wanted < k && wanted >= chunk + orphans {
-                    // Carry more lines over: replay from the earlier break.
                     self.shift = shifts[wanted];
                     shifts.truncate(wanted);
                     k = wanted;

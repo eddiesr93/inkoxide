@@ -30,16 +30,11 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Option<Vec<u8>>, String> {
 
 fn woff(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let too_large = || format!("WOFF font decodes to more than {} MiB", MAX_SFNT_SIZE >> 20);
-    // Every table counts at its declared size before anything is decoded:
-    // stored tables are copied from `bytes`, and several entries of the
-    // directory may point at the same bytes.
     if declared_size(bytes).is_some_and(|n| n > MAX_SFNT_SIZE as u64) {
         return Err(too_large());
     }
     let decoded = wuff::decompress_woff1_with_custom_z(bytes, &mut |table, len| {
         let mut out = Vec::with_capacity(len);
-        // One byte more than declared, so that a longer stream fails
-        // wuff's length check instead of being cut silently.
         flate2::read::ZlibDecoder::new(table)
             .take(len as u64 + 1)
             .read_to_end(&mut out)?;
@@ -70,7 +65,6 @@ pub(super) fn woff_from_sfnt(sfnt: &[u8], compress: bool, orig_len: Option<u32>)
     for t in tables {
         let (offset, length) = (t.offset() as usize, t.length());
         let raw = &sfnt[offset..offset + length as usize];
-        // Stored as is when compression does not make the table smaller.
         let mut z = Vec::new();
         flate2::read::ZlibEncoder::new(raw, flate2::Compression::best())
             .read_to_end(&mut z)
@@ -88,13 +82,13 @@ pub(super) fn woff_from_sfnt(sfnt: &[u8], compress: bool, orig_len: Option<u32>)
     }
     let mut out = Vec::new();
     out.extend_from_slice(b"wOFF");
-    out.extend_from_slice(&sfnt[..4]); // flavor
+    out.extend_from_slice(&sfnt[..4]);
     out.extend_from_slice(&((start + data.len()) as u32).to_be_bytes());
     out.extend_from_slice(&(tables.len() as u16).to_be_bytes());
-    out.extend_from_slice(&[0; 2]); // reserved
-    out.extend_from_slice(&(sfnt.len() as u32).to_be_bytes()); // totalSfntSize
-    out.extend_from_slice(&[0, 1, 0, 0]); // version 1.0
-    out.extend_from_slice(&[0; 20]); // no metadata or private data
+    out.extend_from_slice(&[0; 2]);
+    out.extend_from_slice(&(sfnt.len() as u32).to_be_bytes());
+    out.extend_from_slice(&[0, 1, 0, 0]);
+    out.extend_from_slice(&[0; 20]);
     out.extend_from_slice(&dir);
     out.extend_from_slice(&data);
     out
@@ -123,14 +117,11 @@ mod tests {
         assert!(decode(&woff_from_sfnt(&sfnt, true, None))
             .unwrap()
             .is_some());
-        // Every table claims 4 GiB: rejected before anything is allocated.
         let bomb = woff_from_sfnt(&sfnt, true, Some(u32::MAX));
         assert_eq!(
             decode(&bomb).unwrap_err(),
             "WOFF font decodes to more than 128 MiB"
         );
-        // Stored tables that each fit, but whose entries all point at the
-        // same bytes: 2,100 copies of 64 KiB add up to more than 128 MiB.
         let block = 64 << 10;
         let copies = 2100;
         let start = 44 + 20 * copies;
@@ -139,11 +130,11 @@ mod tests {
         shared.extend_from_slice(&((start + block) as u32).to_be_bytes());
         shared.extend_from_slice(&(copies as u16).to_be_bytes());
         shared.extend_from_slice(&[0; 2]);
-        shared.extend_from_slice(&u32::MAX.to_be_bytes()); // totalSfntSize
+        shared.extend_from_slice(&u32::MAX.to_be_bytes());
         shared.extend_from_slice(&[0, 1, 0, 0]);
         shared.extend_from_slice(&[0; 20]);
         for i in 0..copies {
-            shared.extend_from_slice(&(i as u32).to_be_bytes()); // tag
+            shared.extend_from_slice(&(i as u32).to_be_bytes());
             shared.extend_from_slice(&(start as u32).to_be_bytes());
             shared.extend_from_slice(&(block as u32).to_be_bytes());
             shared.extend_from_slice(&(block as u32).to_be_bytes());
@@ -154,7 +145,6 @@ mod tests {
             decode(&shared).unwrap_err(),
             "WOFF font decodes to more than 128 MiB"
         );
-        // Tables that inflate to less than they declare.
         let short = woff_from_sfnt(&sfnt, true, Some(1 << 20));
         assert_eq!(decode(&short).unwrap_err(), "not a valid WOFF font");
     }
@@ -186,9 +176,8 @@ mod tests {
     /// bytes, stored as the Brotli stream `data`, followed by `private`
     /// bytes of private data.
     fn woff2(orig_length: u32, data: &[u8], private: usize) -> Vec<u8> {
-        let mut dir = vec![63]; // tag follows, null transform
+        let mut dir = vec![63];
         dir.extend_from_slice(b"name");
-        // UIntBase128: seven bits a byte, most significant first.
         let mut n = orig_length;
         let mut digits = vec![(n & 0x7f) as u8];
         while n >= 0x80 {
@@ -201,15 +190,15 @@ mod tests {
         let mut out = Vec::with_capacity(len);
         out.extend_from_slice(b"wOF2\0\x01\0\0");
         out.extend_from_slice(&(len as u32).to_be_bytes());
-        out.extend_from_slice(&1u16.to_be_bytes()); // numTables
-        out.extend_from_slice(&[0; 2]); // reserved
+        out.extend_from_slice(&1u16.to_be_bytes());
+        out.extend_from_slice(&[0; 2]);
         let sfnt_size = (u64::from(orig_length) + 28)
             .next_multiple_of(4)
             .min(u32::MAX.into()) as u32;
-        out.extend_from_slice(&sfnt_size.to_be_bytes()); // totalSfntSize
-        out.extend_from_slice(&(data.len() as u32).to_be_bytes()); // totalCompressedSize
-        out.extend_from_slice(&[0, 1, 0, 0]); // version 1.0
-        out.extend_from_slice(&[0; 12]); // no metadata
+        out.extend_from_slice(&sfnt_size.to_be_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        out.extend_from_slice(&[0, 1, 0, 0]);
+        out.extend_from_slice(&[0; 12]);
         let (offset, length) = if private > 0 {
             (data_end, private)
         } else {
@@ -225,21 +214,11 @@ mod tests {
 
     #[test]
     fn woff2_bombs_fail_before_they_expand() {
-        // The file is well formed: the same table with a stream of its
-        // size decodes.
         let ordinary = woff2(1024, ZEROS_1_KIB, 0);
-        // A 4 GiB table in a 300-byte file: rejected by its compression
-        // ratio before anything is allocated or decompressed.
         let claims = woff2(u32::MAX, ZEROS_256_MIB, 0);
         assert!(claims.len() < 300);
-        // A plausible ratio, padded with private data, but more than the
-        // 128 MiB limit: rejected before decompressing.
         let padded = woff2(200 << 20, ZEROS_256_MIB, 3 << 20);
-        // A stream that expands to 256 MiB in a table that declares 16 KiB:
-        // decoded into a 16 KiB buffer, which it overflows.
         let expands = woff2(16 << 10, ZEROS_256_MIB, 0);
-        // Decoding 256 MiB would take seconds; each bomb fails as fast as
-        // the 1 KiB table decodes.
         for (what, bomb) in [
             ("claims", &claims),
             ("padded", &padded),
@@ -259,7 +238,6 @@ mod tests {
                 },
             );
         }
-        // Registration reports each as a font error.
         for bomb in [claims, padded, expands] {
             let err = super::super::FontStore::new()
                 .register("bomb", bomb)

@@ -376,8 +376,6 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                 .with_subset_fonts(!out.full_fonts)
                 .with_hyphenation(load_hyphenation(&out)?)
                 .with_tagged(out.tagged);
-            // Cold start: font registration plus the first render, which
-            // also fills the process-wide caches.
             let cold = Instant::now();
             let (fonts, images) = load_resources(&res)?;
             inkoxide::render(&bytes, format, &opts, &fonts, &images).map_err(|e| describe(&e))?;
@@ -480,7 +478,6 @@ mod tests {
         ])
         .is_ok());
         assert!(parse(&["bench", "d.json", "--full-fonts", "--msgpack"]).is_ok());
-        // What a render checks, validation checks too.
         assert!(parse(&[
             "validate",
             "d.json",
@@ -533,8 +530,6 @@ mod tests {
         assert_eq!(level(&["--pdf-a"]), Ok(Some(PdfALevel::A2b)));
         assert_eq!(level(&["--pdf-a=1b"]), Ok(Some(PdfALevel::A1b)));
         assert_eq!(level(&["--pdf-a=3b"]), Ok(Some(PdfALevel::A3b)));
-        // A bare flag before another flag or the document does not take it
-        // as its level.
         assert_eq!(
             level(&["--pdf-a", "--no-compress"]),
             Ok(Some(PdfALevel::A2b))
@@ -547,7 +542,6 @@ mod tests {
             (doc, checked.pdf_a),
             (PathBuf::from("doc.json"), Some(PdfALevel::A2b))
         );
-        // The level follows an equals sign.
         assert!(level(&["--pdf-a", "1b"]).is_err());
         assert_eq!(level(&["--pdf-a=2a"]), Ok(Some(PdfALevel::A2a)));
         assert!(level(&["--pdf-a=2u"])

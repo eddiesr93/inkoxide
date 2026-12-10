@@ -108,7 +108,6 @@ export function inherit(parent: TextCtx, own: FlatStyle, extra?: InheritExtra): 
   }
   const c: TextCtx = { ...parent };
   if (changes) {
-    // Another face: the builder resolves the font again.
     if (
       own.fontFamily !== undefined ||
       own.fontWeight !== undefined ||
@@ -126,13 +125,11 @@ export function inherit(parent: TextCtx, own: FlatStyle, extra?: InheritExtra): 
     if (extra.hyphenate !== undefined) c.hyphenate = extra.hyphenate;
     if (extra.hyphenation !== undefined) {
       c.hyphenation = extra.hyphenation ?? undefined;
-      // A callback given to this element applies even where an ancestor turned hyphenation off.
       const ownSwitch = own.hyphenate ?? extra.hyphenate;
       if (extra.hyphenation && c.hyphenate === false && ownSwitch === undefined) c.hyphenate = undefined;
     }
     if (extra.link !== undefined) {
       c.link = extra.link;
-      // The slop is the link's own: a link inside another does not take the outer one's.
       c.linkSlop = extra.linkSlop;
     }
     if (extra.verticalAlign !== undefined) c.verticalAlign = extra.verticalAlign;
@@ -322,8 +319,6 @@ export function boxStyle(s: FlatStyle, currentColor: Color, cell = false): Style
     cache.set(s, plan);
   }
   if (!plan.usesCurrent) return plan.fixed;
-  // By value: the builder makes a colour of its own on every build, so identity would add an entry
-  // to a style that outlives it (the Tailwind cache keeps the style) on every render.
   const key = currentColor.join(',');
   plan.byColor ??= new Map();
   if (plan.byColor.has(key)) return plan.byColor.get(key);
@@ -420,8 +415,6 @@ function computeBox(s: FlatStyle, currentColor: Color, cell: boolean): Style | u
     out.borderRadius = s.borderRadius;
     any = true;
   }
-  // CSS order: translate, rotate, scale, then the transform list. A lone rotation keeps the
-  // engine's `rotate` (smaller trees, same result).
   if (s.translate !== undefined || s.scale !== undefined || (s.transform?.length ?? 0) > 0) {
     const ops: TransformOp[] = [];
     if (s.translate) ops.push({ translate: s.translate });
@@ -442,7 +435,6 @@ function computeBox(s: FlatStyle, currentColor: Color, cell: boolean): Style | u
     out.borderSpacing = s.borderSpacing;
     any = true;
   }
-  // A run's `verticalAlign` (`super`) is the tree builder's, and an error on a cell.
   if (cell && s.verticalAlign !== undefined && runAlignOf(s) === undefined) {
     out.verticalAlign = s.verticalAlign as Style['verticalAlign'];
     any = true;
@@ -462,7 +454,6 @@ export function textNodeStyle(
     out = out === base ? { ...base } : out;
     (out as Style)[k] = v;
   };
-  // `start` is the engine default; `left` is the same in a left-to-right paragraph.
   const ltr = ctx.direction === undefined || ctx.direction === 'ltr';
   if (ctx.textAlign !== undefined && ctx.textAlign !== 'start' && !(ctx.textAlign === 'left' && ltr)) {
     set('textAlign', ctx.textAlign);
@@ -482,14 +473,10 @@ export function textNodeStyle(
   if (ctx.hyphenationPenalty !== undefined && ctx.hyphenationPenalty !== 50) {
     set('hyphenationPenalty', ctx.hyphenationPenalty);
   }
-  // A hyphenation callback replaces the patterns: the engine would break the words it keeps whole.
   if (usesPatterns(ctx)) set('hyphenate', true);
   if (ctx.lang !== undefined && ctx.lang !== docLang) set('lang', ctx.lang);
   return out;
 }
-
-// ---------------------------------------------------------------------------------------------
-// The `style` prop
 
 function toColor(v: string | Color): ColorValue {
   return typeof v === 'string' ? parseColor(v) : v;
@@ -559,7 +546,6 @@ function setAxesAndSides(
   each: Record<'Top' | 'Right' | 'Bottom' | 'Left', string | number | undefined>,
   units: Units | undefined,
 ): void {
-  // Padding takes no `auto`.
   const kind = prop === 'padding' ? 'lenPercent' : 'len';
   const set = (side: string, v: string | number | undefined) => {
     if (v !== undefined) out[`${prop}${side}`] = lengthOf(kind, `${prop}${side}`, v, units);
@@ -584,12 +570,10 @@ export function withStyleProp(
 ): FlatStyle {
   const { applied, checked } = styleList(style, page);
   const outer: Units = { em: parentSize, page };
-  // The font size comes first: `em` in every other length depends on it.
   const units: Units = { em: fontSizeOf(applied, parentSize, page) ?? base.fontSize ?? parentSize, page };
   let s = base;
   for (const p of applied) s = over(s, fromStyleProp(p, units, outer));
   assertFinite(s);
-  // A block for another page size is checked too: a mistake in it fails on every page.
   for (const { query, style: p } of checked) {
     try {
       const flat = fromStyleProp(p, units, outer);
@@ -651,7 +635,6 @@ function styleList(
     let own: Record<string, unknown> | undefined;
     const blocks: Array<[MediaQuery, StyleProp]> = [];
     for (const [key, value] of Object.entries(p)) {
-      // `@media` and a query: `@mediaprint` is not one, and fails as a style key.
       if (!/^@media[\s(]/.test(key)) continue;
       own ??= { ...p };
       delete own[key];
@@ -832,7 +815,6 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   }
   if (textWrap !== undefined) out.textWrap = new Reader('textWrap').textWrap(String(textWrap));
   if (verticalAlign !== undefined) {
-    // A number (points up) or a CSS keyword; an `<Image>` in a `<Text>` takes them all.
     const v = verticalAlign as unknown;
     if (typeof v === 'number') {
       if (!Number.isFinite(v)) throw new Error(`verticalAlign ${v} is not a finite number of points`);
@@ -858,7 +840,6 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
     const c = toColor(decoColor);
     if (c !== 'currentColor') out.decorationColor = c;
   }
-  // As the classes read them: `em` is the size of the text they apply to, not the element's.
   if (lineHeight !== undefined) {
     out.lineHeight =
       typeof lineHeight === 'number'
@@ -874,7 +855,6 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   if (fontFamily !== undefined) out.fontFamily = typeof fontFamily === 'string' ? [fontFamily] : fontFamily;
   setEdges(out, 'padding', '', padding, (v) => lengthOf('lenPercent', 'padding', v, units));
   setEdges(out, 'margin', '', margin, (v) => lengthOf('len', 'margin', v, units));
-  // Axis and per-side keys are more specific than the shorthand: applied after it, in that order.
   setAxesAndSides(
     out,
     'padding',
@@ -903,7 +883,6 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   setAxesAndSides(out, 'inset', {}, { Top: top, Right: right, Bottom: bottom, Left: left }, units);
   setEdges(out, 'border', 'Width', borderWidth, (v) => lengthOf('points', 'borderWidth', v, units));
   setEdges<string | Color>(out, 'border', 'Color', borderColor, toColor);
-  // Per-side keys (`borderBottomWidth`, …) arrive in `rest`; convert their units and colours here.
   for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
     const w = out[`border${side}Width`];
     if (w !== undefined) out[`border${side}Width`] = lengthOf('points', `border${side}Width`, w, units);
@@ -912,14 +891,12 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   }
   if (typeof borderStyle === 'string') out.borderStyle = borderStyle;
   else setEdges(out, 'border', 'Style', borderStyle);
-  // The shorthand strings fill what the keys above leave unset: a side first, then `border`.
   const sideBorders = { Top: borderTop, Right: borderRight, Bottom: borderBottom, Left: borderLeft };
   for (const [side, v] of Object.entries(sideBorders)) {
     if (v === undefined) continue;
     const b = borderShorthand(`border${side}`, v, units);
     out[`border${side}Width`] ??= b.width;
     if (b.color !== undefined) out[`border${side}Color`] ??= b.color;
-    // A string `borderStyle` is a longhand for every side.
     if (b.style !== undefined && out.borderStyle === undefined) out[`border${side}Style`] ??= b.style;
   }
   if (border !== undefined) {

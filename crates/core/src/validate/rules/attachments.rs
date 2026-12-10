@@ -167,7 +167,6 @@ impl Checker<'_> {
                 ("src", usize::try_from(len).unwrap_or(usize::MAX))
             }
             FileSource::Inline(inline) => {
-                // Too large is told before decoding.
                 if inline.max_len() <= MAX_ATTACHMENT_BYTES + 3 {
                     match inline.bytes() {
                         Ok(b) => ("data", b.len()),

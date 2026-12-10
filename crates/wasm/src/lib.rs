@@ -24,10 +24,8 @@
 //! Every operation is a safe function of byte slices, tested natively; the
 //! `ink_*` exports only move the bytes.
 
-// Every error is a `Failure` for JavaScript (see `inkoxide-binding`).
 #![allow(clippy::missing_errors_doc)]
 
-// Used by the build with threads only, and tested natively.
 #[cfg_attr(not(target_feature = "atomics"), allow(dead_code))]
 mod alloc;
 mod images;
@@ -40,7 +38,6 @@ use std::cell::RefCell;
 use inkoxide::{FontStore, HyphenationStore, InkoxideError, InputFormat};
 use inkoxide_binding::Failure;
 
-// Only the render thread, which calls the `ink_*` exports, uses these.
 thread_local! {
     /// Fonts registered through `registerFont`, shared by all renders.
     static FONTS: RefCell<FontStore> = RefCell::default();
@@ -175,8 +172,6 @@ pub fn render(
     let core = core
         .with_deferred_fonts(deferred_fonts)
         .with_attachments(images::parse_files(files)?);
-    // The engine is built without `msgpack` for this binding, but a
-    // workspace build unifies features: refuse it here too.
     if format == InputFormat::MessagePack {
         return Err(Failure::new("PARSE_ERROR", "", inkoxide::JSON_ONLY).into());
     }
@@ -197,8 +192,6 @@ pub fn version() -> String {
     )
 }
 
-// The C ABI.
-
 /// Takes a buffer [`ink_alloc`] gave.
 ///
 /// # Safety
@@ -206,7 +199,6 @@ pub fn version() -> String {
 /// `ptr` and `len` are a pointer [`ink_alloc`] returned and the length it
 /// was given, and the buffer is not used again.
 unsafe fn take(ptr: *mut u8, len: usize) -> Box<[u8]> {
-    // SAFETY: `ink_alloc` leaked a `Box<[u8]>` of `len` bytes at `ptr`.
     unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) }
 }
 
@@ -234,8 +226,6 @@ pub extern "C" fn ink_alloc(len: usize) -> *mut u8 {
 /// As [`take`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ink_free(ptr: *mut u8, len: usize) {
-    // SAFETY: the caller upholds this function's contract: a buffer from
-    // `ink_alloc` that no call took.
     drop(unsafe { take(ptr, len) });
 }
 
@@ -269,7 +259,6 @@ pub unsafe extern "C" fn ink_register_font(
     data: *mut u8,
     data_len: usize,
 ) -> u32 {
-    // SAFETY: buffers from `ink_alloc`, each passed once.
     let (id, data) = unsafe { (take(id, id_len), take(data, data_len)) };
     finish(register_font(&id, &data).map(|()| Vec::new()))
 }
@@ -281,7 +270,6 @@ pub unsafe extern "C" fn ink_register_font(
 /// As [`take`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ink_unregister_font(id: *mut u8, id_len: usize) -> u32 {
-    // SAFETY: a buffer from `ink_alloc`, passed once.
     let id = unsafe { take(id, id_len) };
     u32::from(unregister_font(&id))
 }
@@ -298,7 +286,6 @@ pub unsafe extern "C" fn ink_register_hyphenation_patterns(
     data: *mut u8,
     data_len: usize,
 ) -> u32 {
-    // SAFETY: buffers from `ink_alloc`, each passed once.
     let (lang, data) = unsafe { (take(lang, lang_len), take(data, data_len)) };
     finish(register_hyphenation_patterns(&lang, &data).map(|()| Vec::new()))
 }
@@ -313,7 +300,6 @@ pub unsafe extern "C" fn ink_unregister_hyphenation_patterns(
     lang: *mut u8,
     lang_len: usize,
 ) -> u32 {
-    // SAFETY: a buffer from `ink_alloc`, passed once.
     let lang = unsafe { take(lang, lang_len) };
     u32::from(unregister_hyphenation_patterns(&lang))
 }
@@ -341,7 +327,6 @@ pub unsafe extern "C" fn ink_validate(
     files_len: usize,
     has_options: u32,
 ) -> u32 {
-    // SAFETY: buffers from `ink_alloc`, each passed once.
     let (doc, format, images, options, files) = unsafe {
         (
             take(doc, doc_len),
@@ -372,7 +357,6 @@ pub unsafe extern "C" fn ink_render(
     files: *mut u8,
     files_len: usize,
 ) -> u32 {
-    // SAFETY: buffers from `ink_alloc`, each passed once.
     let (doc, options, images, files) = unsafe {
         (
             take(doc, doc_len),
@@ -415,7 +399,6 @@ pub unsafe extern "C" fn ink_register_builtin_hyphenation(
     data: *mut u8,
     data_len: usize,
 ) -> u32 {
-    // SAFETY: buffers from `ink_alloc`, each passed once.
     let (file, data) = unsafe { (take(file, file_len), take(data, data_len)) };
     finish(register_builtin_hyphenation(&file, &data).map(|()| Vec::new()))
 }
@@ -427,7 +410,6 @@ pub unsafe extern "C" fn ink_register_builtin_hyphenation(
 /// As [`take`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ink_hyphenation_file(lang: *mut u8, lang_len: usize) -> u32 {
-    // SAFETY: a buffer from `ink_alloc`, passed once.
     let lang = unsafe { take(lang, lang_len) };
     finish(Ok(hyphenation_file(&lang).into_bytes()))
 }

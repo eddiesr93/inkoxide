@@ -64,7 +64,6 @@ pub fn parse_areas(rows: &[String]) -> Result<Areas<'_>, (Code, String)> {
     if grid.len().saturating_mul(ncols) > MAX_AREA_CELLS {
         return Err((Code::OutOfRange, format!("at most {MAX_AREA_CELLS} cells")));
     }
-    // name -> (index in `order`, cell count)
     let mut seen: HashMap<&str, (usize, usize)> = HashMap::new();
     let mut order: Vec<GridArea<'_>> = Vec::new();
     for (r, row) in grid.iter().enumerate() {

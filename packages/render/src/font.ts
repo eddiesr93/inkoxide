@@ -177,7 +177,6 @@ const bytesView = (src: FontSrc): Uint8Array | undefined =>
 /** Whether two sources are the same font: the same bytes, or the same path or URL. */
 function sameSource(a: FontSrc, b: FontSrc): boolean {
   if (a === b) return true;
-  // Two blobs are read when the font loads: the same one only.
   if (isBlob(a) || isBlob(b)) return false;
   const x = bytesView(a);
   const y = bytesView(b);
@@ -190,8 +189,6 @@ async function bytesOf(src: FontSrc): Promise<Uint8Array> {
   if (src instanceof ArrayBuffer) return new Uint8Array(src);
   if (isBlob(src)) return new Uint8Array(await src.arrayBuffer());
   const files = engineHost().files;
-  // Without files (in a browser), text is a URL, relative to the page; a file path is an error
-  // (`file:`, a drive letter or a backslash).
   if (!files && typeof src === 'string' && src.includes('\\')) throw new Error(NO_FILES);
   const url =
     src instanceof URL
@@ -202,7 +199,6 @@ async function bytesOf(src: FontSrc): Promise<Uint8Array> {
           ? onPage(src)
           : undefined;
   if (url && (url.protocol === 'http:' || url.protocol === 'https:')) {
-    // The URL comes from the developer, not a template, so redirects are followed.
     const limits = { timeoutMs: FONT_TIMEOUT_MS, maxBytes: MAX_FONT_BYTES };
     return fetchBytes(url, {}, limits, (why, cause) => {
       throw new Error(why, { cause });
@@ -379,7 +375,6 @@ export function loadRegisteredFonts(): Promise<void> {
     }
     if (failed) throw failed;
   });
-  // A failed batch does not block later ones; the caller of this load sees the error.
   const result = loading;
   loading = loading.catch(() => {});
   return result;

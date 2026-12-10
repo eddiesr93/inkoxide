@@ -1,6 +1,3 @@
-// Vue's custom renderer for Inkoxide: Vue creates and inserts host nodes of `@inkoxide/tree`
-// instead of DOM nodes. Templates render once and synchronously, so the update paths exist only
-// for completeness.
 import {
   type CommentNode,
   componentNames,
@@ -72,7 +69,6 @@ const vueNames: Trace = (origin) => {
 
 function insert(child: HostNode, parent: Parent, anchor?: HostNode | null): void {
   links.insert(child, parent, anchor);
-  // A string's stack is that of the element it is in.
   if (child.kind === 'text') child.origin = 'kind' in parent ? parent : undefined;
 }
 
@@ -260,7 +256,6 @@ export function mount(root: object, parent?: HostType): Container {
   }
   if (captured) {
     const { error, instance } = captured;
-    // The stack first: unmounting ends the instances it is read from.
     const stack = instance ? formatStack(vueNames(instance)) : undefined;
     unmount();
     throw templateError(error, stack);
@@ -271,6 +266,5 @@ export function mount(root: object, parent?: HostType): Container {
     unmount();
     throw suspended;
   }
-  // A copy: unmounting takes the nodes out of the container.
   return finishTemplate([...container.children], parent, unmount);
 }

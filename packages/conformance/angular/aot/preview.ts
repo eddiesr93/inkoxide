@@ -1,5 +1,3 @@
-// The browser directives in an application compiled ahead of time: its build reads them from the
-// package's declaration files, as those of any library (test/angular-aot.test.ts).
 import { Component } from '@angular/core';
 import { InkBlobProvider, InkPdfDownload, InkPdfViewer } from '@inkoxide/angular/browser';
 

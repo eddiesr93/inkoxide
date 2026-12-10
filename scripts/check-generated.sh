@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Regenerates every committed generated file and fails if one changed: the
-# one list both ci.yml and scripts/ci.sh check. Needs python3, and node with
-# the workspace's dependencies installed (pnpm install). With --python-only,
-# it checks only the files python3 writes, for a machine without pnpm. After
-# a failure, the regenerated files are in place: review and commit them.
-#
-#   scripts/check-generated.sh
-#   scripts/check-generated.sh --python-only
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,8 +22,6 @@ python3 scripts/fixtures/emoji_fonts.py >/dev/null
 python3 scripts/fixtures/variable_fonts.py >/dev/null
 python3 scripts/fixtures/vertical_font.py >/dev/null
 python3 scripts/fixtures/accessible.py >/dev/null
-# Not scripts/fixtures/images.py: it needs Pillow, whose PNG bytes change
-# from one version to the next.
 generated=(
   docs/SCHEMA.md
   fuzz/render_json.dict

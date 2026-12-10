@@ -24,7 +24,6 @@ fn levels(node: &Node) -> Vec<u8> {
 /// any, the run is empty, and the paragraph is the node itself.
 pub(super) fn titled_text<'d>(laid: &[Laid<'d>], marks: &Marks<'d>) -> TitledText {
     let mut out = TitledText::default();
-    // Per page template: its paragraphs that show titles, and their levels.
     let wanted: Vec<Vec<(&Node, Vec<u8>)>> = laid
         .iter()
         .map(|l| {
@@ -41,7 +40,6 @@ pub(super) fn titled_text<'d>(laid: &[Laid<'d>], marks: &Marks<'d>) -> TitledTex
     if wanted.iter().all(Vec::is_empty) {
         return out;
     }
-    // The bookmarks by page, in document order on each.
     let mut entries: Vec<_> = marks.outline.iter().collect();
     entries.sort_by_key(|e| e.dest.page);
     let mut entries = entries.into_iter().peekable();

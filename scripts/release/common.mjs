@@ -1,9 +1,3 @@
-// What the release scripts share: the repository, the registry and small file helpers. Plain
-// Node, no dependencies.
-//
-// The repository is read from Cargo.toml's `[workspace.package] repository`, so a rename
-// changes one line.
-
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +37,6 @@ export function failer(tool) {
   };
 }
 
-// `node scripts/release/common.mjs <name>` prints one of the values above, for shell scripts.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const values = { registry: REGISTRY, repository: REPOSITORY, 'repository-slug': REPOSITORY_SLUG };
   const value = values[process.argv[2]];

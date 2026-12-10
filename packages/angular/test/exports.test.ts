@@ -2,7 +2,6 @@
  * The public API: every name @inkoxide/angular exports, from each entry. A name added here is API under
  * semver, so it needs its place in the package's README or GUIDE.md first.
  */
-// Angular's libraries are partially compiled; outside an Angular build they need the JIT compiler.
 import '@angular/compiler';
 import { describe, expect, it } from 'vitest';
 

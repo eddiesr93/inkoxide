@@ -220,8 +220,6 @@ pub(crate) fn lay_out<S: TextShaper>(text: &SvgText, shaper: &mut S) -> LaidText
         let span = c.span as usize;
         !c.hidden && keys[span].is_some() && valid_size(text.spans[span].size)
     };
-    // Chunks start at characters with an absolute position, and where
-    // the path changes.
     let mut ranges: Vec<std::ops::Range<usize>> = Vec::new();
     for i in (0..text.chars.len()).filter(|&i| drawn(i)) {
         let c = &text.chars[i];
@@ -386,10 +384,8 @@ fn shape<S: TextShaper>(
     shaper: &mut S,
     upright: bool,
 ) -> Vec<Cluster> {
-    // One run per stretch of characters of one span.
     let mut runs: Vec<TextRun> = Vec::new();
     let mut run_span: Vec<usize> = Vec::new();
-    // Byte offset of each character in the chunk's text, and its index.
     let mut offsets: Vec<(u32, usize)> = Vec::with_capacity(chars.len());
     let mut bytes = 0u32;
     for &i in chars {
@@ -416,7 +412,6 @@ fn shape<S: TextShaper>(
                 link: None,
                 link_slop: None,
                 hyphenate: Some(false),
-                // SVG text shifts baselines itself (`baseline-shift`).
                 vertical_align: None,
                 font_features: (!s.features.is_empty()).then(|| s.features.to_vec().into()),
                 image: None,
@@ -437,7 +432,6 @@ fn shape<S: TextShaper>(
         max_lines: None,
         ellipsis: false,
         white_space: WhiteSpace::Pre,
-        // One line: nothing to break.
         text_wrap: TextWrap::Wrap,
         hyphenation_penalty: super::HYPHENATION_PENALTY,
         indent: 0.0,
@@ -451,7 +445,6 @@ fn shape<S: TextShaper>(
         vertical: upright,
     };
     let prepared = shaper.prepare(&runs, &style);
-    // Glyphs in visual order, each with its bidi level.
     let mut order: Vec<(usize, u8)> = Vec::with_capacity(prepared.glyphs.len());
     for seg in &prepared.segments {
         order.extend((seg.glyphs.start as usize..seg.glyphs.end as usize).map(|g| (g, seg.level)));
@@ -532,8 +525,6 @@ fn length_adjust(text: &SvgText, chunks: &mut [Chunk]) {
     if text.adjust.is_empty() {
         return;
     }
-    // Every cluster as (chunk, index), in the order they are drawn, and
-    // their positions in that order by first character.
     let all: Vec<(usize, usize)> = chunks
         .iter()
         .enumerate()
@@ -549,8 +540,6 @@ fn length_adjust(text: &SvgText, chunks: &mut [Chunk]) {
     for adjust in &text.adjust {
         let start = by_char.partition_point(|e| e.0 < adjust.chars.start);
         let end = by_char.partition_point(|e| e.0 < adjust.chars.end);
-        // In the order they are drawn, which the sums and the last gap
-        // follow.
         order.clear();
         order.extend(by_char[start..end].iter().map(|e| e.1));
         order.sort_unstable();
@@ -565,7 +554,6 @@ fn length_adjust(text: &SvgText, chunks: &mut [Chunk]) {
             .sum();
         if adjust.glyphs {
             let factor = adjust.length / width;
-            // Nothing to stretch, or nearly nothing left.
             if !factor.is_finite() || factor < 0.001 {
                 continue;
             }
@@ -642,7 +630,6 @@ fn put_cluster(
     rotate: f32,
 ) {
     let scale = font.scale(span.size);
-    // Upright glyphs are not stretched: their advance is.
     let scale_x = if c.upright { 1.0 } else { c.scale_x };
     if let Some((o, above)) = &c.object {
         let rect = if c.upright {
@@ -695,8 +682,6 @@ fn put_cluster(
         if let Some(t) = glyph_text {
             out.text.push_str(t);
         }
-        // Upright glyphs go down from the column's top, sideways and
-        // horizontal ones along their baseline.
         let at = if c.upright {
             (x_offset, pen - y_offset)
         } else {
@@ -867,8 +852,6 @@ fn place_vertical(text: &SvgText, chunks: &[Chunk], fonts: &FontSet<'_>) -> Laid
             let path = &text.paths[usize::from(path)];
             return place_vertical_on_path(text, chunk, path, fonts, p);
         }
-        // A point `along` the line and `across` it (down from the glyphs'
-        // view), in user space, after the shifts so far.
         let at = |along: f32, across: f32, (sx, sy): (f32, f32)| {
             let (px, py) = geom::rotate((along, across), line);
             (x0 + sx + px, y0 + sy + py)

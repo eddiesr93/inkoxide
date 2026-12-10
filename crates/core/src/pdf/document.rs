@@ -51,8 +51,6 @@ impl PdfWriterSink {
         if let Some((major, minor)) = self.profile.version() {
             w.pdf.set_version(major, minor);
         }
-        // Structure elements go into object streams, compressed as the
-        // content streams are.
         if let Some(level) = self.compression.filter(|_| doc.plan.is_some()) {
             if self.profile.object_streams() {
                 w.pack(level);
@@ -61,8 +59,6 @@ impl PdfWriterSink {
         let catalog = w.alloc.next();
         let info = w.alloc.next();
 
-        // Page and content stream refs first, in document order, so
-        // numbering is stable.
         let (page_refs, content_refs): (Vec<Ref>, Vec<Ref>) = doc
             .pages
             .iter()
@@ -91,7 +87,6 @@ impl PdfWriterSink {
         let files = attach::write_files(&mut w, doc.files, self.profile.pdf_2());
         let (annots, form) =
             self.write_annotations(&mut w, doc, &page_refs, &res.fonts, &files, tags.as_mut())?;
-        // PDF/UA-2: each bookmark goes to its element too.
         let outline_sd: Vec<Option<Ref>> = match (doc.plan, tags.as_mut()) {
             (Some(plan), Some(t)) if self.profile.pdf_2() => doc
                 .marks
@@ -138,8 +133,6 @@ impl PdfWriterSink {
             );
         }
 
-        // Content streams are checked as they are finished; this covers
-        // the objects (matrices, boxes, rectangles, coordinates).
         debug_assert!(
             w.pdf.limits().real() <= MAX_NUMBER,
             "a number past MAX_NUMBER: {}",
@@ -187,13 +180,7 @@ impl PdfWriterSink {
         let mut font_refs: BTreeMap<FontKey, Ref> = BTreeMap::new();
         let mut vertical = svg::VerticalFonts::new();
         for ((key, glyphs), program) in fonts.used.iter().zip(&fonts.programs) {
-            // Glyphs laid out keep their text; field glyphs add theirs.
             let mut unicode = doc.unicode.font_with(*key, &fonts.field_text);
-            // Tagged output maps every glyph (ISO 14289-1, 7.21.7): a glyph
-            // after the first of its cluster (a mark the font draws apart)
-            // gets the combining grapheme joiner, and is drawn in a span of
-            // no text (`show_text`), so that extraction reads the cluster
-            // once.
             if doc.plan.is_some() {
                 let all = unicode.get_or_insert_with(Default::default).to_mut();
                 for &g in glyphs {
@@ -230,7 +217,6 @@ impl PdfWriterSink {
         let mut image_refs: BTreeMap<ImageKey, Ref> = BTreeMap::new();
         let text_images: BTreeSet<ImageKey> =
             svg_text_uses(doc).flat_map(|uses| uses.images).collect();
-        // And those the Type 3 fonts of colour glyphs draw.
         let type3 = doc.colors.type3();
         let glyph_images = type3_used(doc)
             .flat_map(|i| &type3[usize::from(i)].glyphs)
@@ -270,7 +256,6 @@ impl PdfWriterSink {
         let Some(plan) = doc.plan else {
             return Ok(Vec::new());
         };
-        // Each SVG and the kind of its element, and where it is placed.
         let mut groups: BTreeMap<(ImageKey, &'static [u8]), Uses> = BTreeMap::new();
         for (i, page) in doc.pages.iter().enumerate() {
             for (n, p) in page.placements.iter().enumerate() {
@@ -295,7 +280,6 @@ impl PdfWriterSink {
             let Some((forms, form_tags)) =
                 image::write_tagged_svg(w, img, self.profile, Some(res), (outer, &keys))?
             else {
-                // Not an SVG with parts after all: drawn as itself.
                 let r = image::write_image(w, img, self.profile, Some(res))?;
                 for &(page, n) in &uses {
                     refs[page][n] = Some(r);
@@ -332,7 +316,6 @@ impl PdfWriterSink {
         let mut refs = BTreeMap::new();
         for index in type3_used(doc) {
             let glyphs = &doc.colors.type3()[usize::from(index)];
-            // The text of each code, from the first page that draws it.
             let mut text = BTreeMap::new();
             for page in doc.pages {
                 let codes = page.type3_text.range((index, 0)..=(index, u8::MAX));
@@ -370,11 +353,7 @@ impl PdfWriterSink {
             let mut refs = Vec::new();
             for link in &page.links {
                 let r = w.alloc.next();
-                // Recorded only when written: an anchor may have no
-                // destination.
                 let key = tags.as_deref().map(tag::AnnotTags::peek);
-                // PDF/UA-2: a link within the document goes to the
-                // element of its target too (ISO 14289-2, 8.8).
                 let sd = match (doc.plan, tags.as_deref_mut()) {
                     (Some(plan), Some(t)) if self.profile.pdf_2() => link
                         .target
@@ -437,8 +416,6 @@ impl PdfWriterSink {
             .level()
             .map(|level| (level, w.alloc.next(), w.alloc.next()));
         let intent = pdf_a.map(|_| (w.out.text("sRGB"), w.out.text("sRGB IEC61966-2.1")));
-        // PDF/UA without PDF/A: metadata of its own (ISO 14289-1, 7.1;
-        // ISO 14289-2, 8.6).
         let ua_metadata = (pdf_a.is_none() && self.profile.ua()).then(|| w.alloc.next());
         let embedded = attach::name_tree(doc.files, nav.files, |key| w.out.bytes(key));
         let mut cat = w.pdf.catalog(catalog);
@@ -448,7 +425,6 @@ impl PdfWriterSink {
             cat.insert(Name(b"MarkInfo"))
                 .dict()
                 .pair(Name(b"Marked"), true);
-            // Viewers title the window with the document's title.
             if doc.meta.title.is_some() {
                 cat.insert(Name(b"ViewerPreferences"))
                     .dict()
@@ -466,7 +442,6 @@ impl PdfWriterSink {
             entries.finish();
             tree.finish();
             names.finish();
-            // Associated files (ISO 19005-3, 6.8).
             if self.profile.level().is_some_and(|l| l.part() == 3) {
                 cat.insert(Name(b"AF"))
                     .array()
@@ -498,8 +473,6 @@ impl PdfWriterSink {
             cat.pair(Name(b"Lang"), Str(lang));
         }
         if encrypted && !self.profile.pdf_2() {
-            // Revision 6 of the security handler is extension level 8 of
-            // PDF 1.7, and part of PDF 2.0.
             cat.insert(Name(b"Extensions"))
                 .dict()
                 .insert(Name(b"ADBE"))
@@ -521,7 +494,6 @@ impl PdfWriterSink {
                     self.profile.ua_part(),
                 );
                 w.out.metadata(&mut w.pdf, m, &xmp, |_| {});
-                // PDF 2.0 requires a file identifier (ISO 32000-2, 7.5.5).
                 if self.profile.pdf_2() {
                     w.pdf.set_file_id(file_id(doc, &xmp));
                 }
@@ -529,7 +501,6 @@ impl PdfWriterSink {
             return Ok(());
         };
         cat.metadata(metadata);
-        // `output_intents()`, with strings from `out`.
         cat.insert(Name(b"OutputIntents"))
             .array()
             .push()
@@ -540,7 +511,6 @@ impl PdfWriterSink {
             .pair(Name(b"Info"), Str(&info))
             .pair(Name(b"DestOutputProfile"), profile);
         cat.finish();
-        // XMP must stay uncompressed (ISO 19005-2, 6.6.2.1).
         let xmp = pdfa::xmp(
             doc.meta,
             producer,
@@ -665,7 +635,6 @@ fn write_pages(
         if page.mcids.is_some() {
             p.pair(Name(b"StructParents"), i32::try_from(i).unwrap_or(i32::MAX));
             if !annots[i].is_empty() {
-                // Annotations are visited in the order of the structure.
                 p.pair(Name(b"Tabs"), Name(b"S"));
             }
         }
@@ -723,13 +692,9 @@ fn file_id(doc: &DocumentOut<'_>, xmp: &[u8]) -> (Vec<u8>, Vec<u8>) {
         h.update(&page.stream);
     }
     h.update(xmp);
-    // Two documents that differ only in their files, or in their
-    // names and types, differ in `/ID`.
     for f in doc.files {
         h.update(&f.hash.to_le_bytes());
         for part in [f.name.as_bytes(), f.mime_type.as_bytes()] {
-            // As u64: a `usize` has 4 bytes in WebAssembly, and
-            // the browser writes the same bytes as Node.
             h.update(&(part.len() as u64).to_le_bytes());
             h.update(part);
         }
@@ -770,8 +735,6 @@ pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
         };
     }
 
-    // Build bottom-up: level 0 groups pages; each next level groups nodes.
-    // `level` holds (node ref, kids, page count).
     let mut level: Vec<(Ref, Vec<Ref>, usize)> = pages
         .chunks(PAGE_TREE_FANOUT)
         .map(|c| (alloc.next(), c.to_vec(), c.len()))
@@ -891,7 +854,6 @@ mod tests {
     fn page_trees_hold_every_page_in_order() {
         for n in [1, 50, 51, 2_500, 2_501, 100_000] {
             let mut w = Writer::new(Out::plain());
-            // Numbered apart from the tree's nodes; pages are not written.
             let pages: Vec<Ref> = (0..n).map(|i| Ref::new(1_000_000 + i)).collect();
             let tree = write_page_tree(&mut w, &pages);
             let nodes = nodes(&w.pdf.finish());

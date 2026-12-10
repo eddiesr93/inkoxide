@@ -96,7 +96,6 @@ pub(super) fn write_fields(
         tags.as_deref_mut()
             .map(|t| t.add(r, page, op.owner, AnnotKind::Widget))
     };
-    // Widgets by field name, in order of first appearance.
     let mut order: Vec<&str> = Vec::new();
     let mut widgets_of: BTreeMap<&str, Vec<(usize, &FieldOp)>> = BTreeMap::new();
     for (i, page) in ctx.pages.iter().enumerate() {
@@ -127,7 +126,6 @@ pub(super) fn write_fields(
                 form.fonts.push(k);
             }
         }
-        // Only root fields and groups are listed in the form.
         let (group, name) = tree.parent_of(alloc, &mut form.fields, full);
         let parent = group.map(|g| tree.list[g].r);
         let field_ref = alloc.next();
@@ -136,7 +134,6 @@ pub(super) fn write_fields(
             None => form.fields.push(field_ref),
         }
         if widgets.len() == 1 && first.field.kind != FieldKind::Radio {
-            // Field and widget merged in one dictionary.
             let aps = ctx.appearances(pdf, alloc, out, first, &states.names[0])?;
             let mut f = pdf.form_field(field_ref);
             if let Some(p) = parent {
@@ -285,13 +282,10 @@ fn field_entries(
     let op = widgets[0].1;
     let spec = &op.field;
     f.pair(Name(b"T"), Str(&out.text(name)));
-    // What screen readers and tooltips say for the field.
     if let Some(label) = field_label(widgets) {
         f.pair(Name(b"TU"), Str(&out.text(label)));
     }
     let mut flags = FieldFlags::empty();
-    // A radio group is read-only, or required, as a whole: when any of
-    // its buttons is.
     if widgets.iter().any(|(_, w)| w.field.read_only) {
         flags |= FieldFlags::READ_ONLY;
     }
@@ -329,7 +323,6 @@ fn field_entries(
                 }
             }
             if let (Some(fmt), true) = (spec.format.as_deref(), scripts) {
-                // The keystroke and format actions viewers run.
                 let (keystroke, format) = format::scripts(fmt);
                 let (keystroke, format) = (out.text(&keystroke), out.text(&format));
                 let mut aa = f.additional_actions();
@@ -466,9 +459,6 @@ impl Ctx<'_, '_, '_> {
         on: &str,
     ) -> Result<Appearances, InkoxideError> {
         let (w, h) = (op.rect.w, op.rect.h);
-        // A transformed widget: its appearance turns and scales with it
-        // (widget space is y-up, layout space y-down), and the viewer fits
-        // the result to the widget's `/Rect`, which bounds it.
         let matrix = op
             .ctm
             .map(|[a, b, c, d, ..]| [a, -b, -c, d, 0.0, 0.0].map(round_pt))
@@ -504,7 +494,6 @@ impl Ctx<'_, '_, '_> {
                 );
                 c.clip_nonzero();
                 c.end_path();
-                // Widget space is y-up; the text ops are top-left based.
                 c.transform([1.0, 0.0, 0.0, -1.0, 0.0, round_pt(h)]);
                 if !op.highlights.is_empty() {
                     set_fill(&mut c, &crate::forms::HIGHLIGHT);
@@ -603,7 +592,6 @@ fn cross(w: f32, h: f32, size: f32) -> Vec<PathSeg> {
     let s = mark_side(w, h, size);
     let (ox, oy) = ((w - s) / 2.0, (h - s) / 2.0);
     let p = |x: f32, y: f32| (ox + x * s, oy + y * s);
-    // Half the bar's thickness, along each axis.
     let t = 0.045;
     let (lo, hi) = (0.2, 0.8);
     let rising = [
@@ -755,8 +743,6 @@ mod tests {
             ]
             .join(","),
         );
-        // Read-only (bit 1), required (bit 2), no toggle to off (bit 15)
-        // and radio (bit 16).
         let flags = 1 | (1 << 1) | (1 << 14) | (1 << 15);
         assert!(pdf.contains(&format!("/Ff {flags}")), "{pdf}");
         assert_eq!(pdf.matches("/TU (Option A)").count(), 1, "{pdf}");
@@ -785,7 +771,6 @@ mod tests {
         );
         let o = objects(&pdf);
         let [a, b, c, d, e] = ["a", "b", "c", "d", "e"].map(|t| named(&o, t));
-        // Only the root field and group are in the form, in order.
         assert!(pdf.contains(&format!("/Fields [{a} 0 R {e} 0 R]")), "{pdf}");
         let parent = |n: i32| {
             o[&n]
@@ -803,9 +788,7 @@ mod tests {
             o[&a]
         );
         assert!(o[&b].contains(&format!("/Kids [{c} 0 R]")), "{}", o[&b]);
-        // A group is no field of its own.
         assert!(!o[&a].contains("/FT") && !o[&b].contains("/Subtype"));
-        // The radio group holds its two buttons.
         assert_eq!(o[&d].matches(" 0 R").count(), 3, "{}", o[&d]);
         assert!(!pdf.contains("(a.b.c)") && !pdf.contains("(a.d)"));
     }
@@ -822,16 +805,13 @@ mod tests {
         assert!(pdf.contains("/Opt [(a) (b) (c) (d)]"), "{pdf}");
         assert!(pdf.contains("/V [(d) (b)]"), "{pdf}");
         assert!(pdf.contains("/I [1 3]"), "{pdf}");
-        // Multiple selection is bit 22; the top index makes `b` visible.
         assert!(pdf.contains(&format!("/Ff {}", 1 << 21)), "{pdf}");
         assert!(pdf.contains("/TI 1"), "{pdf}");
         let pdf = list(r#","value":"a""#);
         assert!(pdf.contains("/V (a)") && pdf.contains("/I [0]"), "{pdf}");
-        // (The font program is binary: look for whole entries.)
         assert!(!pdf.contains("/Ff ") && !pdf.contains("/TI "), "{pdf}");
         let pdf = list("");
         assert!(!pdf.contains("/V (") && !pdf.contains("/I ["), "{pdf}");
-        // The highlight is drawn behind the selected row.
         let pdf = list(r#","value":"a""#);
         assert!(pdf.contains("0.6 0.75 0.86 rg"), "{pdf}");
     }
@@ -843,7 +823,6 @@ mod tests {
                 r#"{{"type":"field","style":{{"width":100,"height":40}},"field":{{"name":"f","kind":"{kind}","font":"Inter-Regular"{extra}}}}}"#
             ))
         };
-        // Sorted: shown, stored and selected in that order; bit 20.
         let pdf = field(
             "list",
             r#","options":["pear","Apple","banana"],"sort":true,"value":"pear","align":"center""#,
@@ -852,8 +831,6 @@ mod tests {
         assert!(pdf.contains("/I [2]"), "{pdf}");
         assert!(pdf.contains(&format!("/Ff {}", 1 << 19)), "{pdf}");
         assert!(pdf.contains("/Q 1"), "{pdf}");
-        // A combo box with edit (bit 19) and no spell checking (bit 23),
-        // and a value of its own, aligned right.
         let pdf = field(
             "select",
             r#","options":["a"],"edit":true,"noSpell":true,"value":"typed","align":"right""#,
@@ -861,7 +838,6 @@ mod tests {
         let flags = (1 << 17) | (1 << 18) | (1 << 22);
         assert!(pdf.contains(&format!("/Ff {flags}")), "{pdf}");
         assert!(pdf.contains("/V (typed)") && pdf.contains("/Q 2"), "{pdf}");
-        // Left is the default: no `/Q`.
         let pdf = field("text", r#","value":"x","align":"left","noSpell":true"#);
         assert!(
             !pdf.contains("/Q ") && pdf.contains(&format!("/Ff {}", 1 << 22)),
@@ -887,7 +863,6 @@ mod tests {
             pdf.contains(r#"/JS (AFDate_FormatEx("dd mmm yyyy");)"#),
             "{pdf}"
         );
-        // PDF/A forbids scripts: the formatted value stays.
         let pdf = render_with(
             field,
             r#""fonts":[{"id":"Inter-Regular","family":"Inter"}],"#,
@@ -899,7 +874,6 @@ mod tests {
             !pdf.contains("/AA <<") && !pdf.contains("/S /JavaScript"),
             "{pdf}"
         );
-        // Nor at PDF/A-1b.
         let doc = format!(
             r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},"children":[{field}]}}]}}"#
         );
@@ -920,7 +894,6 @@ mod tests {
             !pdf.contains("/AA <<") && !pdf.contains("/S /JavaScript"),
             "{pdf}"
         );
-        // Numbers keep their value; the viewer formats it.
         let pdf = render_inter(
             r#"{"type":"field","field":{"name":"n","kind":"text","font":"Inter-Regular","value":"-1234.5","format":{"type":"number","currency":"$"}}}"#,
         );
@@ -939,8 +912,6 @@ mod tests {
                 "{a:?} {b:?}"
             );
         };
-        // A 10 pt mark draws as in its 12 pt intrinsic box, whatever box
-        // it is centred in.
         let small = extent(&check(12.0, 12.0, 10.0));
         same(small, (0.72 * 12.0, 0.64 * 12.0));
         same(extent(&check(40.0, 40.0, 10.0)), small);
@@ -948,7 +919,6 @@ mod tests {
             extent(&dot(40.0, 40.0, 10.0)),
             extent(&dot(12.0, 12.0, 10.0)),
         );
-        // A larger mark in a smaller box is shrunk to fit it.
         same(extent(&check(12.0, 12.0, 20.0)), small);
     }
 
@@ -961,7 +931,6 @@ mod tests {
         };
         let pdf = render(&field("radio", ""));
         assert_eq!(rects(&pdf), [[0.0, 168.0, 32.0, 200.0]]);
-        // In a row, too, and centred where the row centres.
         let row = |align: &str| {
             render(&format!(
                 r#"{{"type":"box","style":{{"flexDirection":"row","height":100{align}}},"children":[{}]}}"#,
@@ -973,7 +942,6 @@ mod tests {
             rects(&row(r#","alignItems":"center""#)),
             [[0.0, 134.0, 32.0, 166.0]]
         );
-        // Asked to stretch, it stretches.
         let pdf = render(&field("radio", r#""style":{"alignSelf":"stretch"},"#));
         assert_eq!(rects(&pdf), [[0.0, 168.0, 200.0, 200.0]]);
     }
@@ -984,10 +952,8 @@ mod tests {
             r#"{"type":"box","style":{"rotate":90,"width":40,"height":20},"children":[
                  {"type":"field","style":{"width":40,"height":20},"field":{"name":"c","kind":"checkbox","checked":true}}]}"#,
         );
-        // Turned a quarter clockwise around (20, 10): 20 wide, 40 tall.
         assert_eq!(rects(&pdf), [[10.0, 170.0, 30.0, 210.0]]);
         assert_eq!(pdf.matches("/Matrix [0 -1 1 0 0 0]").count(), 2, "{pdf}");
-        // Upright widgets have no matrix.
         let pdf = render(
             r#"{"type":"field","style":{"width":40,"height":20},"field":{"name":"c","kind":"checkbox"}}"#,
         );
@@ -1005,14 +971,12 @@ mod tests {
         assert!(pdf.contains("/Opt [(Off) (On)]"), "{pdf}");
         assert!(pdf.contains("/V /0"), "{pdf}");
         assert!(pdf.contains("/AS /0"), "{pdf}");
-        // One off state per widget, never the on state of a button too.
         assert_eq!(pdf.matches("/Off ").count(), 2, "{pdf}");
         assert!(!pdf.contains("/V /Off"));
         let long = "x".repeat(MAX_NAME + 1);
         let pdf = render(&format!("{},{}", radio("a", false), radio(&long, true)));
         assert!(pdf.contains("/V /1"), "{pdf}");
         assert!(!pdf.contains(&format!("/{long}")));
-        // Values that are names stay the states.
         let pdf = render(&format!("{},{}", radio("gas", true), radio("oil", false)));
         assert!(pdf.contains("/V /gas") && pdf.contains("/oil") && !pdf.contains("/Opt"));
     }
@@ -1022,12 +986,10 @@ mod tests {
         let checkbox = |extra: &str| {
             format!(r#"{{"type":"field","field":{{"name":"c","kind":"checkbox"{extra}}}}}"#)
         };
-        // Without a value, the state is `Yes`.
         let pdf = render(&checkbox(r#","checked":true"#));
         assert!(pdf.contains("/V /Yes") && pdf.contains("/AS /Yes"), "{pdf}");
         let pdf = render(&checkbox(""));
         assert!(pdf.contains("/V /Off") && pdf.contains("/AS /Off"), "{pdf}");
-        // A value names the on state, checked or not.
         let pdf = render(&checkbox(r#","value":"agreed","checked":true"#));
         assert!(
             pdf.contains("/V /agreed") && pdf.contains("/AS /agreed"),
@@ -1036,7 +998,6 @@ mod tests {
         assert!(!pdf.contains("/Yes") && !pdf.contains("/Opt"), "{pdf}");
         let pdf = render(&checkbox(r#","value":"agreed""#));
         assert!(pdf.contains("/V /Off") && pdf.contains("/agreed "), "{pdf}");
-        // A value that cannot name a state is exported through `/Opt`.
         let pdf = render(&checkbox(r#","value":"Off","checked":true"#));
         assert!(
             pdf.contains("/Opt [(Off)]") && pdf.contains("/V /0"),
@@ -1051,18 +1012,15 @@ mod tests {
             let pdf = render(&format!(
                 r#"{{"type":"field","field":{{"name":"c","kind":"checkbox","checked":true{mark}}}}}"#
             ));
-            // The appearance stream of the on state: the first with a path.
             let stream = pdf.split("stream\n").find(|s| s.contains(" m\n")).unwrap();
             stream.split("endstream").next().unwrap().to_string()
         };
         let check = on("");
         assert_eq!(check, on(r#","mark":"check""#));
         assert_eq!(check.matches(" m\n").count(), 1, "{check}");
-        // Two bars, each a closed polygon of four points.
         let cross = on(r#","mark":"cross""#);
         assert_eq!(cross.matches(" m\n").count(), 2, "{cross}");
         assert_eq!(cross.matches(" l\n").count(), 6, "{cross}");
-        // Both marks fit the same square.
         let (cw, ch) = extent(&super::cross(12.0, 12.0, 10.0));
         assert!(
             cw <= 12.0 && ch <= 12.0 && (cw - ch).abs() < 1e-4,
@@ -1077,13 +1035,11 @@ mod tests {
                 r#"{{"type":"field","field":{{"name":"heating","kind":"radio","value":"{value}","checked":{checked}}}}}"#
             )
         };
-        // By position: the first button of each value names the state.
         let pdf = render(&[radio("Off", false), radio("gas", true), radio("gas", false)].join(","));
         assert!(pdf.contains("/Opt [(Off) (gas) (gas)]"), "{pdf}");
         assert!(pdf.contains("/V /1"), "{pdf}");
         assert_eq!(pdf.matches("/AS /1").count(), 2, "{pdf}");
         assert!(!pdf.contains("/2 "), "{pdf}");
-        // By name, every button of the chosen value is on.
         let pdf = render(&[radio("gas", false), radio("gas", true)].join(","));
         assert_eq!(pdf.matches("/AS /gas").count(), 2, "{pdf}");
     }

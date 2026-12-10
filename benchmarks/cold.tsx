@@ -1,5 +1,3 @@
-// One render in a fresh process, from loading the library to the PDF bytes (bench.tsx runs it).
-//   tsx cold.tsx <invoice|report>
 import { createElement } from 'react';
 
 import invoice from './invoice.json' with { type: 'json' };

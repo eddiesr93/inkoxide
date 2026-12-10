@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Stages and publishes @inkoxide/style, @inkoxide/tailwind, @inkoxide/tree, @inkoxide/render and
-# the front ends @inkoxide/react, vue, svelte and angular to npm. The release workflow runs it
-# after publishing the engine packages.
-#   scripts/release/publish.sh            # publish
-#   scripts/release/publish.sh --dry-run  # stage and run npm publish --dry-run
-#
-# Order: stage.mjs --list (style, tailwind, tree, render, react, vue, svelte, angular; each depends
-# only on the ones before it).
-# A name@version already on the registry is skipped, so a failed run can simply be repeated.
-# Auth: in GitHub Actions, npm trusted publishing (OIDC, with provenance); locally, the user
-# `npm login` set up, with 2FA in the browser.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -29,7 +18,6 @@ for arg in "$@"; do
 done
 
 registry="$(node scripts/release/common.mjs registry)"
-# In stage.mjs's order. Read loops, not mapfile: macOS ships bash 3.2.
 packages=()
 while IFS= read -r line; do
   [[ -n $line ]] && packages+=("$line")
@@ -47,14 +35,10 @@ fi
 
 node scripts/release/stage.mjs
 
-# Prints "yes" when name@version is on the registry, "no" when it is not; fails on anything else.
 published() {
   node scripts/release/registry.mjs "$1"
 }
 
-# The engine packages (inkoxide, @inkoxide/schema) the staged packages depend on must already be
-# published, or the published packages could not be installed. Other registry dependencies are
-# not checked.
 missing_deps=0
 deps=()
 while IFS= read -r line; do
@@ -71,7 +55,6 @@ done < <(node -e '
 for dep in ${deps[@]+"${deps[@]}"}; do
   [[ $dep == @inkoxide/schema@* || $dep == inkoxide@* ]] || continue
   state="$(published "$dep")"
-  # Just published by the engine release: npm takes a few minutes to list a new version.
   for _ in $(seq 1 30); do
     [[ $state == yes || $dry_run == 1 ]] && break
     echo "publish: waiting for $dep to appear on the registry"

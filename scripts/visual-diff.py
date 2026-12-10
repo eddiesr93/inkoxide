@@ -45,7 +45,6 @@ def rasterise(pdf: pathlib.Path, dest: pathlib.Path) -> list:
         check=True,
     )
     pages = sorted(dest.glob(f"{pdf.stem}-*.png"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
-    # Normalise names to <stem>-<n>.png (pdftoppm zero-pads for long docs).
     out = []
     for p in pages:
         n = int(p.stem.rsplit("-", 1)[1])
@@ -104,8 +103,6 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as tmp:
             pages = rasterise(pdf, pathlib.Path(tmp))
             if update:
-                # This fixture's pages only, not those of a fixture whose
-                # name starts with `<name>-`.
                 own = re.compile(rf"{re.escape(name)}-\d+\.png")
                 for old in EXPECTED.glob(f"{name}-*.png"):
                     if own.fullmatch(old.name):

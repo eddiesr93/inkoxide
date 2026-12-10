@@ -20,7 +20,6 @@ for (const page of PAGES) {
     const cores = await tab.evaluate(() => navigator.hardwareConcurrency);
     expect(await call(tab, 'threads')).toBe(Math.min(cores, 8));
     expect(await call(tab, 'invoiceDigest')).toBe(expected);
-    // The page's own script came from the other origin, and its workers are the page's.
     expect(await tab.evaluate(() => [...document.scripts].map((s) => new URL(s.src).port))).toContain(
       String(CDN_PORT),
     );

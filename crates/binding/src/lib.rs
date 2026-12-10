@@ -4,8 +4,6 @@
 //! JavaScript side of each binding turns into an `InkoxideError`. Each
 //! binding converts its own JavaScript values into [`Options`].
 
-// Every error is a `Failure` for JavaScript, whose message says what is
-// wrong where it is made.
 #![allow(clippy::missing_errors_doc)]
 
 use std::fmt::Write as _;
@@ -56,8 +54,6 @@ impl Failure {
 impl From<InkoxideError> for Failure {
     fn from(e: InkoxideError) -> Self {
         match &e {
-            // A bad option (`creationDate`) is the caller's argument, not
-            // the document.
             InkoxideError::Validation(v) if v.path.starts_with("options.") => {
                 Self::invalid_arg(&v.path, &v.message)
             }

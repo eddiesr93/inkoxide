@@ -264,7 +264,6 @@ describe('exports', () => {
   it('@inkoxide/react exports exactly the documented names', () => {
     expect(sorted(Object.keys(main))).toEqual(sorted(MAIN_VALUES));
     expect(declaredIn('index.ts')).toEqual(sorted([...MAIN_VALUES, ...MAIN_TYPES]));
-    // Only @inkoxide/react has them; the conformance suite leaves them out of the comparison.
     expect(declaredIn('compat.ts')).toEqual(sorted([...COMPAT_VALUES, ...COMPAT_TYPES]));
   });
 

@@ -6,9 +6,6 @@ import {
   MAX_VARIATIONS,
   MIN_STRETCH,
 } from './bounds.ts';
-// OpenType features: CSS `font-feature-settings` and `font-variant-numeric`, read into the
-// engine's `fontFeatures` (tag → value); and CSS `font-variation-settings`, into a font
-// declaration's `variations`.
 import { UnsupportedValueError } from './reader.ts';
 import { NUMBER_RE, NUMBER_SOURCE, splitTopLevel } from './values.ts';
 
@@ -83,7 +80,6 @@ export function parseFontFeatureSettings(prop: string, value: FontFeatureSetting
   if (typeof value !== 'string') fail('a CSS string, a list of tags or an object');
   if (value.trim() === 'normal') return {};
   for (const item of splitFeatures(value)) {
-    // `"tnum"`, `'tnum' 1`, `"smcp" on`.
     const m = /^(["'])(.*)\1(?:\s+(\S+))?$/s.exec(item);
     if (!m) fail(`expected a quoted tag such as "'tnum' 1"`);
     const tag = tagOf(fail, m[2] ?? '');
@@ -123,7 +119,6 @@ export function parseFontVariationSettings(prop: string, value: FontVariationSet
     fail('a CSS string or an object of axis tags to numbers');
   } else if (value.trim() !== 'normal') {
     for (const item of splitFeatures(value)) {
-      // `'wght' 650`, `"wdth" 75.5`.
       const m = /^(["'])(.*)\1\s+(\S+)$/s.exec(item);
       if (!m) fail(`expected a quoted tag and a number, such as "'wght' 650"`);
       set(m[2] ?? '', NUMBER_RE.test(m[3] ?? '') ? Number(m[3]) : Number.NaN);

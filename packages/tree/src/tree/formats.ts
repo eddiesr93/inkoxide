@@ -1,4 +1,3 @@
-// The format of a `<TextField>`: its readable keys, or the other names Acrobat's own use.
 import type { FieldFormat } from '@inkoxide/schema';
 
 import type { TextFormat } from '../components/index.ts';
@@ -13,7 +12,6 @@ export function textFieldFormat(f: TextFormat, fail: Fail): FieldFormat {
   }
   const type = f.type === 'zip4' ? 'zipPlus4' : f.type;
   const out: FieldFormat = { type };
-  // The other names come with their own defaults: no decimals and no thousands separator.
   const aliased = ALIAS_KEYS.some((k) => f[k] !== undefined) && (type === 'number' || type === 'percent');
   const decimals = f.decimals ?? f.nDec ?? (aliased ? 0 : undefined);
   if (decimals !== undefined) out.decimals = decimals;

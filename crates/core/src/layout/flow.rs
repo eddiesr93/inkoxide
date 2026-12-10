@@ -288,7 +288,6 @@ impl Container<'_, '_> {
         avail: f32,
         stretch: bool,
     ) -> Result<f32, InkoxideError> {
-        // Never narrower than its padding and border.
         let (pad, bor) = insets(s, self.width);
         let edges = pad.left + pad.right + bor.left + bor.right;
         Ok(self.width_unclamped(ctx, c, a, avail, stretch)?.max(edges))
@@ -309,8 +308,6 @@ impl Container<'_, '_> {
         if stretch && a.definite_margins() {
             return Ok(a.clamp(room));
         }
-        // A leaf takes what it measures in the room (text the width of its
-        // widest line); a box fits its content to it.
         if self.leaf(c) {
             return Ok(a.clamp(self.fit_leaf(ctx, c, a, avail)?.width));
         }
@@ -357,7 +354,6 @@ impl Container<'_, '_> {
         let w = self.width(ctx, c, (s, a), avail, stretch)?;
         let fits = !(stretch && a.definite_margins());
         let h = if self.leaf(c) && fits && a.width.is_none() {
-            // Measured where it was fitted, as Taffy keeps it.
             self.fit_leaf(ctx, c, a, avail)?.height
         } else {
             self.size(ctx, c, AvailableSpace::Definite(w))?.height
@@ -423,8 +419,6 @@ impl Share {
     /// children that grow take it first, then `auto` margins what is left,
     /// else `justifyContent` sets that around them.
     fn of(p: &Arrangement, free: f32, justify: Option<JustifyContent>) -> Self {
-        // Children whose `flexGrow` adds up to less than 1 take only that
-        // part of it (CSS Flexbox §9.7).
         let (per_grow, free) = if p.grow > 0.0 {
             (free / p.grow.max(1.0), free * (1.0 - p.grow).max(0.0))
         } else {
@@ -471,7 +465,6 @@ fn place(
         LengthPercent::Points(v) => v,
         LengthPercent::Percent(p) => container.parent_h.map_or(0.0, |h| p * h),
     });
-    // Each displayed child, and whether it is text.
     let kids: Vec<(NodeIdx, &Style, bool)> = tree
         .children(idx)
         .filter_map(|c| {
@@ -480,8 +473,6 @@ fn place(
             (n.style.display != Some(Display::None)).then_some((c, &*n.style, text))
         })
         .collect();
-    // How far the cursor may still move up from each child on: by
-    // negative margins and gaps. Floats that end above that are done with.
     let mut rise = vec![0.0f32; kids.len() + 1];
     for (k, &(_, s, _)) in kids.iter().enumerate().rev() {
         let in_flow = s.position != Some(Position::Absolute) && s.floats().is_none();
@@ -552,7 +543,6 @@ fn place(
             mt.unwrap_or(share.auto_margin),
             mb.unwrap_or(share.auto_margin),
         );
-        // Its border box goes below the floats it clears.
         let mut top = cursor + mt;
         if let Some(y) = cleared {
             top = top.max(y);
@@ -715,8 +705,6 @@ fn share_floats(
         len_h(s.min_height, parent_h),
         len_h(s.max_height, parent_h),
     );
-    // Taller than its own height or its content (`minHeight`,
-    // `flexGrow`): its children share out that room.
     let content = geo.h - edges_h;
     if content > own.unwrap_or(fl.size.height) + EPS {
         fl = layout_in(ctx, &inner, item.c, Some(content), &seeds)?;
@@ -743,8 +731,6 @@ fn narrow(
         0.0
     };
     let mut taken = floats.band(top, 0.0);
-    // Each turn moves `top` down to a float bottom, or takes more room
-    // from a side, up to a float edge; there are finitely many of both.
     let (taken, size) = loop {
         if beside && need > taken.room(width) + EPS {
             if let Some(y) = floats.next_change(top) {
@@ -759,8 +745,6 @@ fn narrow(
             let max = len_h(s.max_height, container.parent_h);
             size.height = clamp(size.height + item.grow, None, max).max(size.height);
         }
-        // A float lower down may reach into it: then it fits the room
-        // left there, or moves down.
         let over = taken.max(floats.band(top, size.height));
         if over != taken && size.width + a.margins() > over.room(width) + EPS {
             taken = over;
@@ -819,13 +803,9 @@ fn layout_in(
 ) -> Result<FlowLayout, InkoxideError> {
     let (tree, width, parent_h) = (container.tree, container.width, container.parent_h);
     let mut placement = place(ctx, container, idx, Share::default(), outer)?;
-    // The free room of a container whose height is known is shared out:
-    // placed again with it, as floats may then sit beside other lines.
     if let Some(h) = height {
         let free = h - placement.bottom;
         let ln = &tree.nodes[idx as usize];
-        // A cell places its content by `verticalAlign`, as Taffy lays out
-        // a cell without floats.
         let justify = match ln.part {
             Part::Cell(c) => Some(match c.style.vertical_align {
                 Some(VerticalAlign::Middle) => JustifyContent::Center,
@@ -847,8 +827,6 @@ fn layout_in(
         bottom,
         ..
     } = placement;
-    // What is set beside the floats around: lines, and boxes that start
-    // above the lowest of them.
     let outer_bottom = outer.iter().map(Placed::bottom).fold(0.0, f32::max);
     let beside = placed
         .iter()
@@ -865,7 +843,6 @@ fn layout_in(
         ..FlowLayout::default()
     };
 
-    // Relative offsets move a box where it is painted, not its room.
     for (c, g, k) in &mut placed {
         if matches!(k, Kind::Absolute) {
             continue;
@@ -884,7 +861,6 @@ fn layout_in(
         }
     }
 
-    // Groups: a float, the floats beside it, and what wraps beside them.
     for &(f, k) in &float_ids {
         let Kind::Float(top, fb) = placed[k].2 else {
             continue;
@@ -922,8 +898,6 @@ fn layout_in(
         }
         if matches!(kind, Kind::Wrapped(_)) {
             out.geos.push((c, g));
-            // A box beside floats: its children, in its content box. Else
-            // a text leaf, with no subtree.
             if shared.last().is_some_and(|(at, _)| *at == k) {
                 let (_, fl) = shared.pop().expect("a box laid out beside floats");
                 let (x, y) = (
@@ -989,9 +963,6 @@ fn absolute(
         container.width + pad.left + pad.right,
         height + pad.top + pad.bottom,
     );
-    // Percentage heights, `top` and `bottom` are of the page content box
-    // for a child of the page (as in `to_taffy_on_page`), else of the
-    // padding box.
     let pct_h = match container.parent_h {
         Some(page_h) if container.tree.nodes[c as usize].parent == 0 => page_h,
         _ => ph,
@@ -1060,7 +1031,6 @@ pub(super) fn definite_content_height(tree: &Tree<'_>, idx: NodeIdx) -> Option<f
     let Some(Length::Points(h)) = s.height else {
         return None;
     };
-    // A percentage of the width, unknown here, counts as nothing.
     let p = s.padding.unwrap_or_default().resolve(None);
     let pad = |v: Option<f32>| v.unwrap_or(0.0);
     let b = s.border_width.unwrap_or_default();

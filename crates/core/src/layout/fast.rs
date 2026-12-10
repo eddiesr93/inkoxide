@@ -39,7 +39,6 @@ pub(super) fn simple_cell(tree: &Tree<'_>, idx: NodeIdx) -> Option<(NodeIdx, Edg
     if !container_ok {
         return None;
     }
-    // Not with a percentage: the cell's width is not known yet.
     let p = s.padding.unwrap_or_default().resolve(None);
     let pad = Edges {
         top: p.top?,

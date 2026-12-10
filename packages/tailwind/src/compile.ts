@@ -43,8 +43,6 @@ export { DEFAULT_THEME_CSS };
 export class TailwindCompiler {
   private readonly cache = new Map<string, CandidateResult>();
   private readonly theme = new Map<string, string>();
-  // A field, not a parameter property: a build tool's config may load this file with Node's
-  // type stripping (`@inkoxide/tailwind/plugin`).
   private readonly ds: DesignSystem;
 
   private constructor(ds: DesignSystem) {
@@ -87,7 +85,6 @@ export class TailwindCompiler {
     try {
       [css] = this.ds.candidatesToCss([cls]);
     } catch {
-      // Tailwind's parser gave up on the class (a value nested past its stack): no class.
       return { ok: false, problem: { kind: 'unknown' } };
     }
     if (css == null) return { ok: false, problem: { kind: 'unknown' } };
@@ -95,15 +92,11 @@ export class TailwindCompiler {
     try {
       root = postcss.parse(css);
     } catch {
-      // Tailwind wrote what is not CSS (an arbitrary value with a stray quote): no class.
       return { ok: false, problem: { kind: 'unknown' } };
     }
     const out: CandidateCss = { decls: [], initials: [] };
-    // The declarations of the first rule: a variant repeats them, a utility's own `@media` not.
     let first: string | undefined;
     let problem: CandidateProblem | undefined;
-    // Page variants wrap the rule in `@media`, nested for each one (`sm:landscape:`); a custom
-    // variant may put it under several, any of which applies its declarations.
     const visit = (container: Container, media: readonly MediaQuery[]) =>
       container.each((node) => {
         if (node.type === 'rule') {
@@ -112,7 +105,6 @@ export class TailwindCompiler {
             rule.selector.trim().startsWith('.') &&
             !/[\s>:+~[\]]/.test(rule.selector.replace(/\\./g, ''))
           ) {
-            // `md:container`, whose screen sizes Tailwind lifts out of the rule.
             const decls = rule.nodes.map(String).join(';');
             first ??= decls;
             if (decls !== first) {
@@ -124,7 +116,6 @@ export class TailwindCompiler {
               else if (d.type === 'atrule') {
                 const at = d as AtRule;
                 const text = `@${at.name} ${at.params}`;
-                // `@supports`: a progressive-enhancement override; the plain declarations are the fallback.
                 if (at.name === 'media') problem ??= { kind: 'screenSizes', rule: text };
                 else if (at.name !== 'supports') problem ??= { kind: 'atRule', rule: text };
               }

@@ -1,4 +1,3 @@
-// Reading CSS values into Inkoxide style values, one property at a time.
 import type { GridPlacement, Style, TemplateTrack, TrackBreadth, TrackSize } from '@inkoxide/schema';
 
 import { MAX_GRID_LINE, MAX_GRID_SPAN } from './bounds.ts';
@@ -298,7 +297,6 @@ export class Reader {
     const b = one(parts[1]);
     const out: GridPlacement = { ...a };
     if (b.start !== undefined) out.end = b.start;
-    // Of two spans, CSS ignores the one at the end.
     else if (b.span !== undefined) out.span ??= b.span;
     return out;
   }
@@ -421,7 +419,6 @@ export function parseShape(prop: string, value: string, units?: Units): ShapeOut
   if (!m?.[1] || m[2] === undefined)
     throw r.error(`${prop}: ${value} (expected circle(), ellipse(), inset() or polygon())`);
   const [, name, args] = m;
-  // `<radii> at <position>`, for circles and ellipses.
   const words = splitTopLevel(args, ' ');
   const at = words.indexOf('at');
   const radii = at < 0 ? words : words.slice(0, at);
@@ -470,7 +467,6 @@ export function parseShape(prop: string, value: string, units?: Units): ShapeOut
     }
     case 'polygon': {
       const points = splitTopLevel(args);
-      // The fill rule does not change the room a shape takes.
       if (points[0] === 'nonzero' || points[0] === 'evenodd') points.shift();
       if (points.length < 3) throw r.error(`${prop}: ${value} (a polygon has at least 3 corners)`);
       const corners = points.map((p): [LenPercent, LenPercent] => {
@@ -521,7 +517,6 @@ export function parseOrigin(prop: string, value: string, units?: Units): [LenPer
     throw r.error(`${prop}: ${value} (no z offset)`);
   }
   let [a = 'center', b = 'center'] = parts;
-  // Unlike `object-position`, a vertical keyword may also come before a length (`bottom 10%`).
   if (keywordsYFirst(a, b) || (isOnlyY(a) && !isKeyword(b))) [a, b] = [b, a];
   const x = POSITION_X.get(a) ?? r.lenPercent(a);
   const y = POSITION_Y.get(b) ?? r.lenPercent(b);
@@ -545,7 +540,6 @@ export function parseObjectPosition(
     throw r.error(`${prop}: ${value} (one or two values; edge offsets are not supported)`);
   }
   let [a = 'center', b = 'center'] = parts;
-  // Keywords alone may name y first (`top left`, or `top`, whose x is `center`).
   if (keywordsYFirst(a, b)) [a, b] = [b, a];
   if (isOnlyY(a) || isOnlyX(b)) {
     throw r.error(`${prop}: ${value} (expected x then y, e.g. "left top" or "25% 75%")`);

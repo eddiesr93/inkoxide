@@ -1,7 +1,3 @@
-// Style values for Inkoxide: the flat style object that @inkoxide/react builds from `style` props
-// and @inkoxide/tailwind from classes, the CSS units, and the readers of the values both take
-// alike: lengths (`calc()`, `em`, `vw` and `vh` included), keywords, colours, `flex`,
-// transforms, transform origins, float shapes, object positions and OpenType features.
 import * as internal from './internal.ts';
 
 export {
@@ -36,8 +32,6 @@ export {
   type Units,
   ValueError,
 } from './values.ts';
-
-// Moved to `@inkoxide/style/internal`: only Inkoxide's own packages (@inkoxide/tailwind and @inkoxide/react) use them.
 
 /** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
 export const ENUMS = internal.ENUMS;

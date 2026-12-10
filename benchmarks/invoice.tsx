@@ -1,6 +1,3 @@
-// The invoice in @inkoxide/react (documents/invoice.tsx), with its logo read from disk.
-// Run directly, by its path or through a symlink: writes the PDF. Imported (bench.tsx): only
-// exports Invoice.
 import { readFileSync, realpathSync } from 'node:fs';
 
 import { renderToFile } from '@inkoxide/react';

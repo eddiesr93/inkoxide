@@ -1,4 +1,3 @@
-// `verticalAlign`, as the style prop and Tailwind's `align-*` classes write it.
 import { RUN_ALIGNS } from './types.ts';
 
 /** `verticalAlign`'s keywords: a cell's, then a run's, then those that place an image in a line. */

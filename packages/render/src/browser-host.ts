@@ -179,7 +179,6 @@ function startWorker(start: () => Worker): Worker {
             new Blob([importing(at.href, options?.type === 'module')], { type: 'text/javascript' }),
           );
       super(blob ?? url, options);
-      // The worker has it now.
       if (blob) URL.revokeObjectURL(blob);
     }
   };
@@ -226,7 +225,6 @@ class WorkerEngine implements Engine {
         message,
         resolve: (v) => {
           done();
-          // The calls a new worker replays.
           if (op === 'init' || op === 'registerFont' || op === 'registerHyphenationPatterns') {
             this.setup.push({ op, args });
           }
@@ -275,7 +273,6 @@ class WorkerEngine implements Engine {
       );
       channel.onmessage = ({ data }: MessageEvent<{ message: string }>) => {
         if (this.worker !== worker) return;
-        // The call the worker is running: the first of those waiting, which it answers in order.
         const first = this.pending.entries().next().value;
         if (first) {
           this.pending.delete(first[0]);
@@ -300,7 +297,6 @@ class WorkerEngine implements Engine {
       worker.terminate();
       if (this.worker === worker) this.worker = undefined;
     };
-    // A new worker is set up as the last one was, before anything else.
     for (const { op, args } of this.setup) worker.postMessage(this.withChannel({ id: -1, op, args }));
     return worker;
   }
@@ -361,7 +357,6 @@ async function readUrl(url: URL): Promise<Uint8Array | undefined> {
 const browserHost: EngineHost = {
   async start() {
     configured = true;
-    // The worker of a start that failed after it (an engine of another schema version).
     if (engine instanceof WorkerEngine) engine.close();
     const inWorker =
       typeof options.worker === 'function' || (options.worker ?? typeof Worker !== 'undefined');
@@ -370,14 +365,12 @@ const browserHost: EngineHost = {
     try {
       const { wasm: source } = options;
       const init: InitOptions = { threads: threadsFor(inWorker) };
-      // The engine's built-in hyphenation patterns are served from `assets` too, when it is set.
       if (options.assets !== undefined) init.hyphenation = assetUrl('hyphenation/')?.href;
       const module = source === undefined ? undefined : inWorker ? await forWorker(source) : source;
       await starting.call('init', [module, init]);
       engineVersion = (await starting.call('version', [])) as EngineVersion;
       engineThreads = (await starting.call('threadCount', [])) as number;
     } catch (e) {
-      // The next `init` starts again, with its own options.
       if (starting instanceof WorkerEngine) starting.close();
       engine = undefined;
       configured = false;
@@ -394,7 +387,6 @@ const browserHost: EngineHost = {
     void (await current().call('registerHyphenationPatterns', [lang, bytes])),
   validate: async (doc, images) => (await current().call('validate', [doc, 'json', images])) as EngineIssue[],
   render: async (doc, options, signal, deferredFonts = {}) => {
-    // As URLs, which the engine fetches only if the document needs them.
     const urls = Object.fromEntries(
       Object.entries(deferredFonts).flatMap(([id, path]) => {
         const url = assetUrl(path);

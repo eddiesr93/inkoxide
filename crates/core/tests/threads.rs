@@ -110,8 +110,6 @@ fn one_thread_renders_run_concurrently_on_their_calling_threads() {
             .collect();
         for w in workers {
             let (caller, seen) = w.join().unwrap();
-            // One page, laid out on the calling thread while every other
-            // render was laying out its own.
             assert_eq!(seen, [(caller, true)]);
         }
     });

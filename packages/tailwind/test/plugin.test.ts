@@ -123,7 +123,6 @@ describe('the build plugin', () => {
     const app = realpathSync(mkdtempSync(join(tmpdir(), 'inkoxide-plugin-angular-')));
     try {
       mkdirSync(join(app, 'src'));
-      // The class string is only in the component's template: the page reads it from there.
       writeFileSync(
         join(app, 'src/card.component.ts'),
         'export const template = `<ink-view class="px-6 text-sky-700"><ink-text>Card</ink-text></ink-view>`;\n',
@@ -218,7 +217,6 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
   it('keeps the compiler out of the browser entry, which is small', async () => {
     const result = await esbuild.build({
       entryPoints: [join(SRC, 'precompiled.ts')],
-      // @inkoxide/react loads it anyway.
       external: ['@inkoxide/style', '@inkoxide/style/*'],
       bundle: true,
       write: false,
@@ -260,15 +258,12 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
     const hot = (file: string, text: string, type: Update = 'update', env = client) =>
       plugin.hotUpdate.call(env, { type, file, read: () => text });
     const b = join(dir, 'src/b.tsx');
-    // A class it has, a file it does not read, one outside its sources, a file removed and the
-    // server's environment: nothing.
     expect(await hot(b, 'p-4')).toBeUndefined();
     expect(await hot(join(tmpdir(), 'elsewhere.tsx'), 'm-3')).toBeUndefined();
     expect(await hot(join(dir, 'src/x.css'), 'm-3')).toBeUndefined();
     expect(await hot(b, 'm-3', 'delete')).toBeUndefined();
     expect(await hot(b, 'm-3', 'update', { environment: environment('server') })).toBeUndefined();
     expect(sent).toEqual([]);
-    // A file created with a new class, and a source named whatever its type.
     expect(await hot(b, '<View className="m-3" />', 'create')).toEqual([]);
     expect(await hot(join(dir, 'classes.json'), '["m-5"]')).toEqual([]);
     expect(sent).toEqual([{ type: 'full-reload' }, { type: 'full-reload' }]);
@@ -281,7 +276,6 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
   it('reads in a dev server the files the build reads, and no others', async () => {
     for (const d of ['tmp', '.cache', 'node_modules/x', 'src/build'])
       mkdirSync(join(dir, d), { recursive: true });
-    // Over 1 MiB: not read in a directory.
     writeFileSync(join(dir, 'src/big.tsx'), 'p-4 '.repeat(300_000));
     const plugin = inkoxideTailwind();
     plugin.configResolved({ root: dir });
@@ -296,12 +290,10 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
     };
     const hot = (file: string) =>
       plugin.hotUpdate.call(client, { type: 'update', file: join(dir, file), read: () => 'm-7' });
-    // Build output, dependencies and hidden directories directly under or below the root.
     for (const file of ['tmp/a.tsx', '.cache/b.js', 'node_modules/x/c.js', 'src/big.tsx']) {
       expect(await hot(file), file).toBeUndefined();
     }
     expect(sent).toEqual([]);
-    // A folder named like build output is read below the root.
     expect(await hot('src/build/d.ts')).toEqual([]);
     expect(sent).toEqual([{ type: 'full-reload' }]);
   });
@@ -325,7 +317,6 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
     expect(watched).toContain(join(dir, 'theme/theme.css'));
     const code = (await plugin.load.call({}, join(SRC, 'table.ts')))?.code ?? '';
     for (const kept of ['text-blue-500', 'm-1', 'm-2']) expect(code).toContain(`\\"${kept}\\"`);
-    // Not under the theme's sources, and never kept.
     for (const left of ['text-red-500', 'p-4']) expect(code).not.toContain(`\\"${left}\\"`);
   });
 
@@ -339,7 +330,6 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
         { safelist: ['bg-lime-900'] },
       );
       const context = { defaultConfig: {} };
-      // `next start` bundles nothing: no module.
       await wrapped('phase-production-server', context);
       const module = join(dir, 'node_modules/.cache/@inkoxide/tailwind/browser.js');
       expect(existsSync(module)).toBe(false);
@@ -353,7 +343,6 @@ export const styles = [tw(/class="([^"]+)"/.exec(template)?.[1] ?? '')];
       expect(text).toContain('bg-lime-900');
       const pkg = JSON.parse(readFileSync(join(dirname(module), 'package.json'), 'utf8'));
       expect(pkg).toEqual({ type: 'module', sideEffects: true });
-      // What Turbopack runs: the table lands where the precompiled entry looks for it.
       const global = globalThis as { [TABLE_GLOBAL]?: unknown };
       try {
         new Function(text.replace(/^export \* from .*$/m, ''))();

@@ -148,7 +148,6 @@ impl Labels {
         };
         for c in cells {
             let labels = self.cells.entry(c).or_default();
-            // One past the cap marks the cell full.
             if labels.len() <= CELL_CAP {
                 labels.push(r);
             }
@@ -250,7 +249,6 @@ fn draw_box(b: &DebugBox, ops: &mut Vec<Op>, labels: &mut Labels) {
         (right, bottom - lh),
     ];
     let place = if b.ctm.is_some() {
-        // Rotated or transformed: its own corner, wherever that lands.
         corners[0]
     } else {
         labels.place(corners, (lw, lh))
@@ -488,7 +486,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // Padding only; the content box is stroked.
         assert_eq!(fills, [PADDING]);
         let content = ops.iter().find_map(|op| match op {
             Op::StrokePath { path, color, .. } if *color == CONTENT => Some(path),
@@ -502,7 +499,6 @@ mod tests {
                 PathSeg::LineTo(58.0, 28.0)
             ]
         );
-        // No text: labels are drawn with lines.
         assert!(!ops.iter().any(|op| matches!(op, Op::Text(_))));
     }
 
@@ -533,7 +529,6 @@ mod tests {
 
     #[test]
     fn the_grid_places_labels_like_a_scan_of_every_label() {
-        // The placement before the grid: check every label on the page.
         fn scan(
             labels: &mut Vec<Rect>,
             corners: [(f32, f32); 4],
@@ -553,8 +548,6 @@ mod tests {
             let (mut grid, mut all) = (Labels::default(), Vec::new());
             let mut moved = 0;
             for _ in 0..1500 {
-                // Boxes on and around a page, snapped to half points so
-                // that edges land on cell boundaries too.
                 let snap = |v: f32| (v * 2.0).round() / 2.0;
                 let r = Rect::new(
                     snap(rng.next() * 700.0 - 50.0),
@@ -568,7 +561,6 @@ mod tests {
                 assert_eq!(grid.place(cs, size), c, "seed {seed}, box {r:?}");
                 moved += usize::from(c != cs[0]);
             }
-            // Labels did move away from each other.
             assert!(moved > 100, "seed {seed}: {moved}");
         }
     }
@@ -612,10 +604,8 @@ mod tests {
         let nan = Rect::new(f32::NAN, 0.0, 3.0, 3.0);
         let c = labels.place(corners(nan, size), size);
         assert!(c.0.is_nan() && c.1 == 0.0);
-        // None of them blocks a label on the page.
         let near = Rect::new(0.0, 0.0, 30.0, 30.0);
         assert_eq!(labels.place(corners(near, size), size), (0.0, 0.0));
-        // A label over more cells than the guard allows blocks nothing.
         let wide = Rect::new(0.0, 100.0, 4000.0, 10.0);
         assert!(Labels::cells(wide).is_none());
         labels.insert(wide);

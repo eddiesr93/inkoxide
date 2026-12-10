@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Builds the native Node binding for the host platform into
-# packages/inkoxide/inkoxide.<platform>.node (what its index.js loads first),
-# which makes packages/inkoxide a complete package.
-#   scripts/build-node.sh            # release
-#   scripts/build-node.sh --debug
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,7 +19,6 @@ esac
 cp "target/$profile/$lib" "packages/inkoxide/inkoxide.$triple.node"
 echo "packages/inkoxide/inkoxide.$triple.node"
 
-# The package must ship the loader, the types and the binary.
 packed=$(cd packages/inkoxide && npm pack --dry-run --json 2>/dev/null)
 for f in index.js index.d.ts README.md package.json "inkoxide.$triple.node"; do
   grep -q "\"path\": \"$f\"" <<<"$packed" || { echo "packages/inkoxide is missing $f" >&2; exit 1; }

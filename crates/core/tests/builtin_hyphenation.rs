@@ -106,8 +106,6 @@ fn a_render_names_the_patterns_it_needs() {
     assert_eq!(err.code(), "NOT_LOADED");
     store.register_builtin("de", &automaton("de")).unwrap();
     let pdf = render(&store).unwrap();
-    // The PDF an embedded build renders (`builtin_hyphenation.sha256`, which the
-    // test below checks against such a build).
     let digest = sha256(&pdf);
     let expected = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),

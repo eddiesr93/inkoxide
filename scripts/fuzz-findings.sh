@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
-# Fuzz findings are security issues (SECURITY.md), and the logs and
-# artifacts of a public repository's workflow runs are public, so the
-# nightly fuzz workflow seals what it finds to the maintainers' key
-# (.github/fuzz-findings.pub.pem) and a maintainer opens it with the
-# private key.
-#
-#   scripts/fuzz-findings.sh seal DIR       # fuzz/artifacts and fuzz/logs → DIR/{key,findings}.enc
-#   scripts/fuzz-findings.sh open RUN_ID    # downloads a run's sealed findings into fuzz/findings/RUN_ID
-#
-# The private key is read from INKOXIDE_FUZZ_KEY, by default
-# ~/.config/inkoxide/fuzz-findings.key.pem.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
-# A random password encrypts the findings (AES-256); the public key
-# encrypts the password (RSA-OAEP).
 seal() {
   local out=$1 tmp
   tmp=$(mktemp -d)
@@ -29,7 +16,6 @@ seal() {
     -in "$tmp/password" -out "$out/key.enc"
 }
 
-# Decrypts DIR/{key,findings}.enc into DIR/findings.
 unseal() {
   local dir=$1 key=${INKOXIDE_FUZZ_KEY:-$HOME/.config/inkoxide/fuzz-findings.key.pem} tmp
   tmp=$(mktemp -d)

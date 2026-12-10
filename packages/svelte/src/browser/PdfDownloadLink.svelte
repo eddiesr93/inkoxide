@@ -1,6 +1,4 @@
 <script lang="ts">
-  // A link that downloads `document` as a PDF, once it has rendered. It renders when it mounts and
-  // when `document` changes. Its children snippet gets the render's state.
   import type { BrowserRenderOptions } from '@inkoxide/render/browser';
   import type { Snippet } from 'svelte';
   import type { HTMLAnchorAttributes } from 'svelte/elements';

@@ -1,5 +1,3 @@
-// `@inkoxide/tree/props`: the types of the components' props and styles, which every front end
-// exports as they are.
 export type {
   AbsoluteLength,
   AttachmentFile,

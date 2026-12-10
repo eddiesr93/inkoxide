@@ -1,5 +1,3 @@
-// The invoice, written as Svelte components, in the browser's PDF viewer and behind a download
-// link, rendered in the engine's Web Worker.
 import { engineStatus, renderToBuffer } from '@inkoxide/svelte/browser';
 import { mount } from 'svelte';
 

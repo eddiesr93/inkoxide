@@ -1,4 +1,3 @@
-// Angular's libraries are partially compiled; outside an Angular build they need the JIT compiler.
 import '@angular/compiler';
 import { renderTemplate as angularTree } from '@inkoxide/angular';
 import { Document, Page, renderTemplate as reactTree, TemplateError, Text, View } from '@inkoxide/react';
@@ -43,7 +42,6 @@ describe('a component in the wrong place', () => {
     expect(e.componentStack).toMatch(/^\n    in View\n    in /);
   });
 
-  // The element is in a component of the template's own: each stack names it.
   const Inner = () => r(View);
   const MisplacedInner = () => r(Document, null, r(Page, null, r(Text, null, 'Hi ', r(Inner))));
   const reactInner = thrown(() => reactTree(r(MisplacedInner)));

@@ -46,20 +46,16 @@ import struct
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import common  # noqa: E402
-import emoji_fonts as ef  # noqa: E402
+import common
+import emoji_fonts as ef
 
 ROOT = ef.ROOT
 FONTS = ef.FONTS
 
-# wght: user 100..900, default 400; the stem in font units at each end.
 STEM = {-1: 40, 0: 90, 1: 190}
-# wdth: user 50..100, default 100; the horizontal scale at each end.
 SCALE = {-1: 0.6, 0: 1.0}
-# avar 1.0 for wght: user 650 (normalised 0.5) maps to 0.4.
 AVAR_WGHT = [(-1.0, -1.0), (0.0, 0.0), (0.5, 0.4), (1.0, 1.0)]
 X_HEIGHT, CAP_HEIGHT = 500, 700
-# MVAR deltas at wght 900.
 X_HEIGHT_BOLD, CAP_HEIGHT_BOLD = 20, 10
 
 
@@ -104,12 +100,10 @@ def glyphs_at(stem, scale):
 
 
 DEFAULT = glyphs_at(STEM[0], SCALE[0])
-# One entry per region, in this order: wght at -1, wght at +1, wdth at -1.
 REGIONS = [((-1, -1, 0), (0, 0, 0)), ((0, 1, 1), (0, 0, 0)), ((0, 0, 0), (-1, -1, 0))]
 EXTREMES = [glyphs_at(STEM[-1], SCALE[0]), glyphs_at(STEM[1], SCALE[0]), glyphs_at(STEM[0], SCALE[-1])]
 MAPPING = {0x20: 1, **{ord(n): i + 2 for i, n in enumerate(NAMES)}}
 AXES = [(b"wght", 100, 400, 900, 256), (b"wdth", 50, 100, 100, 257)]
-# The first axis optical size instead: the same outlines at its ends.
 OPSZ_AXES = [(b"opsz", 6, 12, 72, 256), (b"wdth", 50, 100, 100, 257)]
 
 
@@ -160,7 +154,6 @@ def gvar(axis_count=2, extra_axes=0):
             peak = b"".join(f2dot14(p[1]) for p in peaks) + b"\0\0" * extra_axes
             headers += struct.pack(">HH", len(body), 0x8000) + peak
             bodies += body
-        # Shared point numbers: one byte 0, every point.
         shared = b"\0"
         offset = 4 + len(headers)
         blob = struct.pack(">HH", 0x8000 | len(tuples), offset) + headers + shared + bodies
@@ -193,7 +186,6 @@ def item_variation_store(rows, extra_axes=0):
 def hvar(extra_axes=0):
     rows = [[ext[g].advance - DEFAULT[g].advance for ext in EXTREMES] for g in range(len(DEFAULT))]
     store = item_variation_store(rows, extra_axes)
-    # No mapping: glyph id is the inner index of outer index 0.
     return struct.pack(">HHIIII", 1, 0, 20, 0, 0, 0) + store
 
 
@@ -211,7 +203,6 @@ def avar(version=1, extra_axes=0):
     for m in maps:
         out += struct.pack(">H", len(m)) + b"".join(f2dot14(a) + f2dot14(b) for a, b in m)
     if version == 2:
-        # No axis index map and no variation store: offsets 0.
         out += struct.pack(">II", 0, 0)
     return out
 
@@ -242,10 +233,7 @@ def name(family="VarTest", first_axis="Weight"):
     return struct.pack(">HHH", 0, len(records), 6 + 12 * len(records)) + entries + data
 
 
-# --- Layout tables that vary ------------------------------------------------
-
 GID = {n: i + 2 for i, n in enumerate(NAMES)}
-# T before O kerns by KERN at the default, and by KERN + KERN_BOLD at wght 900.
 KERN, KERN_BOLD = -50, -100
 
 
@@ -299,8 +287,6 @@ def gpos():
     VariationIndex device into GDEF's store. A pair of classes (PairPos
     format 2): ttf-parser 0.25 finds no device table from the glyph pairs
     of format 1, whose offsets it reads within the pair records."""
-    # Class 1 of the first glyphs is T, of the second O; class 0 the rest.
-    # Each record: XAdvance and XAdvDevice for the first glyph.
     header_len, records_len = 16, 4 * 4
     device_off = header_len + records_len
     coverage_off = device_off + 6
@@ -346,7 +332,6 @@ def colr_font():
     the default to half at wght 900, with an empty `gvar`: the outlines do
     not vary."""
     glyphs = [ef.Glyph(".notdef", [ef.rect(50, 0, 450, 700)], 500), ef.Glyph("square", [ef.rect(100, 0, 900, 800)], 1000)]
-    # Alpha deltas in F2Dot14, per region: wght at -1, wght at +1, wdth at -1.
     store = item_variation_store([[0, -8192, 0]])
     v1 = {1: ("glyph", 1, ("varsolid", 0, 1.0, 0))}
     gvar_empty = (struct.pack(">HHHHIHHI", 1, 0, 2, 0, 20, len(glyphs), 0, 20 + 2 * (len(glyphs) + 1))
@@ -354,16 +339,12 @@ def colr_font():
     extra = {
         "fvar": fvar(),
         "gvar": gvar_empty,
-        # DeltaSetIndexMap format 0, one-byte entries: variation index 0 is
-        # outer 0, inner 0.
         "COLR": ef.colrv1({}, v1, {}, var_map=struct.pack(">BBHB", 0, 0, 1, 0), var_store=store),
         "CPAL": ef.cpal([(30, 120, 200, 255)]),
         "name": name(),
     }
     return ef.outline_font("VarTest", glyphs, {0x25A0: 1}, extra)
 
-
-# --- CFF2 -------------------------------------------------------------------
 
 def cff2_int(v):
     """A DICT or charstring integer operand (the encodings CFF2 shares)."""
@@ -414,26 +395,23 @@ def charstring(gid):
         for i in range(1, len(cur)):
             deltas += [dx[i] - dx[0]]
         deltas_y = [dy[i] - dy[0] for i in range(1, len(cur))]
-        # blend: n defaults, then n * regions deltas, then n, then the operator.
         return b"".join(cff2_int(v) for v in vals) + b"".join(
             cff2_int(v) for v in deltas + deltas_y) + cff2_int(2) + bytes([16])
 
     for ci, contour in enumerate(base.contours):
         pts = [[(c[k][0], c[k][1]) for c in [contour] + [e.contours[ci] for e in ext]] for k in range(len(contour))]
         for k, pt in enumerate(pts):
-            out += operand_pairs(pt) + bytes([21 if k == 0 else 5])  # rmoveto, rlineto
+            out += operand_pairs(pt) + bytes([21 if k == 0 else 5])
     return out
 
 
 def cff2_table():
     charstrings = index([charstring(g) for g in range(len(DEFAULT))])
-    # Variation store: the three regions, one data subtable with no rows.
     vstore_body = item_variation_store([])
     vstore = struct.pack(">H", len(vstore_body)) + vstore_body
-    private = b""  # empty Private DICT: defaults
-    fd = dict_int32(len(private)) + dict_int32(0) + bytes([18])  # Private size offset, patched below
+    private = b""
+    fd = dict_int32(len(private)) + dict_int32(0) + bytes([18])
     fdarray = index([fd])
-    # Top DICT: CharStrings (17), FontDICTArray (12 36), vstore (24), FontMatrix default.
     def top(cs_off, fd_off, vs_off):
         return dict_int32(cs_off) + bytes([17]) + dict_int32(fd_off) + bytes([12, 36]) + dict_int32(vs_off) + bytes([24])
     top_len = len(top(0, 0, 0))
@@ -467,10 +445,8 @@ def cff2_font(cff=False):
         "avar": avar(),
     }
     if cff:
-        # A CFF header and nothing else.
         tables["CFF "] = bytes([1, 0, 4, 4])
     out = ef.sfnt(tables)
-    # OpenType with CFF outlines: the sfnt version is 'OTTO'.
     return b"OTTO" + out[4:]
 
 
@@ -501,7 +477,6 @@ def document():
             common.text(common.run("HELLO HOTEL FILE TOE", font=fid, size=24)),
             flexDirection="row", alignItems="center", margin={"bottom": 8},
         ))
-    # The stems of VarTest-opsz grow with the size, but for `opticalSizing: none`.
     fonts += [{"id": "Opsz", "family": "VarOpsz", "source": "VarTest-opsz"},
               {"id": "Opsz-fixed", "family": "VarOpsz", "source": "VarTest-opsz", "opticalSizing": "none"}]
     for fid, size in [("Opsz", 8), ("Opsz", 16), ("Opsz", 40), ("Opsz-fixed", 40)]:
@@ -510,7 +485,6 @@ def document():
             common.text(common.run("HOTEL FILE", font=fid, size=size)),
             flexDirection="row", alignItems="center", margin={"bottom": 8},
         ))
-    # SVG text in a declaration's ranges draws at its weight and width.
     fonts.append({"id": "VarRange", "family": "VarRange", "source": "VarTest-glyf",
                   "weightRange": [100, 900], "stretchRange": [50, 100]})
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">'
@@ -542,7 +516,6 @@ def main():
         FONTS / "limits" / "var-avar2.ttf": glyf_font(avar_version=2),
         FONTS / "limits" / "var-64-axes.ttf": glyf_font(extra_axes=62),
         FONTS / "limits" / "var-no-gvar.ttf": glyf_font(gvar_len=0),
-        # Into its glyph offsets.
         FONTS / "limits" / "var-gvar-cut.ttf": glyf_font(gvar_len=24),
         FONTS / "limits" / "var-cff-and-cff2.otf": cff2_font(cff=True),
     }

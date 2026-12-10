@@ -51,7 +51,6 @@ export const hostConfig = {
   NotPendingTransition: null,
   HostTransitionContext: createContext(null),
 
-  // A nested root (a `render` prop's output) starts inside its owner's host type.
   getRootHostContext: (root: Container): HostContext => rootContext(root.parent),
   getChildHostContext: childContext,
   getPublicInstance: (instance: Instance): Instance => instance,
@@ -125,7 +124,5 @@ export const hostConfig = {
   suspendInstance: (): void => {},
   waitForCommitToBeReady: (): null => null,
   getSuspendedCommitReason: (): null => null,
-  // React calls it when it commits work it retries after a suspension; a template that suspends
-  // fails before then, but the retry can still run.
   suspendOnActiveViewTransition: (): void => {},
 };

@@ -65,7 +65,6 @@ describe('usePdf', () => {
     await act(async () => root.render(<Probe element={doc} />));
     expect(renders).toHaveLength(1);
     expect(last()).toMatchObject({ blob: null, url: null, loading: true, error: null });
-    // A render that starts stops the one still running, whose PDF is then not shown.
     await act(async () => last().update());
     expect(started(0).opts.signal?.aborted).toBe(true);
     const fresh = new Blob(['fresh']);
@@ -81,7 +80,6 @@ describe('usePdf', () => {
     expect(revoked).toHaveBeenCalledWith(first);
     const second = last().url;
     expect(second).toBe('blob:pdf-2');
-    // Unmounting stops the running render and revokes the URL.
     await act(async () => last().update());
     await act(async () => root.unmount());
     expect(started(3).opts.signal?.aborted).toBe(true);
@@ -118,7 +116,6 @@ describe('usePdf', () => {
     await act(async () => root.render(view('visible')));
     await act(async () => started(0).resolve(new Blob(['pdf'])));
     const { url } = last();
-    // A hidden Activity cleans up the effects and keeps the state.
     await act(async () => root.render(view('hidden')));
     expect(revoked).toHaveBeenCalledWith(url);
     await act(async () => root.render(view('visible')));
@@ -140,12 +137,10 @@ describe('the components', () => {
     );
     await act(async () => root.render(view(1)));
     await act(async () => started(0).resolve(new Blob(['one'])));
-    // Made again with the same props: the same document.
     await act(async () => root.render(view(1)));
     expect(renders).toHaveLength(1);
     await act(async () => root.render(view(2)));
     expect(renders).toHaveLength(2);
-    // The last PDF stays until the next one is ready.
     expect(host.querySelector('iframe')?.getAttribute('src')).toBe('blob:pdf-1');
     await act(async () => root.render(view(2, 'paid')));
     expect(renders).toHaveLength(3);

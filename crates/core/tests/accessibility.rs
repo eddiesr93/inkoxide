@@ -49,8 +49,6 @@ fn pdf_ua_and_the_accessible_pdf_a_levels_pass_verapdf() {
         verapdf(level.as_str(), std::slice::from_ref(&both));
         verapdf("ua1", &[both]);
     }
-    // PDF/A-1b is not tagged of its own, but takes PDF/UA-1: the CIDSets
-    // of its subsets hold every CID the subset maps.
     let options = RenderOptions::default()
         .with_pdf_a_level(PdfALevel::A1b)
         .with_pdf_ua(true);
@@ -112,7 +110,6 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
     let ua2 = RenderOptions::default().with_pdf_ua_part(PdfUaPart::Ua2);
     let plain = render(doc.as_bytes(), &ua2).unwrap();
     assert!(plain.starts_with(b"%PDF-2.0"));
-    // PDF 2.0 requires a file identifier (ISO 32000-2, 7.5.5).
     assert!(plain.windows(5).any(|w| w == b"/ID ["), "no /ID");
     let text = String::from_utf8_lossy(
         &render(doc.as_bytes(), &ua2.clone().with_compress(false)).unwrap(),
@@ -127,8 +124,6 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
     ] {
         assert!(text.contains(part), "no {part}");
     }
-    // Two links and two bookmarks to elements: the link to the end, the
-    // link back, and the bookmarks (each in a go-to action).
     assert_eq!(text.matches("/SD[").count(), 4);
     let encrypted = render(
         doc.as_bytes(),
@@ -143,7 +138,6 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
             write("ua2-roles-encrypted", &encrypted),
         ],
     );
-    // PDF/UA-2 is PDF 2.0, which no PDF/A level written is.
     let err = render(doc.as_bytes(), &ua2.with_pdf_a(true)).unwrap_err();
     assert!(err.to_string().contains("options.pdfUA"), "{err}");
 }
@@ -260,8 +254,6 @@ fn the_structure_reads_in_document_order() {
     let root = catalog["/StructTreeRoot"].as_str().unwrap();
     let document = objects[root]["/K"].as_str().unwrap();
     assert_eq!(kind(document), "/Document");
-    // The decorative image, the `artifact` text, the header and the fixed
-    // footer are not in it.
     let top: Vec<String> = elems(document).iter().map(|r| kind(r)).collect();
     assert_eq!(
         top,
@@ -276,14 +268,11 @@ fn the_structure_reads_in_document_order() {
     for i in [7, 8] {
         assert_eq!(elem(&r(i))["/A"]["/BBox"].as_array().map(Vec::len), Some(4));
     }
-    // The list: items, each a label and a body.
     let items = elems(&r(3));
     assert_eq!(items.len(), 3);
     assert_eq!(elem(&r(3))["/A"]["/ListNumbering"], "/Decimal");
     let parts: Vec<String> = elems(&items[0]).iter().map(|r| kind(r)).collect();
     assert_eq!(parts, ["/Lbl", "/LBody"]);
-    // The table: a header row of column headers, then rows with a row
-    // header, a span and an empty cell.
     let groups = elems(&r(5));
     assert_eq!(
         groups.iter().map(|g| kind(g)).collect::<Vec<_>>(),
@@ -299,7 +288,6 @@ fn the_structure_reads_in_document_order() {
     assert_eq!(support, ["/TH", "/TD"]);
     assert_eq!(elem(&elems(&rows[1])[1])["/A"]["/ColSpan"], 2);
     assert_eq!(elems(&rows[2]).len(), 3, "the empty cell is kept");
-    // The link in the paragraph: a Link element with its annotation.
     let link = elems(&r(9));
     assert_eq!(link.len(), 1);
     assert_eq!(kind(&link[0]), "/Link");
@@ -308,7 +296,6 @@ fn the_structure_reads_in_document_order() {
     for i in [10, 11, 12] {
         assert_eq!(objr(&r(i)), 1, "{}", kind(&r(i)));
     }
-    // A link says what it is: the text it covers.
     let mut said: Vec<&str> = objects
         .values()
         .filter(|v| v["/Subtype"] == "/Link")
@@ -316,11 +303,8 @@ fn the_structure_reads_in_document_order() {
         .collect();
     said.sort_unstable();
     assert_eq!(said, ["u:Jump to the end", "u:guide"]);
-    // The long paragraph goes on to the second page: marked content there
-    // is referenced with its page.
     let long = kids(&r(13));
     assert!(long.iter().any(|k| k["/Type"] == "/MCR"), "{long:?}");
-    // Every page and annotation has its key in the parent tree.
     let tree = objects[root]["/ParentTree"].as_str().unwrap();
     let nums = objects[tree]["/Nums"].as_array().unwrap().len() / 2;
     let annots = objects
@@ -375,7 +359,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             ),
             "pages[0].children[0].field.label",
         ),
-        // A field's widget is tagged even in decoration.
         (
             doc(
                 meta,
@@ -397,7 +380,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             "pages[0].children[0].runs[1].image.alt",
         ),
         (doc(meta, &text("h2")), "pages[0].children[0].role"),
-        // Lists are made of items, each with a body.
         (
             doc(meta, r#"{"type":"box","role":"listItem","children":[]}"#),
             "pages[0].children[0].role",
@@ -410,7 +392,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             ),
             "pages[0].children[0].children[0].children[0].role",
         ),
-        // A table of contents is made of its items.
         (
             doc(meta, r#"{"type":"box","role":"tocItem","children":[]}"#),
             "pages[0].children[0].role",
@@ -419,8 +400,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             doc(meta, &format!("{},{}", text("h1"), text("h3"))),
             "pages[0].children[1].role",
         ),
-        // A heading inside a figure makes no element: the file's first
-        // heading is this h2.
         (
             doc(
                 meta,
@@ -439,17 +418,14 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             "{path}"
         );
     }
-    // An item in a list, through boxes without a role, is in it.
     let list = r#"{"type":"box","role":"list","children":[{"type":"box","children":[
         {"type":"box","role":"listItem","children":[{"type":"box","role":"listBody","children":[]}]}]}]}"#;
     render(doc(meta, list).as_bytes(), &ua).unwrap();
-    // Nor does a heading inside a heading count after it.
     let nested = format!(
         r#"{{"type":"box","role":"h1","children":[{}]}}"#,
         text("h3")
     );
     render(doc(meta, &nested).as_bytes(), &ua).unwrap();
-    // Decoration needs none of it, and tagging alone needs no title.
     let decorative = doc(meta, &image.replace("\"data\"", r#""alt":"","data""#));
     render(decorative.as_bytes(), &ua).unwrap();
     render(doc(meta, &run_image(r#","alt":"""#)).as_bytes(), &ua).unwrap();
@@ -458,8 +434,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
         &RenderOptions::default().with_tagged(true),
     )
     .unwrap();
-    // PDF/UA-2 links and bookmarks go to structure elements, which
-    // decoration has none of; PDF/UA-1 takes them.
     let ua2 = RenderOptions::default().with_pdf_ua_part(PdfUaPart::Ua2);
     let stamp = |extra: &str| {
         format!(
@@ -482,7 +456,6 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
     );
     render(linked.as_bytes(), &ua).unwrap();
     render(marked.as_bytes(), &ua).unwrap();
-    // Assistive technology must be able to read an encrypted file.
     let locked = ua.with_encryption(
         Encryption::new()
             .with_owner_password("owner")
@@ -619,7 +592,6 @@ fn images_and_links_in_text_have_elements_in_place() {
     let pdf = render(doc.as_bytes(), &RenderOptions::default().with_pdf_ua(true)).unwrap();
     let objects = objects("run-elements", &pdf);
     let p = objects.values().find(|v| v["/S"] == "/P").unwrap();
-    // Text, the figure, the link, text.
     let kids = p["/K"].as_array().unwrap();
     let shape: Vec<&str> = kids
         .iter()
@@ -632,7 +604,6 @@ fn images_and_links_in_text_have_elements_in_place() {
     let figure = &objects[kids[1].as_str().unwrap()];
     assert_eq!(figure["/Alt"], "u:A dot");
     assert_eq!(figure["/A"]["/BBox"].as_array().map(Vec::len), Some(4));
-    // The link holds its text and its annotation.
     let link = objects[kids[2].as_str().unwrap()]["/K"].as_array().unwrap();
     assert!(link[0].is_number(), "{link:?}");
     assert_eq!(link.last().unwrap()["/Type"], "/OBJR", "{link:?}");
@@ -647,8 +618,6 @@ fn marked_content_nests_with_save_levels() {
     let options = RenderOptions::default()
         .with_pdf_ua(true)
         .with_compress(false);
-    // And text drawn inside save levels of its own: a colour with alpha,
-    // a box with opacity, a link.
     let inside = br#"{"version":1,"meta":{"title":"T","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
           {"type":"text","runs":[{"text":"Half ","font":"Inter-Regular","size":9,"color":[0,0,0,0.5]},
@@ -667,7 +636,6 @@ fn marked_content_nests_with_save_levels() {
             continue;
         }
         streams += 1;
-        // Each frame: a save level (`q`) or a sequence (`BDC`, `BMC`).
         let mut stack: Vec<&str> = Vec::new();
         for token in body.split_ascii_whitespace() {
             match token {
@@ -704,7 +672,6 @@ fn a_figure_of_backgrounds_and_borders_keeps_its_element() {
         figure["/K"].is_number() || figure["/K"].is_array(),
         "{figure}"
     );
-    // Where it is: the top left of a page 200 high.
     assert_eq!(figure["/A"]["/O"], "/Layout");
     assert_eq!(figure["/A"]["/BBox"], serde_json::json!([0, 180, 20, 200]));
     verapdf("ua1", &[write("figure-box", &pdf)]);
@@ -758,7 +725,6 @@ fn headers_and_footers_are_pagination_artifacts() {
     let options = RenderOptions::default()
         .with_tagged(true)
         .with_compress(false);
-    // Without whitespace, however the dictionaries are laid out.
     let pdf: String = String::from_utf8_lossy(&render(doc.as_bytes(), &options).unwrap())
         .split_whitespace()
         .collect();
@@ -833,7 +799,6 @@ fn a_split_table_reads_its_header_once() {
     let objects = objects("split-table", &pdf);
     let pages = objects.values().filter(|v| v["/Type"] == "/Page").count();
     assert!(pages >= 2, "{pages} pages");
-    // The only child of an element.
     let only = |v: &Value| -> Value {
         match v["/K"].as_array() {
             Some(k) => {
@@ -847,7 +812,6 @@ fn a_split_table_reads_its_header_once() {
     let head = objects.values().find(|v| v["/S"] == "/THead").unwrap();
     let th = elem(only(&elem(only(head))));
     assert_eq!(th["/S"], "/TH");
-    // Its text: one sequence, on the first page.
     let p = elem(only(&th));
     assert!(only(&p).is_number(), "{p}");
     let first = objects
@@ -887,7 +851,6 @@ fn reading_order_is_document_order() {
     let catalog = objects.values().find(|v| v["/Type"] == "/Catalog").unwrap();
     let root = catalog["/StructTreeRoot"].as_str().unwrap();
     let document = &objects[objects[root]["/K"].as_str().unwrap()];
-    // Each paragraph's first MCID: the order they are drawn in.
     let mcids: Vec<i64> = document["/K"]
         .as_array()
         .unwrap()
@@ -928,8 +891,6 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
     let (fonts, mut images) = stores();
     images.insert("chart".to_string(), CHART.as_bytes().to_vec());
     let image = r#"{"type":"image","alt":"Sales","src":"chart","style":{"width":80,"height":40}}"#;
-    // In a paragraph, the chart is no figure of its own: its text is read
-    // where it is, and its parts are not tagged.
     let inline = r#"{"type":"box","role":"p","children":[
       {"type":"image","alt":"Boxed chart","src":"chart","style":{"width":40,"height":20}}]}"#;
     let doc = format!(
@@ -955,7 +916,6 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
     let loose = run(&RenderOptions::default()
         .with_pdf_ua(true)
         .with_compress(false));
-    // The forms' content, inflated.
     let file = write("svg-parts", &loose);
     let o = Command::new("qpdf")
         .args(["--qdf", "--object-streams=disable"])
@@ -969,10 +929,7 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
         text.contains("/ActualText (Boxed chart)"),
         "the chart in a paragraph"
     );
-    // A form for each of the three figures, and the chart as itself, in
-    // the paragraph only.
     assert_eq!(text.matches("/Subtype /Form").count(), 4);
-    // Untagged, the chart is one form.
     let untagged = write("svg-parts-untagged", &run(&RenderOptions::default()));
     let o = Command::new("qpdf")
         .args(["--qdf", "--object-streams=disable"])
@@ -994,7 +951,6 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
     assert_eq!(alt("u:Sales"), 3);
     assert_eq!(alt("u:Sales by month"), 3);
     assert_eq!(alt("u:March, the best month"), 3);
-    // The month inside the bars, inside the image.
     let parent = |f: &Value| objects[f["/P"].as_str().unwrap()]["/Alt"].clone();
     for f in &figures {
         match f["/Alt"].as_str().unwrap() {
@@ -1003,7 +959,6 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
             _ => {}
         }
     }
-    // The parts' content is read in the form it is drawn in.
     let stm = figures
         .iter()
         .flat_map(|f| f["/K"].as_array().cloned().unwrap_or_default())

@@ -103,8 +103,6 @@ fn parse_xml(bytes: &[u8]) -> Result<Document<'_>, Reject> {
     let text =
         std::str::from_utf8(bytes).map_err(|_| Reject::Invalid("SVG is not valid UTF-8".into()))?;
     let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-    // The XML parser recurses per element, an entity's elements too: a
-    // deep document would overflow the stack before `check` sees it.
     let depth = tag_depth(text).saturating_add(check_entities(text)?);
     if depth > MAX_XML_DEPTH {
         return Err(Reject::Limit(format!(
@@ -143,10 +141,8 @@ fn tag_depth(text: &str) -> usize {
             depth = depth.saturating_sub(1);
             i += 2;
         } else if rest.starts_with(b"<!") {
-            // A declaration: what its values hold is counted as it comes.
             i += 2;
         } else {
-            // A start tag: its end, past quoted values; `/>` closes it.
             let mut quote = None;
             let mut end = rest.len();
             for (k, &c) in rest.iter().enumerate().skip(1) {
@@ -194,7 +190,6 @@ fn check_entities(text: &str) -> Result<usize, Reject> {
         let (name, rest) = decl.split_at(name_end);
         let rest = rest.trim_start();
         let Some(quote) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
-            // External entities are not resolved.
             continue;
         };
         let value = rest[1..].split(quote).next().unwrap_or("");
@@ -246,15 +241,12 @@ fn parse_with_parts(
     known: Option<SvgParts>,
 ) -> Result<Parsed, Reject> {
     let doc = parse_xml(bytes)?;
-    // The parts of the SVG an image is: the elements of those without an
-    // `id` get one, and the SVG is parsed again.
     let parts = match (known, at.level, at.rewrites) {
         (Some(known), ..) => Some(known),
         (None, 0, None) => match parts::find(&doc) {
             Some((found, ids)) if !ids.is_empty() => {
                 let named = parts::named(doc.input_text(), &ids);
                 match parse_with_parts(named.as_bytes(), at, Some(found.clone())) {
-                    // Should the `id`s break it, without those parts.
                     Err(Reject::Invalid(_)) => {
                         Some(found.without(&ids)).filter(|p| !p.by_id.is_empty())
                     }
@@ -270,7 +262,6 @@ fn parse_with_parts(
         check_placeholders(bytes, &checked.text, at)?;
     }
     at.meter.charge(checked.own, 0)?;
-    // Nested SVGs start below the deepest image, wherever they are.
     let inner = Nesting {
         meter: at.meter,
         level: at.level + 1,
@@ -283,7 +274,6 @@ fn parse_with_parts(
             resolve_data: Box::new(move |mime, data, _| resolve_data(mime, data, inner)),
             resolve_string: Box::new(|_, _| None),
         },
-        // As text is laid out (`svg_text`), for `em` lengths.
         font_size: super::svg_text::DEFAULT_FONT_SIZE,
         ..usvg::Options::default()
     };
@@ -305,7 +295,6 @@ fn parse_with_parts(
         )));
     }
     let root = doc.root_element();
-    // One of zero or negative size too, which `usvg` ignores.
     if let Some([.., vw, vh]) = ViewBox::rect_of(root) {
         if vw < MIN_SIDE || vh < MIN_SIDE {
             return Err(Reject::Invalid(format!(
@@ -314,8 +303,6 @@ fn parse_with_parts(
         }
     }
     let view_box = ViewBox::of(root);
-    // As decoded: a nested SVG counts where it is drawn, and a copy with
-    // its text converted for a render is held to it as it is written.
     if at.level == 0
         && at.rewrites.is_none()
         && limits::drawn_segments(tree.root(), false) > MAX_SEGMENTS
@@ -356,7 +343,6 @@ fn too_deep() -> Reject {
 /// writer, nested SVGs are parsed at `at` with the same limits, other
 /// formats are dropped. Everything is charged to the meter, every time.
 fn resolve_data(mime: &str, data: Arc<Vec<u8>>, at: Nesting<'_>) -> Option<usvg::ImageKind> {
-    // Over a limit: the SVG fails anyway, so skip the remaining copies.
     if at.meter.error.get().is_some() {
         return None;
     }
@@ -403,7 +389,6 @@ fn resolve(
 /// out what the PDF writer could not decode either; an image over the
 /// pixel limit fails the SVG, as it would on its own.
 fn raster(data: &Arc<Vec<u8>>, meter: &Meter) -> Result<bool, Reject> {
-    // `probe` would parse an SVG.
     if matches!(sniff(data), None | Some(ImageFormat::Svg)) {
         return Ok(false);
     }

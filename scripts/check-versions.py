@@ -24,8 +24,6 @@ def main() -> int:
     for d in LOCKSTEP:
         pkg = json.loads((ROOT / "packages" / d / "package.json").read_text())
         versions[pkg["name"]] = pkg["version"]
-    # Line-based (tomllib needs Python 3.11): `version = "…"` in
-    # [workspace.package] and `inkoxide = { …, version = "=…" }`.
     cargo = (ROOT / "Cargo.toml").read_text()
     package = re.search(r'^\[workspace\.package\][^\[]*?^version = "([^"]+)"', cargo, re.M | re.S)
     pin = re.search(r'^inkoxide = \{[^}]*version = "=([^"]+)"', cargo, re.M)

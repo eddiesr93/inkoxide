@@ -197,7 +197,6 @@ const CLASS_SVG: Readonly<Record<string, (v: unknown) => unknown>> = {
     return 'em' in l ? `${l.em}em` : l.pt;
   },
   textDecoration: (v) => (v === 'lineThrough' ? 'line-through' : v),
-  // Set with the size by `text-*`; SVG text is one line.
   lineHeight: () => undefined,
 };
 
@@ -298,13 +297,11 @@ export function svgMarkup(
   const font = fontOf(text.font, inst.props);
   const body = inst.children.map((c) => element(c, font, text, false)).join('');
   let a = attrs(inst.props, BOX_PROPS);
-  // The paint its classes or style set, which the drawing inherits.
   const paints: Record<string, unknown> = {};
   for (const k of ['fill', 'stroke', 'strokeWidth'] as const) {
     if (own[k] !== undefined) paints[k] = CLASS_SVG[k]?.(own[k]);
   }
   a += attrs(paints, CHILD_SKIP);
-  // SVG's own `currentColor` is black: say the text colour around the drawing where it is another.
   if (inst.props.color === undefined && text.color.some((v, i) => v !== (i === 3 ? 1 : 0))) {
     a += ` color="${svgColor(text.color)}"`;
   }

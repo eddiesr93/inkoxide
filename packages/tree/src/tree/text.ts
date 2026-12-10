@@ -18,9 +18,7 @@ function caseLocale(lang: string | undefined): string | undefined {
     try {
       Intl.getCanonicalLocales(lang);
       ok = lang;
-    } catch {
-      // Not a BCP 47 tag.
-    }
+    } catch {}
     if (locales.size >= MAX_CACHED_LOCALES) locales.clear();
     locales.set(lang, ok);
   }
@@ -62,7 +60,6 @@ export class Hyphenator {
     }
     const cache = done;
     return text.replace(WORD, (word) => {
-      // Soft hyphens already in a word are the author's own break points.
       if (word.includes(SHY)) return word;
       let out = cache.get(word);
       if (out === undefined) {

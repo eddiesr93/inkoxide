@@ -1,19 +1,14 @@
-// The module with threads (scripts/build-wasm.sh --threads) in Node, whose worker threads run the
-// pool as Web Workers do in a page. The contract tests run against it too
-// (INKOXIDE_BINDING=wasm-threads), and scripts/wasm-parity.mjs --threads compares its bytes.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Worker } from 'node:worker_threads';
 
 const MODULE = new URL('../inkoxide-threads.wasm', import.meta.url);
-// CI builds it, so there (`CI` set) its absence fails instead of skipping.
 if (!existsSync(MODULE) && process.env.CI)
   throw new Error('packages/wasm/inkoxide-threads.wasm is missing: run scripts/build-wasm.sh --threads');
 const skip = !existsSync(MODULE) && 'not built: scripts/build-wasm.sh --threads';
 const fixture = (path) => readFileSync(new URL(`../../../fixtures/${path}`, import.meta.url));
 
-// An instance of the package of its own: `init` takes effect once per instance.
 let instances = 0;
 const engine = () => import(`../index.js?${instances++}`);
 
@@ -59,8 +54,6 @@ test('after a trap on the render thread, a new engine starts its own pool', { sk
   const ink = await started(undefined, { threads: 2 });
   const pdf = ink.renderSync(fixture('docs/invoice.json'));
   assert.throws(() => ink.InkoxideError.__testPanic(), { code: 'INTERNAL' });
-  // Until the new pool has started, renders run on one thread, those that ask for more too. A
-  // device that cannot reserve the memory again gets a new engine that may grow less far.
   const Memory = WebAssembly.Memory;
   const maxima = [];
   WebAssembly.Memory = function (desc) {
@@ -74,7 +67,6 @@ test('after a trap on the render thread, a new engine starts its own pool', { sk
     WebAssembly.Memory = Memory;
   }
   assert.deepEqual(maxima, [32768, 16384, 8192, 4096]);
-  // Meanwhile a value out of range is refused as before, and validate takes what render takes.
   for (const threads of [1.5, 257, Infinity]) {
     assert.throws(() => ink.renderSync(fixture('docs/invoice.json'), { threads }), {
       code: 'INVALID_ARGUMENT',
@@ -88,8 +80,6 @@ test('after a trap on the render thread, a new engine starts its own pool', { sk
 });
 
 test('a trap on a pool thread is reported on the trap channel', { skip }, async () => {
-  // The thread that waits for the pool cannot hear of it: a worker renders, and this thread,
-  // which can end it, listens.
   const name = `inkoxide-trap-${process.pid}`;
   const channel = new BroadcastChannel(name);
   const trapped = new Promise((resolve) => {

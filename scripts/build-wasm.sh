@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# Builds the WebAssembly engine into packages/wasm/inkoxide.wasm (what its
-# index.js loads by default), and copies the built-in hyphenation patterns it
-# fetches into packages/wasm/hyphenation/, which makes packages/wasm a
-# complete package.
-#   scripts/build-wasm.sh
-#   scripts/build-wasm.sh --threads     # packages/wasm/inkoxide-threads.wasm instead
-#   scripts/build-wasm.sh --toolchain   # the nightly that one is built on
-#
-# The build with threads uses shared memory, which the standard library
-# shipped for wasm32-unknown-unknown is not built for: it rebuilds the
-# standard library, with -Zbuild-std, on the nightly below, which needs its
-# rust-src component (docs/adr/0003-browser-threads.md):
-#   rustup toolchain install "$(scripts/build-wasm.sh --toolchain)" --profile minimal \
-#     --component rust-src
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,7 +9,6 @@ if [[ "${1:-}" == "--toolchain" ]]; then
 fi
 
 if [[ "${1:-}" == "--threads" ]]; then
-  # rustc warns, once per crate, that the atomics feature is unstable.
   RUSTFLAGS="-C target-feature=+atomics,+bulk-memory" cargo "+$NIGHTLY" build -p inkoxide-wasm \
     --target wasm32-unknown-unknown --profile wasm --locked \
     -Zbuild-std=panic_abort,std --target-dir target/wasm-threads

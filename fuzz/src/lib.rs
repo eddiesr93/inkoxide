@@ -36,7 +36,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "italic",
         include_bytes!("../../fixtures/fonts/Inter-Italic.ttf"),
     ),
-    // CFF outlines.
     (
         "InterDisplay-Bold",
         "Inter Display",
@@ -72,7 +71,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "normal",
         include_bytes!("../../fixtures/fonts/RobotoMono-Regular.ttf"),
     ),
-    // Variable fonts: glyf with gvar, HVAR, MVAR and avar, and CFF2.
     (
         "VarTest-glyf",
         "VarTest",
@@ -87,7 +85,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "normal",
         include_bytes!("../../fixtures/fonts/VarTest-CFF2.otf"),
     ),
-    // An `opsz` axis, which text takes from its size.
     (
         "VarTest-opsz",
         "VarTest Opsz",
@@ -95,8 +92,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "normal",
         include_bytes!("../../fixtures/fonts/VarTest-opsz.ttf"),
     ),
-    // Layout tables that vary (`rvrn`, kerning with a variation device) and
-    // a COLR v1 square whose colour varies (`PaintVarSolid`).
     (
         "VarTest-layout",
         "VarTest Layout",
@@ -111,7 +106,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "normal",
         include_bytes!("../../fixtures/fonts/VarTest-COLRv1.ttf"),
     ),
-    // Vertical metrics (vhea, vmtx, VORG) and vertical forms (`vert`).
     (
         "VertTest",
         "Vert Test",
@@ -119,8 +113,6 @@ const FIXTURE_FONTS: &[(&str, &str, u16, &str, &[u8])] = &[
         "normal",
         include_bytes!("../../fixtures/fonts/VertTest.ttf"),
     ),
-    // Colour fonts: COLR layers and SVG documents with outlines, PNG
-    // bitmaps without (CBDT and sbix).
     (
         "EmojiTest-COLR",
         "Emoji Test",
@@ -263,7 +255,6 @@ pub static IMAGES: LazyLock<ImageStore> = LazyLock::new(|| {
 ///
 /// On a finding.
 pub fn check(doc: &[u8]) {
-    // Most inputs also go through the PDF/A writer, and some render tagged.
     let (pdf_a, tagged) = (pdf_a_level(doc.len()), tagging(doc.len()));
     let _ = check_with(doc, &FONTS, &IMAGES, pdf_a, tagged);
 }
@@ -295,7 +286,6 @@ fn check_with(
         return json;
     }
     let value = serde_json::from_slice::<serde_json::Value>(doc).ok();
-    // The plain renders are also rendered encrypted.
     if pdf_a.is_none() {
         check_encrypted(doc, &json, value.as_ref(), fonts, images);
     }
@@ -305,8 +295,6 @@ fn check_with(
     let Ok(packed) = rmp_serde::to_vec(&value) else {
         return json;
     };
-    // Only a document JSON accepts has to round-trip: the `Value` detour
-    // drops duplicate keys, which JSON parsing rejects.
     let msgpack = render_with(
         &packed,
         InputFormat::MessagePack,
@@ -421,9 +409,7 @@ fn check_encrypted(
         ),
     };
     assert!(encrypted.starts_with(b"%PDF-") && encrypted.trim_ascii_end().ends_with(b"%%EOF"));
-    // Encrypted streams are binary: only the object syntax is scanned.
     assert_finite_objects(encrypted);
-    // A title the plain file shows as a literal string is encrypted.
     let title = value
         .and_then(|v| v.pointer("/meta/title"))
         .and_then(Value::as_str)
@@ -483,8 +469,6 @@ pub fn check_font(bytes: &[u8]) -> usize {
             variants.push([&signature[..], rest].concat());
         }
     }
-    // A variable font is also drawn at an instance: past its axes, and at
-    // an axis it may lack.
     let doc = r#"{"version":1,"meta":{"title":"Fuzz-Font"},"fonts":[{"id":"fz","family":"Fz"},{"id":"Inter-Regular","family":"Inter"},
         {"id":"fzv","family":"Fz","weight":900,"source":"fz","variations":{"wght":900,"wdth":50,"opsz":72,"slnt":-90}},
         {"id":"fzr","family":"Fzr","source":"fz","weightRange":[1,1000],"stretchRange":[1,1000]},
@@ -504,8 +488,6 @@ pub fn check_font(bytes: &[u8]) -> usize {
         if fonts.register("fz", v).is_ok() {
             registered += 1;
             let rendered = check_with(doc.as_bytes(), &fonts, &IMAGES, pdf_a, tagged);
-            // Without subsetting, the PDF embeds each font, and each
-            // instance, whole: no panic, and a render as the subset one.
             let options = RenderOptions::default()
                 .with_compress(false)
                 .with_threads(1)
@@ -584,7 +566,6 @@ fn pdf_objects(pdf: &[u8]) -> PdfObjects {
                     i += 1;
                 }
             }
-            // A dictionary.
             b'<' if pdf.get(i + 1) == Some(&b'<') => {
                 after_s = false;
                 i += 2;
@@ -639,8 +620,6 @@ fn pdf_objects(pdf: &[u8]) -> PdfObjects {
                     length = None;
                 } else if token == b"stream" {
                     let body = i + if pdf[i..].starts_with(b"\r\n") { 2 } else { 1 };
-                    // The data ends at `/Length`, or else (an indirect
-                    // length) at the first `endstream`.
                     let end = length
                         .map(|n: usize| (body + n).min(pdf.len()))
                         .filter(|&end| pdf[end..].trim_ascii_start().starts_with(b"endstream"))
@@ -692,7 +671,6 @@ fn pdf_string(pdf: &[u8], i: usize) -> Option<(Vec<u8>, usize)> {
                                 }
                                 out.push(v as u8);
                             }
-                            // A line continuation.
                             b'\r' => {
                                 if pdf.get(j) == Some(&b'\n') {
                                     j += 1;
@@ -778,8 +756,6 @@ fn form_call(script: &str) -> bool {
     }
     loop {
         let arg_end = if let Some(string) = rest.strip_prefix('"') {
-            // A string literal: printable ASCII, with quotes and
-            // backslashes escaped.
             let mut chars = string.char_indices();
             let mut end = None;
             while let Some((i, c)) = chars.next() {
@@ -878,8 +854,6 @@ fn render_with(
         options = options.with_pdf_a_level(level);
     }
     let result = inkoxide::render(doc, format, &options, fonts, images);
-    // With the render's options, validation finds the render's first
-    // problem when it is one validation can find.
     let checked = inkoxide::validate_with_options(doc, format, &options, fonts, Some(images));
     if let Some(first) = checked.first() {
         assert!(
@@ -888,12 +862,6 @@ fn render_with(
             result.as_ref().map(|_| ())
         );
     }
-    // Tagging changes what is written, not what renders: some inputs
-    // render tagged too ([`tagging`], at any PDF/A level), and both render
-    // or fail alike; as PDF/UA, only `UA_CONFLICT` may refuse more. The
-    // bound on content repeated on every page counts what tagging writes,
-    // so a tagged render may pass it where the untagged one did not.
-    // Past `RERENDER_LIMIT`, the untagged render is the only one.
     let huge = result.as_ref().is_ok_and(|pdf| pdf.len() > RERENDER_LIMIT);
     if let Some(ua) = tagged.filter(|_| !huge) {
         let with_tags = options.clone().with_tagged(true).with_pdf_ua(ua);
@@ -919,13 +887,9 @@ fn render_with(
             );
             check_pdf(pdf, pdf_a.is_some());
         }
-        // `validate` does not know the PDF/A level: every level rejects
-        // valid documents with a page side under 3 points, PDF/A-1b those
-        // that need transparency.
         Err(InkoxideError::Validation(e))
             if e.code == ValidationCode::PdfaConflict && errors.is_empty() =>
         {
-            // Only a render finds the colour glyphs that need transparency.
             assert!(
                 !checked.is_empty() || e.message.contains("colour glyph"),
                 "validate_with_options missed {e:?}"
@@ -937,8 +901,6 @@ fn render_with(
                 "PDFA_CONFLICT at {pdf_a:?}: {e:?}"
             );
         }
-        // What only a render knows: the attachment store, and that XMP
-        // extensions have no metadata to go in without PDF/A.
         Err(InkoxideError::Validation(e))
             if errors.is_empty()
                 && (e.code == ValidationCode::AttachmentNotRegistered
@@ -949,14 +911,10 @@ fn render_with(
                 "render rejected a valid document: {e:?}"
             );
         }
-        // The writer's backstop: PDF/A-1b validation must have rejected
-        // the document first.
         Err(InkoxideError::Pdf(m)) => assert!(
             !m.contains("does not allow transparency"),
             "validation missed transparency: {m}"
         ),
-        // A panic the engine caught: the fuzzer's hook aborts at it, but
-        // `repro` has none, and must not call it "ok".
         Err(e) if engine_panicked(e) => panic!("{e}"),
         Err(_) => {}
     }
@@ -1008,13 +966,10 @@ fn assert_finite_objects(pdf: &[u8]) {
 /// `streams`.
 fn scan_numbers(data: &[u8], objects: bool, streams: bool) {
     let mut i = 0;
-    // Since the last `obj`: the `/Length` and whether the stream is
-    // compressed or metadata.
     let (mut length, mut skip, mut after_length) = (None, false, false);
     while i < data.len() {
         match data[i] {
             b'(' => {
-                // A literal string: balanced parentheses, `\` escapes.
                 let mut depth = 0;
                 while i < data.len() {
                     match data[i] {
@@ -1246,7 +1201,6 @@ fn breadth(s: &mut Src) -> Value {
         2 => json!("min-content"),
         3 => json!("max-content"),
         4 => json!(format!("{}%", s.below(100))),
-        // The bounds (1000000 points or fr, 10000 %) and past them.
         5 if s.chance(64) => match s.below(4) {
             0 => json!(s.pick(&["1000000fr", "1000001fr"])),
             1 => edge_pct(s),
@@ -1279,7 +1233,6 @@ fn track(s: &mut Src) -> Value {
 /// `gridTemplateColumns` / `gridTemplateRows`: tracks and `repeat()`s.
 fn template(s: &mut Src) -> Value {
     if s.chance(50) {
-        // An auto repeat: everything must have a fixed size.
         let n = s.pick(&["auto-fill", "auto-fit"]);
         let mut v: Vec<Value> = (0..s.below(2)).map(|_| fixed(s)).collect();
         let tracks: Vec<Value> = (0..=s.below(2)).map(|_| fixed(s)).collect();
@@ -1463,8 +1416,6 @@ fn prop(s: &mut Src, name: &str) -> Value {
             .as_str()
             .map_or(Value::Null, |r| json!([r, r])),
         "gridTemplateAreas" => json!(s.pick(AREAS)),
-        // Random names in chaos; otherwise placed by `node` under a parent
-        // with areas (`Null` here, as for any unknown property).
         "gridArea" if s.chaos => e(s, &["a", "b", "zz", "9"]),
         "gridAutoFlow" => e(s, &["row", "column", "row dense", "column dense"]),
         "gridColumn" | "gridRow" => placement(s),
@@ -1599,7 +1550,6 @@ const WORDS: &[&str] = &[
     "AV",
     "-",
     "\u{feff}",
-    // The glyphs of VarTest-COLRv1 and VarTest-layout (`rvrn` turns I into L).
     "\u{25A0}",
     "TOI",
     "",
@@ -1619,7 +1569,6 @@ fn text(s: &mut Src) -> String {
         }
     }
     if s.chance(6) {
-        // One long word, or a long paragraph.
         t = if s.chance(128) {
             "x".repeat(s.below(5000))
         } else {
@@ -1664,8 +1613,6 @@ fn font_size(s: &mut Src) -> Value {
 
 fn run(s: &mut Src) -> Value {
     let mut m = Map::new();
-    // One byte picks a placeholder, a note, a page reference, a bookmark
-    // title or text.
     let kind = s.byte();
     if kind < 20 {
         m.insert(
@@ -1673,7 +1620,6 @@ fn run(s: &mut Src) -> Value {
             json!(s.pick(&["pageNumber", "totalPages"])),
         );
     } else if (30..38).contains(&kind) {
-        // Mostly an id a node may have, at times one none has.
         let id = if s.chance(10) {
             "missing".to_owned()
         } else {
@@ -1681,10 +1627,8 @@ fn run(s: &mut Src) -> Value {
         };
         m.insert("pageOf".into(), json!(id));
     } else if (38..50).contains(&kind) && (s.band || s.chaos) {
-        // The title of the current bookmark: in a header or a footer.
         m.insert("bookmarkTitle".into(), json!(1 + s.below(3)));
     } else if (50..58).contains(&kind) {
-        // A leader: mostly a pattern a font has, at times one too long.
         let pattern = s.pick(&[".", ". ", "_", " ·", "-=", ".........", "😀"]);
         m.insert("leader".into(), json!(pattern));
     } else {
@@ -1724,7 +1668,6 @@ fn run(s: &mut Src) -> Value {
     }
     if s.chance(20) {
         m.insert("link".into(), link(s));
-        // A larger clickable area; with chaos, sides that are no lengths.
         if s.chance(60) {
             m.insert("linkSlop".into(), edges(s, num));
         }
@@ -1734,7 +1677,6 @@ fn run(s: &mut Src) -> Value {
     }
     let image = s.chance(20);
     if image {
-        // An image in the line, in place of the text.
         m.remove("text");
         m.remove("placeholder");
         m.remove("pageOf");
@@ -1762,7 +1704,6 @@ fn run(s: &mut Src) -> Value {
         m.insert("image".into(), Value::Object(im));
     }
     if !image && (20..30).contains(&kind) {
-        // A note in the line, in place of the text.
         m.remove("text");
         m.remove("placeholder");
         if s.chaos && s.chance(20) {
@@ -1778,8 +1719,6 @@ fn run(s: &mut Src) -> Value {
             m.insert("note".into(), n);
         }
     }
-    // Images in the line are aligned more often: they have the most
-    // values.
     if (image && s.chance(80)) || s.chance(25) {
         let which = s.below(3);
         if which != 1 {
@@ -1813,7 +1752,6 @@ fn font_features(s: &mut Src) -> Value {
     let mut m = Map::new();
     let broken = s.chaos && s.chance(4);
     if broken && s.chance(25) {
-        // One feature too many.
         for k in 0..33 {
             m.insert(format!("x{k:03}"), json!(1));
         }
@@ -1843,8 +1781,6 @@ fn font_features(s: &mut Src) -> Value {
 /// A float's `shapeOutside`: each basic shape, in or past the margin
 /// box; chaos makes polygons of too few or too many corners.
 fn shape(s: &mut Src) -> Value {
-    // Points or a percentage, in the margin box or past it; chaos takes
-    // any length.
     fn len(s: &mut Src) -> Value {
         if s.chaos {
             length_pct(s)
@@ -1972,7 +1908,6 @@ fn floats(
         .join(" ");
     let text = json!({"type": "text", "runs": [{"text": words, "font": "Inter-Regular", "size": 6 + s.below(14)}]});
     if s.chance(96) {
-        // Its lines wrap beside the floats too, inside its padding.
         kids.push(
             json!({"type": "box", "style": {"padding": edges(s, nonneg)}, "children": [text]}),
         );
@@ -1991,14 +1926,12 @@ fn field(s: &mut Src) -> Value {
     let kind = s.pick(&["text", "checkbox", "radio", "select", "list"]);
     let choice = matches!(kind, "select" | "list");
     m.insert("kind".into(), json!(kind));
-    // A group of fields, nested at most two deep.
     let set = match s.below(4) {
         0 => format!("set{}.", s.below(2)),
         1 => format!("set{}.sub{}.", s.below(2), s.below(2)),
         _ => String::new(),
     };
     let name = if s.chaos && s.chance(40) {
-        // Malformed names, and a field that is also a group (`a`, `a.b`).
         json!(s.pick(&[
             "",
             "a.b",
@@ -2017,7 +1950,6 @@ fn field(s: &mut Src) -> Value {
     };
     m.insert("name".into(), name);
     let mut options: Vec<Value> = (0..=s.below(4)).map(|_| json!(text(s))).collect();
-    // The limits on options, and just past them.
     if s.chance(4) {
         let past = usize::from(s.chaos);
         if s.chance(128) {
@@ -2035,7 +1967,6 @@ fn field(s: &mut Src) -> Value {
     }
     if s.chance(150) {
         let value = match kind {
-            // Some of the options, each once.
             "list" if multi && !s.chaos && s.chance(160) => {
                 let mut seen = Vec::new();
                 for o in &options {
@@ -2047,8 +1978,6 @@ fn field(s: &mut Src) -> Value {
             }
             "select" | "list" if !s.chaos => options[s.below(options.len())].clone(),
             "radio" => json!(s.pick(&["yes", "no", "maybe"])),
-            // Values not among the options, twice, or on a field that
-            // takes one value.
             _ if s.chaos && s.chance(20) => {
                 let v = text(s);
                 json!([v.clone(), v, options[0].clone()])
@@ -2075,8 +2004,6 @@ fn field(s: &mut Src) -> Value {
             m.insert(key.into(), json!(s.chance(128)));
         }
     }
-    // Sorted and typed choices, unchecked spelling, and where the value
-    // goes; with chaos, on fields that do not take them.
     let typed = (kind == "select" || s.chaos) && s.chance(60);
     if typed {
         m.insert("edit".into(), json!(true));
@@ -2114,7 +2041,6 @@ fn field(s: &mut Src) -> Value {
         let (format, value) = field_format(s);
         m.insert("format".into(), format);
         if !s.chaos {
-            // Formats take a single line, shown, and a value that fits.
             for key in ["multiline", "password", "maxLength"] {
                 m.remove(key);
             }
@@ -2393,7 +2319,6 @@ fn cell(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
     if s.chance(100) {
         let mut st = style(s, false);
         if let (false, Value::Object(st)) = (s.chaos, &mut st) {
-            // Not on table cells.
             st.remove("transform");
             st.remove("transformOrigin");
             st.remove("zIndex");
@@ -2538,7 +2463,6 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
     if kind != "pageBreak" && (s.flow || s.chaos) && s.chance(50) {
         m.insert("break".into(), brk(s));
     }
-    // Fields and notes take no link or bookmark.
     let linkable = !matches!(kind, "pageBreak" | "field" | "note") || s.chaos;
     if linkable && s.chance(20) {
         m.insert("link".into(), link(s));
@@ -2568,7 +2492,6 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
     if kind != "pageBreak" && s.chance(16) {
         m.insert("pages".into(), page_filter(s));
     }
-    // Tagged output: what each node is. Chaos puts any role anywhere.
     if (matches!(kind, "box" | "text" | "image") || s.chaos) && s.chance(30) {
         let role = match kind {
             _ if s.chaos => s.pick(ROLES),
@@ -2577,7 +2500,6 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
             _ => s.pick(ROLES),
         };
         m.insert("role".into(), json!(role));
-        // A figure box takes `alt`; now and then another box has one too.
         if kind == "box" && ((role == "figure" && s.chance(70)) || s.chance(2)) {
             m.insert("alt".into(), json!(format!("Box {}", text(s))));
         }
@@ -2708,9 +2630,6 @@ fn image_props(s: &mut Src, m: &mut Map<String, Value>) {
         let mut axis = |keywords: [&str; 3]| match s.below(4) {
             0 => json!(s.pick(&keywords)),
             1 => json!(s.pick(&["0%", "25%", "100%", "-50%", "1000.5%"])),
-            // The bounds (±10000 %, ±14400 pt), just past them, and
-            // values far past them that would overflow f32 if
-            // validation let them through.
             2 => match s.below(8) {
                 0 => json!("10000%"),
                 1 => json!("-10000%"),
@@ -2783,8 +2702,6 @@ pub fn document(data: &[u8]) -> Vec<u8> {
             json!(s.pick(&["2026-01-01T00:00:00Z", "2026-13-40T99:00:00Z", "bad"])),
         );
     }
-    // The title is mostly printable ASCII, which the plain file shows as
-    // a literal string and the encrypted one must not.
     if s.chance(128) {
         meta.insert(
             "title".into(),
@@ -2811,8 +2728,6 @@ pub fn document(data: &[u8]) -> Vec<u8> {
             meta.insert(key.into(), json!(value));
         }
     }
-    // An unknown value takes a high byte: an exhausted source reads zeros,
-    // and would otherwise break every chaos document here.
     if s.chance(40) {
         let modes = [
             "useNone",
@@ -2899,7 +2814,6 @@ mod tests {
             let value = serde_json::from_slice::<Value>(doc).ok();
             check_encrypted(doc, &plain, value.as_ref(), &FONTS, &IMAGES);
         }
-        // The plain render shows the title, so the check above looked for it.
         let plain = render(valid, InputFormat::Json, None).unwrap();
         assert!(plain.windows(14).any(|w| w == b"(Canary-Title)"));
     }
@@ -2942,7 +2856,6 @@ mod tests {
         let fails = |pdf: &'static [u8], pdf_a: bool| {
             std::panic::catch_unwind(|| check_scripts(pdf, pdf_a)).is_err()
         };
-        // "AFSpecial_Format(0);" and "app.alert(1);" in UTF-16BE.
         let ok = b"<< /JS <FEFF00410046005300700065006300690061006C005F0046006F0072006D00610074002800300029003B> >>";
         let bad = b"<< /JS <FEFF006100700070002E0061006C006500720074002800310029003B> >>";
         assert!(!fails(ok, false));
@@ -2953,12 +2866,10 @@ mod tests {
         assert!(fails(b"<< /Names << /JavaScript 6 0 R >> >>", true));
         assert!(fails(b"<< /S /JavaScript >>", true));
         assert!(fails(b"<< /JS 12 0 R >>", false));
-        // Strings and stream data that look like a script.
         for decoy in [
             &b"<< /Title (/JS \\(x\\)) /Subject </4A53> >>"[..],
             b"1 0 obj << /Length 8 >> stream\n/JS (x) \nendstream endobj",
             b"1 0 obj << /Length 2 0 R >> stream\n/JS (x)\nendstream endobj",
-            // Fonts named `AA` and `JavaScript`.
             b"<< /Type /Font /BaseFont /AA\n /Encoding /Identity-H >>",
             b"<< /FontName /JavaScript >>",
             b"<< /S /D /St 1 >> << /BaseFont /JavaScript >>",
@@ -2966,8 +2877,6 @@ mod tests {
             check_scripts(decoy, false);
             check_scripts(decoy, true);
         }
-        // A valid document whose title holds one renders: `render` runs
-        // the oracle on it.
         for title in ["/JS (x)", "/AA << /JS (app.alert(1);) >>"] {
             let doc = json!({"version": 1, "meta": {"title": title}, "pages": [{"size": {"width": 100, "height": 100}}]});
             let doc = doc.to_string();
@@ -2989,7 +2898,6 @@ mod tests {
                 modes.push(mode);
             }
         }
-        // Four PDF/A levels (or none) by plain, tagged and PDF/UA.
         assert_eq!(modes.len(), 4 * 3, "{modes:?}");
         let doc = br#"{"version":1,"meta":{"title":"Tagged","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
             "pages":[{"size":{"width":100,"height":100},"children":[{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]}]}]}"#;
@@ -3043,7 +2951,6 @@ mod tests {
         };
         assert!(e.message.contains("unsupported image format"), "{e}");
         assert!(check_image(include_bytes!("../../fixtures/images/logo.png")).is_ok());
-        // SVG text is laid out with the fixture fonts.
         assert!(check_image(include_bytes!("../../fixtures/images/text.svg")).is_ok());
     }
 
@@ -3125,47 +3032,34 @@ mod tests {
             r#""pageLayout":"twoPage"#,
             r#""EmojiTest-sbix"]"#,
             r#""EmojiTest-SVG","#,
-            // Alt on an image node (keys are sorted) and on an image in text.
             r#"[{"alt":"#,
             r#""image":{"alt":"#,
-            // Text at instances of the variable fonts, past an axis's end
-            // and in CFF2.
             r#""font":"VarTest-max""#,
             r#""font":"VarCFF2-100""#,
-            // The optical size opted out, a width of its own, and the
-            // variable layout and colour fonts at an instance.
             r#""opticalSizing":"none""#,
             r#""stretch":75"#,
             r#""font":"VarTest-fixed""#,
             r#""font":"VarLayout-900""#,
             r#""font":"VarCOLRv1-900""#,
             "\u{25A0}",
-            // Files, their icons and the PDF/A metadata that describes them.
             r#""type":"attachment""#,
             r#""attachments":[{"#,
             r#""xmpExtensions":[{"#,
-            // Tagged output: roles, a figure box's alt, a field's label and
-            // a header cell.
             r#""role":""#,
             r#""role":"listItem""#,
             r#""alt":"Box "#,
             r#""label":"L"#,
             r#""header":true"#,
         ];
-        // Boxes nested close to the parser's limit (keys are sorted).
         let deep = r#"{"children":["#.repeat(56);
         let features: Vec<&str> = features.into_iter().chain([&deep[..]]).collect();
         let mut seen = vec![false; features.len()];
         let mut valid = 0;
         let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
-        // Documents until every feature has shown up in a valid one, and at
-        // least `FEW`; at most `MOST`, so a feature the generator no longer
-        // reaches fails the test instead of hanging it.
         let mut tried = 0;
         while tried < MOST && (tried < FEW || seen.contains(&false)) {
             let data: Vec<u8> = (0..64 << (tried % 5))
                 .map(|_| {
-                    // xorshift64
                     x ^= x << 13;
                     x ^= x >> 7;
                     x ^= x << 17;
