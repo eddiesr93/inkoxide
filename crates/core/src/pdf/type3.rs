@@ -48,11 +48,9 @@ pub(super) fn write_type3(
     let font_ref = alloc.next();
     let descriptor = alloc.next();
     let cmap_ref = alloc.next();
-    // Code 0, then the glyphs.
     let procs: Vec<Ref> = (0..=t.glyphs.glyphs.len()).map(|_| alloc.next()).collect();
     let m = t.font.metrics();
     let upem = m.units_per_em;
-    // Glyph space is font units.
     let bbox = t
         .glyphs
         .glyphs
@@ -123,7 +121,6 @@ pub(super) fn write_type3(
     for (g, r) in t.glyphs.glyphs.iter().zip(&procs[1..]) {
         let [x0, y0, x1, y1] = g.bbox;
         let (w, h) = (x1 - x0, y1 - y0);
-        // The image's matrix in a y-down box, turned y up.
         let orientation = t.images.get(g.image).orientation;
         let [a, b, c, d, e, f] = image_matrix(orientation, crate::geom::Rect::new(x0, -y1, w, h));
         let mut content = Content::new();

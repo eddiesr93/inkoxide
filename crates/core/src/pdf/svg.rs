@@ -94,7 +94,6 @@ pub(crate) fn text_uses(probed: &ProbedText, res: TextInk<'_, '_>) -> TextUses {
     let mut upright = Vec::new();
     let mut keys = Vec::new();
     for t in &probed.texts {
-        // A font without outlines is never embedded.
         let outlined = t
             .glyphs
             .iter()
@@ -145,8 +144,6 @@ fn column_run(
     let g0 = glyphs[i];
     let size = g0.size;
     let (sin, cos) = sin_cos_degrees(g0.rotate);
-    // A glyph's point in the column: its origin moved by the position
-    // vector, from text space (y up) into user space (y down).
     let point = |g: &SvgGlyph| {
         let k = size / 1000.0;
         let vx = font::pdf_width(loaded, g.id) / 2.0;
@@ -156,7 +153,6 @@ fn column_run(
         )
     };
     let (x0, y0) = point(g0);
-    // Across the column and down it, from the first glyph's point.
     let across = |(x, y): (f32, f32)| (x - x0) * cos + (y - y0) * sin;
     let down = |(x, y): (f32, f32)| (x - x0) * sin - (y - y0) * cos;
     let mut run = Vec::new();
@@ -196,7 +192,6 @@ fn image_ops(text: &LaidText, paint: Option<u32>, res: TextInk<'_, '_>) -> Vec<(
         None => (&text.glyphs[..], &text.images[..]),
     };
     let mut out = Vec::new();
-    // And the other glyphs of a font without outlines: their text.
     let colored = glyphs
         .iter()
         .filter(|g| res.colors.draws(g.font, g.id) || !res.fonts.get(g.font).has_outlines());
@@ -566,9 +561,6 @@ impl Periods {
                 ts.fold(f32::MIN, f32::max),
             )
         } else {
-            // The circle at t has centre f + t·(c − f) and radius
-            // fr + t·(r − fr): it holds a point at distance d from the
-            // focus once fr + t·(r − fr) ≥ d + t·|c − f|.
             let (fx, fy, fr, cx, cy, r) = (c[0], c[1], c[2], c[3], c[4], c[5]);
             let grow = r - fr - (cx - fx).hypot(cy - fy);
             if grow <= 0.0 {
@@ -964,8 +956,6 @@ impl Svg<'_> {
 
     fn emit_path(&mut self, c: &mut Content, path: &tiny_skia_path::Path) -> Res {
         self.spend(path.len())?;
-        // Shapes that are not path data (`rect`, `line`, `image`) take any
-        // number, and a simple clip path is written transformed.
         let n = number;
         let mut last = Point::zero();
         let mut start = Point::zero();
@@ -1021,7 +1011,6 @@ impl Svg<'_> {
             cv.c.transform(matrix(g.transform()));
         }
         let bbox = pdf_rect(g.layer_bounding_box());
-        // Soft masks, outermost first.
         let mut masks: Vec<Ref> = Vec::new();
         if let Some(cp) = g.clip_path() {
             match clip_kind(cp, |p| self.probe(p).is_some()) {
@@ -1354,7 +1343,6 @@ impl Svg<'_> {
         }
         let laid = &probed.texts[text];
         if at.clip {
-            // Shapes only: colour glyphs by their outlines, no images.
             if p.fill().is_some() {
                 self.draw_text(cv, laid, paint, fonts, (false, true))?;
             }
@@ -1362,7 +1350,6 @@ impl Svg<'_> {
         }
         let area = p.stroke_bounding_box();
         let bbox = Rect::new(area.left(), area.top(), area.right(), area.bottom());
-        // Text on a path and vertical text read in their logical order.
         let actual = laid.actual.get(paint as usize).filter(|t| !t.is_empty());
         if let Some(t) = actual {
             let text = super::out::text_bytes(t);
@@ -1396,7 +1383,6 @@ impl Svg<'_> {
                 fill(self, cv)?;
             }
         }
-        // Images have their own colours.
         self.text_images(cv, laid, paint, fonts)?;
         if actual.is_some() {
             cv.c.end_marked_content();
@@ -1460,9 +1446,6 @@ impl Svg<'_> {
                             );
                         }
                     }
-                    // `image_ops` pushes nothing else: colour glyphs as
-                    // images (not glyphs of Type 3 fonts), and `glyphs`
-                    // draws the other glyphs of their fonts.
                     Op::Transform(_)
                     | Op::ClipPath { .. }
                     | Op::FillRect { .. }
@@ -1511,7 +1494,6 @@ impl Svg<'_> {
     ) -> Res {
         let mut any = false;
         for d in laid.decorations_of(paint).iter().filter(|d| d.over == over) {
-            // A quad: a move, three lines and a close.
             self.spend(5)?;
             let [a, b, c, e] = d.quad.map(|p| p.map(number));
             cv.c.move_to(a[0], a[1]);
@@ -1579,7 +1561,6 @@ impl Svg<'_> {
             }
             let (sin, cos) = sin_cos_degrees(g0.rotate);
             let (size, k) = (g0.size, g0.scale_x);
-            // Text space is y up; SVG user space is y down.
             cv.c.set_text_matrix(
                 [
                     cos * size * k,
@@ -1593,8 +1574,6 @@ impl Svg<'_> {
             );
             let loaded = fonts.ink.fonts.get(g0.font);
             let em = size * k;
-            // Up to the next glyph in another font, size or line, or
-            // rotated: each rotated glyph is shown alone.
             let end = glyphs[i + 1..]
                 .iter()
                 .position(|g| {
@@ -1762,8 +1741,6 @@ impl Svg<'_> {
                 .encode(parts.iter().flat_map(|_| [0.0, 1.0]));
             r
         };
-        // One copy of the stops per period, every other one mirrored when
-        // reflecting.
         let (function, domain, coords) = match periods {
             Some(p) => {
                 let starts: Vec<f32> = (p.from as i32..p.to as i32).map(|n| n as f32).collect();
@@ -1794,7 +1771,6 @@ impl Svg<'_> {
             sh.color_space().device_rgb();
         }
         if periods.is_some() {
-            // Axial and radial shadings take a 2-element `/Domain`.
             sh.insert(Name(b"Domain")).array().items(domain);
         }
         sh.function(function)
@@ -1858,8 +1834,6 @@ impl Svg<'_> {
             | usvg::ImageKind::PNG(data)
             | usvg::ImageKind::GIF(data)
             | usvg::ImageKind::WEBP(data) => {
-                // An image that cannot be decoded is left out, like
-                // other formats.
                 let Some(r) = self.raster(data)? else {
                     return Ok(());
                 };
@@ -1876,7 +1850,6 @@ impl Svg<'_> {
                 cv.c.clip_nonzero();
                 cv.c.end_path();
                 cv.c.transform(matrix(scale));
-                // A nested SVG's ids are not the parts'.
                 let inner = Scope {
                     ts: at.ts.pre_concat(scale),
                     marks: false,
@@ -1923,7 +1896,6 @@ mod tests {
             let body = &rest[i + 7..];
             let end = body.windows(9).position(|w| w == b"endstream").unwrap();
             let mut data = Vec::new();
-            // Streams written uncompressed are kept as they are.
             if std::io::Read::read_to_end(
                 &mut flate2::read::ZlibDecoder::new(&body[..end]),
                 &mut data,
@@ -1995,17 +1967,13 @@ mod tests {
             &svg(r#"<text x="5" y="20" font-size="10" font-weight="bold" fill="red">Hi</text>"#),
             false,
         );
-        // One run in a text object, with the probe's fill.
         assert!(out.contains("1 0 0 rg"), "{out}");
         assert!(out.contains("BT\n/F0 1 Tf\n10 0 0 -10 5 20 Tm\n["), "{out}");
         assert!(out.contains("] TJ\nET"), "{out}");
         assert!(out.contains("/Font <<\n      /F0"), "{out}");
-        // Inter Bold, used only in the SVG, is embedded, with its glyphs
-        // mapped to text.
         assert_eq!(out.matches("/FontFile2").count(), 2, "{out}");
         assert_eq!(out.matches("/ToUnicode").count(), 2, "{out}");
         assert!(out.contains("<0048>") && out.contains("<0069>"), "{out}");
-        // The probe itself draws nothing.
         assert!(!out.contains(" re\nf"), "{out}");
     }
 
@@ -2046,7 +2014,6 @@ mod tests {
         )
         .unwrap();
         if encrypted {
-            // Its dictionaries are as written; its streams cannot be read.
             return String::from_utf8_lossy(&pdf).into_owned();
         }
         inflated(&pdf)
@@ -2109,14 +2076,11 @@ mod tests {
         let mut angles = Vec::new();
         for ([a, b, c, d, x, y], glyphs) in shown {
             assert_eq!(glyphs, 1, "{form}");
-            // A rotation, at 10 pt, y down.
             assert!((a + d).abs() < 1e-4 && (b - c).abs() < 1e-4, "{form}");
             assert!((a.hypot(b) - 10.0).abs() < 1e-3, "{form}");
-            // On the arc, whose centre is (40, 40) and radius 30.
             assert!(((x - 40.0).hypot(y - 40.0) - 30.0).abs() < 0.5, "{form}");
             angles.push(b.atan2(a));
         }
-        // Turning with the arc.
         assert!(angles.windows(2).all(|w| w[1] > w[0]), "{angles:?}");
     }
 
@@ -2176,12 +2140,10 @@ mod tests {
         let [(up1, 1), (side, 1), (up2, 1)] = shown[..] else {
             panic!("{form}");
         };
-        // Upright, from points on x = 50, going down.
         assert_eq!(up1[..4], [10.0, 0.0, 0.0, -10.0], "{form}");
         assert_eq!(up2[..4], up1[..4], "{form}");
         assert_eq!((up1[4], up2[4]), (50.0, 50.0), "{form}");
         assert!(up1[5] < side[5] && side[5] < up2[5], "{form}");
-        // Sideways: no trace of rounding in the matrix.
         assert_eq!(side[..4], [0.0, 10.0, 10.0, 0.0], "{form}");
         assert!(form.contains("0 10 10 0 "), "{form}");
     }
@@ -2193,15 +2155,12 @@ mod tests {
         let body = r#"<text x="50" y="5" font-family="VertTest" font-size="10" writing-mode="vertical-rl">縦書<tspan dy="3">縦</tspan></text>"#;
         let out = rendered_pdf(&svg(body), false);
         let form = out.split("/Subtype /Form").nth(1).expect(&out);
-        // The shift is an adjustment: positive, as down is negative in
-        // text space.
         assert_eq!(
             shown(form),
             [([10.0, 0.0, 0.0, -10.0, 50.0, 5.0], 3)],
             "{form}"
         );
         assert!(form.contains(") 300 ("), "{form}");
-        // The font's own metrics, none of a glyph.
         assert!(out.contains("/Encoding /Identity-V"), "{out}");
         assert!(out.contains("/DW2 [880 -1000]"), "{out}");
         assert!(!out.contains("/W2"), "{out}");
@@ -2313,7 +2272,6 @@ mod tests {
         let out = rendered_emoji(&body, None, None).unwrap();
         assert!(out.contains(&actual_text("😀")), "{out}");
         assert!(out.contains(&actual_text("🇫🇷")), "{out}");
-        // The page draws the SVG, whose form draws the PNG, not itself.
         assert_eq!(out.matches("/Subtype /Form").count(), 1, "{out}");
         assert_eq!(out.matches(" Do\n").count(), 2, "{out}");
     }
@@ -2368,7 +2326,6 @@ mod tests {
         );
         let stroke = out.find("1 Tr").expect("no stroked text");
         let pattern = out.find("/Pattern cs").expect("no gradient fill");
-        // `paint-order: stroke` strokes first.
         assert!(stroke < pattern, "{out}");
         assert!(out.contains("0 1 0 RG"), "{out}");
     }
@@ -2383,11 +2340,9 @@ mod tests {
             ),
             false,
         );
-        // The clip path is a soft mask that fills the text.
         assert!(out.contains("/SMask"), "{out}");
         assert!(out.contains("0 g\n"), "{out}");
         assert_eq!(out.matches("] TJ").count(), 3, "{out}");
-        // Underline right before the glyphs, line-through right after.
         let tm = out.find("16 0 0 -16 5 20 Tm").unwrap();
         let before = &out[..tm];
         assert!(before.ends_with("h\nf\nBT\n/F0 1 Tf\n"), "{before}");
@@ -2401,7 +2356,6 @@ mod tests {
 
     #[test]
     fn leaves_notdef_out_of_pdf_a() {
-        // Inter has no glyph for Thai.
         let svg = svg("<text x='5' y='20'>\u{0E01}</text>");
         assert!(rendered(&svg, false).contains("] TJ"));
         let a = rendered(&svg, true);
@@ -2462,7 +2416,6 @@ mod tests {
             (format!(r#"<image width="9" height="9" href="{photo}"/>"#), None),
             (format!(r#"<image width="9" height="9" href="{logo}"/>"#), Some(super::super::image::PARTIAL_ALPHA)),
             (format!(r#"<image width="9" height="9" href="{veil}"/>"#), Some("fill or stroke opacity")),
-            // Inside a clip path, only the outline counts.
             (
                 r#"<clipPath id="c"><rect width="5" height="5" fill-opacity="0.5"/></clipPath><rect width="9" height="9" clip-path="url(#c)"/>"#.into(),
                 None,
@@ -2478,7 +2431,6 @@ mod tests {
                 panic!("not an SVG");
             };
             assert_eq!(super::transparency(&tree, None, one_b), want, "{body}");
-            // The writer refuses exactly what the scan finds.
             let refused = super::write_svg(
                 &mut Writer::new(Out::plain()),
                 (&tree, tree.size()),
@@ -2541,7 +2493,6 @@ mod tests {
             ))))
             .into_owned()
         };
-        // A fifth of the width per period: five periods.
         let repeat = gradient("repeat");
         assert!(repeat.contains("/Domain [0 5]"), "{repeat}");
         assert!(repeat.contains("/Bounds [1 2 3 4]"), "{repeat}");
@@ -2551,7 +2502,6 @@ mod tests {
             reflect.contains("/Encode [0 1 1 0 0 1 1 0 0 1]"),
             "{reflect}"
         );
-        // pad: one ramp, extended.
         let pad = gradient("pad");
         assert!(
             !pad.contains("/Bounds") && !pad.contains("/Domain [0 5]"),
@@ -2568,8 +2518,6 @@ mod tests {
                <rect width="100" height="50" fill="url(#g)"/>"#,
         )))
         .into_owned();
-        // The far corner is √(100² + 50²) ≈ 111.8 from the centre: 12
-        // periods, the last circle of radius 120.
         assert!(out.contains("/Domain [0 12]"), "{out}");
         assert!(out.contains("/Coords [0 0 0 0 0 120]"), "{out}");
     }

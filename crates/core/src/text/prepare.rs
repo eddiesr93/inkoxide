@@ -122,14 +122,10 @@ fn collapses(c: char) -> bool {
 fn build_text(opts: &ParagraphOptions<'_>) -> (String, Vec<(usize, usize)>) {
     let mut text = String::new();
     let mut ranges = Vec::with_capacity(opts.runs.len());
-    // In collapsing modes: whether the text so far ends in a space or a
-    // line start (true initially: leading space is dropped).
     let mut last_was_space = true;
     for run in opts.runs {
         let start = text.len();
         if run.is_mark() {
-            // White space collapses across a note or a leader as if it
-            // were not there.
             text.push_str(if run.is_icon() {
                 NOTE_TEXT
             } else {
@@ -140,30 +136,22 @@ fn build_text(opts: &ParagraphOptions<'_>) -> (String, Vec<(usize, usize)>) {
         }
         let src: &str = match (run.shows_number(), &run.image) {
             (true, _) => PLACEHOLDER_TEXT,
-            // An image is one object character: it breaks lines like one
-            // (UAX #14 class CB) and is neutral in bidi.
             (false, Some(_)) => OBJECT_TEXT,
             (false, None) => run.text.as_deref().unwrap_or(""),
         };
         match opts.white_space {
             WhiteSpace::Pre | WhiteSpace::PreWrap => {
-                // Tabs stay: shaping gives them the advance to the next
-                // tab stop (`place_tabs`).
                 text.extend(src.chars().filter(|&c| c != '\r'));
             }
             WhiteSpace::Normal | WhiteSpace::NoWrap | WhiteSpace::PreLine => {
                 for c in src.chars() {
                     if c == '\n' {
-                        // Forced break, like CSS `pre-line`. A space just
-                        // before it is dropped.
                         if text.ends_with(' ') && text.len() > start {
                             text.pop();
                         }
                         text.push('\n');
                         last_was_space = true;
                     } else if collapses(c) {
-                        // A collapsed space stays in the run where it
-                        // first occurs (matters for decorations).
                         if !last_was_space {
                             text.push(' ');
                             last_was_space = true;
@@ -200,7 +188,6 @@ fn insert_soft_hyphens(s: &str, hyphenator: &dyn Hyphenator, lang: &str) -> Stri
         if word.chars().count() > 5 {
             let mut last = 0;
             for at in hyphenator.hyphenate(word, lang) {
-                // Never between a letter and its mark.
                 if word[at..].starts_with(extends_letter) {
                     continue;
                 }
@@ -250,7 +237,6 @@ fn itemize(
             continue;
         };
         if run.is_mark() {
-            // No glyphs: its place in the line (see `prepare`).
             segs.push(Segment::new(ri, primary, level_at(start), start..end));
             continue;
         }
@@ -266,13 +252,11 @@ fn itemize(
         let mut sequences = super::emoji::sequences(&text[start..end])
             .into_iter()
             .peekable();
-        // Emoji drawn as images: objects of their own.
         let mut emoji = objects
             .emoji_in(&text[start..end], run)
             .into_iter()
             .peekable();
         let mut skip_to = 0;
-        // The end and font of the emoji sequence being itemised.
         let mut sequence: Option<(usize, FontKey)> = None;
         for (off, c) in text[start..end].char_indices() {
             let i = start + off;
@@ -309,8 +293,6 @@ fn itemize(
                 _ if sequence.is_some() => sequence.map_or(primary, |(_, f)| f),
                 Some((f, _)) if neutral => f,
                 _ if fonts.get(primary).glyph(c).is_some() || neutral => primary,
-                // Until a deferred font is registered, its characters are not looked for in the
-                // fallbacks: only then does the render know which of them it needs.
                 _ if fonts.get(primary).is_deferred() => primary,
                 _ => fonts
                     .fallback(|f| fonts.get(f).glyph(c).is_some())
@@ -329,7 +311,6 @@ fn itemize(
             segs.push(Segment::new(ri, f, level, s..end));
         }
     }
-    // Each font at the instance the run's size asks for.
     for seg in &mut segs {
         seg.font = fonts.variant(seg.font, Ask::sized(runs[seg.run as usize].size));
     }
@@ -467,7 +448,6 @@ impl ShapeCache {
         let Some(list) = run.font_features.as_deref().filter(|f| !f.is_empty()) else {
             return 0;
         };
-        // One set whatever the order: validation rejects a tag set twice.
         let mut sorted = list.to_vec();
         sorted.sort_by(|a, b| a.tag.cmp(&b.tag));
         if let Some(&set) = self.feature_sets.get(sorted.as_slice()) {
@@ -576,7 +556,6 @@ impl ShapeCache {
             glyphs.reverse();
         }
         let glyphs: Arc<[UnitGlyph]> = glyphs.into();
-        // The first glyph of a cluster carries the cluster's text.
         for (k, g) in glyphs.iter().enumerate() {
             if let Some(text) = cluster_text(word, &glyphs[..], |u| u.cluster, k, word.len()) {
                 unicode.record(key, g.id, text);
@@ -618,7 +597,6 @@ pub(crate) fn prepare(
     unicode: &mut super::UnicodeMap,
 ) -> Prepared {
     let (text, run_ranges) = build_text(opts);
-    // Upright text has no bidi, as in CSS.
     let (levels, rtl) = if opts.vertical {
         (None, false)
     } else {
@@ -640,7 +618,6 @@ pub(crate) fn prepare(
     let sets: Vec<FeatureSet> = opts.runs.iter().map(|r| cache.feature_set(r)).collect();
     for seg in &mut segments {
         if let Some(o) = seg.object {
-            // One glyph-like cluster, as wide as the image.
             let first = glyphs.len() as u32;
             glyphs.push(Glyph {
                 id: 0,
@@ -659,7 +636,6 @@ pub(crate) fn prepare(
         }
         let run = &opts.runs[seg.run as usize];
         if run.is_mark() {
-            // A leader draws the characters of its pattern, unshaped.
             if let Some(pattern) = &run.leader {
                 let font = fonts.get(seg.font);
                 let mut buf = [0; 4];
@@ -669,7 +645,6 @@ pub(crate) fn prepare(
                     }
                 }
             }
-            // A note or a leader: an object cluster that takes no room.
             let first = glyphs.len() as u32;
             glyphs.push(Glyph {
                 id: 0,
@@ -698,8 +673,6 @@ pub(crate) fn prepare(
             })
         };
         for (off, word) in words(seg_text) {
-            // Once shaping has failed, the render fails: the rest of its
-            // text is left unshaped.
             if cache.failure().is_some() {
                 break;
             }
@@ -707,7 +680,6 @@ pub(crate) fn prepare(
                 cache.word(seg.font, word, dir, set, unicode)
             }));
             let shaped = match shaped {
-                // Every occurrence counts: each copies its glyphs.
                 Ok(Some(g)) if cache.spend(g.len(), word.len()) => g,
                 Ok(Some(_)) => {
                     cache.fail(fonts.get(seg.font), ShapingCause::TooManyGlyphs);
@@ -734,7 +706,6 @@ pub(crate) fn prepare(
                 if c == '\t' {
                     flags |= GLYPH_TAB;
                 }
-                // Letter spacing goes after the last glyph of each cluster.
                 let cluster_end = shaped.get(k + 1).is_none_or(|n| n.cluster != g.cluster);
                 let advance = if flags & GLYPH_INVISIBLE != 0 {
                     0.0
@@ -753,8 +724,6 @@ pub(crate) fn prepare(
         }
         seg.glyphs = first..glyphs.len() as u32;
     }
-    // A render whose shaping failed lays out nothing more: what this
-    // paragraph shaped (up to the glyph limit) goes, as an unwind dropped it.
     if cache.failure().is_some() {
         glyphs.clear();
         for seg in &mut segments {
@@ -762,7 +731,6 @@ pub(crate) fn prepare(
         }
     }
 
-    // Break opportunities, as glyph indices where the next line starts.
     let mut breaks = Vec::new();
     let nowrap = matches!(opts.white_space, WhiteSpace::NoWrap | WhiteSpace::Pre);
     let mut gi = 0usize;
@@ -780,7 +748,6 @@ pub(crate) fn prepare(
         while gi < glyphs.len() && (glyphs[gi].cluster as usize) < pos {
             gi += 1;
         }
-        // Only break where a new cluster starts (never inside a ligature).
         if gi < glyphs.len() && glyphs[gi].cluster as usize == pos {
             breaks.push(BreakPoint {
                 glyph: gi as u32,
@@ -881,11 +848,9 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
     } = *para;
     let mut glyphs = Vec::with_capacity(p.glyphs.len() + 4);
     let mut segments: Vec<Segment> = Vec::with_capacity(p.segments.len());
-    // Per segment: (first old glyph, first new glyph) for remapping breaks.
     let mut starts: Vec<(u32, u32)> = Vec::with_capacity(p.segments.len());
     let mut text = String::with_capacity(p.text.len() + 4);
     let mut copied = 0usize;
-    // Bytes the text has grown by so far.
     let mut grown = 0i64;
     let shift = |at: u32, grown: i64| (i64::from(at) + grown) as u32;
     for seg in &p.segments {
@@ -909,8 +874,6 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
             });
             continue;
         };
-        // A placeholder is one segment (its digits share a font and a
-        // level); any later piece of it is dropped with its stand-ins.
         if segments.last().is_some_and(|s| s.run == seg.run) {
             grown -= i64::from(seg.text.end - seg.text.start);
             copied = seg.text.end as usize;
@@ -931,8 +894,6 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
                 flags: 0,
             });
         }
-        // Painting reverses right-to-left segments; numbers read left to
-        // right whatever the level.
         if seg.level % 2 == 1 {
             glyphs[at..].reverse();
         }
@@ -948,8 +909,6 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
     }
     text.push_str(&p.text[copied..]);
 
-    // No break falls inside a number (UAX #14 keeps digits together), so
-    // every break moves with the segment it starts.
     let breaks = p
         .breaks
         .iter()
@@ -962,7 +921,6 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
             }
         })
         .collect::<Vec<_>>();
-    // The numbers move the tab stops after them.
     place_tabs(&mut glyphs, &segments, &breaks, runs, fonts);
 
     Prepared {
@@ -982,8 +940,6 @@ pub(crate) fn fill_numbers(para: &Para<'_>, numbers: PageNumbers<'_>) -> Prepare
 /// resolved base direction: for `auto`, that of the first strong
 /// character, for every line (a newline starts no direction of its own).
 fn bidi_levels(text: &str, direction: Direction) -> (Option<Vec<u8>>, bool) {
-    // Hebrew (U+0590) and later blocks hold every strong right-to-left
-    // character; explicit marks and embeddings start at U+200E.
     let maybe_rtl = text.chars().any(|c| c >= '\u{0590}');
     if direction == Direction::Ltr && !maybe_rtl {
         return (None, false);
@@ -1059,7 +1015,6 @@ mod tests {
     fn collapses_whitespace_across_runs() {
         let runs = [run("  Hello \t "), run("  world  "), run("!")];
         assert_eq!(text_of(&runs, WhiteSpace::Normal), "Hello world !");
-        // The collapsed space stays in the run where it occurs.
         let (text, ranges) = build_text(&ParagraphOptions {
             white_space: WhiteSpace::Normal,
             direction: Direction::Ltr,
@@ -1095,7 +1050,6 @@ mod tests {
 
     #[test]
     fn only_spaces_tabs_and_breaks_collapse() {
-        // Thin, em, figure and ideographic spaces keep their own width.
         let runs = [run("A\u{2009}B\u{2003}C\u{2007}D\u{3000}E \t\r F\u{000C}G")];
         assert_eq!(
             text_of(&runs, WhiteSpace::Normal),
@@ -1118,13 +1072,9 @@ mod tests {
 
     #[test]
     fn auto_direction_is_the_first_strong_characters_for_every_line() {
-        // The first line has no strong character: the Hebrew after the
-        // newline makes the text right to left, digits included (level 2).
         let (levels, rtl) = bidi_levels("2024\n\u{05E9}\u{05DC}", Direction::Auto);
         assert!(rtl);
         assert_eq!(levels.unwrap()[..4], [2, 2, 2, 2]);
-        // A left-to-right first line keeps the next one left to right: `cd`
-        // after the Hebrew stays at level 0, not 2.
         let (levels, rtl) = bidi_levels("ab\n\u{05E9}\u{05DC} cd", Direction::Auto);
         assert!(!rtl);
         assert_eq!(levels.unwrap().last(), Some(&0));
@@ -1132,8 +1082,6 @@ mod tests {
 
     #[test]
     fn a_clusters_text_is_on_its_first_glyph() {
-        // A ligature `fi`, `e` and its accent as two glyphs of one cluster,
-        // a soft hyphen, then `x`.
         let text = "fie\u{301}\u{AD}x";
         let clusters = [0u32, 2, 2, 5, 7];
         let texts: Vec<Option<&str>> = (0..clusters.len())
@@ -1161,8 +1109,6 @@ mod tests {
 
     #[test]
     fn words_to_hyphenate_keep_their_marks() {
-        // A virama joins the letters of a Hindi conjunct: the word is
-        // hyphenated whole, as the built-in patterns hyphenate it.
         let h = builtin_only();
         let word = "\u{0909}\u{0924}\u{094D}\u{0924}\u{0930}\u{092A}\u{094D}\u{0930}\u{0926}\u{0947}\u{0936}";
         let points = h.hyphenate(word, "hi");
@@ -1186,8 +1132,6 @@ mod tests {
                 word.char_indices().skip(1).map(|(i, _)| i).collect()
             }
         }
-        // `ö` decomposed: one word, and no hyphen between `o` and its
-        // diaeresis.
         assert_eq!(
             insert_soft_hyphens("Wo\u{0308}rter", &Everywhere, "de"),
             "W\u{AD}o\u{0308}\u{AD}r\u{AD}t\u{AD}e\u{AD}r"
@@ -1228,9 +1172,7 @@ mod tests {
     #[test]
     fn built_in_languages() {
         assert!(builtin_only().supports("de"));
-        // Romanian, by rule.
         assert!(builtin_only().supports("ro"));
-        // Languages without built-in patterns.
         assert!(!builtin_only().supports("ja"));
     }
 }

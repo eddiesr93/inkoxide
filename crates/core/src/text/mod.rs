@@ -85,7 +85,6 @@ pub(crate) fn font_asks(
                 .map(move |&k| (k, Ask::sized(f32::from_bits(size))))
         })
         .collect();
-    // A span's own font is asked all, a fallback its size.
     images.svg_spans(&mut |span| {
         let ask = svg::ask(span);
         asks.extend(variable.iter().map(|&k| (k, ask)));
@@ -161,7 +160,6 @@ pub(crate) struct Segment {
 impl Segment {
     fn new(run: usize, font: FontKey, level: u8, text: Range<usize>) -> Self {
         Self {
-            // A paragraph's runs, like its bytes, number fewer than 2^32.
             run: run as u32,
             font,
             level,
@@ -383,7 +381,6 @@ impl Para<'_> {
 /// below): its `verticalAlign`, by its font's superscript or subscript
 /// offset for text of its size.
 pub(crate) fn baseline_shift(run: &TextRun, fonts: &FontSet<'_>) -> f32 {
-    // Validation checks that the run's font is declared.
     let Some(key) = fonts.key(&run.font) else {
         return 0.0;
     };
@@ -391,7 +388,6 @@ pub(crate) fn baseline_shift(run: &TextRun, fonts: &FontSet<'_>) -> f32 {
     match run.vertical_align.unwrap_or_default() {
         RunAlign::Super => m.superscript_shift() * run.size,
         RunAlign::Sub => -m.subscript_shift() * run.size,
-        // The others place image runs (`objects.rs`).
         _ => 0.0,
     }
 }
@@ -491,11 +487,8 @@ impl<'f, 'a> HarfRustShaper<'f, 'a> {
 
     fn with_shapes(fonts: &'f FontSet<'a>, shapes: prepare::ShapeCache) -> Self {
         let mut unicode = UnicodeMap::default();
-        // Glyphs the painter adds without shaping: hyphens, ellipses and
-        // placeholder digits.
         for key in 0..fonts.fonts.len() as FontKey {
             let f = fonts.get(key);
-            // A deferred font has no glyphs until it is registered.
             if f.is_deferred() {
                 continue;
             }
@@ -579,8 +572,6 @@ impl Entry {
         lang: Option<&str>,
     ) -> Self {
         let style = ParaStyle::from_style(&node.style, lang);
-        // Patterns are chosen by language: with none, the words stay whole
-        // and a long one breaks between any two clusters instead.
         if style.lang.is_none()
             && (style.hyphenate || runs.iter().any(|r| r.hyphenate == Some(true)))
         {
@@ -676,7 +667,6 @@ impl Entry {
         match available {
             AvailableSpace::Definite(w) => w,
             AvailableSpace::MaxContent => f32::INFINITY,
-            // Truncating text can shrink to (almost) nothing.
             AvailableSpace::MinContent if self.style.ellipsis => 0.0,
             AvailableSpace::MinContent => self.min_content,
         }
@@ -945,9 +935,6 @@ impl<'s, S: TextShaper> TextCache<'s, S> {
             .or_insert_with(|| (current, Vec::new()));
         *used = shown;
         let mut entry = stand_in.with_numbers(self.shaper.fonts(), runs, numbers);
-        // The painter still draws the page's own digits: the same glyphs,
-        // unless the paragraph ended up on another page than it was laid
-        // out for.
         entry.prepared.placeholders = true;
         self.entries.insert(key, entry);
         true
@@ -1061,7 +1048,6 @@ impl<'s, S: TextShaper> TextCache<'s, S> {
             return Vec::new();
         };
         let fonts = self.shaper.fonts();
-        // A hanging indent widens the first line.
         let width = boxes.width + (-style.indent).max(0.0);
         let mut most = vec![0u64; runs.len()];
         for seg in &p.segments {
@@ -1188,8 +1174,6 @@ impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
             return None;
         };
         let key = node_key(node);
-        // Every header, footer and overlay paragraph was shaped before
-        // layout.
         let shared = self.cache.entries.get(&key)?;
         let fonts = self.cache.shaper.fonts();
         if !shared.prepared.placeholders {

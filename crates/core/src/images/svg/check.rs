@@ -88,12 +88,10 @@ pub(super) fn check(doc: &Document<'_>, level: usize, depth: usize) -> Result<Ch
                     sheet.file(p, v, &mut rest);
                 }
             }
-            // Any selector may apply them: charged to every shape.
             sheet.paint.extend(rest);
         }
     }
     sheet.resolve(doc, &ids);
-    // Matching a selector may try `deepest` ancestors per combinator.
     let rule_matches = selectors.iter().fold(0usize, |sum, &k| {
         sum.saturating_add(deepest.saturating_pow(u32::try_from(k).unwrap_or(u32::MAX)))
     });
@@ -135,8 +133,6 @@ pub(super) fn check(doc: &Document<'_>, level: usize, depth: usize) -> Result<Ch
     walk.visit(root, &mut Vec::new(), at)?;
     let mut text = SvgTextDoc::default();
     if text_found {
-        // Reading the text matches its elements against the sheets once
-        // more.
         let (read, work) =
             crate::images::svg_text::extract(doc, MAX_PROBE_BYTES).map_err(|e| match e {
                 crate::images::svg_text::TextError::Unsupported(m) => Reject::Unsupported(m),
@@ -181,7 +177,6 @@ pub(super) fn check_href_loops(
             .and_then(|r| ids.get(r))
             .map_or(&[], Vec::as_slice)
     };
-    // 1: on the current path, 2: done.
     let mut state: HashMap<NodeId, u8> = HashMap::new();
     for &start in infos.keys() {
         if state.contains_key(&start) {
@@ -198,7 +193,6 @@ pub(super) fn check_href_loops(
             };
             top.1 += 1;
             if t == n {
-                // `usvg` stops at an element that names itself.
                 continue;
             }
             match state.get(&t) {
@@ -242,7 +236,6 @@ pub(super) fn nested_cost(
             let cost = checked.cost;
             Ok((cost, TextSource::new(Arc::new(data), checked)))
         }
-        // Left out by the resolver too.
         Err(Reject::Invalid(_)) => Ok((Cost::default(), None)),
         Err(e) => Err(e),
     }
@@ -303,7 +296,6 @@ pub(super) fn css_work(css: &str) -> usize {
     let bytes = css.as_bytes();
     let fails = |&(i, &c): &(usize, &u8)| match c {
         b':' | b'#' | b'@' | b'}' => true,
-        // Bytes 128 to 237 start no name, so no other byte counts as one.
         b'0'..=b'9' | b'+' | b'-' | b'.' => !bytes.get(i + 1).is_some_and(|&next| {
             next.is_ascii_digit() || next.is_ascii_alphabetic() || matches!(next, b'_' | b'%')
         }),
@@ -415,7 +407,6 @@ impl FontBound {
     /// a parent of at most `parent`: never less than the parent's, which
     /// is what `usvg` keeps for a value it does not read.
     pub(super) fn over(self, parent: f64) -> f64 {
-        // `max` drops a NaN (zero times infinity).
         parent.max(self.absolute).max(self.factor * parent)
     }
 }
@@ -451,7 +442,6 @@ impl Radius {
         if v.ends_with("em") || v.ends_with("ex") {
             return Ok(Self { em: n });
         }
-        // A `%` is of the viewport, which `MAX_SIDE` bounds.
         if n * unit_scale(&v) > MAX_COORDINATE {
             return Err(too_large());
         }
@@ -520,7 +510,6 @@ impl<'d> Drawn<'d> {
     /// Files the references in property `prop`; others go to `rest`.
     pub(super) fn file(&mut self, prop: &str, value: &'d str, rest: &mut Vec<&'d str>) {
         let prop = prop.trim().to_ascii_lowercase();
-        // The last word, after any comment.
         let name = prop.rsplit(char::is_whitespace).next().unwrap_or("");
         let list = match name {
             "fill" | "stroke" => &mut self.paint,
@@ -541,8 +530,6 @@ impl<'d> Drawn<'d> {
                     .any(|n| tags.contains(&n.tag_name().name()))
             })
         };
-        // Other references in styles (`clip-path`, `mask`, `filter`) are
-        // kept with the paint.
         self.paint.retain(|r| ids.contains_key(r));
         self.ends.retain(|r| is(r, &["marker"]));
         self.mids.retain(|r| is(r, &["marker"]));
@@ -597,7 +584,6 @@ impl<'d> Info<'d> {
         let mut info = Info::default();
         let mut styled = Vec::new();
         let mut vertices = 0;
-        // A plain `href` wins over `xlink:href`, wherever it is.
         let mut href = None;
         for a in n.attributes() {
             let v: &'d str = a.value();
@@ -646,15 +632,11 @@ impl<'d> Info<'d> {
                     }
                 }
                 "r" | "rx" | "ry" => info.em_radius = info.em_radius.max(Radius::of(v)?.em),
-                // A `textPath`'s own path data, which the text layout reads
-                // (`svg_text/path.rs`): its arcs are split like those of `d`.
                 "path" if scan_numbers(v).1 > MAX_COORDINATE => return Err(too_large()),
                 "font-size" => info.fonts.size(v),
                 _ => info.drawn.file(name, v, &mut info.refs),
             }
         }
-        // `usvg` reads no text: a `textPath` refers to its path for the
-        // text layout alone, which reads each path once (`svg_text/path.rs`).
         if let Some(v) = href.filter(|_| tag != "textPath") {
             match iri(v) {
                 Some(r) if tag == "use" => info.link = Some(r),
@@ -665,7 +647,6 @@ impl<'d> Info<'d> {
                 None => info.url = Some((v, matches!(tag, "image" | "feImage"))),
             }
         }
-        // Style references were always inherited, like paint.
         info.drawn.paint.extend(styled);
         info.drawn.resolve(doc, ids);
         info.refs.retain(|r| ids.contains_key(r));
@@ -785,8 +766,6 @@ impl<'d, 'i, 'w> Walk<'d, 'i, 'w> {
                 "SVG nests deeper than {MAX_DEPTH} levels"
             )));
         }
-        // Charged even when skipped, so that following references is
-        // never free.
         self.cost.add(Cost {
             elements: 1,
             ..Cost::default()
@@ -798,8 +777,6 @@ impl<'d, 'i, 'w> Walk<'d, 'i, 'w> {
         if self.active.contains(&n.id()) {
             return Ok(());
         }
-        // A radius in `em` is as large as the font size of this copy,
-        // which `use` and the sheets may raise at every level.
         let em = info.fonts.over(em).max(self.sheet_fonts.over(em));
         if info.em_radius.max(self.sheet_em_radius) * em > MAX_COORDINATE {
             return Err(too_large());
@@ -810,8 +787,6 @@ impl<'d, 'i, 'w> Walk<'d, 'i, 'w> {
         let shape = SHAPES.contains(&tag);
         let text = tag == "text" && is_svg_ns(n);
         let in_text = in_text || text;
-        // Each element of a text that holds characters is a span, which
-        // keeps the text properties it inherits.
         let span = in_text && info.holds_text;
         if !shared {
             self.cost.add(Cost {
@@ -826,7 +801,6 @@ impl<'d, 'i, 'w> Walk<'d, 'i, 'w> {
                 ..Cost::default()
             })?;
         }
-        // Every copy of a text is laid out and drawn.
         self.cost.add(Cost {
             elements: info.text_nodes,
             text_chars: info.text_chars,
@@ -840,7 +814,6 @@ impl<'d, 'i, 'w> Walk<'d, 'i, 'w> {
             }
             cost.data_bytes = cost.data_bytes.saturating_add(url.len());
             if shared {
-                // Converted once; only the tree is copied.
                 cost = Cost {
                     elements: cost.elements,
                     ..Cost::default()

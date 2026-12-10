@@ -41,8 +41,6 @@ fn struct_fields(template: &str) -> BTreeSet<String> {
     );
     assert_eq!(errs.len(), 1, "{doc}: {errs:#?}");
     assert_eq!(errs[0].code.as_str(), "UNKNOWN_FIELD", "{doc}: {errs:#?}");
-    // The structured message is shortened; the raw serde one lists fields:
-    // "unknown field `zzUnknown`, expected one of `a`, `b`".
     let msg = serde_json::from_slice::<Document>(doc.as_bytes())
         .expect_err("expected a parse error")
         .to_string();
@@ -204,7 +202,6 @@ fn structs_match_schema() {
         ),
     );
 
-    // Node: the union of all node-type properties.
     let mut want = BTreeSet::new();
     for d in [
         "BoxNode",
@@ -279,7 +276,6 @@ fn bounds_match_schema() {
         format!(r#"{{"version":1,"fonts":[{fonts}],"pages":[{{{PAGE},"children":[{children}]}}]}}"#)
     };
 
-    // Id: node, row, cell, font and image ids, and a font reference.
     assert_eq!(bound(&s, "/$defs/Id/minLength"), 1);
     let max = usize::try_from(bound(&s, "/$defs/Id/maxLength")).unwrap();
     let table = |row: &str, cell: &str| {
@@ -320,7 +316,6 @@ fn bounds_match_schema() {
     };
     let longest = "i".repeat(max);
     for (d, _) in id_uses(&longest) {
-        // The font reference needs its font declared.
         let d = d.replace(
             r#""fonts":[]"#,
             &format!(r#""fonts":[{{"id":"{longest}","family":"F"}}]"#),
@@ -333,7 +328,6 @@ fn bounds_match_schema() {
         }
     }
 
-    // FontDecl.family
     assert_eq!(bound(&s, "/$defs/FontDecl/properties/family/minLength"), 1);
     let font = |family: &str| doc(&format!(r#"{{"id":"f","family":"{family}"}}"#), "");
     assert_eq!(errors(&font("F"), &["f"]), []);
@@ -342,14 +336,12 @@ fn bounds_match_schema() {
         one("INVALID_VALUE", "fonts[0].family")
     );
 
-    // pages
     assert_eq!(bound(&s, "/properties/pages/minItems"), 1);
     assert_eq!(
         errors(r#"{"version":1,"pages":[]}"#, &[]),
         one("INVALID_VALUE", "pages")
     );
 
-    // GridPlacement: `start`, `end` and `span`, of rows and columns.
     let grid = "/$defs/GridPlacement/properties";
     let placed = |axis: &str, key: &str, v: i64| {
         doc(
@@ -367,7 +359,6 @@ fn bounds_match_schema() {
             );
             let (mut ok, mut bad) = (vec![min, max], vec![min - 1, max + 1]);
             if key != "span" {
-                // Lines: there is no line 0.
                 assert_eq!(
                     s.pointer(&format!("{grid}/{key}/not/const")),
                     Some(&0.into())
@@ -445,7 +436,6 @@ fn named_bounds_match_schema() {
             ),
         )
     };
-    // `n` features, each with a tag of its own.
     let features = |n: f64| {
         (0..n as usize)
             .map(|k| format!(r#""f{k:03}":1"#))
@@ -454,8 +444,6 @@ fn named_bounds_match_schema() {
     };
     let run = "pages[0].children[0].runs[0]";
     let style = "pages[0].children[0].style";
-    // (schema pointer, the engine's bound, the document with a value, the
-    // first value past the bound, its code and path).
     let cases: Vec<(&str, f64, Make, f64, &str, String)> = vec![
         (
             "/$defs/FontDecl/properties/weight/maximum",
@@ -524,7 +512,6 @@ fn named_bounds_match_schema() {
             "/$defs/Field/properties/name/maxLength",
             MAX_FIELD_NAME as f64,
             Box::new(|n| {
-                // Parts short enough, with a dot every 128 characters.
                 let name: String = (0..n as usize)
                     .map(|i| if i % 128 == 64 { '.' } else { 'x' })
                     .collect();
@@ -978,7 +965,6 @@ fn percent_bounds_match_schema() {
             .unwrap();
         assert_eq!(stated, pattern, "{def}");
     }
-    // `width` is never negative, a margin may be.
     let doc = |style: &str| {
         format!(
             r#"{{"version":1,"pages":[{{{PAGE},"children":[{{"type":"box","style":{{{style}}}}}]}}]}}"#
@@ -1219,7 +1205,6 @@ fn attachment_bounds_match_schema() {
             .join(",");
         format!(r#""xmpExtensions":[{all}]"#)
     };
-    // One schema with property `property`, as the schema declares them.
     let xmp = move |schema: &str, namespace: &str, property: &str| {
         let s = format!(
             r#"{{"schema":"{schema}","namespace":"{namespace}","prefix":"fx","properties":[{property}]}}"#
@@ -1229,7 +1214,6 @@ fn attachment_bounds_match_schema() {
     let property = move |name: &str, value: &str, description: &str| {
         format!(r#"{{"name":"{name}","value":"{value}","description":"{description}"}}"#)
     };
-    // A file and an icon on the page that opens it.
     let icon = move |name: &str, contents: &str| {
         format!(
             r#"{{"version":1,"attachments":[{}],"pages":[{{{PAGE},"children":[{{"type":"attachment","attachment":{{"file":"{name}"{contents}}}}}]}}]}}"#,
@@ -1316,7 +1300,6 @@ fn attachment_bounds_match_schema() {
             "/$defs/AttachmentDecl/properties/mimeType/maxLength",
             MAX_MIME_TYPE,
             Box::new(move |n| {
-                // Each half of a MIME type is at most 63 bytes.
                 let m = if n <= MAX_MIME_TYPE {
                     format!("{}/{}", "a".repeat(63), "b".repeat(n - 64))
                 } else {

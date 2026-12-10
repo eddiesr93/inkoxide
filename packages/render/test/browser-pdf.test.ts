@@ -6,7 +6,6 @@ const Invoice = () => null;
 const Receipt = () => null;
 const invoice = { number: 1 };
 
-// What React's `createElement` and Vue's `h` make, as far as the comparison reads them.
 const createElement = (type: unknown, { key = null, ...props }: Record<string, unknown> = {}) => ({
   $$typeof: Symbol.for('react.transitional.element'),
   type,
@@ -19,7 +18,6 @@ const h = (type: unknown, props: Record<string, unknown> | null = null, children
   key: null,
   props,
   children,
-  // The instance it mounts: null until then.
   component: null,
 });
 
@@ -71,7 +69,6 @@ describe('sameDocument', () => {
   it('compares data made again by its contents, and anything else by identity', () => {
     const data = () => ({ number: 'A-1', lines: [{ name: 'Tea', price: 3 }], notes: null });
     const doc = (invoice: unknown) => ({ component: Invoice, inputs: { invoice } });
-    // Data a template builds as it renders: the same document, or a helper renders without end.
     expect(sameDocument(doc(data()), doc(data()))).toBe(true);
     expect(
       sameDocument(createElement(Invoice, { invoice: data() }), createElement(Invoice, { invoice: data() })),
@@ -79,7 +76,6 @@ describe('sameDocument', () => {
     expect(sameDocument(doc(data()), doc({ ...data(), lines: [{ name: 'Tea', price: 4 }] }))).toBe(false);
     expect(sameDocument(doc(data()), doc({ ...data(), lines: [] }))).toBe(false);
     expect(sameDocument(doc([1, 2]), doc({ 0: 1, 1: 2 }))).toBe(false);
-    // Not data: each is the same only as itself.
     expect(sameDocument(doc(new Date(0)), doc(new Date(0)))).toBe(false);
     expect(sameDocument(doc(new Uint8Array(2)), doc(new Uint8Array(2)))).toBe(false);
     expect(
@@ -90,7 +86,6 @@ describe('sameDocument', () => {
     ).toBe(false);
     const bytes = new Uint8Array(2);
     expect(sameDocument(doc({ logo: bytes }), doc({ logo: bytes }))).toBe(true);
-    // Data that holds itself ends: it is another document.
     const loop: Record<string, unknown> = {};
     loop.self = loop;
     const other: Record<string, unknown> = {};
@@ -99,7 +94,6 @@ describe('sameDocument', () => {
   });
 
   it('compares components given alone by identity', () => {
-    // Vue components are objects, which two components declaring the same props must not equal.
     const props = { invoice: Object };
     const A = { name: 'A', props, setup: () => null };
     const B = { name: 'B', props, setup: () => null };

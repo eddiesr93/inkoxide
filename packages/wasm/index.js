@@ -1,9 +1,3 @@
-// Loader for the WebAssembly build of the engine plus the JS-side error type. Hand-written and
-// reviewed together with index.d.ts (the public contract, the one of the `inkoxide` package plus
-// `init`, `threadCount`, `loadHyphenation` and `clearCaches`) and with the module's ABI, described
-// in crates/wasm/src/lib.rs. The option checks are those of packages/inkoxide/index.js; keep the
-// two in step.
-
 export class InkoxideError extends Error {
   constructor(code, path, message) {
     super(path ? `${code} at ${path}: ${message}` : `${code}: ${message}`);
@@ -15,7 +9,6 @@ export class InkoxideError extends Error {
 
 function engineError(code, path, message, cause) {
   const err = new InkoxideError(code, path, message);
-  // Keep `message` the engine's text, as documented.
   Object.defineProperty(err, 'message', { value: message, enumerable: false, writable: true });
   if (cause) err.cause = cause;
   return err;
@@ -23,9 +16,6 @@ function engineError(code, path, message, cause) {
 
 const argumentError = (message) => engineError('INVALID_ARGUMENT', '', message);
 
-// The types of the render options, checked before they are sent: messages name the option and
-// the type, never the value, which may be a password. undefined leaves an option out; null is
-// refused, as in the Node package.
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const OPTION_TYPES = {
@@ -49,7 +39,6 @@ const PERMISSION_TYPES = {
   documentAssembly: 'boolean',
 };
 
-// A value of the wrong type at `at.key`, for each key of `types`.
 function checkTypes(object, types, at) {
   for (const [key, type] of Object.entries(types)) {
     const v = object[key];
@@ -106,28 +95,20 @@ function checkOptions(options) {
   checkTypes(encryption.permissions, PERMISSION_TYPES, 'options.encryption.permissions');
 }
 
-// The compiled module, the exports of its current instance, and what was registered in it, to
-// register again in a new instance after a trap.
 let compiled = null;
 let exports = null;
 let starting = null;
 const fonts = new Map();
 const patterns = new Map();
-// The built-in hyphenation patterns loaded, by file (`de`), and where they come from.
 const builtins = new Map();
 let hyphenationBase = null;
-// With the module with threads: the pool's size, its workers and the channel they report a trap
-// on. `workers` is empty while a pool is starting, or when there is none.
 const pool = { size: 1, workers: [], trapChannel: undefined };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// The memory of the module with threads, which it imports (crates/wasm/build.rs links it so):
-// 16 MiB at first, at most 2 GiB, shared with the pool's workers.
 const SHARED_MEMORY = { initial: 256, maximum: 32768, shared: true };
 
-// The most threads a render or a pool has: MAX_THREADS in crates/wasm/src/threads.rs.
 const MAX_THREADS = 256;
 
 /** A `file:` URL's bytes, in Node, where fetch does not read files; otherwise the URL. */
@@ -137,7 +118,6 @@ async function fromFile(url) {
   return fs ? fs.readFile(url) : url;
 }
 
-// The engine's module from `source`; one that cannot be fetched or compiled is NOT_LOADED.
 async function compile(source) {
   if (source instanceof WebAssembly.Module) return source;
   let from = '';
@@ -151,7 +131,6 @@ async function compile(source) {
     if (typeof Response !== 'undefined' && source instanceof Response) {
       if (source.url) from = ` from ${source.url}`;
       if (!source.ok) throw new Error(`HTTP ${source.status}`);
-      // Streaming compilation needs the application/wasm content type.
       if (WebAssembly.compileStreaming && source.headers.get('content-type') === 'application/wasm') {
         return await WebAssembly.compileStreaming(source);
       }
@@ -163,21 +142,16 @@ async function compile(source) {
   }
 }
 
-// Whether this thread may share memory with workers and wait for them: a page that is
-// cross-origin isolated, in a worker (a page's main thread cannot wait), or Node.
 const canShare = () =>
   typeof SharedArrayBuffer === 'function' &&
   globalThis.crossOriginIsolated !== false &&
   !(typeof window === 'object' && typeof document === 'object');
 
-// Shared memory for the module with threads, of at most `maximum` pages, or null where it cannot
-// be had. The module takes any maximum up to its own.
 function sharedMemory(maximum = SHARED_MEMORY.maximum) {
   if (typeof SharedArrayBuffer !== 'function' || globalThis.crossOriginIsolated === false) return null;
   try {
     return new WebAssembly.Memory({ ...SHARED_MEMORY, maximum });
   } catch (e) {
-    // A device that cannot reserve the maximum.
     if (e instanceof RangeError) return null;
     throw e;
   }
@@ -185,9 +159,6 @@ function sharedMemory(maximum = SHARED_MEMORY.maximum) {
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((i) => i.kind === 'memory');
 
-// The memory of an instance of `module`: none for a module with its own; else `memory`, or new
-// shared memory of the largest maximum the device reserves (after a trap, while the old memory is
-// not freed, it may reserve less).
 function memoryFor(module, memory = null) {
   if (!importsMemory(module)) return null;
   for (let max = SHARED_MEMORY.maximum; !memory && max >= SHARED_MEMORY.initial; max /= 2) {
@@ -203,10 +174,8 @@ function memoryFor(module, memory = null) {
   return memory;
 }
 
-// The imports of an instance on `memory`, which the module with threads imports.
 const importsOf = (memory) => (memory ? { env: { memory } } : {});
 
-// The exports of an instance, with its memory, which the module with threads imports.
 const exportsOf = (instance, memory) => (memory ? { ...instance.exports, memory } : instance.exports);
 
 function poolSize(threads) {
@@ -264,7 +233,6 @@ function startWorker(start) {
             new Blob([importing(at.href, options?.type === 'module')], { type: 'text/javascript' }),
           );
       super(blob ?? url, options);
-      // The worker has it now.
       if (blob) URL.revokeObjectURL(blob);
     }
   };
@@ -284,10 +252,8 @@ function spawnThread() {
       send: (m) => w.postMessage(m),
       onReply: (f) => {
         w.once('message', f);
-        // Also after it is ready: a thread that traps throws.
         w.on('error', (e) => f({ error: e.message }));
       },
-      // Once it runs, it does not keep Node from exiting.
       detach: () => w.unref(),
       terminate: () => w.terminate(),
     };
@@ -307,9 +273,6 @@ function spawnThread() {
   };
 }
 
-// Starts the pool of the instance `e` on `memory`: its workers, once each is ready, then the
-// threads in them, unless `live()` says `e` was dropped meanwhile. A worker cannot start while
-// this thread waits, so a render waits for this. A trap here is a RuntimeError, as in any call.
 async function startPool(module, memory, e, live) {
   const workers = [];
   try {
@@ -356,7 +319,6 @@ export function init(source, options) {
       base === undefined
         ? null
         : new URL(base.endsWith('/') ? base : `${base}/`, globalThis.location?.href ?? import.meta.url);
-    // The memory first: where there is none, the module with threads is not downloaded.
     const shared = threads > 1 && canShare() ? sharedMemory() : null;
     const module = await compile(
       source ?? (shared ? new URL('./inkoxide-threads.wasm', import.meta.url) : undefined),
@@ -372,13 +334,10 @@ export function init(source, options) {
         if (err instanceof WebAssembly.RuntimeError) {
           throw engineError('INTERNAL', '', `the engine stopped: ${err.message}`, err);
         }
-        // Workers that cannot start (a policy, or a bundler that leaves out thread.js): renders
-        // run on one thread.
         pool.size = 1;
         console.warn(`${err.message}; rendering on one thread`);
       }
     }
-    // Calls wait until here: "call init() and wait for it first".
     hyphenationBase = hyphenation;
     compiled = module;
     exports = e;
@@ -395,9 +354,6 @@ export const threadCount = () => (pool.workers.length > 0 ? pool.size : 1);
 function engine() {
   if (exports) return exports;
   if (!compiled) throw engineError('NOT_LOADED', '', 'call init() and wait for it first');
-  // After a trap: a new instance, with what the old one had registered. The module with threads
-  // gets new memory, and a new pool once its workers have started; renders until then run on
-  // one thread.
   const memory = memoryFor(compiled);
   const e = exportsOf(new WebAssembly.Instance(compiled, importsOf(memory)), memory);
   for (const [id, data] of fonts) callIn(e, () => registerIn(e, 'ink_register_font', id, data));
@@ -410,15 +366,12 @@ function engine() {
   exports = e;
   if (memory && pool.size > 1) {
     startPool(compiled, memory, e, () => exports === e).catch((err) => {
-      // A trap while it started ends the instance, as in a call; other failures leave it on one
-      // thread.
       if (err instanceof WebAssembly.RuntimeError && exports === e) exports = null;
     });
   }
   return e;
 }
 
-// Copies `bytes` into a buffer of the instance; the call it is passed to frees it.
 function put(e, bytes) {
   const ptr = e.ink_alloc(bytes.length);
   new Uint8Array(e.memory.buffer, ptr, bytes.length).set(bytes);
@@ -431,7 +384,6 @@ function result(e) {
   return out;
 }
 
-// The result of a call that returned `status`: its value, or the error it is.
 function outcome(e, status) {
   const bytes = result(e);
   if (status === 0) return bytes;
@@ -439,8 +391,6 @@ function outcome(e, status) {
   throw engineError(code, path, message);
 }
 
-// Runs `f` on the instance `e`. A trap (a panic in the engine, or memory running out) ends the
-// instance: the next call starts a new one.
 function callIn(e, f) {
   try {
     return f();
@@ -449,7 +399,6 @@ function callIn(e, f) {
     if (err instanceof WebAssembly.RuntimeError || err instanceof RangeError) {
       if (exports === e) {
         exports = null;
-        // Its threads share memory that may be inconsistent.
         stopPool();
       }
       throw engineError('INTERNAL', '', `the engine stopped: ${err.message}`, err);
@@ -480,8 +429,6 @@ const stringOf = (v) => {
   return v;
 };
 
-// Images, or attachments, as one buffer: their count, then for each the id's length, the id, the
-// bytes' length and the bytes, lengths as little-endian u32s (crates/wasm/src/images.rs).
 function imagesBuffer(images) {
   const entries = Object.entries(images).map(([id, bytes]) => [encoder.encode(id), bytes]);
   const size = entries.reduce((n, [id, bytes]) => n + 8 + id.length + bytes.length, 4);
@@ -499,11 +446,8 @@ function imagesBuffer(images) {
   return buf;
 }
 
-// JSON has no NaN or infinities: they go as strings, which the binding reads back, so that the
-// range checks report them (crates/wasm/src/options.rs).
 const finiteOrString = (_key, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v);
 
-// `encryption.entropy`: `true` is 32 random bytes, drawn once per render, `false` none.
 function resolveEntropy(options) {
   const entropy = options?.encryption?.entropy;
   if (typeof entropy !== 'boolean') return options;
@@ -511,15 +455,12 @@ function resolveEntropy(options) {
   return { ...options, encryption: { ...options.encryption, entropy: random } };
 }
 
-// While a pool starts again after a trap, or after it could not: one thread, the same bytes. A
-// value the engine refuses is left for it to refuse.
 function onOneThread(rest) {
   const { threads } = rest;
   const pooled = Number.isInteger(threads) && threads > 1 && threads <= MAX_THREADS;
   if (pool.size > 1 && pool.workers.length === 0 && pooled) rest.threads = 1;
 }
 
-// The options the engine reads as JSON; the entropy bytes go as an array of numbers.
 function optionsJson(rest) {
   const entropy = rest.encryption?.entropy;
   if (entropy !== undefined) rest.encryption = { ...rest.encryption, entropy: Array.from(entropy) };
@@ -539,9 +480,6 @@ export function unregisterFont(id) {
   return call((e) => e.ink_unregister_font(...put(e, key)) === 1);
 }
 
-// The tag the engine keeps patterns under (normalize_tag in crates/core/src/text/hyphen.rs):
-// ASCII letters in lowercase, `-` for `_`. The copy uses it too, so that `en_GB` replaces and
-// removes the patterns of `en-gb`, as in the engine.
 const tagKey = (lang) => lang.replace(/[A-Z]+/g, (s) => s.toLowerCase()).replaceAll('_', '-');
 
 export function registerHyphenationPatterns(lang, data) {
@@ -590,14 +528,11 @@ export function validate(doc, format, images, options) {
   });
 }
 
-// The URL of the built-in hyphenation patterns in `file`. Written as a template next to
-// import.meta.url, so that bundlers copy the folder.
 function hyphenationUrl(file) {
   if (hyphenationBase) return new URL(`${file}.bin`, hyphenationBase);
   return new URL(`./hyphenation/${file}.bin`, import.meta.url);
 }
 
-// The bytes at `url`; a failure is a NOT_LOADED error saying `what` could not be fetched.
 async function fetchBytes(url, what) {
   try {
     const res = await fromFile(url);
@@ -610,7 +545,6 @@ async function fetchBytes(url, what) {
   }
 }
 
-// Fetches and registers the built-in hyphenation patterns of `files` not loaded yet.
 async function loadFiles(files) {
   await Promise.all(
     files
@@ -623,7 +557,6 @@ async function loadFiles(files) {
   );
 }
 
-// Fetches and registers the fonts of `ids` from `deferredFonts` (id → URL).
 async function loadFonts(ids, deferredFonts) {
   await Promise.all(
     ids.map(async (id) => {
@@ -650,13 +583,11 @@ export async function loadHyphenation(langs) {
   await loadFiles([...new Set(files)]);
 }
 
-// One render: `{ pdf }`, or `{ needs }`: `{ fonts, hyphenation }` it needs and has not been given.
 function renderOnce(doc, options) {
   const bytes = bytesOf(doc);
   checkOptions(options);
   const { images, attachments, deferredFonts, ...rest } = options ?? {};
   onOneThread(rest);
-  // The engine renders without them until a render needs them: it takes their ids.
   if (deferredFonts !== undefined) rest.deferredFonts = Object.keys(deferredFonts);
   const json = optionsJson(rest);
   const buf = images === undefined ? new Uint8Array() : imagesBuffer(images);
@@ -694,10 +625,7 @@ export function renderSync(doc, options) {
  */
 export async function render(doc, options) {
   checkOptions(options);
-  // Drawn once: the renders after loading what one needed use the same bytes.
   options = resolveEntropy(options);
-  // A deferred fallback is needed only once the font of its run is loaded: each round loads
-  // what the last one needed, until a round needs nothing new.
   const loaded = new Set();
   for (;;) {
     const { pdf, needs } = renderOnce(doc, options);
@@ -714,10 +642,7 @@ export const version = () => call((e) => JSON.parse(decoder.decode(outcome(e, e.
 /** Empties the caches renders share; the memory stays with the instance, for reuse. */
 export const clearCaches = () => call((e) => e.ink_clear_caches());
 
-// Test hook, not public API and not in index.d.ts: a panic in the engine, which traps. A
-// non-enumerable property of InkoxideError, so it is not on the module namespace.
 Object.defineProperty(InkoxideError, '__testPanic', { value: () => call((e) => e.ink_test_panic()) });
-// The same on a thread of the pool, which ends the engine: the call never returns.
 Object.defineProperty(InkoxideError, '__testPoolPanic', {
   value: () => call((e) => e.ink_test_pool_panic()),
 });

@@ -23,8 +23,6 @@ test('PdfDownloadLink downloads the PDF PdfViewer shows', async ({ page }) => {
   await expect(link).toHaveAttribute('href', /^blob:/);
   await expect(link).toHaveAttribute('download', 'invoice.pdf');
   const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
-  // Firefox under Playwright sometimes reports no name for a download of a blob: URL; the name
-  // is the link's `download` attribute, checked above.
   expect(['invoice.pdf', '']).toContain(download.suggestedFilename());
   const file = readFileSync((await download.path()) ?? '');
   expect(createHash('sha256').update(file).digest('hex')).toBe(expected);
@@ -36,7 +34,6 @@ test('fetches hyphenation patterns and the fallback font as a document needs the
   const fetched: string[] = [];
   page.context().on('request', (r) => fetched.push(new URL(r.url()).pathname));
   expect(await call(page, 'letterDigest')).toBe(node.letter);
-  // Bundlers add a hash to the file names.
   expect(fetched.some((p) => /\/de(?:-[\w-]+)?\.bin$/.test(p))).toBe(true);
   expect(fetched.some((p) => /NotoSans-Regular[^/]*\.ttf$/.test(p))).toBe(true);
 });

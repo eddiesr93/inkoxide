@@ -1,5 +1,3 @@
-// `@inkoxide/vue/templates`: Vue templates served by id, with a zod schema for their data.
-// test/exports.test.ts pins the list.
 export {
   type GenerateOptions,
   parseData,

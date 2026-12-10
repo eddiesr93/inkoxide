@@ -153,7 +153,6 @@ export interface FlatStyle {
   /** Where a fitted `Image` or `ImageBackground` image sits in its box: the image's `objectPosition`. */
   objectPosition?: ObjectPosition;
 
-  // Text, inherited.
   fontFamily?: string[];
   fontWeight?: number;
   fontStyle?: 'normal' | 'italic';
@@ -191,11 +190,9 @@ export interface FlatStyle {
   /** A variable font's axis values (`font-variation-settings`); `wght` wins over `fontWeight`. */
   fontVariationSettings?: FontVariations;
 
-  // Text, not inherited (the Text node that carries the class).
   maxLines?: number;
   ellipsis?: boolean;
 
-  // The drawing inside an `<Svg>`: its shapes and text.
   /** How shapes and SVG text are filled (`fill-*`); `none` leaves them empty. */
   fill?: ColorValue | 'none';
   /** How shapes and SVG text are stroked (`stroke-*`); `none` leaves them unstroked. */

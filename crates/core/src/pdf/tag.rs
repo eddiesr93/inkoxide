@@ -164,8 +164,6 @@ struct Tree<'p> {
 /// Elements of other kinds keep document order, whatever the order they
 /// are drawn in.
 fn interleave(kids: &mut [Vec<Kid>]) {
-    // The first marked content of each element, at any depth: children
-    // come after their parents.
     let mut first = vec![None; kids.len()];
     for id in (0..kids.len()).rev() {
         first[id] = kids[id]
@@ -225,16 +223,12 @@ pub(super) fn write_tree(
         elems: plan.elems.iter().map(std::borrow::Cow::Borrowed).collect(),
         kids: vec![Vec::new(); plan.elems.len()],
     };
-    // Content first, in page and MCID order.
     for (i, page) in pages.iter().enumerate() {
         let Some(mcids) = &page.mcids else { continue };
         for (mcid, &owner) in mcids.iter().enumerate() {
             tree.kids[owner as usize].push(Kid::Mcid(i, mcid as i32));
         }
     }
-    // Annotations: in their element, or in one of their own under the
-    // element whose content they are in (a link in a paragraph), or under
-    // the document after its content (a link in a header), in page order.
     let mut elem_of_annot = Vec::with_capacity(annots.entries.len());
     let mut last = Vec::new();
     for a in &annots.entries {
@@ -258,8 +252,6 @@ pub(super) fn write_tree(
         tree.kids[into].push(Kid::Obj(a.page, a.r));
         elem_of_annot.push(into);
     }
-    // SVG forms: each named part an element in the one it is in, placed
-    // there by its first content; the element of each MCID.
     let mut elem_of_mcid: Vec<Vec<usize>> = Vec::with_capacity(annots.forms.len());
     for f in &annots.forms {
         let base = tree.elems.len();
@@ -285,18 +277,14 @@ pub(super) fn write_tree(
         }
         elem_of_mcid.push(elems);
     }
-    // The plan's children, in plan order, after their parent's content.
     for (id, e) in plan.elems.iter().enumerate() {
         if let Some(p) = e.parent {
             tree.kids[p as usize].push(Kid::Elem(id));
         }
     }
-    // Links, icons and widgets are recorded kind by kind: in page order.
     last.sort_by_key(|&(page, _)| page);
     tree.kids[0].extend(last.into_iter().map(|(_, k)| k));
     interleave(&mut tree.kids);
-    // Which elements have content, at any depth: children come after
-    // their parents.
     let mut kept = vec![false; tree.elems.len()];
     for id in (0..tree.elems.len()).rev() {
         kept[id] = tree.kids[id].iter().any(|k| match *k {
@@ -305,7 +293,6 @@ pub(super) fn write_tree(
         });
     }
     kept[0] = true;
-    // What links go to, and the elements around it.
     for &id in annots.dests.keys() {
         let mut at = Some(id);
         while let Some(i) = at {
@@ -313,8 +300,6 @@ pub(super) fn write_tree(
             at = tree.elems[i as usize].parent;
         }
     }
-    // A table keeps its empty cells: rows have the same number of columns
-    // (ISO 14289-1, 7.2). Parents come before their children.
     for id in 0..tree.elems.len() {
         let e = &tree.elems[id];
         let part = matches!(
@@ -335,7 +320,6 @@ pub(super) fn write_tree(
         .collect();
     let parent_tree = w.alloc.next();
     let pdf_2 = profile.pdf_2();
-    // The kinds written that only PDF 1.7 has.
     let old: Vec<Kind> = Kind::ONLY_PDF_1_7
         .into_iter()
         .filter(|kind| {
@@ -349,7 +333,6 @@ pub(super) fn write_tree(
         .collect();
     let namespaces = pdf_2.then(|| (w.alloc.next(), (!old.is_empty()).then(|| w.alloc.next())));
 
-    // The root.
     let doc = refs[0].unwrap_or(root);
     let mut d = w.pdf.indirect(root).dict();
     d.pair(Name(b"Type"), Name(b"StructTreeRoot"))
@@ -384,9 +367,6 @@ pub(super) fn write_tree(
         }
     }
 
-    // The parent tree: per page, the element of each MCID; per form, the
-    // element of each of its MCIDs; per annotation, its element. Keys
-    // ascend in that order.
     let forms = pages.len();
     let entries = forms + annots.forms.len();
     let n = entries + annots.entries.len();
@@ -400,8 +380,6 @@ pub(super) fn write_tree(
         if let Some(page) = pages.get(i) {
             let mut arr = nums.push().array();
             if let Some(mcids) = &page.mcids {
-                // An MCID's place is its index: one without an element
-                // keeps it, as null.
                 for &owner in mcids {
                     match refs[owner as usize] {
                         Some(r) => arr.item(r),
@@ -419,9 +397,6 @@ pub(super) fn write_tree(
             nums.item(refs[elem_of_annot[i - entries]].unwrap_or(doc));
         }
     };
-    // Where arrays are limited (PDF/A-1), a tree whose `/Nums` would be
-    // longer is split into leaves, each with the keys it holds (ISO
-    // 32000-1, 7.9.7); one `/Kids` array of them holds 4095 times as many.
     let per_leaf = profile.max_array().map_or(n, |m| m / 2).max(1);
     if n <= per_leaf {
         w.packable(parent_tree, |o| {
@@ -452,7 +427,6 @@ pub(super) fn write_tree(
         }
     }
 
-    // Where each figure is, on each page it is on.
     let mut areas: HashMap<(StructId, usize), Rect> = HashMap::new();
     for (i, page) in pages.iter().enumerate() {
         for &(id, r) in &page.figures {
@@ -463,8 +437,6 @@ pub(super) fn write_tree(
         }
     }
 
-    // PDF 2.0: the first and the last child of each element whose
-    // children are all kept elements, for the caption rule below.
     let ends: Vec<Option<(usize, usize)>> = if pdf_2 {
         tree.kids
             .iter()
@@ -480,7 +452,6 @@ pub(super) fn write_tree(
         Vec::new()
     };
 
-    // The elements.
     for (id, e) in tree.elems.iter().enumerate() {
         let Some(r) = refs[id] else { continue };
         let kids: Vec<Kid> = tree.kids[id]
@@ -488,20 +459,16 @@ pub(super) fn write_tree(
             .copied()
             .filter(|k| !matches!(*k, Kid::Elem(c) if !kept[c]))
             .collect();
-        // The page of its first content.
         let pg = kids.iter().find_map(|k| match *k {
             Kid::Mcid(p, _) | Kid::Obj(p, _) | Kid::Stm(p, ..) => Some(p),
             Kid::Elem(_) => None,
         });
         let alt = e.alt.as_deref().map(|a| w.packable_text(a));
         let lang = e.lang.as_deref().map(|l| w.packable_text(l));
-        // The document's parent is the root; every other's, its element.
         let parent = match e.parent {
             None => root,
             Some(p) => refs[p as usize].unwrap_or(doc),
         };
-        // PDF 2.0: a caption is the first or the last child of what it
-        // captions, never of the document; another is a paragraph.
         let kind = match e.parent {
             Some(p) if pdf_2 && e.kind == Kind::Caption => {
                 let edge = matches!(ends[p as usize], Some((a, b)) if a == id || b == id);
@@ -534,8 +501,6 @@ pub(super) fn write_tree(
             if let Some(l) = &lang {
                 d.pair(Name(b"Lang"), Str(l));
             }
-            // A figure's bounding box, on the page of its first content
-            // (ISO 32000-1, 14.8.5.4.3).
             let area = pg.and_then(|p| Some((areas.get(&(id as StructId, p))?, pages[p].height)));
             if let Some((&r, page_h)) = area.filter(|_| e.kind == Kind::Figure) {
                 let b = annot_rect(r, page_h);

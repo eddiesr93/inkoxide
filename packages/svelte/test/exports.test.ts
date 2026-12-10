@@ -248,13 +248,11 @@ describe('exports', () => {
     expect(Object.keys(components).sort()).toEqual(['./browser', './templates']);
     for (const entry of Object.values(components))
       expect(Object.keys(entry as object)).toEqual(['svelte', 'default']);
-    // In a browser bundle the package is its browser entry: no alias, and no Node binding.
     expect(main).toEqual({
       browser: './src/browser.ts',
       svelte: './src/index.ts',
       default: './src/index.ts',
     });
-    // The Vite plugin has no component to compile.
     expect(vite).toBe('./src/vite.ts');
   });
 

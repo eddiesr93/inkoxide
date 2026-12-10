@@ -1,6 +1,3 @@
-// `@inkoxide/svelte`: Svelte templates to PDF in Node, with the native engine. One import for
-// templates and rendering: the components come with the renderer. test/exports.test.ts pins the
-// list. In a browser: `@inkoxide/svelte/browser`; templates served by id: `@inkoxide/svelte/templates`.
 export * from './core.ts';
 export {
   countPages,

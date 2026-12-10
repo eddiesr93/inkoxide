@@ -104,8 +104,6 @@ pub(super) fn paint_page(
             color: bg,
         });
     }
-    // Headers, footers and overlays with page numbers, laid out for this
-    // page.
     let mut page_text = PageText::new(text, numbers, titled);
     let mut leaves = Leaves {
         text: &mut page_text,
@@ -136,12 +134,8 @@ pub(super) fn paint_page(
         plan,
     };
 
-    // `debug` outlines, drawn over everything once the page is painted.
     let mut debug = DebugBoxes::new(spec.debug);
 
-    // Overlays: placed in the content box, like the flow, but not clipped.
-    // In paint order, by `zIndex` then document order: those with a
-    // negative `zIndex` under the flow, the others over it.
     let mut overlays: Vec<usize> = (0..l.overlays.len()).collect();
     let z = |i: usize| l.overlays[i].1.node.style.z_index.unwrap_or(0);
     overlays.sort_by_key(|&i| z(i));
@@ -160,8 +154,6 @@ pub(super) fn paint_page(
     painter.text.page = None;
     let under_boxes = std::mem::take(&mut debug.boxes);
 
-    // Flow: paged space [k·H, (k+1)·H) mapped onto the content band,
-    // clipped vertically; its fixed nodes, in paint order, are not.
     let dy = m.top - k as f32 * h;
     let band = Rect::new(0.0, m.top, pw, h);
     paint::paint_flow(
@@ -216,7 +208,6 @@ pub(super) fn paint_page(
     }
     paint::draw_debug(&under_boxes, &mut page.ops, &mut labels);
     if !flow_boxes.is_empty() {
-        // Sliced like the flow they outline.
         page.ops.push(Op::Save);
         page.ops.push(Op::ClipRect(band));
         paint::draw_debug(&flow_boxes, &mut page.ops, &mut labels);

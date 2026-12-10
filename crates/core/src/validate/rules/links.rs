@@ -42,8 +42,6 @@ impl Checker<'_> {
         if let Some(id) = link.strip_prefix('#') {
             match self.anchor(id) {
                 None => self.unknown_anchor("link", id),
-                // PDF/UA-2 links go to their target's element too (ISO
-                // 14289-2, 8.8), and decoration has none.
                 Some(true) if self.profile.pdf_2() => self.lacks(
                     "link",
                     format!(
@@ -54,7 +52,6 @@ impl Checker<'_> {
             }
             return;
         }
-        // RFC 3986 scheme: ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ":"
         let scheme = link.split_once(':').map(|(s, _)| s).filter(|s| {
             let mut c = s.chars();
             c.next().is_some_and(|c| c.is_ascii_alphabetic())
@@ -107,9 +104,6 @@ impl Checker<'_> {
     }
 
     pub(super) fn bookmark(&mut self, b: &Bookmark) {
-        // PDF/UA-2 bookmarks go to their node's element too (ISO 14289-2,
-        // 8.8), and decoration has none. Headers and footers take no
-        // bookmarks at all (below).
         if self.profile.pdf_2() && self.decoration > 0 && !self.in_fixed {
             self.lacks(
                 "bookmark",

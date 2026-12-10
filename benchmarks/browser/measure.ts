@@ -1,8 +1,3 @@
-// What the page measures: the first invoice from the moment the page started
-// loading (the library, its engine and fonts included), then the median of warm renders of each
-// document, and how long the page's main thread was blocked meanwhile (Chromium reports long
-// tasks; other browsers report none).
-
 export interface Renders {
   invoice(): Promise<Uint8Array>;
   report(): Promise<Uint8Array>;
@@ -52,7 +47,6 @@ export async function measure(renders: Renders): Promise<void> {
         pdf = await renders[doc]();
         times.push(performance.now() - t);
       }
-      // Let the observer deliver the last entries.
       await new Promise((resolve) => setTimeout(resolve, 50));
       warm[doc] = {
         ms: median(times),

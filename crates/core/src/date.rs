@@ -42,7 +42,6 @@ pub(crate) fn parse_rfc3339(s: &str) -> Option<Timestamp> {
     let mut local = parse_date(date)?;
     let (hour, minute, second) = parse_clock(clock)?;
     (local.hour, local.minute) = (hour, minute);
-    // Leap second: PDF dates cannot express it.
     local.second = second.min(59);
     if let Some(frac) = zone.strip_prefix('.') {
         let n = frac.bytes().take_while(u8::is_ascii_digit).count();
@@ -200,8 +199,6 @@ mod tests {
             (d.hour, d.minute, d.second, t.offset_minutes),
             (13, 45, 30, 180)
         );
-        // A leap second is the second before it; a space or `t` may
-        // separate the date and time.
         assert_eq!(
             parse_rfc3339("2016-12-31 23:59:60z").unwrap().local.second,
             59

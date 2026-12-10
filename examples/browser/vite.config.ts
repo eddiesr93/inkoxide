@@ -80,8 +80,6 @@ export const cdn = (): Plugin => ({
 const { INKOXIDE_CDN } = process.env;
 
 export default defineConfig({
-  // What the engine needs in a browser, and the page's classes from a table built here, not from
-  // Tailwind's compiler. The invoice imports `@inkoxide/react`, as in Node: its browser entry here.
   plugins: [
     inkoxide(),
     inkoxideTailwind(),

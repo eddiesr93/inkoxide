@@ -67,7 +67,6 @@ export const PRESET_NAMES = presetNames(Object.keys(PAGE_SIZES));
 function presetNames(names: readonly string[]): string {
   const groups: Array<{ series: string; names: string[] }> = [];
   for (const name of names) {
-    // `A` for `A4`; a name outside a series is a group of its own.
     const series = /^([A-Z]+)\d+$/.exec(name)?.[1] ?? name;
     const last = groups.at(-1);
     if (last?.series === series) last.names.push(name);

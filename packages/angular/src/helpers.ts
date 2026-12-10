@@ -1,6 +1,3 @@
-// The Angular helper of the browser entry: `injectPdf`, which renders a document to a PDF blob and
-// its URL, again whenever the document changes, as signals a template binds to an `<iframe>` or a
-// link.
 import {
   computed,
   DestroyRef,

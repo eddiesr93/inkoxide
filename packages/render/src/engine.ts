@@ -1,5 +1,3 @@
-// The engine boundary: everything else in this package talks to the engine through these
-// functions, which go through the entry's `EngineHost` (host.ts).
 import type { Document } from '@inkoxide/schema';
 import { SCHEMA_VERSION } from '@inkoxide/schema';
 import { fonts, type OutputOptions } from '@inkoxide/tree';
@@ -107,7 +105,6 @@ async function startEngine(): Promise<EngineStatus> {
         hyphenation[lang] = true;
         continue;
       } catch (e) {
-        // Not patterns: a page a server answers for a missing file, say.
         problem = `not readable: ${e instanceof Error ? e.message : String(e)}`;
       }
     }
@@ -117,7 +114,6 @@ async function startEngine(): Promise<EngineStatus> {
     );
   }
   for (const w of warnings) console.warn(`[inkoxide] ${w}`);
-  // The fonts the engine has: not yet the bundled ones a document has not used (`defersFonts`).
   status = { version: v, fonts: fonts.ids().filter((id) => !lazyFaces.has(id)), hyphenation, warnings };
   const threads = host.threads?.();
   if (threads !== undefined) status.threads = threads;
@@ -138,7 +134,6 @@ async function loadDocumentFonts(
   const fallbacks = new Set(doc.fallbackFonts);
   const deferred: Record<string, string> = {};
   const loads: Promise<void>[] = [];
-  // An instance (`source`) needs the font it draws with.
   for (const { id: declared, source } of doc.fonts ?? []) {
     const id = source ?? declared;
     const file = lazyFaces.get(id);
@@ -172,7 +167,6 @@ async function loadDocumentFonts(
         status?.fonts.push(id);
       })();
       lazyLoads.set(id, load);
-      // A failed load is tried again by the next render.
       load.catch(() => lazyLoads.delete(id));
     }
     loads.push(load);
@@ -245,9 +239,7 @@ export async function refusedEmoji(
   } catch (e) {
     throw toRenderError(e);
   }
-  // `validate` returns at most 100 problems: check again without those found until none is left.
   for (;;) {
-    // The document's fonts draw the text of SVG images.
     const check = {
       version: SCHEMA_VERSION,
       fonts: doc.fonts ?? [],
@@ -281,7 +273,6 @@ export async function renderPdf(
   output: OutputOptions = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   checkOptionTypes(opts);
-  // The <Document> passwords and permissions, which JavaScript can give any type.
   checkEncryptionTypes(opts.encryption ?? output.encryption);
   const options: RenderOptions = { images };
   if (opts.attachments != null) options.attachments = opts.attachments;
@@ -304,8 +295,6 @@ export async function renderPdf(
   try {
     const deferredFonts = await untilAborted(loadDocumentFonts(doc), signal);
     const pdf = await engineHost().render(JSON.stringify(doc), options, signal, deferredFonts);
-    // The engine's bytes are their own buffer, never a shared one: typed so, they are a
-    // `BodyInit` and a `BlobPart` (`new Response(pdf)`).
     return pdf as Uint8Array<ArrayBuffer>;
   } catch (e) {
     if (signal?.aborted && e === signal.reason) throw e;

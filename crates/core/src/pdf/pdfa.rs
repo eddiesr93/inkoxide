@@ -242,7 +242,6 @@ fn q_depth(data: &[u8]) -> usize {
     while i < data.len() {
         match data[i] {
             b'(' => {
-                // A literal string: balanced parentheses, `\` escapes.
                 let mut open = 0;
                 while i < data.len() {
                     match data[i] {
@@ -261,7 +260,6 @@ fn q_depth(data: &[u8]) -> usize {
                 i += 1;
             }
             b'<' if data.get(i + 1) != Some(&b'<') => {
-                // A hex string.
                 while i < data.len() && data[i] != b'>' {
                     i += 1;
                 }
@@ -315,7 +313,6 @@ pub(crate) fn srgb_icc() -> Vec<u8> {
     let name = b"sRGB (Inkoxide)\0";
     desc.extend((name.len() as u32).to_be_bytes());
     desc.extend(name);
-    // No Unicode or ScriptCode description.
     desc.extend([0u8; 8]);
     desc.extend([0u8; 3 + 67]);
     let mut cprt = b"text\0\0\0\0".to_vec();
@@ -332,7 +329,6 @@ pub(crate) fn srgb_icc() -> Vec<u8> {
         curve.extend(((lin * 65535.0).round() as u16).to_be_bytes());
     }
 
-    // (signature, data); the three TRC tags share one curve.
     let data: [(&[u8; 4], Vec<u8>); 7] = [
         (b"desc", desc),
         (b"cprt", cprt),
@@ -369,16 +365,16 @@ pub(crate) fn srgb_icc() -> Vec<u8> {
     let size = 128 + 4 + table.len() + body.len();
     let mut p = Vec::with_capacity(size);
     p.extend((size as u32).to_be_bytes());
-    p.extend([0u8; 4]); // preferred CMM
-    p.extend([2, 0x10, 0, 0]); // version 2.1
+    p.extend([0u8; 4]);
+    p.extend([2, 0x10, 0, 0]);
     p.extend(b"mntrRGB XYZ ");
-    p.extend([0x07, 0xEA, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]); // 2026-01-01
+    p.extend([0x07, 0xEA, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
     p.extend(b"acsp");
-    p.extend([0u8; 4 + 4 + 4 + 4 + 8 + 4]); // platform … rendering intent
+    p.extend([0u8; 4 + 4 + 4 + 4 + 8 + 4]);
     for v in [0.9642, 1.0, 0.8249] {
-        p.extend(s15(v)); // PCS illuminant (D50)
+        p.extend(s15(v));
     }
-    p.extend([0u8; 4 + 16 + 28]); // creator, profile ID, reserved
+    p.extend([0u8; 4 + 16 + 28]);
     debug_assert_eq!(p.len(), 128);
     p.extend((tag_count as u32).to_be_bytes());
     p.extend(table);
@@ -411,7 +407,6 @@ pub(crate) fn xmp(
     }
     match ua {
         Some(PdfUaPart::Ua1) => prop("pdfuaid:part", "1"),
-        // ISO 14289-2:2024, 8.6: the part, and the year of its revision.
         Some(PdfUaPart::Ua2) => {
             prop("pdfuaid:part", "2");
             prop("pdfuaid:rev", "2024");
@@ -599,7 +594,6 @@ mod tests {
         assert_eq!(q_depth(b""), 0);
         assert_eq!(q_depth(b"q q Q q\nQ Q"), 2);
         assert_eq!(q_depth(b"q\n1 0 0 1 0 0 cm\nq\nQ\nQ\nq\nQ"), 2);
-        // Strings, names and comments hold no operators.
         assert_eq!(q_depth(b"q (q q \\) q) Tj /q gs <71> Tj % q q\nQ"), 1);
         assert_eq!(q_depth(b"q [(a(q)b) 10 (q)] TJ << /q 1 >> BDC Q"), 1);
         assert_eq!(q_depth(b"Q Q q"), 1);
@@ -671,14 +665,11 @@ mod tests {
         assert_eq!(plain.level(), None);
         assert_eq!(three_b.level(), Some(PdfALevel::A3b));
         assert!(!plain.is_pdf_a());
-        // Scripts only outside PDF/A, at every level.
         assert!(plain.scripts());
         for p in [one_b, two_b, three_b] {
             assert!(p.is_pdf_a());
             assert!(!p.scripts());
         }
-        // PDF/A-1b alone: PDF 1.4, CIDSets, no transparency, and its
-        // limits on reals and arrays.
         assert_eq!(one_b.version(), Some((1, 4)));
         assert!(one_b.cid_set() && !one_b.transparency());
         assert_eq!(one_b.max_real(), limits::REAL);

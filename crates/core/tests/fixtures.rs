@@ -36,7 +36,6 @@ fn all_fixtures_render() {
         let b = inkoxide::render(&input, InputFormat::Json, &single, &fonts, &images).unwrap();
         assert!(a == b, "{name}: output is not deterministic");
 
-        // The same document as MessagePack renders the same bytes.
         #[cfg(feature = "msgpack")]
         {
             let value: serde_json::Value = serde_json::from_slice(&input).unwrap();
@@ -100,7 +99,6 @@ const NOT_PDF_A_1B: &[(&str, &str)] = &[
         "pages[0].children[1].children[11].children[0].children[0].children[1].style.opacity",
     ),
     ("svg", "pages[0].children[1].src"),
-    // Text in a clip path is a soft mask.
     ("svg-text", "pages[0].children[1].src"),
     (
         "text-super-sub-features",
@@ -148,8 +146,6 @@ fn pdf_a_fixtures() {
                     Err(InkoxideError::Validation(e)) => {
                         assert_eq!(e.code, ValidationCode::PdfaConflict, "{name}: {e}");
                         assert_eq!(e.path, *path, "{name}: {e}");
-                        // With partial alpha drawn on white, the image is
-                        // taken: the document renders, or fails further on.
                         if e.message.contains("partial alpha") {
                             let flat = opts.clone().with_flatten_alpha(true);
                             match inkoxide::render(
@@ -196,7 +192,6 @@ fn pdf_a_fixtures() {
                 );
             }
             assert!(!has(b"/DeviceCMYK"), "{name}: DeviceCMYK in PDF/A output");
-            // PDF/A-1 font subsets list their CIDs; the others need none.
             let subset = a
                 .windows(18)
                 .any(|w| w.starts_with(b"/FontName /") && w[17] == b'+');
@@ -231,7 +226,6 @@ fn registered_hyphenation_patterns() {
     let without = render(HyphenationStore::new());
     let with = render(store.clone());
     assert!(with != without, "patterns did not change the layout");
-    // Patterns for another language change nothing.
     let mut other = HyphenationStore::new();
     other
         .register("hu", br"\patterns{ 1b 1c 1d 1n 1t }")
@@ -240,8 +234,6 @@ fn registered_hyphenation_patterns() {
         render(other) == without,
         "patterns for another language changed the output"
     );
-    // The document is `en-US`: patterns for `en` serve it, those for
-    // `en-GB` do not.
     let tex = fs::read(root().join(format!("fixtures/hyphenation/{name}.en-us.tex"))).unwrap();
     let under = |lang: &str| {
         let mut s = HyphenationStore::new();
@@ -326,13 +318,11 @@ fn msgpack_errors_match_json() {
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"spacer","style":{"width":"wide"}}]}]}"#,
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":-5,"height":100},"children":[]}]}"#,
         r#"{"version":2,"fonts":[],"pages":[]}"#,
-        // Versions that are not the integer 1.
         r#"{"version":"1","fonts":[],"pages":[]}"#,
         r#"{"version":2.5,"fonts":[],"pages":[]}"#,
         r#"{"version":true,"fonts":[],"pages":[]}"#,
         r#"{"version":null,"fonts":[],"pages":[]}"#,
         r#"{"fonts":[],"pages":[]}"#,
-        // A transform function with two keys or none, arrays too long.
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"translate":[1,2],"rotate":5}]}}]}]}"#,
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{}]}}]}]}"#,
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"spin":5}]}}]}]}"#,
@@ -352,7 +342,6 @@ fn msgpack_errors_match_json() {
         assert!(!a.is_empty(), "{json}");
         assert_eq!(key(&a), key(&b), "{json}\n{b:#?}");
     }
-    // Garbage and trailing bytes are parse errors.
     let ok: serde_json::Value = serde_json::from_str(
         r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#,
     )
@@ -386,7 +375,6 @@ fn colour_emoji_and_images_extract_as_text() {
             "emoji-cbdt",
             &[
                 "smile 😀 heart ❤\u{FE0F} thumbs 👍 flag 🇫🇷 end",
-                // In a run whose own font has no outlines.
                 "😀❤\u{FE0F}👍🇫🇷",
                 "😀 ❤\u{FE0F} 👍 🇫🇷",
             ],
@@ -401,9 +389,7 @@ fn colour_emoji_and_images_extract_as_text() {
         ("emoji-images", &["smile 😀 flag 🇫🇷 heart ❤\u{FE0F}"]),
         ("text-inline-images", &["Logo"]),
         ("images-jpeg-png", &["Harbour photo"]),
-        // The text form fields show, from their appearances.
         ("forms", &["Chloë Dubois-Müller", "No. 2026/0815"]),
-        // Text on a path and vertical text, in their logical order.
         (
             "svg-text-path",
             &[
@@ -468,7 +454,6 @@ fn svg_text_maps_to_unicode() {
     for c in "שלוםCLIP42H".chars() {
         assert!(mapped.contains(c), "{c} is not mapped: {mapped}");
     }
-    // The vertical forms of punctuation map to their characters.
     let input = fs::read(root().join("fixtures/docs/svg-text-vertical.json")).unwrap();
     let mapped = mapped_text(&input);
     for c in "、「」。ー縦".chars() {
@@ -490,8 +475,6 @@ fn form_field_glyphs_map_to_unicode() {
         field(r#"{"name":"b","kind":"select","font":"Inter-Regular","options":["Ωmega"]}"#),
     );
     let mapped = mapped_text(doc.as_bytes());
-    // The value shown (Greek is outside what is embedded for editing), an
-    // option, and the Latin range embedded for editing.
     for c in "ZoëΖωήΩmega€Șț~".chars() {
         assert!(mapped.contains(c), "{c} is not mapped: {mapped}");
     }
@@ -507,7 +490,6 @@ fn mapped_text(input: &[u8]) -> String {
     let mut mapped = String::new();
     for block in pdf.split("beginbfchar").skip(1) {
         let block = block.split("endbfchar").next().unwrap_or("");
-        // `<glyph> <UTF-16BE text>` per line.
         for target in block.lines().filter_map(|l| l.split_whitespace().nth(1)) {
             let hex = target.trim_matches(['<', '>']);
             let units: Vec<u16> = (0..hex.len())
@@ -550,9 +532,6 @@ fn variable_fonts_embed_whole_instances_without_subsetting() {
             instances += 1;
         }
     }
-    // The glyf font's six declared instances and the three that SVG text
-    // draws from its weight and width ranges, the CFF2 font's two, and
-    // the `opsz` font's (built as the glyf font) at three sizes and fixed.
     assert_eq!(instances, 15, "{} font programs", programs.len());
 }
 
@@ -624,8 +603,6 @@ fn svg_text_draws_colour_glyphs_as_images() {
             .unwrap_or_else(|e| panic!("{fallback}: {e}"));
         let has = |needle: &[u8]| pdf.windows(needle.len()).any(|w| w == needle);
         assert!(!has(b"EmojiTestCBDT"), "{fallback}");
-        // The colour glyphs' images, forms from COLR (the writer's unit
-        // tests read what the SVG's form draws).
         let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|w| w == &needle).count();
         assert!(
             count(b"/Subtype /Image") + count(b"/Subtype /Form") >= 3,

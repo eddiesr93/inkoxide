@@ -135,13 +135,10 @@ impl<S: TextShaper> TextPainter<'_, '_, '_, '_, S> {
         };
         for (li, line) in layout.lines.iter().enumerate() {
             let shift = ctx.line_shifts.get(li).copied().unwrap_or(ctx.shift);
-            // Line top in paged space; only lines on this page are painted.
             let top = cy + line.top + shift;
             if ctx.window.is_some_and(|w| w.hides(top, line.height)) {
                 continue;
             }
-            // The line's box: the content box, or beside a float, the part
-            // of it the line was broken in.
             let b = layout.boxes.get(li).copied().unwrap_or(LineBox {
                 left: 0.0,
                 width: cw,
@@ -149,8 +146,6 @@ impl<S: TextShaper> TextPainter<'_, '_, '_, '_, S> {
             let content = Rect::new(cx + ctx.dx + b.left, top - line.top + ctx.dy, b.width, ch);
             let first_op = ops.len();
             let painted = paint_line(line, &para, content, ink, ctx.opacity, ops);
-            // A line taller than the page is sliced across pages; its notes
-            // are on the page it starts on.
             if ctx.window.is_some_and(|w| !w.starts(top)) {
                 let line_ops = ops.split_off(first_op);
                 ops.extend(line_ops.into_iter().filter(|op| !matches!(op, Op::Icon(_))));
@@ -213,8 +208,6 @@ impl PaintedLine {
         let mut runs: Vec<(Rect, u32)> = Vec::new();
         for &(run, rect) in &self.pieces {
             match runs.last_mut() {
-                // Pieces of one run (fonts, bidi levels, inline objects)
-                // abut: one box around them.
                 Some((r, last)) if *last == run && (r.x + r.w - rect.x).abs() < WIDTH_EPS => {
                     let top = r.y.min(rect.y);
                     let bottom = (r.y + r.h).max(rect.y + rect.h);
@@ -296,7 +289,6 @@ fn paint_line(
     } = content;
     let (s, e) = (line.start as usize, line.end as usize);
     let rtl = p.rtl;
-    // The indent narrows the line box on its start side.
     let (cx, cw) = match (line.indent, rtl) {
         (0.0, _) => (cx, cw),
         (i, false) => (cx + i, cw - i),
@@ -310,9 +302,7 @@ fn paint_line(
         a => a,
     };
 
-    // Justification: spread the free space over the spaces of the line.
     let space_count = p.glyphs[s..e].iter().filter(|g| g.is_space()).count();
-    // A leader takes the free space instead.
     let led = p
         .segments_in(s, e)
         .any(|seg| runs[seg.run as usize].leader.is_some());
@@ -322,8 +312,6 @@ fn paint_line(
         && space_count > 0
         && line.ellipsis.is_none()
     {
-        // `pretty` lines may be set a little too wide, for their spaces
-        // to shrink by up to a third.
         let least = if style.text_wrap == TextWrap::Pretty {
             let space: f32 = p.glyphs[s..e]
                 .iter()
@@ -339,7 +327,6 @@ fn paint_line(
         0.0
     };
 
-    // Segment slices of the line, in visual order.
     let mut items: Vec<(&super::Segment, usize, usize)> = p
         .segments_in(s, e)
         .filter_map(|seg| {
@@ -351,14 +338,11 @@ fn paint_line(
     if p.bidi {
         reorder(&mut items, |it| it.0.level);
     }
-    // The slice that ends the line logically, by its place in visual order,
-    // and whether it is right to left: the hyphen follows it.
     let last = items
         .iter()
         .position(|it| it.2 == e)
         .map(|i| (i, items[i].0.level % 2 == 1));
 
-    // Collect pieces per segment slice, substituting placeholders.
     let mut pieces: Vec<Piece> = Vec::new();
     let mut width = 0.0f32;
     for (seg, a, b) in items {
@@ -404,8 +388,6 @@ fn paint_line(
                         id: g.id,
                         x: piece.width + g.x_offset,
                         y_offset: g.y_offset,
-                        // As shaping gave the cluster's text to its first
-                        // glyph, in logical order.
                         continues: k > 0 && p.glyphs[k - 1].cluster == g.cluster,
                     });
                     if color {
@@ -421,9 +403,6 @@ fn paint_line(
         width += piece.width;
         pieces.push(piece);
     }
-    // A hyphen follows the word it breaks, on the side the word's direction
-    // ends (`docu-` in a right-to-left paragraph); an ellipsis ends the line
-    // in the paragraph's direction.
     if let Some(hyphen) = line.hyphen {
         let piece = extra_piece(&hyphen, "-");
         width += piece.width;
@@ -445,7 +424,6 @@ fn paint_line(
         }
     }
 
-    // Leaders share the free room of the line, which then fills its box.
     let leaders = pieces
         .iter()
         .filter(|piece| runs[piece.run as usize].leader.is_some())
@@ -464,7 +442,6 @@ fn paint_line(
         width = cw;
     }
 
-    // Placeholders may change the width: align with the painted width.
     let free = cw - width;
     let mut x = cx
         + match align {
@@ -474,8 +451,6 @@ fn paint_line(
             TextAlign::Right => free,
         };
     let baseline = cy + line.top + line.ascent;
-    // Link areas of the line, adjacent pieces of one target merged
-    // (adjacent pieces abut exactly), with the runs they cover.
     let mut links: Vec<(f32, f32, &str, Vec<u32>)> = Vec::new();
     let mut painted = PaintedLine {
         top: cy + line.top,
@@ -483,8 +458,6 @@ fn paint_line(
         pieces: Vec::with_capacity(pieces.len()),
     };
 
-    // In tagged output, the element whose content is drawn: the
-    // paragraph's, or a run's own (a link, an image).
     let mut tag = ink.tags.map(|(id, _)| id);
     let run_tags = ink.tags.and_then(|(_, runs)| runs);
     for piece in pieces {
@@ -498,7 +471,6 @@ fn paint_line(
             }
         }
         if let Some(icon) = run.icon() {
-            // It takes no room: its icon hangs from the line's top.
             crate::notes::paint_at(icon, (x, cy + line.top), ops);
             continue;
         }
@@ -518,7 +490,6 @@ fn paint_line(
             }
         }
         if let Some(o) = piece.object {
-            // An image: no colour of its own, no decorations.
             let object = &p.objects[o as usize];
             let line_box = (cy + line.top, line.height);
             let rect = object_rect(object, run, fonts, (x, baseline), line_box);
@@ -535,7 +506,6 @@ fn paint_line(
         painted.pieces.push((piece.run, rect));
         let color = run.color.unwrap_or(BLACK);
         let alpha = color[3] * opacity;
-        // The run's own baseline: raised or lowered by `verticalAlign`.
         let baseline = baseline - baseline_shift(run, fonts);
         let piece_width = piece.width;
         let piece_count = piece.count;
@@ -552,9 +522,6 @@ fn paint_line(
                 y: baseline,
                 glyphs: piece.glyphs,
             };
-            // Colour glyphs become glyphs of Type 3 fonts; the other glyphs
-            // of a font without outlines, spans with a space of the run's
-            // font (the strut).
             let strut = if fonts.get(piece.font).has_color() {
                 space_font(fonts, run)
             } else {
@@ -574,7 +541,6 @@ fn paint_line(
             let thick = run
                 .decoration_thickness
                 .unwrap_or((thick * scale).max(0.25));
-            // OpenType gives the top of the stroke, y up from the baseline.
             let y = baseline - pos * scale;
             let dcolor = run.decoration_color.unwrap_or(color);
             let style = run.decoration_style.unwrap_or(DecorationStyle::Solid);
@@ -595,10 +561,8 @@ fn paint_line(
     }
     for (x0, x1, target, covered) in links {
         if x1 > x0 {
-            // In its run's `Link` element.
             let owner = run_tags.and_then(|t| t[covered[0] as usize].link);
             let slop = runs[covered[0] as usize].link_slop.as_deref();
-            // What it says it is: the text of its runs.
             let mut label = LinkText::default();
             for r in covered {
                 label.push(runs[r as usize].text.as_deref().unwrap_or_default());
@@ -691,7 +655,6 @@ const DIGITS: [&str; 10] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /// The piece of extra glyph `e`, whose text is `text`.
 fn extra_piece(e: &ExtraGlyph, text: &'static str) -> Piece<'static> {
-    // Three dots stand for an ellipsis in a font without one.
     let text = if e.count > 1 { "." } else { text };
     let glyphs = (0..e.count)
         .map(|i| TextGlyph {
@@ -724,7 +687,6 @@ fn leader_unit(
     run: &TextRun,
     font: &LoadedFont<'_>,
 ) -> Option<(Vec<(u16, f32)>, f32)> {
-    // A colour glyph is an image, made from the text that is shaped.
     if font.is_deferred() || font.has_color() {
         return None;
     }
@@ -756,8 +718,6 @@ pub(super) fn most_leader_glyphs(
     if !(line_width > 0.0 && line_width.is_finite()) {
         return 0;
     }
-    // Whole patterns between two points at most `line_width` apart, each
-    // rounded by `WIDTH_EPS`.
     let units = ((line_width / step) as usize).saturating_add(2);
     (units.min(MAX_LEADER_UNITS) * unit.len()) as u64
 }
@@ -777,8 +737,6 @@ fn fill_leader(
     let Some((unit, step)) = leader_unit(pattern, run, fonts.get(piece.font)) else {
         return;
     };
-    // The pattern `m` steps from the right edge starts at
-    // `line_width - m * step`.
     let end = at + piece.width;
     let first = ((line_width - at) / step + WIDTH_EPS).floor();
     let last = ((line_width - end) / step - WIDTH_EPS).ceil() + 1.0;
@@ -875,7 +833,6 @@ fn decoration(
     match style {
         DecorationStyle::Solid => ops.push(Op::FillRect { rect, color }),
         DecorationStyle::Double => {
-            // Two strokes of the thickness, one thickness apart.
             ops.push(Op::FillRect { rect, color });
             ops.push(Op::FillRect {
                 rect: Rect::new(x, y + 2.0 * thick, w, thick),
@@ -916,8 +873,6 @@ fn wave(x: f32, mid: f32, w: f32, thick: f32, bounds: WaveBounds) -> Option<Path
     let amp = (thick * 1.5).max(0.75);
     let mut half = 2.0 * amp;
     let end = x + w;
-    // The half waves the page shows, with a half wave and the stroke to
-    // spare on each side.
     let (mut from, mut to) = (0.0f32, w);
     if let Some(v) = bounds.view {
         let spare = half + thick;
@@ -931,8 +886,6 @@ fn wave(x: f32, mid: f32, w: f32, thick: f32, bounds: WaveBounds) -> Option<Path
     if to - from <= WIDTH_EPS {
         return None;
     }
-    // Waves from `from`, so that the part shown is the part a whole wave
-    // shows; past the most, longer ones.
     let up_first = (from / half).round() % 2.0 == 0.0;
     let count = ((to - from) / half).ceil();
     let most = bounds.most as f32;
@@ -993,8 +946,6 @@ mod tests {
             .unwrap()
             .segs;
         assert!(shown.len() < full.len() / 5, "{} curves", shown.len());
-        // The same curves as the whole wave's, from before the view to
-        // after it.
         let (PathSeg::MoveTo(x0, _), PathSeg::CubicTo(_, y1, ..)) = (shown[0], shown[1]) else {
             panic!("not a wave");
         };
@@ -1011,7 +962,6 @@ mod tests {
         }
         let end = ends(&shown).last().unwrap().0;
         assert!(x0 < 400.0 && end > 500.0, "{x0}..{end}");
-        // Above the page: nothing.
         let view = Some(Rect::new(0.0, 100.0, 1000.0, 20.0));
         assert!(wave(0.0, 10.0, 1000.0, 0.5, WaveBounds { view, ..all }).is_none());
     }
@@ -1029,7 +979,6 @@ mod tests {
 
     #[test]
     fn reorder_reverses_rtl_runs() {
-        // "abc ARABIC 12" in an LTR paragraph: levels 0 0 1 1 2.
         let mut items = vec![(0, 'a'), (0, 'b'), (1, 'X'), (1, 'Y'), (2, '1')];
         reorder(&mut items, |i| i.0);
         let order: String = items.iter().map(|i| i.1).collect();

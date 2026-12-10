@@ -73,7 +73,6 @@ impl<T> Queue<T> {
     }
 
     pub fn push(&self, item: T) {
-        // A panic aborts the module, so a lock is never poisoned there.
         let mut items = self.items.lock().unwrap_or_else(PoisonError::into_inner);
         items.push_back(item);
         self.added.notify_one();
@@ -134,12 +133,10 @@ mod abi {
         let Some(layout) = block_layout(tls_size, tls_align) else {
             return std::ptr::null_mut();
         };
-        // SAFETY: the layout has a non-zero size.
         let base = unsafe { std::alloc::alloc(layout) };
         if base.is_null() {
             std::alloc::handle_alloc_error(layout);
         }
-        // SAFETY: the block is longer than the stack.
         unsafe { base.add(THREAD_STACK) }
     }
 
@@ -184,8 +181,6 @@ mod abi {
     #[doc(hidden)]
     #[unsafe(no_mangle)]
     pub extern "C" fn ink_test_pool_panic() {
-        // Called from outside the pool, rayon runs the scope on a thread
-        // of it.
         rayon::scope(|_| panic!("test panic"));
     }
 }
@@ -232,7 +227,6 @@ mod tests {
 
     #[test]
     fn without_atomics_a_render_keeps_its_threads() {
-        // Native builds have no atomics target feature: nothing changes.
         assert_eq!(max_threads(), 1);
         assert_eq!(engine_threads(None), None);
         assert_eq!(engine_threads(Some(1)), Some(1));

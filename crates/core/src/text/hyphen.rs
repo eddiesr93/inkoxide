@@ -209,7 +209,6 @@ impl HyphenationStore {
                 return Some(p.as_ref());
             }
             let (rest, _) = tag.rsplit_once('-')?;
-            // A one-letter subtag (`x`, an extension) goes with the next.
             tag = match rest.rsplit_once('-') {
                 Some((shorter, s)) if s.len() == 1 => shorter,
                 _ => rest,
@@ -263,9 +262,6 @@ impl Hyphenator for ResolvedHyphenator<'_> {
 
     fn hyphenate(&self, word: &str, lang: &str) -> Vec<usize> {
         if let Some(p) = self.store.lookup(lang) {
-            // A built-in language keeps its bounds, its hyph-utf8 file's
-            // `hyphenmins`: English leaves three letters after the last
-            // hyphen, so no `want-ed`.
             let bounds = builtin::language(lang).map_or(BOUNDS, |l| l.bounds);
             return p.hyphenate(word, bounds);
         }
@@ -312,7 +308,6 @@ impl Patterns {
     pub(crate) fn parse(bytes: &[u8]) -> Result<Self, String> {
         let text = std::str::from_utf8(bytes)
             .map_err(|e| format!("patterns are not UTF-8 ({e}); use the hyph-utf8 files"))?;
-        // Strip `%` comments.
         let text: String = text
             .lines()
             .map(|l| l.split_once('%').map_or(l, |(code, _)| code))
@@ -435,7 +430,6 @@ impl Patterns {
                 return points.iter().map(|&k| starts[k]).collect();
             }
         }
-        // `.word.`; `points[k]` is the level before padded char k.
         let mut padded = Vec::with_capacity(n + 2);
         padded.push('.');
         padded.extend_from_slice(&lower);
@@ -457,7 +451,6 @@ impl Patterns {
                 }
             }
         }
-        // A hyphen after word char k-1 sits before padded char k+1.
         (left..=n - right)
             .filter(|&k| points[k + 1] % 2 == 1)
             .map(|k| starts[k])
@@ -486,7 +479,6 @@ mod tests {
 
     #[test]
     fn liang_example() {
-        // The patterns Liang's thesis uses to hyphenate "hyphenation".
         let p = patterns(r"\patterns{ hy3ph he2n hena4 hen5at 1na n2at 1tio 2io o2n }");
         assert_eq!(
             split("hyphenation", &p.hyphenate("hyphenation", BOUNDS)),
@@ -501,7 +493,6 @@ mod tests {
     #[test]
     fn multibyte_letters_and_minimums() {
         let p = patterns("% comment \\patterns{ignored}\n\\patterns{ 1ç 1d 1n 1c }");
-        // Offsets are byte offsets; no hyphen within 2 letters of either end.
         assert_eq!(split("façade", &p.hyphenate("façade", BOUNDS)), "fa-ça-de");
         assert_eq!(split("garçon", &p.hyphenate("garçon", BOUNDS)), "gar-çon");
         assert!(p.hyphenate("ac", BOUNDS).is_empty());
@@ -548,7 +539,6 @@ mod tests {
         assert_eq!(paragraph_tag("en-").as_deref(), Some("en"));
         assert_eq!(paragraph_tag("EN_us.UTF-8").as_deref(), Some("en"));
         assert_eq!(paragraph_tag("english"), None);
-        // The built-in patterns go by the language subtag.
         assert!(builtin_only().supports("de-at"));
         assert!(!builtin_only().supports("deu"));
     }
@@ -557,7 +547,6 @@ mod tests {
     fn registered_patterns_come_first() {
         let mut store = HyphenationStore::new();
         let h = ResolvedHyphenator::new(&store);
-        // Built in, and none for Japanese.
         assert_eq!(
             h.hyphenate("documentation", "en"),
             builtin_only().hyphenate("documentation", "en")
@@ -586,11 +575,8 @@ mod tests {
         store.register("en", br"\patterns{ 1ed }").unwrap();
         store.register("haw", br"\patterns{ 1ed }").unwrap();
         let h = ResolvedHyphenator::new(&store);
-        // English leaves three letters after the last hyphen, as its
-        // built-in patterns do.
         assert!(h.hyphenate("wanted", "en").is_empty());
         assert!(h.hyphenate("wanted", "en-us").is_empty());
-        // A language that is not built in leaves two.
         assert_eq!(split("wanted", &h.hyphenate("wanted", "haw")), "want-ed");
     }
 
@@ -627,13 +613,11 @@ mod tests {
         let h = ResolvedHyphenator::new(&store);
         assert_eq!(split("colour", &h.hyphenate("colour", "en-gb")), "colo-ur");
         assert_eq!(split("colour", &h.hyphenate("colour", "en-us")), "co-lour");
-        // Neither serves the bare language or another region: the built-in patterns do.
         assert!(!store.contains("en") && !store.contains("en-AU"));
         assert_eq!(
             h.hyphenate("colour", "en-au"),
             builtin_only().hyphenate("colour", "en")
         );
-        // Unregistering one region keeps the other.
         assert!(store.unregister("EN-gb"));
         assert!(!store.unregister("en"));
         assert!(!store.contains("en-GB") && store.contains("en-US"));
@@ -650,7 +634,6 @@ mod tests {
             split("hanakala", &h.hyphenate("hanakala", "haw")),
             "ha-na-ka-la"
         );
-        // `haw` is not `ha` (Hausa).
         assert!(!store.contains("ha"));
     }
 
@@ -667,7 +650,6 @@ mod tests {
         assert_eq!(of("de-at"), "stra-sse");
         assert_eq!(of("de-ch"), "str-asse");
         assert_eq!(of("de-ch-1996"), "str-asse");
-        // A private-use or extension subtag goes with its singleton.
         assert_eq!(of("de-ch-x-ab"), "str-asse");
         assert_eq!(of("de-latn-ch"), "stra-sse");
     }

@@ -387,7 +387,7 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
 /** A bar chart drawn with SVG primitives. */
 function Chart({ data }: { data: ReportProps['monthly'] }) {
   const max = Math.max(...data.map((d) => d.revenue));
-  const w = 499; // the content width: A4 (595pt) minus the 48pt margins
+  const w = 499;
   const h = 120;
   const bar = w / data.length;
   return (

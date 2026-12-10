@@ -13,8 +13,6 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 schema = json.loads((root / "packages/schema/document.v1.json").read_text())
 
-# Not in the schema: ids of the fixture fonts and images, link targets and
-# common values.
 EXTRA_STRINGS = [
     "1fr",
     "50%",
@@ -25,7 +23,6 @@ EXTRA_STRINGS = [
     "#n0",
     "https://x",
 ]
-# Bare tokens: JSON syntax and edge numbers.
 EXTRA_TOKENS = ["{", "}", "[", "]", ":", ",", "null", "true", "false", "1e308", "-0", "0.5"]
 
 

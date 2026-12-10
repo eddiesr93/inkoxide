@@ -1,6 +1,3 @@
-// The invoice the page renders. It imports from `@inkoxide/react`: in the page, vite.config.ts
-// points that at `@inkoxide/react/browser`; the tests render it in Node with the main entry, and
-// compare the two PDFs.
 import {
   Cell,
   Circle,

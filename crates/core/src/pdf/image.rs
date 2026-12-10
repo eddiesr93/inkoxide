@@ -38,8 +38,6 @@ pub(crate) fn transparency(img: &DecodedImage, profile: Profile) -> Option<&'sta
             tree,
             ..
         } => super::svg::transparency(tree, Some(&probed.probes), profile),
-        // Its text is drawn with the paint of its probes: scan a conversion
-        // with a probe for each text and paint style, whatever the fonts.
         ImageBody::Svg {
             text: Some(source),
             tree,
@@ -86,7 +84,6 @@ pub(crate) fn write_image(
     fonts: Option<super::svg::TextResources<'_, '_>>,
 ) -> Result<Ref, crate::InkoxideError> {
     if let ImageBody::Svg { tree, probed, .. } = &img.body {
-        // A render's copy has the size of the SVG without its text.
         let size = probed.as_ref().map_or(tree.size(), |p| p.size);
         let text = probed.as_deref().zip(fonts);
         return super::svg::write_svg(w, (tree, size), profile, text);
@@ -101,7 +98,6 @@ pub(crate) fn write_image(
             bytes,
             color: JpegColor::Cmyk { .. },
         } if profile.is_pdf_a() => {
-            // Converted once, for this render and later ones.
             let key = ContentKey::new(bytes.clone());
             let samples = if let Some(samples) = CMYK_AS_RGB.get(&key) {
                 samples
@@ -140,8 +136,6 @@ pub(crate) fn write_image(
             samples,
             alpha,
         } => {
-            // Where transparency is forbidden, binary alpha is a stencil
-            // mask, and partial alpha is drawn on white when asked.
             let flattened;
             let mut samples = &samples[..];
             let mask = match alpha {

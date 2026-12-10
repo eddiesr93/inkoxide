@@ -4,8 +4,6 @@ import { initSource, type TailwindOptions } from './tw.ts';
 
 export * from './exports.ts';
 
-// Exported before, but not documented: they will be removed from this entry.
-
 /**
  * @deprecated Wraps Tailwind's unstable design-system API, and `tw()` cannot use one you load:
  * set a theme with `initTailwind({ css })`.

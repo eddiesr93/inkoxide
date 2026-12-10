@@ -129,7 +129,6 @@ export function sameDocument(a: unknown, b: unknown): boolean {
   if ('type' in a || 'type' in b) {
     return a.type === b.type && a.key === b.key && a.children === b.children && sameProps(a.props, b.props);
   }
-  // Any other object (a Vue component's options) is the same document only as itself.
   if (!('component' in a && 'component' in b)) return false;
   return a.component === b.component && sameProps(a.props, b.props) && sameProps(a.inputs, b.inputs);
 }

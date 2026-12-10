@@ -219,11 +219,6 @@ struct Checker<'a> {
     table_slots: usize,
 }
 
-// The bounds below, up to `MAX_FLOATS`, are the schema's, and so are
-// `MAX_PAGE_EDGE`, `MAX_PERCENT` and `MAX_NUMBER` above:
-// `schema::parity_tests` reads each from `document.v1.json` and checks
-// that validation enforces it.
-
 /// Longest link target accepted.
 pub(crate) const MAX_LINK: usize = 2048;
 
@@ -299,9 +294,6 @@ pub(crate) const MIN_STRETCH: f32 = 1.0;
 pub(crate) const MAX_STRETCH: f32 = 1000.0;
 /// Largest value of a font feature.
 pub(crate) const MAX_FEATURE_VALUE: u32 = 65_535;
-
-// The bounds below are the engine's own: the schema does not state them,
-// and `validate::tests` checks each.
 
 /// Most floated children of one box: placing each looks at the others.
 pub(crate) const MAX_FLOATS: usize = 1000;
@@ -483,7 +475,6 @@ impl<'a> Checker<'a> {
                         None => (Some("id"), &f.id),
                     };
                     if f.source.as_ref().is_some_and(|s| !c.id(Some("source"), s)) {
-                        // Reported by `id`.
                     } else if !c.fonts.contains(source) && !c.deferred.contains(source) {
                         c.err(
                             Code::FontNotRegistered,
@@ -610,8 +601,6 @@ impl<'a> Checker<'a> {
         }
         self.debug(page.debug);
         self.in_fixed = true;
-        // A header or footer is placed as a page child is: no grid holds
-        // it, and it floats in a column.
         for (key, root) in [("header", &page.header), ("footer", &page.footer)] {
             if let Some(n) = root {
                 self.at(key, |c| {
@@ -628,7 +617,6 @@ impl<'a> Checker<'a> {
     }
 
     fn children(&mut self, parent: Option<&Style>, children: &[Node], ctx: Ctx) {
-        // Names `gridArea` may use: the parent's valid area template.
         let areas = parent
             .and_then(|p| p.grid_template_areas.as_deref())
             .and_then(|rows| parse_areas(rows).ok());
@@ -807,7 +795,6 @@ impl<'a> Checker<'a> {
         }
         let ctx = match ctx {
             Ctx::Page if crate::pipeline::is_overlay(node) => {
-                // Its own `fixed` makes it an overlay; nothing else applies.
                 let brk = Break {
                     fixed: false,
                     ..node.brk
@@ -840,7 +827,6 @@ impl<'a> Checker<'a> {
             };
             self.err(Code::InvalidValue, Some("break"), message);
         }
-        // Inside these, forced breaks would do nothing.
         let inner = if ctx == Ctx::Flow
             && (crate::paginate::moves_whole(node) || crate::paginate::banded(node))
         {

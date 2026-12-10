@@ -78,7 +78,6 @@ export class ByteCache {
   get(key: string): Uint8Array | undefined {
     const hit = this.entries.get(key);
     if (hit) {
-      // A Map iterates in insertion order: a hit moves to the end, the most recently used.
       this.entries.delete(key);
       this.entries.set(key, hit);
     }

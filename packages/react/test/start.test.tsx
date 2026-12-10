@@ -4,7 +4,6 @@ import { expect, it } from 'vitest';
 import { Document, Page, renderToTree, Text } from '../src/index.ts';
 import { registry } from './helpers.ts';
 
-// Its own file: nothing has loaded Tailwind here before renderToTree.
 it('renderToTree loads Tailwind when it is installed', async () => {
   expect(isTailwindReady()).toBe(false);
   const doc = await renderToTree(

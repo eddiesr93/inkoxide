@@ -142,7 +142,6 @@ export const PdfViewer = defineComponent({
       () => props.document,
       () => props.options,
     );
-    // A frame has no place for an error: without this, a render that failed shows only the fallback.
     watch(pdf.error, (error) => {
       if (error) console.error(error);
     });

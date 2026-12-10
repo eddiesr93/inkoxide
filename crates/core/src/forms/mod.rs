@@ -114,13 +114,9 @@ pub(crate) fn paint(
         h: ch,
     } = geo.content_box();
     let y = cy + ctx.shift;
-    // Taller than a page, a field is sliced across pages; one widget, on
-    // the page it starts on, is the field.
     if ctx.window.is_some_and(|w| !w.starts(y)) {
         return;
     }
-    // Sorted options are the field's options: shown, selected and
-    // written in that order.
     let sorted;
     let f = if f.sort {
         sorted = Field {
@@ -150,8 +146,6 @@ pub(crate) fn paint(
         let m = lf.metrics();
         let scale = lf.scale(f.size);
         let (asc, desc) = (m.ascender * scale, -m.descender * scale);
-        // A formatted value shows formatted, in red for a negative number
-        // in a red style.
         let formatted = f
             .format
             .as_deref()
@@ -199,8 +193,6 @@ pub(crate) fn paint(
                 pen += lf.advance(id) * scale;
             }
             if !glyphs.is_empty() {
-                // The room beside the line, which `align` shares out; a
-                // line wider than the field starts at its left.
                 let room = (cw - pen - PAD).max(0.0);
                 text.push(TextOp {
                     font: key,
@@ -217,7 +209,6 @@ pub(crate) fn paint(
             }
         }
         if editable {
-            // A choice shows any option, whatever its script.
             for o in &f.options {
                 for c in o.chars() {
                     let Some(id) = lf.glyph(c) else { continue };
@@ -274,7 +265,6 @@ fn list_rows(
     line_h: f32,
     w: f32,
 ) -> (usize, Vec<Rect>) {
-    // Rows wholly in view.
     let fit = (((h - 2.0 * PAD) / line_h).floor().max(1.0) as usize).min(options);
     let top = match selected.first() {
         Some(&first) if first >= fit => first.min(options - fit),
@@ -346,7 +336,6 @@ mod tests {
         };
         let glyphs = chars.chars().map(|c| fonts.get(0).glyph(c).unwrap());
         let mut op = *op;
-        // What the writer embeds for it.
         if op.editable {
             op.option_glyphs
                 .extend(edit_glyphs(fonts.get(0)).map(|(g, _)| g));
@@ -389,25 +378,18 @@ mod tests {
         let list_rows = |f: &Field, h: f32, line_h: f32, w: f32| {
             list_rows(f.options.len(), &selected(f), h, line_h, w)
         };
-        // Four rows of 12 pt fit in 52 pt: nothing to scroll for `b`.
         let (top, rows) = list_rows(&list(r#""b""#), 52.0, 12.0, 100.0);
         assert_eq!(top, 0);
         assert_eq!(rows, [Rect::new(1.0, 14.0, 98.0, 12.0)]);
-        // `e` is past them: the list starts as low as it can.
         let (top, rows) = list_rows(&list(r#"["e"]"#), 52.0, 12.0, 100.0);
         assert_eq!(top, 1);
         assert_eq!(rows, [Rect::new(1.0, 38.0, 98.0, 12.0)]);
-        // The first selected option, in the order of the options, decides;
-        // `e` is then out of view.
         let (top, rows) = list_rows(&list(r#"["e","b"]"#), 52.0, 12.0, 100.0);
         assert_eq!((top, rows.len()), (0, 1));
-        // One row in view: the first selected one, and the partly visible
-        // one after it is not highlighted.
         let (top, rows) = list_rows(&list(r#"["c","d"]"#), 20.0, 12.0, 100.0);
         assert_eq!((top, rows.len()), (2, 2));
         let (top, rows) = list_rows(&list("[]"), 20.0, 12.0, 100.0);
         assert_eq!((top, rows.len()), (0, 0));
-        // Without a height, at most four rows.
         let size = |options: usize| {
             let o = vec!["o"; options];
             let f = field(&format!(
@@ -433,7 +415,6 @@ mod tests {
             r#"{"name":"n","kind":"text","font":"Inter-Regular","value":"-1234.5","format":{"type":"number","negative":"parensRed"}}"#,
             "",
         );
-        // `(1,234.50)`, in red.
         assert_eq!(text(&op), 10);
         assert_eq!(op.text[0].color, RED);
         let (op, _) = painted(
@@ -450,7 +431,6 @@ mod tests {
             r#"{"name":"l","kind":"list","font":"Inter-Regular","options":["a","b","c","d"],"value":"c"}"#,
             "",
         );
-        // A 20 pt box shows the row of `c` and part of the one after it.
         assert_eq!(op.top_index, 2);
         assert_eq!(op.text.len(), 2);
         assert_eq!(op.highlights.len(), 1);
@@ -474,7 +454,6 @@ mod tests {
             .option_glyphs
             .iter()
             .all(|g| select.option_glyphs.contains(g)));
-        // A read-only choice cannot change.
         let (fixed, _) = painted(
             r#"{"name":"plan","kind":"select","font":"Inter-Regular","options":["Starter","Quokka"],"value":"Starter","readOnly":true}"#,
             "",

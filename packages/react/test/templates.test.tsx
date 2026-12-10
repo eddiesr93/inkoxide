@@ -149,7 +149,6 @@ describe('parseData', () => {
       { path: 'number', message: 'Expected a string, got a number', code: 'invalid_type' },
       { path: 'items[0].qty', message: 'Missing: expected a number', code: 'invalid_type' },
     ]);
-    // As a server sends it: the fields that are set, without status or the stack.
     expect(JSON.parse(JSON.stringify(err))).toEqual({
       code: 'INVALID_DATA',
       message: err.message,
@@ -237,11 +236,9 @@ describe('generate', () => {
     const { passes, timings } = await generate(folio, {}, { validate: false });
     expect(passes).toBe(2);
     expect(timings.validateMs).toBe(0);
-    // The first build and the rebuild call the render prop once per page: 1 + 2 times.
     expect(timings.treeMs).toBeGreaterThanOrEqual(30);
     const { templateMs, treeMs, validateMs, engineMs, fetchMs, totalMs } = timings;
     expect(templateMs + treeMs + validateMs + engineMs + fetchMs).toBeLessThanOrEqual(totalMs + 0.5);
-    // Its name before 1.0, read only: not in the timings a spread or JSON gives.
     expect(timings.reactMs).toBe(templateMs);
     expect(Object.keys(timings)).not.toContain('reactMs');
   });

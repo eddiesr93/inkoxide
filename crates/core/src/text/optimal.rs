@@ -112,12 +112,10 @@ pub(super) fn lines(
     if inside.len() > MAX_BREAKS {
         return Err(FirstFit::TooManyBreaks);
     }
-    // A chunk that fits on its line is one line, at no cost.
     if inside.is_empty() || b.width(start, end) <= b.limit() + WIDTH_EPS {
         return Err(FirstFit::OneLine);
     }
     let chunk = Chunk::new(b, start, end);
-    // Justified text without spaces (CJK) has nothing to stretch.
     if chunk.justify && chunk.space_prefix.last() == chunk.space_prefix.first() {
         return Err(FirstFit::NoStretch);
     }
@@ -190,10 +188,6 @@ impl Chunk {
     ) -> Result<Lines, FirstFit> {
         let p = b.para.prepared;
         let banded = b.banded();
-        // Lines below every band, after the first, are all as wide: their
-        // breakpoints merge whatever their line numbers (TeX's easy lines).
-        // Above the last band's bottom, a line's width depends on where it
-        // starts, so its number stays.
         let bands_end = b.bands_end();
         let line_key = |line: usize, y: f32| {
             if banded && y < bands_end {
@@ -227,7 +221,6 @@ impl Chunk {
                 _ if flagged => EXPLICIT_HYPHEN_PENALTY,
                 _ => 0.0,
             };
-            // Best way to break here, per (line, fitness class).
             let mut best: Vec<(usize, u8, f64, usize, f32)> = Vec::new();
             let mut done: Vec<usize> = Vec::new();
             for &a in &active {
@@ -242,7 +235,6 @@ impl Chunk {
                 let space_advance = self.space_advance(from.pos, ve);
                 let ratio = self.ratio(limit, width, space_advance, forced);
                 if ratio < -1.0 {
-                    // Too wide, and every later break is wider still.
                     done.push(a);
                     continue;
                 }
@@ -267,7 +259,6 @@ impl Chunk {
                     demerits += ADJACENT_FITNESS;
                 }
                 let total = from.demerits + demerits;
-                // Where the next line starts.
                 let y = if banded {
                     from.y + b.height(from.pos, pos)
                 } else {
@@ -275,7 +266,6 @@ impl Chunk {
                 };
                 let key = line_key(from.line + 1, y);
                 match best.iter_mut().find(|c| c.0 == key && c.1 == fitness) {
-                    // Ties go to the earliest start.
                     Some(c) if total < c.2 => *c = (key, fitness, total, a, y),
                     Some(_) => {}
                     None => best.push((key, fitness, total, a, y)),
@@ -303,7 +293,6 @@ impl Chunk {
                 return Err(FirstFit::TooManyActive);
             }
         }
-        // The best way to the end of the chunk; ties go to the first found.
         let last = (0..nodes.len())
             .filter(|&k| nodes[k].pos == self.end)
             .min_by(|&x, &y| nodes[x].demerits.total_cmp(&nodes[y].demerits))
@@ -327,7 +316,6 @@ impl Chunk {
             return 0.0;
         }
         if slack > 0.0 {
-            // The last line of a chunk is not stretched: it may end anywhere.
             if forced {
                 return 0.0;
             }
@@ -342,8 +330,6 @@ impl Chunk {
                 f64::INFINITY
             };
         }
-        // A justified line may also shrink its spaces, but the last line of
-        // a chunk is not justified.
         let shrink = if self.justify && !forced {
             space_advance * SHRINK
         } else {

@@ -49,7 +49,6 @@ beforeAll(async () => {
   server = createServer((req, res) => {
     if (req.url === '/Inter-Regular.ttf') res.end(readFileSync(file('Inter-Regular.ttf')));
     else if (req.url === '/moved') res.writeHead(302, { location: '/Inter-Regular.ttf' }).end();
-    // Accepts the request and never answers.
     else if (req.url === '/stall') return;
     else res.writeHead(404).end();
   });
@@ -215,7 +214,6 @@ describe('Font.register', () => {
   });
 
   it('gives up on a font URL that does not answer, without holding up later renders', async () => {
-    // The fetch has a 30-second limit; this test lets it pass in 200 ms.
     const timeout = AbortSignal.timeout.bind(AbortSignal);
     const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(200));
     try {
@@ -256,10 +254,6 @@ describe('Font.register', () => {
       { compress: false },
     );
     const text = Buffer.from(pdf).toString('latin1');
-    // Each emoji is an image (and its alpha mask), drawn by a glyph of a
-    // Type 3 font; the font file is not embedded, only Inter's. The space
-    // after the thumbs is the colour font's, which cannot draw it: it keeps
-    // its text in a span.
     expect(text.match(/\/Subtype \/Image/g)).toHaveLength(4);
     expect(text).toContain('/Name /EmojiTestCBDT-Regular-Color0');
     expect(text.match(/\/FontFile/g)).toHaveLength(1);
@@ -272,8 +266,6 @@ describe('Font.register', () => {
     expect(err).toBeInstanceOf(RenderError);
     expect(err.code).toBe('INVALID_FONT');
     expect(err.message).toContain('Font "Missing" 400 (/nowhere/Missing.ttf)');
-    // The failed face is dropped: the next render works, its text in it falls back with a
-    // warning, as the guide says, and it can be registered again.
     await expect(renderToBuffer(<Doc family="Missing" />)).resolves.toBeInstanceOf(Uint8Array);
     expect(treeFonts(<Doc family="Missing" />).warnings).toEqual([
       'Font "Missing 400" is not registered; using Inter-Regular (Text in Page).',
@@ -307,7 +299,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Brand', src: file('Inter-Regular.ttf'), fontWeight: 700 })).toThrow(
       'already registered',
     );
-    // Family names match ignoring ASCII case.
     expect(() => Font.register({ family: 'BRAND', src: file('Inter-Regular.ttf'), fontWeight: 700 })).toThrow(
       'already registered',
     );
@@ -315,7 +306,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Brand', src, fontWeight: 'heavyish' as never })).toThrow(
       'not 1–1000 or a CSS weight name',
     );
-    // A weight range is another face than a static weight in it.
     Font.register({ family: 'Ranged', src: file('Inter-Regular.ttf') });
     expect(() =>
       Font.register({ family: 'Ranged', src: file('Inter-Regular.ttf'), fontWeight: [100, 900] }),
@@ -328,7 +318,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Same Size', src: new Uint8Array(1000).fill(2) })).toThrow(
       'Font "Same Size" 400 is already registered from 1000 bytes.',
     );
-    // They are not a font: the next render fails on them once.
     await expect(renderToBuffer(<Doc family="Brand" />)).rejects.toMatchObject({ code: 'INVALID_FONT' });
   });
 
@@ -338,7 +327,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Id-Clash', src })).toThrow(
       'Font "Id-Clash" 400 would have the font id Id-Clash-400, which "Id Clash" 400 has. Use another family name.',
     );
-    // Only a face of the same weight and style has the same id.
     expect(() => Font.register({ family: 'Id-Clash', src, fontStyle: 'italic' })).not.toThrow();
     expect(() => Font.register({ family: 'Id-Clash', src, fontWeight: 700 })).not.toThrow();
   });
@@ -366,7 +354,6 @@ describe('Font.register', () => {
         }),
       ).toThrow('src must be a path');
     }
-    // Nothing of a refused registration is kept.
     await expect(renderToBuffer(<Doc family="Brand" />)).resolves.toBeInstanceOf(Uint8Array);
     expect(fonts.has('Bad-Src-700')).toBe(false);
   });
@@ -375,7 +362,6 @@ describe('Font.register', () => {
 describe('Font.registerHyphenationCallback', () => {
   afterEach(() => Font.registerHyphenationCallback(null));
 
-  // Two of these words do not fit on a 400pt line, and five lines fit on the page.
   const Words = () => (
     <Document>
       <Page size={{ width: 400, height: 110 }} style={{ fontSize: 10, lineHeight: 2 }}>

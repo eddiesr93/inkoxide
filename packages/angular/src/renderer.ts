@@ -1,7 +1,3 @@
-// Angular's renderer for Inkoxide: a `RendererFactory2` whose renderers create and insert host
-// nodes of `@inkoxide/tree` instead of DOM nodes. A template component renders once: it is
-// created, its inputs set, and its view checked once, synchronously.
-
 import {
   createComponent,
   createEnvironmentInjector,
@@ -103,7 +99,6 @@ function setProp(el: Parent, name: string, value: unknown): void {
     value &&
     typeof (value as TemplateRef<unknown>).createEmbeddedView === 'function'
   ) {
-    // The builder calls `render` for each page; `renderPage` renders the template it carries.
     el.props.render = Object.assign(() => undefined, { template: value });
     return;
   }
@@ -259,7 +254,6 @@ function read(nodes: readonly AnyNode[]): (Node | CommentNode)[] {
       out.push(...read(n.children as AnyNode[]));
       continue;
     }
-    // Comments among the children until `finishTemplate` drops them.
     if (n.kind === 'element') n.children = read(n.children as AnyNode[]) as Node[];
     out.push(n as Node | CommentNode);
   }
@@ -366,7 +360,6 @@ export function renderPage(inst: Instance, page: PageInfo): Container {
       },
     );
   }
-  // The components of the document's render, which the template's code may run in, then its own.
   const around = (inst.origin as Origin | undefined)?.owner?.render;
   const view = withOwners(new Map(around), () =>
     renderWithTrace(() => {

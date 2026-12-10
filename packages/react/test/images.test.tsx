@@ -35,7 +35,6 @@ const logoPath = join(fixtures, 'logo.png');
 const logo = readFileSync(logoPath);
 const palette = readFileSync(join(fixtures, 'palette.png'));
 const photo = readFileSync(join(fixtures, 'photo.jpg'));
-// Their sizes, as the PDF lists them.
 const LOGO = '160x160';
 const PALETTE = '48x32';
 const PHOTO = '320x200';
@@ -81,7 +80,6 @@ let server: ReturnType<typeof createServer>;
 let base: string;
 /** Requests by path. */
 const hits = new Map<string, number>();
-// A PNG whose header says 100 000 × 100 000 pixels: over the size limit.
 const huge = Buffer.from(logo);
 huge.writeUInt32BE(100_000, 16);
 huge.writeUInt32BE(100_000, 20);
@@ -94,7 +92,6 @@ const bodyOf = async (req: IncomingMessage): Promise<string> => {
 };
 
 beforeAll(async () => {
-  // renderTree needs it; the render calls run it themselves.
   await init();
   server = createServer(async (req, res) => {
     seen.push({ method: req.method, header: req.headers['x-token'], body: await bodyOf(req) });
@@ -103,7 +100,6 @@ beforeAll(async () => {
     if (req.url === '/logo.png' || req.url === '/emoji/1f600.png') res.end(logo);
     else if (req.url === '/emoji/2764.png') res.end('not an image');
     else if (req.url === '/emoji/1f389.png') res.end(huge);
-    // Slow enough for two renders to want it at once.
     else if (req.url === '/slow/1f600.png') setTimeout(() => res.end(logo), 100);
     else if (req.url === '/slower/1f600.png') setTimeout(() => res.end(logo), 1000);
     else if (req.url === '/emoji/1f1eb-1f1f7.png') res.end(palette);
@@ -113,7 +109,6 @@ beforeAll(async () => {
     else if (req.url === '/by-token') res.end(req.headers['x-token'] === 'palette' ? palette : logo);
     else if (req.url === '/moved') res.writeHead(302, { location: '/logo.png' }).end();
     else if (req.url === '/unmodified') res.writeHead(304).end();
-    // The headers and part of the body, then nothing more, or a dropped connection.
     else if (req.url === '/stall') res.writeHead(200).write(logo.subarray(0, 100));
     else if (req.url === '/drop') {
       res.writeHead(200).write(logo.subarray(0, 100));
@@ -132,7 +127,6 @@ afterAll(() => {
 const allowed = (): RenderToBufferOptions => ({ remoteImages: { allow: [`${base}/`] } });
 
 describe('image files', () => {
-  // root/{logo.png, sub/logo.png, fifo, out.png -> outside/secret.png}, other/logo.png
   let dir: string;
   let root: string;
   let other: string;
@@ -292,7 +286,6 @@ describe('image requests', () => {
       `Cannot fetch the image ${base}/moved: HTTP 302, and redirects are not followed.`,
     );
     expect((await failure(`${base}/moved`, allowed())).message).toContain('redirects are not followed');
-    // A 3xx that is not a redirect is an HTTP error like any other.
     expect((await failure(`${base}/unmodified`, allowed())).message).toBe(
       `Cannot fetch the image ${base}/unmodified: HTTP 304.`,
     );
@@ -353,7 +346,6 @@ describe('image requests', () => {
     const pdf = await renderToBuffer(
       <Document>
         <Page>
-          {/* Headers instances are outside the types, but JavaScript callers can pass them. */}
           <Image src={request('logo') as unknown as ImageSrc} className="h-4 w-4" />
           <Image src={request('palette') as unknown as ImageSrc} className="h-4 w-4" />
         </Page>
@@ -422,7 +414,6 @@ describe('image functions and promises', () => {
   });
 
   it('fails the render with IMAGE_READ_FAILED for a Blob that cannot be read', async () => {
-    // A File changed on disk since it was picked.
     const file = new File([logo], 'logo.png');
     file.arrayBuffer = () =>
       Promise.reject(new DOMException('The file could not be read.', 'NotReadableError'));
@@ -469,7 +460,6 @@ describe('image functions and promises', () => {
       expect(err.message).toBe(message);
     }
     const slow = () => new Promise<Uint8Array>((ok) => setTimeout(() => ok(logo), 20));
-    // Past setTimeout's limit, and Infinity, mean waiting rather than failing at once.
     for (const imageTimeoutMs of [1000, 1000.5, 2 ** 31, Number.MAX_SAFE_INTEGER, Infinity]) {
       expect(countPages(await render(slow, { imageTimeoutMs }))).toBe(1);
     }
@@ -607,14 +597,12 @@ describe('Font.registerEmojiSource', () => {
     Font.registerEmojiSource({ url: `${base}/emoji/` });
     const opts = { ...allowed(), compress: false };
     const first = renderTree(emojiTemplate, {}, opts);
-    // Each sequence once, without U+FE0F; text presentation is left alone.
     expect(Object.keys(first.document.emojiImages ?? {})).toEqual(['😀', '🇫🇷', '👍']);
     const settled = await renderSettled(first, first.images, opts);
     expect(pageImages(settled.pdf)).toEqual([[PALETTE, LOGO]]);
     expect(settled.tree.warnings).toEqual([
       expect.stringMatching(/^The image of the emoji 👍 could not be loaded, so a font draws it: .*404/),
     ]);
-    // The tree passed in is left as it was: it renders again the same way.
     expect(Object.keys(first.document.emojiImages ?? {})).toEqual(['😀', '🇫🇷', '👍']);
     expect(first.warnings).toEqual([]);
     const again = await renderSettled(first, first.images, opts);
@@ -654,11 +642,9 @@ describe('Font.registerEmojiSource', () => {
     const tree = () => renderTree(emojiTemplate, {}, allowed());
     await renderSettled(tree(), {}, allowed());
     const before = hits.get('/emoji/1f600.png');
-    // Kept: not fetched again.
     const again = await renderSettled(tree(), {}, allowed());
     expect(hits.get('/emoji/1f600.png')).toBe(before);
     expect(again.tree.warnings.some((w) => w.includes('😀'))).toBe(false);
-    // Kept, but over this render's limit.
     const small = { remoteImages: { allow: [`${base}/`], maxBytes: 100 } };
     const capped = await renderSettled(renderTree(emojiTemplate, {}, small), {}, small);
     expect(capped.tree.warnings).toContainEqual(
@@ -683,7 +669,6 @@ describe('Font.registerEmojiSource', () => {
     expect(second.tree.warnings).toContainEqual(
       expect.stringMatching(/^The image of the emoji 😀 could not be loaded, .*timed out after 50 ms/),
     );
-    // The first render still gets the image, fetched once.
     expect((await first).tree.warnings.some((w) => w.includes('😀'))).toBe(false);
     expect(hits.get('/slower/1f600.png')).toBe(1);
   });
@@ -759,7 +744,6 @@ describe('Image inside Text', () => {
 });
 
 describe('images in render props', () => {
-  // A header image chosen per page, a static image on page 1; the page count is known on pass 2.
   const TwoPages = ({ header, body }: { header: (page: number) => ImageSrc; body?: ImageSrc }) => (
     <Document>
       <Page>
@@ -860,7 +844,6 @@ describe('generated image ids', () => {
       Template: () => <Both first="logo" />,
       images: { logo },
     };
-    // The engine embeds identical images once, so the photo in place of the logo shows as one.
     const opts = { images: { ...images, logo: photo }, compress: false };
     const first = renderTree(template, {}, opts);
     const settled = await renderSettled(first, first.images, opts);
@@ -906,7 +889,6 @@ describe('objectPosition', () => {
     expect(Buffer.from((await draw({ objectPosition: 'center' })).pdf)).toEqual(Buffer.from(centred.pdf));
     const left = await draw({ objectPosition: 'left' });
     const right = await draw({ objectPosition: 'right bottom' });
-    // The height is negative: image space has y up, the page content y down.
     for (const d of [centred, left, right]) expect([d.w, d.h]).toEqual([96, -60]);
     expect(left.x - centred.x).toBeCloseTo(18);
     expect(centred.x - right.x).toBeCloseTo(18);
@@ -914,8 +896,6 @@ describe('objectPosition', () => {
   });
 
   it('places a fixed, outlined image the same way on every page', async () => {
-    // The photo (240 × 150 pt) contained in a 140 × 60 pt box: drawn 96 × 60, 44 pt to spare
-    // across, so `right` moves it 44 pt from the box's left edge, and none down.
     const doc = (debug: boolean) => (
       <Document>
         <Page size={[300, 300]} margin={20}>
@@ -950,11 +930,8 @@ describe('objectPosition', () => {
     const pdf = await renderToBuffer(doc(true), { compress: false });
     expect(countPages(pdf)).toBe(3);
     expect(pageImages(pdf)).toEqual([[PHOTO], [PHOTO], [PHOTO]]);
-    // The box is at (50, 30) on every page: the margin plus `left` and `top`. The page content
-    // runs y down, so the matrix is [w 0 0 −h x y+h].
     const placed = [96, 0, 0, -60, 50 + 44, 30 + 60];
     expect(draws(pdf)).toEqual([placed, placed, placed]);
-    // The outlines change the pages, not where the image is drawn.
     const plain = await renderToBuffer(doc(false), { compress: false });
     expect(Buffer.compare(pdf, plain)).not.toBe(0);
     expect(draws(plain)).toEqual(draws(pdf));

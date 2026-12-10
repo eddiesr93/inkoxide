@@ -1,16 +1,3 @@
-#!/usr/bin/env node
-// The native platforms of the npm packages: one per Rust target in packages/inkoxide/package.json
-// (`napi.targets`, the list to edit), each named by the triple packages/inkoxide/index.js looks
-// for (`linux-x64-gnu`, `darwin-arm64`, `win32-x64-msvc`). Plain Node, no dependencies.
-//
-//   node scripts/platforms.mjs          # every platform: <rust target> <triple>, one per line
-//   node scripts/platforms.mjs --host   # the triple of this machine
-//
-// Not derived from here: index.js names the platform it runs on itself (the published loader
-// cannot import scripts), and .github/workflows/release.yml lists the targets each build job
-// compiles, with its toolchains. scripts/npm-release.mjs refuses to stage a release that misses
-// any of these platforms.
-
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -1,7 +1,3 @@
-// `@inkoxide/angular/browser`: rendering in a browser, with the engine as WebAssembly
-// (`@inkoxide/wasm`) in a Web Worker. The API of the main entry without what needs Node
-// (renderToFile, image files), with renderToStream as a web stream, renderToBlob, injectPdf for
-// templates of the app, and generate for templates served by id. test/exports.test.ts pins the list.
 export * from './core.ts';
 export {
   type BrowserOptions,

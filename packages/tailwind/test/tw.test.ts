@@ -33,7 +33,6 @@ describe('unsupported utilities throw in strict mode', () => {
   for (const { example } of UNSUPPORTED) {
     it(example, () => {
       expect(() => tw(`p-2 ${example}`)).toThrow(UnsupportedUtilityError);
-      // Not only for want of the units a render has.
       expect(() => tw(`p-2 ${example}`, A4_UNITS)).toThrow(UnsupportedUtilityError);
     });
   }
@@ -51,7 +50,6 @@ describe('unsupported utilities throw in strict mode', () => {
   });
 
   it('takes a class whose CSS Tailwind writes unclosed for an unknown one', async () => {
-    // Tailwind writes `font-family: 'a;`, which is not CSS.
     const compiler = await TailwindCompiler.load();
     for (const cls of ["font-['a]", "[--x:'a]", "content-['a]"]) {
       expect(compiler.candidate(cls), cls).toEqual({ ok: false, problem: { kind: 'unknown' } });
@@ -293,7 +291,6 @@ describe('arbitrary lengths', () => {
 
 describe('custom properties', () => {
   it('that name each other without bound are refused, naming the class', () => {
-    // --v0 names --v1 four times, --v1 names --v2 four times, and so on: 4^12 expansions.
     const link = (i: number) =>
       `[--v${i}:${i === 12 ? '0' : Array.from({ length: 4 }, () => `var(--v${i + 1})`).join('_')}]`;
     const classes = `${Array.from({ length: 13 }, (_, i) => link(i)).join(' ')} w-(--v0)`;
@@ -476,10 +473,8 @@ describe('page variants', () => {
         A4_UNITS,
       ).style.paddingTop;
     };
-    // 49.6067rem is 595.28pt (1rem = 12pt): a4 is wider than sm and md, and wins.
     expect(await style('49.6067rem', ['sm:p-4', 'a4:p-8'])).toBe(24);
     expect(await style('49.6067rem', ['md:p-4', 'a4:p-8'])).toBe(24);
-    // The same width in pt sorts before every rem breakpoint, so sm and md win.
     expect(await style('595.28pt', ['sm:p-4', 'a4:p-8'])).toBe(12);
   });
 
@@ -518,7 +513,6 @@ describe('page variants', () => {
       /^the variant `@sm:` has no meaning in a PDF \(@container \(width >= 24rem\)\);/,
     );
     expect(errorOf('md:not-a-class').reason).toMatch(/^not a Tailwind utility/);
-    // A page variant on a class that fails without it: the class's own reason.
     expect(errorOf('md:space-x-2').reason).toMatch(/^it styles other elements .*; use gap instead/);
     expect(errorOf('md:container').reason).toMatch(/^it sizes the element by the screen width/);
   });
@@ -539,7 +533,6 @@ describe('page variants', () => {
     expect(style(A5)).toBe(3);
     expect(style(LANDSCAPE)).toBe(12);
     expect(style({ ...A5, page: { width: 612, height: 792 } })).toBe(12);
-    // Checked on every page: a mistake fails on a page neither matches.
     expect(() =>
       mapClasses(
         compiler,

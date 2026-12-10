@@ -24,7 +24,6 @@ impl Structure {
             return self;
         }
         match (&node.kind, node.role) {
-            // Its cells are elements of their own.
             (NodeKind::Table(_), _) => Self::default(),
             (_, Some(role)) => Self {
                 parent: Some(role),
@@ -108,8 +107,6 @@ impl Checker<'_> {
             ),
             _ => {}
         }
-        // A heading inside an element that holds content (a paragraph, a
-        // figure) makes no element of its own: it is not in the order.
         let heading = node
             .role
             .and_then(Role::heading)
@@ -132,8 +129,6 @@ impl Checker<'_> {
             }
             self.last_heading = Some(level);
         }
-        // ISO 14289-1, 7.6: a list holds items, an item a label and a body.
-        // And a table of contents holds its items (ISO 32000-1, 14.8.4.2).
         let lists = "PDF/UA lists are made of items";
         let parent = (!self.structure.merged).then_some(self.structure.parent);
         let inside = match node.role {

@@ -21,7 +21,6 @@ import Invoice, { sample } from '../../../examples/invoice.tsx';
 import { pdfTemplates } from '../../vue/src/vite.ts';
 import { sha } from './sha.ts';
 
-// Inside the package, so that the built module finds the packages it imports.
 const out = mkdtempSync(new URL('../.server-build-', import.meta.url).pathname);
 
 afterAll(() => {
@@ -40,8 +39,6 @@ describe('a server build', () => {
         outDir: out,
         rolldownOptions: {
           output: { entryFileNames: 'entry.mjs' },
-          // As installed from npm, the packages stay external (Vite bundles workspace links), but
-          // @inkoxide/svelte, whose components the server build compiles.
           external: (id) => /^(?:inkoxide|@inkoxide\/(?!svelte)[\w-]+|vue|svelte)(?:\/|$)/.test(id),
         },
       },

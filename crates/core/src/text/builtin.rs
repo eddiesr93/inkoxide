@@ -23,54 +23,54 @@ pub(crate) struct Language {
 /// hypher's languages, by file (generated from hypher 0.1.8's `lang.rs`).
 #[rustfmt::skip]
 pub(crate) const LANGUAGES: &[Language] = &[
-    Language { file: "af", codes: &["af"], bounds: (1, 2) }, // Afrikaans
-    Language { file: "as", codes: &["as"], bounds: (2, 2) }, // Assamese
-    Language { file: "be", codes: &["be"], bounds: (2, 2) }, // Belarusian
-    Language { file: "bg", codes: &["bg"], bounds: (2, 2) }, // Bulgarian
-    Language { file: "bn", codes: &["bn"], bounds: (2, 2) }, // Bengali
-    Language { file: "ca", codes: &["ca"], bounds: (2, 2) }, // Catalan
-    Language { file: "cs", codes: &["cs"], bounds: (2, 2) }, // Czech
-    Language { file: "da", codes: &["da"], bounds: (2, 2) }, // Danish
-    Language { file: "de", codes: &["de"], bounds: (2, 2) }, // German
-    Language { file: "el", codes: &["el"], bounds: (1, 1) }, // Greek
-    Language { file: "en", codes: &["en"], bounds: (2, 3) }, // English
-    Language { file: "es", codes: &["es"], bounds: (2, 2) }, // Spanish
-    Language { file: "et", codes: &["et"], bounds: (2, 3) }, // Estonian
-    Language { file: "fi", codes: &["fi"], bounds: (2, 2) }, // Finnish
-    Language { file: "fr", codes: &["fr"], bounds: (2, 2) }, // French
-    Language { file: "gl", codes: &["gl"], bounds: (2, 2) }, // Galician
-    Language { file: "gu", codes: &["gu"], bounds: (2, 2) }, // Gujarati
-    Language { file: "hi", codes: &["hi"], bounds: (2, 2) }, // Hindi
-    Language { file: "hr", codes: &["hr"], bounds: (2, 2) }, // Croatian
-    Language { file: "hu", codes: &["hu"], bounds: (2, 2) }, // Hungarian
-    Language { file: "is", codes: &["is"], bounds: (2, 2) }, // Icelandic
-    Language { file: "it", codes: &["it"], bounds: (2, 2) }, // Italian
-    Language { file: "ka", codes: &["ka"], bounds: (1, 2) }, // Georgian
-    Language { file: "kn", codes: &["kn"], bounds: (2, 2) }, // Kannada
-    Language { file: "ku", codes: &["ku"], bounds: (2, 2) }, // Kurmanji
-    Language { file: "la", codes: &["la"], bounds: (2, 2) }, // Latin
-    Language { file: "lt", codes: &["lt"], bounds: (2, 2) }, // Lithuanian
-    Language { file: "ml", codes: &["ml"], bounds: (2, 2) }, // Malayalam
-    Language { file: "mn", codes: &["mn"], bounds: (2, 2) }, // Mongolian
-    Language { file: "mr", codes: &["mr"], bounds: (2, 2) }, // Marathi
-    Language { file: "nl", codes: &["nl"], bounds: (2, 2) }, // Dutch
-    Language { file: "no", codes: &["no", "nb", "nn"], bounds: (2, 2) }, // Norwegian
-    Language { file: "or", codes: &["or"], bounds: (2, 2) }, // Oriya
-    Language { file: "pa", codes: &["pa"], bounds: (2, 2) }, // Panjabi
-    Language { file: "pl", codes: &["pl"], bounds: (2, 2) }, // Polish
-    Language { file: "pt", codes: &["pt"], bounds: (2, 3) }, // Portuguese
-    Language { file: "ru", codes: &["ru"], bounds: (2, 2) }, // Russian
-    Language { file: "sa", codes: &["sa"], bounds: (2, 2) }, // Sanskrit
-    Language { file: "sk", codes: &["sk"], bounds: (2, 3) }, // Slovak
-    Language { file: "sl", codes: &["sl"], bounds: (2, 2) }, // Slovenian
-    Language { file: "sq", codes: &["sq"], bounds: (2, 2) }, // Albanian
-    Language { file: "sr", codes: &["sr"], bounds: (2, 2) }, // Serbian
-    Language { file: "sv", codes: &["sv"], bounds: (2, 2) }, // Swedish
-    Language { file: "ta", codes: &["ta"], bounds: (2, 2) }, // Tamil
-    Language { file: "te", codes: &["te"], bounds: (2, 2) }, // Telugu
-    Language { file: "tk", codes: &["tk"], bounds: (2, 2) }, // Turkmen
-    Language { file: "tr", codes: &["tr"], bounds: (2, 2) }, // Turkish
-    Language { file: "uk", codes: &["uk"], bounds: (2, 2) }, // Ukrainian
+    Language { file: "af", codes: &["af"], bounds: (1, 2) },
+    Language { file: "as", codes: &["as"], bounds: (2, 2) },
+    Language { file: "be", codes: &["be"], bounds: (2, 2) },
+    Language { file: "bg", codes: &["bg"], bounds: (2, 2) },
+    Language { file: "bn", codes: &["bn"], bounds: (2, 2) },
+    Language { file: "ca", codes: &["ca"], bounds: (2, 2) },
+    Language { file: "cs", codes: &["cs"], bounds: (2, 2) },
+    Language { file: "da", codes: &["da"], bounds: (2, 2) },
+    Language { file: "de", codes: &["de"], bounds: (2, 2) },
+    Language { file: "el", codes: &["el"], bounds: (1, 1) },
+    Language { file: "en", codes: &["en"], bounds: (2, 3) },
+    Language { file: "es", codes: &["es"], bounds: (2, 2) },
+    Language { file: "et", codes: &["et"], bounds: (2, 3) },
+    Language { file: "fi", codes: &["fi"], bounds: (2, 2) },
+    Language { file: "fr", codes: &["fr"], bounds: (2, 2) },
+    Language { file: "gl", codes: &["gl"], bounds: (2, 2) },
+    Language { file: "gu", codes: &["gu"], bounds: (2, 2) },
+    Language { file: "hi", codes: &["hi"], bounds: (2, 2) },
+    Language { file: "hr", codes: &["hr"], bounds: (2, 2) },
+    Language { file: "hu", codes: &["hu"], bounds: (2, 2) },
+    Language { file: "is", codes: &["is"], bounds: (2, 2) },
+    Language { file: "it", codes: &["it"], bounds: (2, 2) },
+    Language { file: "ka", codes: &["ka"], bounds: (1, 2) },
+    Language { file: "kn", codes: &["kn"], bounds: (2, 2) },
+    Language { file: "ku", codes: &["ku"], bounds: (2, 2) },
+    Language { file: "la", codes: &["la"], bounds: (2, 2) },
+    Language { file: "lt", codes: &["lt"], bounds: (2, 2) },
+    Language { file: "ml", codes: &["ml"], bounds: (2, 2) },
+    Language { file: "mn", codes: &["mn"], bounds: (2, 2) },
+    Language { file: "mr", codes: &["mr"], bounds: (2, 2) },
+    Language { file: "nl", codes: &["nl"], bounds: (2, 2) },
+    Language { file: "no", codes: &["no", "nb", "nn"], bounds: (2, 2) },
+    Language { file: "or", codes: &["or"], bounds: (2, 2) },
+    Language { file: "pa", codes: &["pa"], bounds: (2, 2) },
+    Language { file: "pl", codes: &["pl"], bounds: (2, 2) },
+    Language { file: "pt", codes: &["pt"], bounds: (2, 3) },
+    Language { file: "ru", codes: &["ru"], bounds: (2, 2) },
+    Language { file: "sa", codes: &["sa"], bounds: (2, 2) },
+    Language { file: "sk", codes: &["sk"], bounds: (2, 3) },
+    Language { file: "sl", codes: &["sl"], bounds: (2, 2) },
+    Language { file: "sq", codes: &["sq"], bounds: (2, 2) },
+    Language { file: "sr", codes: &["sr"], bounds: (2, 2) },
+    Language { file: "sv", codes: &["sv"], bounds: (2, 2) },
+    Language { file: "ta", codes: &["ta"], bounds: (2, 2) },
+    Language { file: "te", codes: &["te"], bounds: (2, 2) },
+    Language { file: "tk", codes: &["tk"], bounds: (2, 2) },
+    Language { file: "tr", codes: &["tr"], bounds: (2, 2) },
+    Language { file: "uk", codes: &["uk"], bounds: (2, 2) },
 ];
 
 /// The built-in language of a normalised tag: by its language subtag.
@@ -150,7 +150,6 @@ pub(crate) fn hyphenate(trie: &[u8], language: &Language, word: &str) -> Vec<usi
     let (left_min, right_min) = language.bounds;
     let dotted = lowercase_and_dot(word);
     let (min_idx, max_idx) = char_to_byte_bounds(word, left_min, right_min);
-    // The levels between each two bytes of the word.
     let mut levels = vec![0u8; word.len().saturating_sub(1)];
     for start in 0..dotted.len() {
         if !is_char_boundary(dotted[start]) {
@@ -172,7 +171,6 @@ pub(crate) fn hyphenate(trie: &[u8], language: &Language, word: &str) -> Vec<usi
             }
         }
     }
-    // A hyphen goes after each byte with an odd level.
     levels
         .iter()
         .enumerate()

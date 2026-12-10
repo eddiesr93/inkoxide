@@ -1,6 +1,3 @@
-// `@inkoxide/angular`: Angular templates to PDF in Node, with the native engine. One import for templates
-// and rendering: the components come with the renderer. test/exports.test.ts pins the list. In a
-// browser: `@inkoxide/angular/browser`; templates served by id: `@inkoxide/angular/templates`.
 export * from './core.ts';
 export {
   countPages,

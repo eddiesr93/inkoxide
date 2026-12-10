@@ -71,7 +71,6 @@ export async function init(): Promise<EngineStatus> {
     await loadTailwind();
     return initEngine();
   })().catch((e: unknown) => {
-    // The next call starts it again: the module may download then, say.
     engine = undefined;
     throw startupError(e);
   });
@@ -221,7 +220,6 @@ export function renderTree<S extends z.ZodType, Input, Component>(
     );
   }
   const parsed = parseData(t, data);
-  // Before the template runs: a bad option is not a template error.
   const tree = templateTree(fe, t, parsed, opts, imagePolicies(opts));
   return withTemplateImages(t, tree, opts.images);
 }
@@ -257,7 +255,6 @@ export async function generate<S extends z.ZodType, Input, Component>(
   const t0 = performance.now();
   await init();
   const parsed = parseData(t, data);
-  // Before the template runs: a bad option is not a template error.
   const policies = imagePolicies(opts);
   const first = templateTree(fe, t, parsed, opts, policies);
   try {
@@ -274,7 +271,6 @@ export async function generate<S extends z.ZodType, Input, Component>(
     const e1 = performance.now();
     const v = version();
     const timings = {
-      // Rebuilds reuse the first render of the template: they count as tree time, not engine time.
       templateMs: first.timings.templateMs,
       treeMs: first.timings.treeMs + settled.treeMs,
       validateMs,
@@ -296,7 +292,6 @@ export async function generate<S extends z.ZodType, Input, Component>(
       images: settled.images,
     };
   } finally {
-    // What the front end rendered, released once the PDF is made (or the render failed).
     first.dispose();
   }
 }
@@ -336,7 +331,6 @@ async function settle(
   opts: RenderOpts & Abortable,
   policies: ImagePolicies,
 ): Promise<Settled> {
-  // One time limit for the whole render: its images and every pass.
   const signal = renderSignal(opts);
   const passOpts = { ...opts, signal, timeoutMs: undefined };
   const registered = { ...images, ...opts.images };
@@ -346,7 +340,6 @@ async function settle(
     checkIds(tr, registered);
     Object.assign(all, tr.images);
     const missing = { remote: notIn(tr.remote, all), pending: notIn(tr.pending, all) };
-    // Emoji images that cannot be loaded leave their emoji to the fonts, with a warning.
     const emoji = new Set(Object.values(tr.document.emojiImages ?? {}));
     const isEmoji = (id: string) => emoji.has(id);
     const f0 = performance.now();
@@ -364,7 +357,6 @@ async function settle(
     Object.assign(all, images, emojiImages.loaded);
     fetchMs += performance.now() - f0;
     dropEmoji(tr, 'could not be loaded', (_, id) => emojiImages.failed[id]);
-    // So are those whose image the engine refuses: not an image, or one too large.
     const refused = emoji.size > 0 ? await untilAborted(refusedEmoji(tr.document, all), signal) : {};
     dropEmoji(tr, 'cannot be drawn', (sequence) => refused[sequence]);
     try {
@@ -495,7 +487,6 @@ export async function renderToBuffer<Input, Component>(
 ): Promise<Uint8Array<ArrayBuffer>> {
   await init();
   const name = fe.componentName(input);
-  // Outside the try: a bad option is not a template error.
   const policies = imagePolicies(opts);
   const imageOptions = treeImageOptions(policies);
   let tree: TreeResult;
@@ -512,7 +503,6 @@ export async function renderToBuffer<Input, Component>(
     const { pdf } = await settle(tree, {}, opts, policies);
     return pdf;
   } finally {
-    // What the front end rendered, released once the PDF is made (or the render failed).
     tree.dispose();
   }
 }

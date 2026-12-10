@@ -24,7 +24,6 @@ pub(super) fn transparent_color_glyph(
 ) -> Option<ValidationError> {
     let mut seen: HashMap<(FontKey, u16), Option<&'static str>> = HashMap::new();
     find_shown(doc, |node, path| {
-        // A paragraph that shows bookmark titles: as it reads on any page.
         let glyphs = std::iter::once(node)
             .chain(titled.of(node))
             .flat_map(|n| text.run_glyphs(n));
@@ -83,7 +82,6 @@ pub(super) fn transparent_svg_color_glyph(
     };
     let found = find_shown(doc, |node, path| {
         let image = images.key(node).map(|k| {
-            // An inline image's source is its `data`, as validation names it.
             let field = match &node.kind {
                 NodeKind::Image {
                     source: ImageSource::Inline(_),

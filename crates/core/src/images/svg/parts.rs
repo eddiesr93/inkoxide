@@ -79,13 +79,10 @@ pub(super) fn find(doc: &Document<'_>) -> Option<(SvgParts, Vec<(usize, String)>
             continue;
         }
         match n.attribute("id") {
-            // An empty `id` cannot take another: not a part.
             Some("") => {}
             Some(id) => {
                 parts.by_id.insert(id.to_string(), part);
             }
-            // An element of an entity's value has its text in the DTD,
-            // where no `id` can be written for it alone.
             None if n.range().start < root.range().start => {}
             None => missing.push((n, part)),
         }

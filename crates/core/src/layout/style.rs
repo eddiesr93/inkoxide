@@ -79,7 +79,6 @@ fn min_track(b: TrackBreadth) -> MinTrackSizingFunction {
     match b {
         TrackBreadth::Points(v) => M::length(v),
         TrackBreadth::Percent(v) => M::percent(v),
-        // Validation rejects fr minimums; `auto` is the CSS fallback.
         TrackBreadth::Fr(_) | TrackBreadth::Auto => M::auto(),
         TrackBreadth::MinContent => M::min_content(),
         TrackBreadth::MaxContent => M::max_content(),
@@ -160,8 +159,6 @@ fn placement(p: Option<GridPlacement>) -> Line<taffy::style::GridPlacement> {
         };
     };
     let l = |v: i16| G::from_line_index(v);
-    // Two lines fix the area, so a span next to them is ignored, as when CSS longhands set
-    // both edges after `span`.
     match (p.start, p.end, p.span) {
         (Some(s), Some(e), _) => Line {
             start: l(s.0),
@@ -357,8 +354,6 @@ pub(crate) fn to_taffy(s: &S) -> Style {
         t.grid_template_areas = areas(rows);
     }
     if let Some(name) = &s.grid_area {
-        // `<name>` resolves to the implicit `<name>-start` / `<name>-end`
-        // lines that the parent's area template defines.
         let line = || Line {
             start: taffy::style::GridPlacement::NamedLine(name.to_string(), 1),
             end: taffy::style::GridPlacement::NamedLine(name.to_string(), 1),

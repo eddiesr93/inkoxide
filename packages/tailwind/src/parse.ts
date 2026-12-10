@@ -92,7 +92,6 @@ function problemReason(p: CandidateProblem): string {
     case 'screenSizes':
       return `it sizes the element by the screen width (${p.rule}); use max-w-* or w-full`;
     case 'selector':
-      // `space-x-*` and `divide-*` style the element's children.
       if (/[>+~]/.test(p.selector)) {
         return `it styles other elements (${p.selector}); use gap instead of space-x/y and divide-*`;
       }
@@ -164,7 +163,6 @@ const CORNERS: Record<string, 'TopLeft' | 'TopRight' | 'BottomRight' | 'BottomLe
   'top-right': 'TopRight',
   'bottom-right': 'BottomRight',
   'bottom-left': 'BottomLeft',
-  // Logical corners, left-to-right.
   'start-start': 'TopLeft',
   'start-end': 'TopRight',
   'end-end': 'BottomRight',
@@ -206,7 +204,6 @@ type GridLines = Partial<Record<'gridColumn' | 'gridRow', readonly [start: strin
  */
 function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, lines: GridLines): void {
   const r = new Reader(prop, units);
-  // The style by key, for the keys built from the property name (`paddingTop`, `insetLeft`).
   const keyed = s as Record<string, unknown>;
   const v = value.trim();
   switch (prop) {
@@ -318,7 +315,6 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       s.gridAutoRows = splitTopLevel(v, ' ').map((t) => r.trackSize(t));
       return;
     case 'grid-auto-flow':
-      // `dense` alone is `row dense`.
       s.gridAutoFlow = r.oneOf('gridAutoFlow', v === 'dense' ? 'row dense' : v);
       return;
     case 'grid-column':
@@ -334,15 +330,11 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
     case 'grid-row-start':
     case 'grid-row-end': {
       const key = prop.startsWith('grid-column') ? 'gridColumn' : 'gridRow';
-      // One half alone, read first so that an error names it.
       if (v.includes('/')) throw r.error(`${prop}: ${v}`);
       r.placement(v);
       const [start, end] = lines[key] ?? ['auto', 'auto'];
       const both = prop.endsWith('start') ? ([v, end] as const) : ([start, v] as const);
       lines[key] = both;
-      // Read as `<start> / <end>`, as CSS does: two lines replace a span set before them
-      // (`col-span-3 col-start-1 col-end-3` is 1 / 3), and a span at the end is ignored after one
-      // at the start.
       s[key] = r.placement(`${both[0]} / ${both[1]}`);
       return;
     }
@@ -357,7 +349,6 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       return;
     }
     case 'stroke-width': {
-      // The drawing's units, which SVG writes as numbers or pixels.
       const n = r.num(v.replace(/px$/, ''));
       if (n < 0) throw r.error(`stroke-width: ${v} (not negative)`);
       s.strokeWidth = n;
@@ -473,8 +464,6 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       return;
     }
     case 'vertical-align': {
-      // `top`, `middle` and `bottom` for a cell; `baseline`, `super` and `sub` for text; and
-      // `text-top` and `text-bottom` too for an image in text.
       const keyword = verticalAlignKeyword(v);
       if (keyword === undefined) throw r.error(`vertical-align: ${v}`);
       s.verticalAlign = keyword;
@@ -565,7 +554,6 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       return;
     case 'float':
     case 'clear':
-      // `float-start` and `clear-end`: boxes have no direction here.
       if (v.startsWith('inline-')) throw r.error(`${prop}: ${v} (use left or right)`);
       if (prop === 'float') s.float = r.oneOf('float', v);
       else s.clear = r.oneOf('clear', v);
@@ -578,7 +566,6 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       s.shapeMargin = unsigned(r, v, r.points(v));
       return;
     case 'text-wrap':
-      // `text-nowrap` is white space that does not wrap.
       if (v === 'nowrap') s.whiteSpace = 'nowrap';
       else s.textWrap = r.textWrap(v);
       return;
@@ -601,14 +588,12 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
     return;
   }
 
-  // Edge families: padding, margin, inset, border width/colour/style.
   const m =
     /^(padding|margin|inset|border)(?:-(top|right|bottom|left|inline|block|inline-start|inline-end))?(?:-(width|color|style))?$/.exec(
       prop,
     );
   if (m) {
     const [, family, side = '', part] = m;
-    // Per side: `border-style` itself is read in the switch above.
     if (family === 'border' && part === 'style') {
       const style = r.oneOf('borderStyle', v);
       for (const sd of sidesOf(side)) keyed[`border${sd}Style`] = style;
@@ -660,7 +645,6 @@ export function mapClasses(
   const elementVars = new Map<string, string>();
   const initials = new Map<string, string>();
   const usable: string[] = [];
-  // Read on use, to tell a style that depends on the units from one that can be cached alone.
   let relative = false;
 
   for (const cls of classes) {
@@ -678,7 +662,6 @@ export function mapClasses(
     }
     usable.push(cls);
   }
-  // Declarations for another page size are checked, not applied.
   const applies = ([, , media]: Decl): boolean =>
     media.every((q) => units !== undefined && q.matches(units.page));
 
@@ -714,7 +697,6 @@ export function mapClasses(
     );
 
   let style = apply(() => units?.fontSize ?? parentEm());
-  // `em` is the element's font size, which a class may set after the lengths that use it.
   const classSize = style.fontSize;
   if (units && ownEm && units.fontSize === undefined && classSize !== undefined && classSize !== parentEm()) {
     style = apply(() => classSize);
@@ -741,7 +723,6 @@ function applyClasses(
     try {
       const next = applyDecls(r.css.decls.filter(applies), lookup, applied, unitsFor);
       const other = r.css.decls.filter((d) => !applies(d));
-      // They read the class's own custom properties, which the element's leave out.
       if (other.length > 0) applyDecls(other, withOwnVars(r.css, lookup), applied, unitsFor);
       applied = next;
     } catch (e) {
@@ -772,7 +753,6 @@ function applyDecls(
   const next: FlatStyle = { ...to.style };
   const lines: GridLines = { ...to.lines };
   const clamp = decls.find(([p]) => p === '-webkit-line-clamp');
-  // `truncate`: one line with an ellipsis. `text-ellipsis` alone has no engine meaning.
   const ellipsis =
     decls.some(([p, v]) => p === 'text-overflow' && v.trim() === 'ellipsis') &&
     decls.some(([p, v]) => p === 'white-space' && v.trim() === 'nowrap');
@@ -795,12 +775,10 @@ function applyDecls(
     if (ellipsis && (prop === 'overflow' || prop === 'text-overflow' || prop === 'white-space')) continue;
     if (prop === 'text-overflow')
       throw new UnsupportedValueError(prop, `text-overflow: ${raw} (use truncate)`);
-    // `border-b` sets `border-bottom-style: var(--tw-border-style)`: the box's one style.
     const sideStyle = /^border-[a-z-]+-style$/.test(prop) && raw.trim() === 'var(--tw-border-style)';
     try {
       applyDecl(next, sideStyle ? 'border-style' : prop, substituteVars(raw, read), unitsFor(prop), lines);
     } catch (e) {
-      // A value that does not parse at all (`var()` with no value, five edges): name the property.
       if (e instanceof ValueError) throw new UnsupportedValueError(prop, `${prop}: ${raw} (${e.message})`);
       throw e;
     }

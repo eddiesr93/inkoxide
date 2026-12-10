@@ -1,6 +1,3 @@
-// What @inkoxide/react exported before 1.0, when the renderer built on it: still here for the code
-// that uses it, and the same for every front end in @inkoxide/tree. Only @inkoxide/react exports
-// them (packages/conformance/test/api.test.ts).
 export {
   assertValidTree,
   type EncryptionOptions,

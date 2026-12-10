@@ -124,8 +124,6 @@ pub(crate) fn parse_with_text(
         order: &mut order,
     };
     let top = rewriting.all(source).map_err(Reject::message)?;
-    // The key: the rewritten SVG, then each rewritten nested SVG after a
-    // byte UTF-8 never has.
     let mut key = top.clone().into_bytes();
     for nested in &order {
         key.push(0xFF);
@@ -148,7 +146,6 @@ pub(crate) fn parse_with_text(
         return Err(e.clone());
     }
     let tree = Arc::new(parsed?.tree);
-    // A tree is several times larger than its source.
     let size = size.saturating_mul(9);
     TEXT_TREES.insert(key, tree.clone(), size);
     Ok((tree, probed))

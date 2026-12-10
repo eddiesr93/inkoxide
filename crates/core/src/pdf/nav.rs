@@ -31,8 +31,6 @@ pub(super) fn write_link(
         None => None,
     };
     let uri = dest.is_none().then(|| w.out.bytes(&uri_bytes(target)));
-    // Tagged, a link says what it is (ISO 14289-1, 7.18.5): the text it
-    // covers, or else where it goes.
     let contents = struct_parent.map(|_| {
         let label = link.label.as_deref().filter(|l| !l.trim().is_empty());
         w.out.text(label.unwrap_or_else(|| link_text(target)))
@@ -53,8 +51,6 @@ pub(super) fn write_link(
         Some(d) => {
             action.action_type(ActionType::GoTo);
             xyz(action.destination(), d, pages);
-            // A structure destination (ISO 32000-2, 12.6.4.2): the
-            // element, then the same view as the page destination.
             if let Some(e) = sd {
                 sd_array(action.insert(Name(b"SD")).array(), e, d, None);
             }
@@ -180,7 +176,6 @@ pub(super) fn write_outline(
     } = w;
     let root = alloc.next();
     let refs: Vec<Ref> = entries.iter().map(|_| alloc.next()).collect();
-    // parent[i]: index of the parent entry (None: the outline root).
     let n = entries.len();
     let mut parent: Vec<Option<usize>> = vec![None; n];
     let mut stack: Vec<usize> = Vec::new();
@@ -199,9 +194,6 @@ pub(super) fn write_outline(
             None => top.push(i),
         }
     }
-    // The entries under each one that show when it is open: its children,
-    // and theirs under an open child (entries are in pre-order). `/Count`
-    // is that number, negative for a closed entry (ISO 32000-2, 12.3.3).
     let mut shown = vec![0i32; n];
     for i in (0..n).rev() {
         if let Some(p) = parent[i] {
@@ -232,8 +224,6 @@ pub(super) fn write_outline(
             item.first(refs[f]).last(refs[l]).count(count);
         }
         match sd.get(i) {
-            // An outline item has no structure destination of its own: a
-            // go-to action has it (ISO 32000-2, 12.6.4.2).
             Some(&Some(r)) => {
                 let mut action = item
                     .insert(Name(b"A"))

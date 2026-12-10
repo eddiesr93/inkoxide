@@ -1,5 +1,3 @@
-// Component stacks in Svelte, which keeps none: each component is the function of its file
-// (`Invoice.svelte`), so a trace names the components it passes through.
 import { formatStack } from '@inkoxide/tree';
 import { namesInTrace } from '@inkoxide/tree/internal';
 

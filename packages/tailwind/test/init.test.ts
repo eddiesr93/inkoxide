@@ -74,7 +74,6 @@ describe('initTailwind options', () => {
     expect(tw.cacheSize()).toBe(0);
     tw.warm(['p-4', 'flex gap-2']);
     expect(tw.cacheSize()).toBe(2);
-    // An unnormalised string is cached under itself and its normalised form.
     tw(' m-1  m-2 ');
     expect(tw.cacheSize()).toBe(2);
   });

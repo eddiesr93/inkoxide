@@ -1,7 +1,3 @@
-// The JSON Schema is the contract: the engine accepts exactly the values
-// ajv accepts, for the value forms the schema states as patterns,
-// integers or signs. (Other numbers are read as 32-bit floats: one past a
-// bound by less than a float's precision there is read as the bound.)
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -65,7 +61,6 @@ test('flexible sizes are read as the Fr pattern states', () => {
     agree({ type: 'box', style: { display: 'grid', gridTemplateColumns: [fr] } }),
   );
   assert.deepStrictEqual(tracks, ['1fr', '0fr', '2.5fr', '1000000fr']);
-  // A table column is positive: 0fr is out, like a width of 0 points.
   const table = (width) => ({ type: 'table', columns: [{ width }], rows: [{ cells: [{}] }] });
   const columns = frs.filter((fr) => agree(table(fr)));
   assert.deepStrictEqual(columns, ['1fr', '2.5fr', '1000000fr']);
@@ -119,7 +114,6 @@ test('lengths that cannot be negative are bounded as the schema states', () => {
     accepted((v) => ({ padding: { left: v } })),
     nonNegative,
   );
-  // Margins may be negative.
   assert.deepStrictEqual(
     accepted((v) => ({ margin: { left: v } })),
     values,
@@ -143,7 +137,6 @@ test('lengths that cannot be negative are bounded as the schema states', () => {
 });
 
 test('integers may be written with a zero fraction', () => {
-  // JSON.stringify writes 400.0 as 400: these documents are written as text.
   const page = '"size":{"width":500,"height":500}';
   const text = '{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]';
   const docWith = (weight, child) =>

@@ -20,8 +20,6 @@ export function localPolicy(opts: LocalImageOptions | undefined): LocalImageOpti
   return root ? { root } : undefined;
 }
 
-// Opening a FIFO without O_NONBLOCK waits for a writer; O_NOFOLLOW refuses a file swapped for a
-// symbolic link after the check. Neither exists on Windows.
 const OPEN_FLAGS = constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0);
 
 /** True when `path` is strictly inside the folder `root` (both absolute). */
@@ -42,7 +40,6 @@ export async function readLocalImage(src: string, opts: LocalImageOptions): Prom
   };
   const missing = () => fail('no such file in the localImages folders');
   const given = typeof opts.root === 'string' ? [opts.root] : opts.root;
-  // An empty root would quietly mean the working directory.
   if (given.length === 0 || given.some((r) => r === '')) fail('a localImages folder cannot be opened');
   const roots = given.map((r) => resolve(r));
 
@@ -70,10 +67,8 @@ export async function readLocalImage(src: string, opts: LocalImageOptions): Prom
   try {
     realRoots = await Promise.all(roots.map((r) => realpath(r)));
   } catch (e) {
-    // The caller's configuration, not the template's path: the cause may name the folder.
     return fail('a localImages folder cannot be opened', e);
   }
-  // Paths outside every folder are refused before the file system sees them.
   if (!roots.some((r) => inside(path, r)) && !realRoots.some((r) => inside(path, r))) return missing();
   let real: string;
   try {

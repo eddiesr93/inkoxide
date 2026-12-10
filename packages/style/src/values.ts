@@ -118,15 +118,11 @@ function substitute(
   return out + value.slice(last);
 }
 
-// ---------------------------------------------------------------------------------------------
-// calc() evaluation
-
 /** A CSS `<number>` as regular expression source: the one grammar every value reader shares. */
 export const NUMBER_SOURCE = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?`;
 /** A string that is a number and nothing else. */
 export const NUMBER_RE = new RegExp(`^${NUMBER_SOURCE}$`, 'i');
 
-// Units in any case (`5PX`), and after a space (`5 pt`), as the `style` prop has always read them.
 const UNIT_RE = new RegExp(
   `^(${NUMBER_SOURCE})(?:\\s*(px|rem|em|pt|mm|cm|in|pc|vw|vh|%|deg|turn|rad))?`,
   'i',
@@ -154,7 +150,6 @@ const INFINITY_OUTSIDE_CALC = 'infinity is only allowed inside calc()';
 
 function toDim(n: number, unit: string | undefined, rel: Relative): Dim {
   const d = unitDim(n, (unit ?? '').toLowerCase(), rel);
-  // A number past the float range (`1e999pt`): only `infinity` is infinite.
   if (!Number.isFinite(d.v)) throw new ValueError('too large a number');
   return d;
 }
@@ -200,7 +195,6 @@ class CalcParser {
     const d = this.expr();
     this.ws();
     if (this.i < this.s.length) throw new ValueError(`unexpected "${this.s.slice(this.i)}" in "${this.s}"`);
-    // `calc(0 / 0)`, `calc(infinity - infinity)`: not a number, which no property takes.
     if (Number.isNaN(d.v)) throw new ValueError(`"${this.s}" is not a number`);
     return d;
   }
@@ -295,9 +289,6 @@ export function round(n: number): number {
   return Math.round(n * 1e6) / 1e6;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Shorthands
-
 /** The CSS `flex` keywords, as grow, shrink and basis. */
 const FLEX_KEYWORDS: Readonly<Record<string, readonly [number, number, 'auto']>> = {
   none: [0, 0, 'auto'],
@@ -343,9 +334,6 @@ export function parseFlex<L>(
   ];
 }
 
-// ---------------------------------------------------------------------------------------------
-// Colours
-
 const toRgb = converter('rgb');
 
 /**
@@ -370,7 +358,6 @@ export function parseColor(value: string): Color | 'currentColor' {
     if (!(pct >= 0 && pct <= 1)) throw new ValueError(`color-mix(): "${v}" (a percentage from 0% to 100%)`);
     return [base[0], base[1], base[2], round(base[3] * pct)];
   }
-  // Colour keywords are case-insensitive, as in CSS; culori reads `transparent` only in lower case.
   const parsed = parseCssColor(/^[a-z]+$/i.test(v) ? v.toLowerCase() : v);
   if (!parsed) throw new ValueError(`cannot parse colour "${v}"`);
   const rgb = clampRgb(toRgb(parsed));

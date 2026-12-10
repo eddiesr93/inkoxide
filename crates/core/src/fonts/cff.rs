@@ -43,7 +43,6 @@ pub(super) fn reals_fit(otf: &[u8]) -> Option<bool> {
     let (_, names_end) = index(cff, header)?;
     let (top, _) = index(cff, names_end)?;
     let mut dicts = vec![dict(cff, top.first()?.clone())?];
-    // FDArray (12 36): the Font DICTs of a CID-keyed font.
     if let Some(at) = operand(&dicts[0], 0x0c24, 0) {
         let (fonts, _) = index(cff, usize::try_from(at as i64).ok()?)?;
         for font in fonts {
@@ -52,7 +51,6 @@ pub(super) fn reals_fit(otf: &[u8]) -> Option<bool> {
     }
     let mut privates = Vec::new();
     for d in &dicts {
-        // Private (18): size and offset.
         if let (Some(size), Some(at)) = (operand(d, 18, 0), operand(d, 18, 1)) {
             let at = usize::try_from(at as i64).ok()?;
             let end = at.checked_add(usize::try_from(size as i64).ok()?)?;
@@ -157,7 +155,6 @@ pub(super) fn full_program(otf: &[u8]) -> Option<Vec<u8>> {
     let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(&glyphs);
     let sub = subsetter::subset(otf, 0, &remapper).ok()?;
     let cff = cff_table(&sub)?.to_vec();
-    // The layout the subset path patches must be there too.
     charset_operand(&cff)?;
     Some(cff)
 }
@@ -239,7 +236,6 @@ fn charset_operand(cff: &[u8]) -> Option<usize> {
             30 => {
                 last_operand = Some(p);
                 p += 1;
-                // Nibbles until an 0xf terminator.
                 loop {
                     let x = *cff.get(p)?;
                     p += 1;
@@ -285,9 +281,9 @@ mod tests {
     /// Header, Name INDEX ("A"), Top DICT INDEX with `charset` as a 5-byte
     /// integer after a real and a two-byte operator.
     fn tiny() -> Vec<u8> {
-        let mut dict = vec![30, 0x1f, 12, 30]; // real 1, then op 12 30
-        dict.extend([29, 0, 0, 0, 0, 15]); // charset 0
-        dict.extend([139, 17]); // CharStrings 0
+        let mut dict = vec![30, 0x1f, 12, 30];
+        dict.extend([29, 0, 0, 0, 0, 15]);
+        dict.extend([139, 17]);
         let mut v = vec![1, 0, 4, 1];
         v.extend([0, 1, 1, 1, 2, b'A']);
         v.extend([0, 1, 1, 1, dict.len() as u8 + 1]);
@@ -300,7 +296,6 @@ mod tests {
         assert_eq!(real(&[0x1f, 0]), Some((1.0, 1)));
         assert_eq!(real(&[0x0a, 0x5f]), Some((0.5, 2)));
         assert_eq!(real(&[0xe2, 0xc3, 0xff]), Some((-2e-3, 3)));
-        // 1E999 overflows f32, as in subsetter.
         assert_eq!(real(&[0x1b, 0x99, 0x9f]), Some((f32::INFINITY, 3)));
         assert_eq!(real(&[0x1d, 0xff]), None);
         assert_eq!(real(&[0x11]), None);
@@ -332,8 +327,8 @@ mod tests {
     fn rejects_short_offsets() {
         let mut c = tiny();
         let p = c.iter().position(|&b| b == 29).unwrap();
-        c.splice(p..p + 5, [139]); // charset as a one-byte number
-        c[14] -= 4; // shrink the Top DICT INDEX's end offset
+        c.splice(p..p + 5, [139]);
+        c[14] -= 4;
         assert_eq!(set_charset(&mut c, &[1]), None);
         assert_eq!(cff_table(b"\0\x01\0\0\0\x01"), None);
     }

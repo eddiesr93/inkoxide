@@ -39,11 +39,8 @@ UPEM = 1000
 ASCENT = 900
 DESCENT = -200
 EMOJI_ADVANCE = 1100
-# The square emoji are drawn in: x 50..1050, y -150..850.
 BOX = (50, -150, 1050, 850)
 
-
-# --- Outlines ---------------------------------------------------------------
 
 def rect(x0, y0, x1, y1):
     """A clockwise rectangle contour: [(x, y, on_curve)]."""
@@ -90,7 +87,7 @@ def glyf_data(g):
     for c in g.contours:
         end += len(c)
         out += struct.pack(">H", end)
-    out += struct.pack(">H", 0)  # no instructions
+    out += struct.pack(">H", 0)
     pts = [p for c in g.contours for p in c]
     out += bytes(1 if on else 0 for _, _, on in pts)
     px = py = 0
@@ -102,8 +99,6 @@ def glyf_data(g):
     out += xs + ys
     return out + b"\0" * (-len(out) % 4)
 
-
-# --- Tables -----------------------------------------------------------------
 
 def head(bounds, loca_long=True):
     x0, y0, x1, y1 = bounds
@@ -186,7 +181,6 @@ def gsub(ligatures):
     for comps, lig in ligatures:
         by_first.setdefault(comps[0], []).append((comps, lig))
     firsts = sorted(by_first)
-    # LigatureSubst format 1.
     sets = []
     for f in firsts:
         ligs = sorted(by_first[f], key=lambda x: -len(x[0]))
@@ -225,7 +219,6 @@ def cpal(colors):
     return struct.pack(">HHHHIH", 0, len(colors), 1, len(colors), 14, 0) + recs
 
 
-# COLR v1 paints, as tuples serialised by `emit`.
 def solid(i, alpha=1.0):
     return ("solid", i, alpha)
 
@@ -257,53 +250,52 @@ def colrv1(v0, v1, clips, layers=None, var_map=b"", var_store=b""):
         """Writes paint `p` at the end of `buf` (children after it); returns its position."""
         at = len(buf)
         kind = p[0]
-        if kind == "layers":  # PaintColrLayers
+        if kind == "layers":
             buf += struct.pack(">BBI", 1, p[2], p[1])
         elif kind == "solid":
             buf += struct.pack(">BH", 2, p[1]) + f2dot14(p[2])
-        elif kind == "varsolid":  # (varsolid, palette index, alpha, var index base)
+        elif kind == "varsolid":
             buf += struct.pack(">BH", 3, p[1]) + f2dot14(p[2]) + struct.pack(">I", p[3])
-        elif kind == "linear":  # (linear, p0, p1, p2, stops)
+        elif kind == "linear":
             _, (x0, y0), (x1, y1), (x2, y2), st = p
             buf += struct.pack(">B", 4) + b"\0\0\0" + struct.pack(">hhhhhh", x0, y0, x1, y1, x2, y2)
             line = len(buf)
             buf += colorline(0, st)
             buf[at + 1:at + 4] = (line - at).to_bytes(3, "big")
-        elif kind == "radial":  # (radial, (x0, y0, r0), (x1, y1, r1), stops)
+        elif kind == "radial":
             _, (x0, y0, r0), (x1, y1, r1), st = p
             buf += struct.pack(">B", 6) + b"\0\0\0" + struct.pack(">hhHhhH", x0, y0, r0, x1, y1, r1)
             line = len(buf)
             buf += colorline(0, st)
             buf[at + 1:at + 4] = (line - at).to_bytes(3, "big")
-        elif kind == "sweep":  # (sweep, (cx, cy), start, end, stops); angles in half turns
-            # as stored: the table adds one, so -1 is 0° and 1 is 360°.
+        elif kind == "sweep":
             _, (cx, cy), a0, a1, st = p
             buf += struct.pack(">B", 8) + b"\0\0\0" + struct.pack(">hh", cx, cy) + f2dot14(a0) + f2dot14(a1)
             line = len(buf)
             buf += colorline(0, st)
             buf[at + 1:at + 4] = (line - at).to_bytes(3, "big")
-        elif kind == "glyph":  # (glyph, gid, paint)
+        elif kind == "glyph":
             buf += struct.pack(">B", 10) + b"\0\0\0" + struct.pack(">H", p[1])
             child = emit(p[2], buf)
             buf[at + 1:at + 4] = (child - at).to_bytes(3, "big")
         elif kind == "colrglyph":
             buf += struct.pack(">BH", 11, p[1])
-        elif kind == "transform":  # (transform, (xx, yx, xy, yy, dx, dy), paint)
+        elif kind == "transform":
             buf += struct.pack(">B", 12) + b"\0" * 6
             affine = len(buf)
             buf += b"".join(fixed(v) for v in p[1])
             child = emit(p[2], buf)
             buf[at + 1:at + 4] = (child - at).to_bytes(3, "big")
             buf[at + 4:at + 7] = (affine - at).to_bytes(3, "big")
-        elif kind == "translate":  # (translate, dx, dy, paint)
+        elif kind == "translate":
             buf += struct.pack(">B", 14) + b"\0\0\0" + struct.pack(">hh", p[1], p[2])
             child = emit(p[3], buf)
             buf[at + 1:at + 4] = (child - at).to_bytes(3, "big")
-        elif kind == "rotate":  # (rotate, half turns, paint)
+        elif kind == "rotate":
             buf += struct.pack(">B", 24) + b"\0\0\0" + f2dot14(p[1])
             child = emit(p[2], buf)
             buf[at + 1:at + 4] = (child - at).to_bytes(3, "big")
-        elif kind == "composite":  # (composite, source, mode, backdrop)
+        elif kind == "composite":
             buf += struct.pack(">B", 32) + b"\0\0\0" + struct.pack(">B", p[2]) + b"\0\0\0"
             src = emit(p[1], buf)
             back = emit(p[3], buf)
@@ -313,7 +305,6 @@ def colrv1(v0, v1, clips, layers=None, var_map=b"", var_store=b""):
             raise ValueError(kind)
         return at
 
-    # v0 records.
     base0 = b""
     layer0 = b""
     n_layers = 0
@@ -322,13 +313,11 @@ def colrv1(v0, v1, clips, layers=None, var_map=b"", var_store=b""):
         for lg, idx in v0[gid]:
             layer0 += struct.pack(">HH", lg, idx)
             n_layers += 1
-    # BaseGlyphList: header, records, paints.
     gids = sorted(v1)
     bgl = bytearray(struct.pack(">I", len(gids)) + b"\0" * (6 * len(gids)))
     for i, gid in enumerate(gids):
         at = emit(v1[gid], bgl)
         struct.pack_into(">HI", bgl, 4 + 6 * i, gid, at)
-    # LayerList: header, offsets, paints (identical paints shared).
     ll = bytearray(struct.pack(">I", len(layers)) + b"\0" * (4 * len(layers)))
     seen = {}
     for i, p in enumerate(layers):
@@ -336,7 +325,6 @@ def colrv1(v0, v1, clips, layers=None, var_map=b"", var_store=b""):
         if key not in seen:
             seen[key] = emit(p, ll)
         struct.pack_into(">I", ll, 4 + 4 * i, seen[key])
-    # ClipList: one clip per glyph, each with its own box.
     clip_gids = sorted(clips)
     cl = bytearray(struct.pack(">BI", 1, len(clip_gids)) + b"\0" * (7 * len(clip_gids)))
     for i, gid in enumerate(clip_gids):
@@ -361,8 +349,6 @@ def colrv1(v0, v1, clips, layers=None, var_map=b"", var_store=b""):
             + var_map + var_store)
 
 
-# --- Bitmaps ----------------------------------------------------------------
-
 def png(w, h, pixel):
     """An RGBA PNG; `pixel(x, y)` gives (r, g, b, a), y down."""
     raw = b"".join(b"\0" + b"".join(bytes(pixel(x, y)) for x in range(w)) for y in range(h))
@@ -384,7 +370,7 @@ def gzip_member(data):
             + struct.pack("<II", zlib.crc32(data), len(data) & 0xFFFFFFFF))
 
 
-PX = 64  # bitmap size and strike ppem
+PX = 64
 
 
 def inside(x, y, cx, cy, r):
@@ -419,8 +405,6 @@ def flag(x, y):
         return [(0, 50, 160, 255), (245, 245, 245, 255), (230, 30, 45, 255)][min(2, x * 3 // PX)]
     return (0, 0, 0, 0)
 
-
-# --- Font files -------------------------------------------------------------
 
 def sfnt(tables):
     tags = sorted(tables)
@@ -502,7 +486,6 @@ def colr_font():
     woman = add("woman", [circle(550, 550, 250), rect(250, -150, 850, 300)])
     laptop = add("laptop", [rect(200, 150, 900, 750), rect(100, -50, 1000, 150)])
     woman_laptop = add("woman_laptop", [rect(50, -150, 1050, 850)])
-    # Layer glyphs.
     l_face = add("l_face", [circle(550, 350, 450)])
     l_eye_l = add("l_eye_l", [circle(400, 480, 60)])
     l_eye_r = add("l_eye_r", [circle(700, 480, 60)])
@@ -521,27 +504,24 @@ def colr_font():
     l_screen = add("l_screen", [rect(200, 150, 900, 750)])
     l_base = add("l_base", [rect(100, -50, 1000, 150)])
     l_shine = add("l_shine", [circle(450, 600, 120)])
-    # Takes the text colour: a star in the foreground colour (palette
-    # index 0xFFFF) with a dot in the palette's yellow.
     star = add("star", [diamond(550, 350, 450, 450)])
     l_star = add("l_star", [diamond(550, 350, 450, 450)])
     l_dot = add("l_dot", [circle(550, 350, 120)])
-    # Composites in other modes: a blend, a source-in and a destination-out.
     art = add("art", [rect(50, -150, 1050, 850)])
 
     palette = [
-        (255, 200, 40, 255),   # 0 yellow
-        (240, 120, 20, 255),   # 1 orange
-        (60, 40, 30, 255),     # 2 dark brown
-        (220, 30, 60, 255),    # 3 red
-        (250, 190, 70, 255),   # 4 light skin
-        (160, 100, 60, 255),   # 5 medium skin
-        (0, 50, 160, 255),     # 6 blue
-        (245, 245, 245, 255),  # 7 white
-        (150, 155, 165, 255),  # 8 grey
-        (40, 110, 220, 255),   # 9 sky blue
-        (90, 30, 140, 255),    # 10 purple
-        (40, 160, 90, 255),    # 11 green
+        (255, 200, 40, 255),
+        (240, 120, 20, 255),
+        (60, 40, 30, 255),
+        (220, 30, 60, 255),
+        (250, 190, 70, 255),
+        (160, 100, 60, 255),
+        (0, 50, 160, 255),
+        (245, 245, 245, 255),
+        (150, 155, 165, 255),
+        (40, 110, 220, 255),
+        (90, 30, 140, 255),
+        (40, 160, 90, 255),
     ]
     v0 = {
         heart_g: [(l_heart_l, 3), (l_heart_r, 3), (l_heart_b, 3)],
@@ -619,7 +599,6 @@ def bitmap_glyphs():
     return glyphs, gid, mapping, images
 
 
-# Placement of a 64 px bitmap at ppem 64: from x 50 / 1000 em, top at 850.
 BEARING_X = round(BOX[0] * PX / UPEM)
 BEARING_Y = round(BOX[3] * PX / UPEM)
 ADVANCE_PX = round(EMOJI_ADVANCE * PX / UPEM)
@@ -634,7 +613,6 @@ def cbdt_font():
         cbdt += struct.pack(">BBbbBI", PX, PX, BEARING_X, BEARING_Y, ADVANCE_PX, len(img)) + img
     first, last = 1, len(images)
     image_data = offsets[0]
-    # IndexSubTable format 1, image format 17 (small metrics, PNG).
     sub = struct.pack(">HHI", 1, 17, image_data)
     sub += b"".join(struct.pack(">I", o - image_data) for o in offsets + [len(cbdt)])
     array = struct.pack(">HHI", first, last, 8) + sub
@@ -699,9 +677,6 @@ def svg_font():
     glyphs = [Glyph(n, shapes.get(n, ()), advances.get(n, EMOJI_ADVANCE)) for n in names]
     gid = {n: i for i, n in enumerate(names)}
     ns = 'xmlns="http://www.w3.org/2000/svg"'
-    # Drawn at half size in a viewBox half the em, so it fills x 100..1000
-    # and y -800..100 (y down from the baseline); no glyph id, as the only
-    # glyph of its document; compressed.
     grin = (
         f'<?xml version="1.0"?><svg {ns} viewBox="0 0 500 500">'
         '<defs><radialGradient id="face" cx="275" cy="-175" r="225" gradientUnits="userSpaceOnUse">'
@@ -710,7 +685,6 @@ def svg_font():
         '<circle cx="200" cy="-240" r="30" fill="#3c281e"/><circle cx="350" cy="-240" r="30" fill="#3c281e"/>'
         "</svg>"
     )
-    # Two glyphs and the gradient they share; the star in the text colour.
     pair = (
         f'<svg {ns}><defs><linearGradient id="red" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0" stop-color="#dc1e3c"/><stop offset="1" stop-color="#a01428"/></linearGradient></defs>'
@@ -720,7 +694,6 @@ def svg_font():
         '<circle cx="550" cy="-350" r="120" fill="#ffc828"/></g>'
         "</svg>"
     )
-    # Glyphs in a group: drawn by reference.
     nested = (
         f'<svg {ns}><g>'
         f'<g id="glyph{gid["thumbs"]}"><rect x="250" y="-500" width="400" height="600" fill="#fabe46"/></g>'

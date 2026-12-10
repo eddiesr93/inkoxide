@@ -12,7 +12,6 @@ describe('ByteCache', () => {
     cache.set('b', bytes(10));
     cache.set('c', bytes(10));
     expect(cache.size).toBe(30);
-    // A hit is the most recently used.
     expect(cache.get('a')?.byteLength).toBe(10);
     for (let i = 0; i < 15; i++) cache.set(`x${i}`, bytes(10));
     expect(cache.size).toBe(160);
@@ -36,7 +35,6 @@ describe('ByteCache', () => {
     cache.set('big', bytes(11));
     expect(cache.get('big')).toBeUndefined();
     expect(cache.size).toBe(10);
-    // Replacing an entry with one too big drops it.
     cache.set('a', bytes(11));
     expect(cache.get('a')).toBeUndefined();
     expect(cache.size).toBe(0);

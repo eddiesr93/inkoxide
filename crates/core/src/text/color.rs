@@ -169,8 +169,6 @@ fn tints(
             .flatten()
             .map(|b| (BLACK_TEXT, Some(bytes_of(b))));
         for (c, made) in black.into_iter().chain(painted) {
-            // In a colour whose markup is over the limits, it has no
-            // colour.
             let Some((b, bbox)) = made else { continue };
             bytes += b.len();
             if bytes > left.bytes {
@@ -212,8 +210,6 @@ impl ColorGlyphs {
             .collect();
         let mut out = Self::default();
         let mut left = budget;
-        // In batches, so that at most one batch of images is held before
-        // the budget is counted, in glyph order whatever the threads.
         for batch in wanted.chunks(BATCH) {
             let make = |&(&(font, gid), _): &(&(FontKey, u16), &BTreeSet<TextColor>)| {
                 fonts.get(font).color_glyph_tinted(gid)
@@ -226,7 +222,6 @@ impl ColorGlyphs {
             let mut kept = Vec::with_capacity(batch.len());
             let mut over = false;
             for (&(&glyph, colors), made) in batch.iter().zip(made) {
-                // A glyph without colour data is not a colour glyph.
                 let Some((black, tinted)) = made else {
                     continue;
                 };
@@ -302,7 +297,6 @@ impl ColorGlyphs {
         let index = self.type3.len() - 1;
         let t = &mut self.type3[index];
         t.glyphs.push(glyph);
-        // At most `MAX_COLOR_GLYPHS` glyphs, so at most 17 fonts.
         (index as u16, t.glyphs.len() as u8)
     }
 
@@ -370,8 +364,6 @@ impl ColorGlyphs {
         let mut plain = Vec::new();
         for (i, g) in t.glyphs.iter().enumerate() {
             let (x, y) = (t.x + g.x, t.y - g.y_offset);
-            // A glyph that carries no text (the rest of a cluster) is only
-            // drawn.
             let text = texts.get(i).copied().flatten().map(|text| {
                 let width = font.advance(g.id) * scale;
                 let space =
@@ -451,8 +443,6 @@ mod tests {
             Some(ColorGlyph::Svg { svg, .. }) => svg,
             other => panic!("{other:?}"),
         };
-        // The square fades from opaque to half (127.5 of 255, rounded) with
-        // wght.
         let (default, bold) = (svg(0), svg(1));
         assert!(!default.contains("fill-opacity"), "{default}");
         assert!(bold.contains(r#"fill-opacity="0.5019608""#), "{bold}");
@@ -504,8 +494,6 @@ mod tests {
     fn colour_glyphs_past_the_most_of_a_render_have_no_colour() {
         with_fonts(|fonts| {
             let all = |n: usize| (0..n as u16).collect::<BTreeSet<u16>>();
-            // The COLR font's twelve and the CBDT font's four, however many
-            // glyphs without colour come first.
             let used = BTreeMap::from([(0, all(MAX_COLOR_GLYPHS - 1)), (1, all(64))]);
             let colors = ColorGlyphs::load(fonts, &black(&used), &mut no_images(), false);
             let glyphs = loaded(&colors);
@@ -549,10 +537,7 @@ mod tests {
                 assert_ne!(key(star, r), key(star, b));
                 assert_ne!(key(star, r), key(star, [0.0, 0.0, 0.0, 1.0]));
                 assert_eq!(key(grin, r), key(grin, b));
-                // A colour it was not loaded in: no image.
                 assert!(colors.placed(0, star, [0, 255, 0]).is_none());
-                // The star's three colours count three against the limit,
-                // all or none, after the grin's one.
                 let both = vec![(0, grin), (0, star)];
                 for (glyphs, want) in [(4, both), (3, vec![(0, grin)])] {
                     let budget = Budget {
@@ -596,8 +581,6 @@ mod tests {
                     })
                     .collect(),
             };
-            // No colour glyphs: as past the limits. The COLR font has
-            // outlines and a space.
             let mut ops = Vec::new();
             let texts = [Some("😀"), Some(" ")];
             let images = no_images();
@@ -666,7 +649,6 @@ mod tests {
             let used = BTreeMap::from([(0, BTreeSet::from([grin, heart, space]))]);
             let mut used = black(&used);
             used.insert((1, glyph(cbdt, '😀')), BTreeSet::from([BLACK_TEXT]));
-            // In two text colours: the image of the first.
             used.insert((0, heart), BTreeSet::from([[200, 0, 0], BLACK_TEXT]));
             let mut images = no_images();
             let colors = ColorGlyphs::load(fonts, &used, &mut images, false);
@@ -675,13 +657,10 @@ mod tests {
                 let one_b = crate::pdf::Profile::new(Some(crate::PdfALevel::A1b));
                 crate::pdf::image_transparency(image, one_b)
             };
-            // Binary alpha: a stencil mask.
             assert_eq!(transparency(1, glyph(cbdt, '😀')), None);
             assert!(transparency(0, grin).is_some());
-            // Solid layers only.
             assert!(colors.image(0, heart, &images).is_some());
             assert_eq!(transparency(0, heart), None);
-            // No colour.
             assert!(colors.image(0, space, &images).is_none());
         });
     }

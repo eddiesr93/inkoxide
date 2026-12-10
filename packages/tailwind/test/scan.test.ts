@@ -61,11 +61,9 @@ describe('the scanner', () => {
       expect(sourceFiles([dir], new Set([join(dir, 'src')])).map((f) => f.slice(dir.length + 1))).toEqual([
         'f.md',
       ]);
-      // A folder named like build output is read below the root.
       mkdirSync(join(dir, 'src/build'));
       writeFileSync(join(dir, 'src/build/g.ts'), 'p-4');
       expect(sourceFiles([dir]).map((f) => f.slice(dir.length + 1))).toContain('src/build/g.ts');
-      // A file named as a source is read whatever its type.
       expect(sourceFiles([join(dir, 'src/b.css')]).map((f) => f.slice(dir.length + 1))).toEqual([
         'src/b.css',
       ]);
@@ -127,7 +125,6 @@ describe('the scanner', () => {
         'src/build/g.ts',
         'src/deep/dist/h.ts',
       ]);
-      // A file that is not there yet is judged by its path alone.
       expect(isSource(join(dir, 'src/new.tsx'), [dir])).toBe(true);
       expect(isSource(join(dir, 'tmp/new.tsx'), [dir])).toBe(false);
     } finally {

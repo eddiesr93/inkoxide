@@ -69,7 +69,6 @@ pub(super) fn repeated_size(
         for &i in &l.placement.fixed {
             total = total.saturating_add(repeated(&l.flow, i, on(pages), text));
         }
-        // Header rows, again on every page after a table's first.
         for (&t, table) in &l.flow.tables {
             let (first, last) = l.placement.page_range[t as usize];
             for r in l.flow.children(t).take(table.header_rows) {
@@ -149,9 +148,6 @@ pub(super) fn repeated(
         tagged,
         longest_title,
     } = repeat;
-    // What tagging adds to an annotation, and to a link with target `t`
-    // whose text takes `label` bytes (its `/Contents`: that text, or where
-    // it goes).
     let tag = if tagged { TAG_BYTES } else { 0 };
     let link_tag = |t: &str, label: usize| {
         if tagged {
@@ -194,12 +190,7 @@ pub(super) fn repeated(
                 NodeKind::Text { runs } => {
                     let mut bytes: u64 = 0;
                     let mut wavy = false;
-                    // A link per piece of a run on a line, at most: one per
-                    // segment, plus one per line where a segment wraps or a
-                    // hyphen or an ellipsis shows.
                     let mut pieces = None;
-                    // A link's text: the text of the linked runs it covers,
-                    // a space between them.
                     let linked: usize = runs
                         .iter()
                         .filter(|r| r.link.is_some())
@@ -213,11 +204,8 @@ pub(super) fn repeated(
                         }
                         let chars = match &r.text {
                             Some(t) => t.len() as u64,
-                            // Filled when its line is painted.
                             None if r.leader.is_some() => leaders.get(k).copied().unwrap_or(0),
-                            // Any title of the document.
                             None if r.bookmark_title.is_some() => longest_title as u64,
-                            // A placeholder shows a page number.
                             None => 8,
                         };
                         let mut each = r.link.as_ref().map_or(ITEM_BYTES, |_| LINK_BYTES);
@@ -239,8 +227,6 @@ pub(super) fn repeated(
                             size = size.saturating_add(chars.min(most).saturating_mul(uri));
                         }
                     }
-                    // Glyphs beyond one per byte: a font's layout tables
-                    // can multiply them.
                     let glyphs = text.glyph_count(n).unwrap_or(0) as u64;
                     let each = if wavy {
                         ITEM_BYTES + WAVE_BYTES
@@ -248,7 +234,6 @@ pub(super) fn repeated(
                         ITEM_BYTES
                     };
                     size = size.saturating_add(glyphs.saturating_sub(bytes) * each);
-                    // Images in the text, each in a span with its text.
                     let colored = text.image_glyph_count(n) as u64;
                     size = size.saturating_add(colored * LINK_BYTES);
                     size = size.saturating_add(
@@ -257,10 +242,6 @@ pub(super) fn repeated(
                             .sum(),
                     );
                     if debug {
-                        // A box and a baseline per line, and a box per
-                        // stretch of a run on a line: at most one per
-                        // segment, plus one per line where a segment wraps
-                        // or a hyphen shows.
                         if let Some((l, p, _)) = text.paragraph(n, &tree.line_boxes(j)) {
                             let shapes = 4 * l.lines.len() + p.segments.len();
                             size = size.saturating_add(shapes as u64 * LINE_SHAPE_BYTES);
@@ -268,12 +249,9 @@ pub(super) fn repeated(
                     }
                 }
                 NodeKind::Field(f) => {
-                    // Its options and values, in the field and in its
-                    // appearance.
                     let text: usize = f.options.iter().chain(f.values()).map(String::len).sum();
                     size = size.saturating_add(BOX_BYTES + tag + text as u64 * ITEM_BYTES);
                     if f.format.is_some() {
-                        // Its two scripts.
                         size = size.saturating_add(SCRIPT_BYTES);
                     }
                 }
@@ -281,7 +259,6 @@ pub(super) fn repeated(
                 NodeKind::Attachment(a) => {
                     size = size.saturating_add(icon_bytes(Icon::Attachment(a)) + tag);
                 }
-                // In a span with its text.
                 NodeKind::Image { alt: Some(alt), .. } => {
                     let text = written_text_len(alt) as u64;
                     size = size.saturating_add(LINK_BYTES + text);

@@ -1,7 +1,3 @@
-// `@inkoxide/render/browser`: the engine as WebAssembly (`@inkoxide/wasm`) in a Web Worker, for
-// every front end: the main entry without what needs Node (`renderToFile`, image files), with
-// `createRenderer` giving a Blob and a web stream. test/exports.test.ts pins the list.
-// In a browser: the engine in a worker, and the bundled assets fetched.
 import './browser-host.ts';
 
 export {

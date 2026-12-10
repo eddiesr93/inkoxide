@@ -61,7 +61,6 @@ function usePdfRun(
     error: null,
   });
   const latest = useRef({ element, opts });
-  // Before the effect below, which renders with them.
   useEffect(() => {
     latest.current.opts = opts;
   });
@@ -74,8 +73,6 @@ function usePdfRun(
   useEffect(() => {
     const pdf = run.current;
     pdf?.update(pdf.document ?? latest.current.element);
-    // React also cleans up without unmounting (a hidden `<Activity>`): stopped, it shows no
-    // revoked URL.
     return () => pdf?.stop();
   }, []);
 
@@ -154,7 +151,6 @@ export function PdfViewer({
   ...rest
 }: PdfViewerProps) {
   const pdf = useDocumentPdf(document, options);
-  // A frame has no place for an error: without this, a render that failed shows only the fallback.
   const { error } = pdf;
   useEffect(() => {
     if (error) console.error(error);

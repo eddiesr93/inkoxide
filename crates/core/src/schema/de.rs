@@ -118,7 +118,6 @@ fn parse_suffixed(s: &str, suffix: &str) -> Option<f32> {
             v.next_up()
         }
     };
-    // Below 2^24 every whole number is an `f32`, and the bounds are there.
     if v.fract() == 0.0 && v.abs() < 16_777_216.0 {
         let whole = int.trim_start_matches('0');
         let written = if whole.len() > 8 {
@@ -1086,7 +1085,6 @@ impl TryFrom<RawRunImage> for RunImage {
 num_or_str_visitor!(
     BookmarkZoom,
     "page, width or a number",
-    // Bounded by validation.
     |v| Ok(BookmarkZoom::Scale(v as f32)),
     |s| @result match s {
         "page" => Ok(BookmarkZoom::Page),
@@ -1100,7 +1098,6 @@ num_or_str_visitor!(
 num_or_str_visitor!(
     RunAlign,
     "baseline, super, sub, middle, textTop, textBottom, top, bottom or a number",
-    // Bounded by validation.
     |v| Ok(RunAlign::Points(v as f32)),
     |s| @result match s {
         "baseline" => Ok(RunAlign::Baseline),

@@ -164,7 +164,6 @@ mod tests {
                 (b"b.xml".to_vec(), Ref::new(1)),
             ]
         );
-        // One name outside printable ASCII makes every key UTF-16.
         let mixed = [file("é.xml"), file("b.xml"), file("Z\t.txt")];
         assert_eq!(
             name_tree(&mixed, &refs, <[u8]>::to_vec),
@@ -174,7 +173,6 @@ mod tests {
                 (utf16("é.xml"), Ref::new(1)),
             ]
         );
-        // Keys are sorted as written, then encoded (encrypted).
         let tree = name_tree(&ascii, &refs, |k| k.iter().rev().copied().collect());
         assert_eq!(tree[0], (b"txt.C".to_vec(), Ref::new(3)));
     }

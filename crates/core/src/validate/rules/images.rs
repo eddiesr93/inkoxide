@@ -33,7 +33,7 @@ impl Checker<'_> {
     /// Image `id` at `field`: an id of an image given, when they are.
     pub(super) fn image_ref(&mut self, field: &str, id: &str) {
         if !self.id(Some(field), id) {
-            return; // reported by `id`
+            return;
         }
         let Some(images) = self.images else { return };
         let Some(data) = images.get(id) else {
@@ -61,7 +61,6 @@ impl Checker<'_> {
         }
         match data.decoded(&ImageCrateDecoder) {
             Err(e) => self.err(Code::InvalidImage, Some(field), message(&e)),
-            // Text is laid out with the document's fonts.
             Ok(img) if self.doc.fonts.is_empty() && img.has_text() => self.err(
                 Code::InvalidImage,
                 Some(field),

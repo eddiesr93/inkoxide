@@ -55,7 +55,6 @@ fn a_fallback_no_character_needs_renders_as_if_registered() {
     let expected = render(&d, &store(&ALL), &[]).unwrap();
     let pdf = render(&d, &store(&WITHOUT_NOTO), &["NotoSans-Regular"]).unwrap();
     assert!(pdf == expected, "the PDF differs");
-    // Registered after all, it is an ordinary font.
     let registered = render(&d, &store(&ALL), &["NotoSans-Regular"]).unwrap();
     assert!(
         registered == expected,
@@ -65,7 +64,6 @@ fn a_fallback_no_character_needs_renders_as_if_registered() {
 
 #[test]
 fn a_character_only_the_fallback_has_needs_it() {
-    // Inter has no U+01C4 (Ǆ); Noto Sans has.
     let d = doc("Hello \u{01C4}", "Inter-Regular");
     let err = render(&d, &store(&WITHOUT_NOTO), &["NotoSans-Regular"]).unwrap_err();
     assert_eq!(err.code(), "NOT_LOADED");
@@ -100,15 +98,12 @@ fn only_deferred_fonts_may_be_missing() {
     let d = doc("Hello", "Inter-Regular");
     let err = render(&d, &store(&WITHOUT_NOTO), &[]).unwrap_err();
     assert_eq!(err.code(), "FONT_NOT_REGISTERED", "{err}");
-    // With no registered font to stand in, every deferred one is needed.
     let err = render(&d, &store(&[]), &ALL).unwrap_err();
     assert_eq!(err.code(), "NOT_LOADED", "{err}");
 }
 
 #[test]
 fn a_run_in_a_deferred_font_needs_no_fallback_until_it_is_registered() {
-    // Inter has no U+01C4; Noto Sans has. Until Inter is registered, its characters are not
-    // looked for in the fallbacks: the render names Inter alone.
     let d = doc("Hello \u{01C4}", "Inter-Regular");
     let deferred = ["Inter-Regular", "NotoSans-Regular"];
     let needs = |registered: &FontStore| match render(&d, registered, &deferred) {
@@ -117,7 +112,6 @@ fn a_run_in_a_deferred_font_needs_no_fallback_until_it_is_registered() {
         Ok(_) => panic!("rendered"),
     };
     assert_eq!(needs(&store(&["RobotoMono-Regular"])), ["Inter-Regular"]);
-    // With Inter registered, the character needs the fallback.
     assert_eq!(needs(&store(&WITHOUT_NOTO)), ["NotoSans-Regular"]);
     let expected = render(&d, &store(&ALL), &[]).unwrap();
     let registered = render(&d, &store(&ALL), &deferred).unwrap();

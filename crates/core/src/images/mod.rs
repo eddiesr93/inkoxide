@@ -303,8 +303,6 @@ impl ImageSet {
             }
         }
 
-        // Dedupe by content; keys are numbered in hash order, then in
-        // order of first appearance, so numbering is deterministic.
         let mut seen = HashSet::new();
         let mut unique: Vec<&Arc<ImageData>> = Vec::new();
         for (_, d) in found.iter().chain(&backgrounds).chain(&runs) {
@@ -590,12 +588,9 @@ impl ImageSet {
             h: ch,
         } = geo.content_box();
         let bx = Rect::new(cx + ctx.dx, cy + ctx.shift + ctx.dy, cw, ch);
-        // `borderRadius` rounds the image without `overflow: hidden`.
         let radii = crate::paint::content_radii(&node.style, geo);
         let placement = ImagePlacement::new(*fit, *object_position);
         let draw = |ops: &mut Vec<crate::paint::Op>| self.paint_in(key, bx, placement, &radii, ops);
-        // Taller than a page, an image is sliced across pages; its text
-        // goes with the slice on the page it starts on.
         let first = ctx.window.is_none_or(|w| w.starts(cy + ctx.shift));
         let alt = alt.as_deref().filter(|_| first && bx.w > 0.0 && bx.h > 0.0);
         let space = crate::paint::SpaceAt {
@@ -625,7 +620,6 @@ impl ImageSet {
         let intrinsic = self.intrinsic_of(key);
         let ImagePlacement { fit, position } = placement;
         let (rect, clip) = match (&img.body, fit) {
-            // The box is the SVG's viewport, which its `viewBox` fits.
             (
                 ImageBody::Svg {
                     view_box: Some(vb), ..
@@ -701,8 +695,6 @@ fn place(start: f32, p: LengthPercent, free: f32) -> f32 {
 /// (y down), honouring the EXIF orientation (1–8).
 pub(crate) fn image_matrix(orientation: u8, rect: Rect) -> [f32; 6] {
     let Rect { x, y, w, h } = rect;
-    // Display coords (s, t) as affine functions of stored-pixel coords
-    // (a, b), both normalised with y down: s = sa·a + sb·b + s0, likewise t.
     let (sa, sb, s0, ta, tb, t0) = match orientation {
         2 => (-1.0, 0.0, 1.0, 0.0, 1.0, 0.0),
         3 => (-1.0, 0.0, 1.0, 0.0, -1.0, 1.0),
@@ -713,7 +705,6 @@ pub(crate) fn image_matrix(orientation: u8, rect: Rect) -> [f32; 6] {
         8 => (0.0, 1.0, 0.0, -1.0, 0.0, 1.0),
         _ => (1.0, 0.0, 0.0, 0.0, 1.0, 0.0),
     };
-    // PDF image space (u, v) has v up: a = u, b = 1 − v.
     [
         w * sa,
         h * ta,

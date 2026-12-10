@@ -264,7 +264,6 @@ describe('exports', () => {
   it('@inkoxide/react exports exactly the documented names', () => {
     expect(sorted(Object.keys(main))).toEqual(sorted(MAIN_VALUES));
     expect(declaredIn('index.ts')).toEqual(sorted([...MAIN_VALUES, ...MAIN_TYPES]));
-    // Only @inkoxide/react has them; the conformance suite leaves them out of the comparison.
     expect(declaredIn('compat.ts')).toEqual(sorted([...COMPAT_VALUES, ...COMPAT_TYPES]));
   });
 
@@ -280,7 +279,6 @@ describe('exports', () => {
 
   it('has an entry in package.json for each', () => {
     expect(pkg.exports).toEqual({
-      // In a browser bundle the package is its browser entry: no alias, and no Node binding.
       '.': { browser: './src/browser.ts', default: './src/index.ts' },
       './templates': './src/templates.ts',
       './browser': './src/browser.ts',

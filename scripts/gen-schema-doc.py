@@ -142,7 +142,6 @@ def type_of(p):
         return "`[` " + ", ".join(nested(i) for i in p["prefixItems"]) + " `]`"
     if t == "object" and "properties" in p:
         if p.get("required"):
-            # Every required key, with its type: `{min, max}` (`min`: …; `max`: …).
             req = p["required"]
             types = "; ".join(f"`{k}`: {nested(p['properties'][k])}" for k in req)
             return f"`{{{', '.join(req)}}}` ({types})"
@@ -218,7 +217,6 @@ def obj_section(name, d):
     return lines
 
 
-# The code table must list exactly the codes of `ValidationCode`.
 error_rs = (root / "crates/core/src/error.rs").read_text()
 engine_codes = re.findall(r'^\s*\w+ = "([A-Z_]+)",$', error_rs.split("validation_codes! {")[1].split("\n}")[0], re.M)
 table_codes = re.findall(r"^\| `([A-Z_]+)` \|", INTRO, re.M)

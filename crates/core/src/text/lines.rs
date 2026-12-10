@@ -37,7 +37,6 @@ pub(super) fn break_chunks(
         return LineLayout::default();
     }
     let mut b = Breaker::new(para, boxes);
-    // What `textWrap: pretty` may spend on this paragraph.
     let mut budget = optimal::Budget::new();
     let n = p.glyphs.len();
     let mut start = 0usize;
@@ -50,7 +49,6 @@ pub(super) fn break_chunks(
         }
         None => &p.breaks[..],
     };
-    // Chunks end at each forced break and at the end of the paragraph.
     let ends = breaks
         .iter()
         .enumerate()
@@ -61,7 +59,6 @@ pub(super) fn break_chunks(
         if end <= start {
             continue;
         }
-        // The opportunities inside the chunk.
         let inside = &breaks[first..last];
         first = (last + 1).min(breaks.len());
         match optimal::lines(&b, start, end, inside, &mut budget) {
@@ -255,8 +252,6 @@ impl<'a, 'p> Breaker<'a, 'p> {
         };
         metrics(&mut line, self.para);
         if self.boxes.banded() {
-            // The box, found over the tallest line, holds the line: no band
-            // (no float) reaches into it.
             let room = self.boxes.at(self.y, line.height);
             debug_assert!(
                 line_box.left >= room.left - 1e-3
@@ -289,8 +284,6 @@ impl<'a, 'p> Breaker<'a, 'p> {
         if !(2..=MAX_BALANCED_LINES).contains(&lines) {
             return None;
         }
-        // First fit makes no fewer lines in a narrower box: search for the
-        // narrowest that still makes `lines`.
         let (mut narrow, mut wide) = (0.0f32, full);
         for _ in 0..BALANCE_STEPS {
             let mid = f32::midpoint(narrow, wide);
@@ -335,8 +328,6 @@ impl<'a, 'p> Breaker<'a, 'p> {
                 bi += 1;
                 continue;
             }
-            // As in `greedy`: the line ends at the last break that fit, and
-            // the same opportunity is tried on the next line.
             start = last_fit.take()?;
             lines += 1;
             if lines >= MAX_BALANCED_LINES {
@@ -376,13 +367,9 @@ impl<'a, 'p> Breaker<'a, 'p> {
                 Some((lp, lk)) => {
                     self.push(start, lp, lk);
                     start = lp;
-                    // Re-examine the same opportunity against the new start.
                 }
-                // Beside a float, a line that does not fit moves down to
-                // where there is more room (CSS 2.2 §9.5).
                 None if self.move_down() => {}
                 None if !self.para.style.wrap() => {
-                    // pre / nowrap: overflow instead of breaking words.
                     self.push(start, pos, kind);
                     if kind == BreakKind::Mandatory {
                         return;
@@ -391,9 +378,6 @@ impl<'a, 'p> Breaker<'a, 'p> {
                     bi += 1;
                 }
                 None => {
-                    // A single unbreakable word wider than the line: break it
-                    // between clusters (overflow-wrap: break-word; min-content
-                    // still counts the word whole).
                     let mut e = start + 1;
                     while e < pos
                         && (p.glyphs[e].cluster == p.glyphs[e - 1].cluster
@@ -401,7 +385,6 @@ impl<'a, 'p> Breaker<'a, 'p> {
                     {
                         e += 1;
                     }
-                    // Never split a cluster.
                     while e < pos && p.glyphs[e].cluster == p.glyphs[e - 1].cluster {
                         e += 1;
                     }
@@ -547,7 +530,6 @@ fn apply_ellipsis(line: &mut Line, para: &Para<'_>, max_width: f32, prefix: &[f3
         && (prefix[e] - prefix[s] + ell_w > max_width + WIDTH_EPS || p.glyphs[e - 1].is_space())
     {
         e -= 1;
-        // Keep whole clusters.
         while e > s && p.glyphs[e].cluster == p.glyphs[e - 1].cluster {
             e -= 1;
         }
@@ -574,14 +556,10 @@ fn metrics(line: &mut Line, para: &Para<'_>) {
         fonts,
     } = *para;
     let (mut above, mut below) = (0.0f32, 0.0f32);
-    // Heights of the objects aligned to the line's top or bottom, which
-    // depend on the rest of the line.
     let mut ends: Vec<(f32, bool)> = Vec::new();
     let mut add = |seg: &super::Segment| {
         let run = &runs[seg.run as usize];
         if let Some(o) = seg.object {
-            // An image reaches where its alignment puts it; the run's font
-            // still makes the strut, below.
             let object = &p.objects[o as usize];
             match object.extent(run, fonts) {
                 Some((a, b)) => {
@@ -603,7 +581,6 @@ fn metrics(line: &mut Line, para: &Para<'_>) {
             let gap = m.line_gap * scale / 2.0;
             (asc + gap, desc + gap)
         };
-        // A raised run reaches higher, a lowered one lower.
         let shift = baseline_shift(run, fonts);
         above = above.max(a + shift);
         below = below.max(b - shift);
@@ -618,14 +595,10 @@ fn metrics(line: &mut Line, para: &Para<'_>) {
         }
     }
     if !any {
-        // Empty line (e.g. between two newlines): metrics of the segment the
-        // line starts in, else the first one.
         if let Some(seg) = p.segment_of(s).or(p.segments.first()) {
             add(seg);
         }
     }
-    // An object at the line's top reaches down from it, one at the bottom
-    // up from it; either may make the line taller.
     for (h, top) in ends {
         if above + below < h {
             if top {

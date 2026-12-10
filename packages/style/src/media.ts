@@ -1,7 +1,3 @@
-// Media queries for the page size: the subset of Media Queries 4 that has a meaning on a page of
-// paper. A query is parsed once and matched against each page size; matching is a pure function
-// of the query and the size, so output stays deterministic.
-
 import { NUMBER_SOURCE, PT_PER_UNIT, ValueError } from './values.ts';
 
 /** The size of a page, in points: its whole sheet, margins included. */
@@ -165,7 +161,6 @@ const FEATURES: ReadonlyMap<string, Feature> = new Map<string, Feature>([
         if (v !== 'portrait' && v !== 'landscape') {
           throw new ValueError(`orientation is portrait or landscape, not "${v}"`);
         }
-        // A square page is portrait; sides compare to 1/100 pt, as lengths do.
         return v === 'portrait'
           ? (p) => toHundredths(p.height) >= toHundredths(p.width)
           : (p) => toHundredths(p.width) > toHundredths(p.height);
@@ -239,11 +234,9 @@ class Parser {
   /** `[not|only]? type [and condition]?`, or a condition. */
   private query(): Test {
     const t = this.peek();
-    // `not` before a media type, not before a condition (`not (…)`).
     const typed = t?.t === 'ident' && (t.v !== 'not' || this.tokens[this.i + 1]?.t === 'ident');
     if (!typed) return this.condition(true);
     const not = this.word('not');
-    // `only` hid queries from old browsers; it changes nothing.
     if (!not) this.word('only');
     const type = this.mediaType();
     const rest = this.word('and') ? this.condition(false) : undefined;
@@ -315,7 +308,6 @@ class Parser {
       feature(name);
       return () => true;
     }
-    // `value op name [op value]`.
     this.i--;
     const low = this.value();
     const op1 = this.next();
@@ -337,7 +329,6 @@ class Parser {
   private equals(name: string): Test {
     const prefix = /^(min|max)-/.exec(name)?.[1];
     if (!prefix) return feature(name).equals(this);
-    // `min-orientation` and `min-hover` are named whole in their error.
     const range = FEATURES.get(name.slice(prefix.length + 1))?.range;
     if (!range) return feature(name).equals(this);
     return range(prefix === 'min' ? '>=' : '<=', this.value());

@@ -55,7 +55,6 @@ test('pdfA writes PDF/A metadata and an output intent', () => {
   assert.match(one, /^%PDF-1\.4/);
   assert.match(one, /<pdfaid:part>1<\/pdfaid:part>/);
   assert.match(one, /\/CIDSet/);
-  // PDF/A-1b has no transparency; validate knows the level from the render's options.
   const veiled = JSON.stringify({
     version: 1,
     pages: [{ size: { width: 10, height: 10 }, children: [{ type: 'box', style: { opacity: 0.5 } }] }],
@@ -113,7 +112,6 @@ test('tagged writes a structure tree, and pdfUA PDF/UA-1 or -2 or the first thin
     () => ink.renderSync(ok, { pdfUA: '2', pdfA: true }),
     (e) => e.code === 'INVALID_ARGUMENT' && e.path === 'options.pdfUA',
   );
-  // PDF/UA's needs are the render's: validate checks them with its options.
   const bare = doc({ title: 'Form', lang: 'en' }, { name: 'agree', kind: 'checkbox' });
   assert.deepStrictEqual(ink.validate(bare), []);
   assert.deepStrictEqual(
@@ -151,7 +149,6 @@ test('encryption encrypts with passwords and permissions, and never echoes them'
   assert.match(pdf, /\/P -1324\b/);
   assert.match(pdf, /\/Encrypt \d+ 0 R/);
   assert.ok(!pdf.includes(secret));
-  // Deterministic.
   assert.strictEqual(Buffer.from(await ink.render(doc, { encryption })).toString('latin1'), pdf);
   const rejected = (path) => (e) => {
     assert.ok(e instanceof ink.InkoxideError, `${e}`);
@@ -180,7 +177,6 @@ test('encryption encrypts with passwords and permissions, and never echoes them'
       'options.encryption.permissions.printing',
     ],
     [{ encryption: { userPassword: secret }, pdfA: true }, 'options.encryption'],
-    // Wrong types are refused before napi, whose message would show the value.
     [{ encryption: secret }, 'options.encryption'],
     [{ encryption: [secret] }, 'options.encryption'],
     [{ encryption: { userPassword: 1234, ownerPassword: secret } }, 'options.encryption.userPassword'],
@@ -199,7 +195,6 @@ test('encryption encrypts with passwords and permissions, and never echoes them'
 test('encryption takes Unicode passwords, and entropy makes each render differ', async () => {
   const doc = fixture('docs/invoice.json');
   const render = (encryption) => Buffer.from(ink.renderSync(doc, { encryption })).toString('latin1');
-  // SASLprep: the same password, composed or not, gives the same file.
   assert.strictEqual(render({ userPassword: 'ärger' }), render({ userPassword: 'a\u0308rger' }));
   assert.match(render({ userPassword: 'parolă', ownerPassword: 'סיסמה' }), /\/R 6/);
   const bytes = new Uint8Array(32).fill(7);
@@ -236,7 +231,6 @@ test('attachments are passed per render, and a missing one is named', async () =
   assert.throws(() => ink.renderSync(doc), { code: 'ATTACHMENT_NOT_REGISTERED', path: 'attachments[0].src' });
 });
 
-// In WebAssembly, render runs on the calling thread, which a page keeps free with a worker.
 test('render does not block the event loop', { skip: wasm }, async () => {
   const doc = fixture('docs/table-split-header-repeat.json');
   let ticks = 0;
@@ -257,7 +251,6 @@ test('threads: 1 renders run side by side', { skip: wasm || availableParallelism
   };
   const one = await time(() => ink.render(doc, opts));
   const four = await time(() => Promise.all([1, 2, 3, 4].map(() => ink.render(doc, opts))));
-  // On one shared thread, four renders would take four times as long as one.
   assert.ok(four < 3 * one, `4 concurrent renders: ${four.toFixed(0)} ms, 1: ${one.toFixed(0)} ms`);
 });
 
@@ -370,7 +363,6 @@ test('render options of the wrong type are INVALID_ARGUMENT at their path', asyn
       { encryption: { userPassword: 'u', permissions: { printing: true } } },
       'options.encryption.permissions.printing',
     ],
-    // napi refuses null where it takes undefined.
     [{ threads: null }, 'options.threads'],
     [{ images: null }, 'options.images'],
     [{ attachments: null }, 'options.attachments'],
@@ -396,7 +388,6 @@ test('out-of-range numeric options are INVALID_ARGUMENT, not converted', async (
     assert.strictEqual(e.path, `options.${option}`);
     return true;
   };
-  // WebAssembly has one thread, unless it has a pool.
   const most = wasm && !pooled ? 1 : 256;
   for (const threads of [0, -1, 1.5, most + 1, 100000, NaN, Infinity, 2 ** 32 + 1]) {
     assert.throws(() => ink.renderSync(doc, { threads }), rejected('threads'), `threads: ${threads}`);
@@ -410,7 +401,6 @@ test('out-of-range numeric options are INVALID_ARGUMENT, not converted', async (
     );
   }
   assert.ok(ink.renderSync(doc, { threads: most, compressionLevel: 0 }).length > 0);
-  // A bad creation date is the caller's argument too, not a document problem.
   assert.throws(() => ink.renderSync(doc, { creationDate: 'yesterday' }), rejected('creationDate'));
 });
 
@@ -425,7 +415,6 @@ test('a span at the integer bound is INVALID_TABLE in every binding', () => {
         },
       ],
     });
-  // What these spans reach is past a 32-bit usize, as in WebAssembly.
   const wide = table([{ cells: [{}, { colSpan: 4294967295 }] }]);
   const tall = table([{ cells: [{}, {}] }, { cells: [{ rowSpan: 4294967295 }, {}] }]);
   assert.deepStrictEqual(
@@ -486,7 +475,6 @@ test('PDF/A-1b masks binary alpha, and flattenAlpha draws partial alpha on white
     [],
   );
   assert.doesNotMatch(render('logo', { flattenAlpha: true }), /\/SMask|\/ImageMask/);
-  // The options' own problems: invalid values are reported, wrong types thrown.
   assert.deepStrictEqual(
     ink.validate(doc('gif'), undefined, undefined, { ...options, creationDate: 'soon' }).map((e) => e.path),
     ['options.creationDate'],
@@ -544,15 +532,12 @@ test('the module exports only the public API', () => {
 });
 
 test('engine failures are coded errors, never a crash', async () => {
-  // A panic behind the boundary becomes INTERNAL.
   assert.throws(
     () => ink.InkoxideError.__testPanic(),
     (e) => e instanceof ink.InkoxideError && e.code === 'INTERNAL',
   );
-  // In WebAssembly it ends the instance; the next call has a new one, with the same fonts.
   const invoice = fixture('docs/invoice.json');
   assert.ok(ink.renderSync(invoice).length > 0);
-  // Hostile input is a structured error.
   const deep = '{"type":"box","children":['.repeat(5000) + ']}'.repeat(5000);
   await assert.rejects(
     ink.render(`{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[${deep}]}]}`),
@@ -581,7 +566,6 @@ test('registered hyphenation patterns win over the built-in ones', () => {
     assert.strictEqual(ink.unregisterHyphenationPatterns('en-US'), true);
   }
   assert.deepStrictEqual(ink.renderSync(doc, { compress: false }), without);
-  // The document is en-US: patterns for en-GB leave it alone.
   ink.registerHyphenationPatterns('en_gb', patterns);
   try {
     assert.deepStrictEqual(ink.renderSync(doc, { compress: false }), without);
@@ -603,12 +587,10 @@ test(
     const without = ink.renderSync(doc, { compress: false });
     ink.registerHyphenationPatterns('en-US', patterns);
     const withPatterns = ink.renderSync(doc, { compress: false });
-    // Removed under another spelling of the tag: the new instance does not have them.
     assert.strictEqual(ink.unregisterHyphenationPatterns('EN_us'), true);
     assert.throws(() => ink.InkoxideError.__testPanic());
     assert.strictEqual(ink.unregisterHyphenationPatterns('en-US'), false);
     assert.deepStrictEqual(ink.renderSync(doc, { compress: false }), without);
-    // Replaced under another spelling: the new instance has the last ones registered.
     ink.registerHyphenationPatterns('en-US', patterns);
     ink.registerHyphenationPatterns('EN-US', '\\patterns{1a}');
     ink.registerHyphenationPatterns('en-US', patterns);
@@ -648,7 +630,6 @@ test(
     );
     const pdf = await ink.render(doc);
     assert.deepStrictEqual(ink.renderSync(doc), pdf);
-    // After a trap, a new instance has them too.
     assert.throws(() => ink.InkoxideError.__testPanic());
     assert.deepStrictEqual(ink.renderSync(doc), pdf);
   },
@@ -672,9 +653,7 @@ test('the WebAssembly engine fetches the deferred fonts a document needs', { ski
       ],
     });
   const deferredFonts = { 'Deferred-Noto': noto };
-  // Not needed: renders without it.
   assert.ok(ink.renderSync(doc('Hello'), { deferredFonts }).length > 0);
-  // Inter has no U+01C4: the fallback is needed.
   assert.throws(
     () => ink.renderSync(doc('\u01C4'), { deferredFonts }),
     (e) => e.code === 'NOT_LOADED' && /Deferred-Noto/.test(e.message),
@@ -710,11 +689,9 @@ test(
         ],
       });
     try {
-      // Inter has every character: Noto is not fetched.
       assert.ok((await ink.render(doc('Hello'), { deferredFonts })).length > 0);
       assert.strictEqual(ink.unregisterFont('Deferred-Noto'), false);
       assert.strictEqual(ink.unregisterFont('Deferred-Inter'), true);
-      // Inter has no U+01C4: once Inter is loaded, Noto is fetched too.
       const pdf = await ink.render(doc('Hello Ǆ'), { deferredFonts });
       assert.deepStrictEqual(ink.renderSync(doc('Hello Ǆ'), { deferredFonts }), pdf);
       assert.strictEqual(ink.unregisterFont('Deferred-Noto'), true);

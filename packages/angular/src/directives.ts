@@ -1,12 +1,3 @@
-// The Angular directives of the browser entry: a frame that shows a document in the browser's own
-// PDF viewer, a link that downloads it, and a template that gets the render's state.
-//
-// They are declared as Angular's partial compilation writes a library (`ɵɵngDeclareDirective`),
-// with the types it writes in the declaration files: the application's build reads them and links
-// the directives like those of any library, and a template compiled just in time compiles them
-// too. So this package needs no Angular compiler of its own; the conformance tests compile an
-// application with one (packages/conformance/test/angular-aot.test.ts).
-
 import * as i0 from '@angular/core';
 import { effect, ElementRef, inject, input, Renderer2, TemplateRef, ViewContainerRef } from '@angular/core';
 import { type BrowserRenderOptions, viewerUrl } from '@inkoxide/render/browser';
@@ -14,10 +5,6 @@ import { type BrowserRenderOptions, viewerUrl } from '@inkoxide/render/browser';
 import { injectPdf, type InjectPdfResult } from './helpers.ts';
 import type { Renderable } from './template.ts';
 
-// The declarations as the linker reads them; Angular's types leave out `minVersion`, which it needs.
-// The fields' types are those Angular's compiler writes in a library's declaration files, which an
-// application's build reads, as written (selector, inputs, `exportAs`): without them, it does not
-// see a directive.
 type FactoryDeclaration = Parameters<typeof i0.ɵɵngDeclareFactory>[0];
 type DirectiveDeclaration = Parameters<typeof i0.ɵɵngDeclareDirective>[0];
 
@@ -45,7 +32,6 @@ export class InkPdfViewer {
       if (url === null) renderer.removeAttribute(frame, 'src');
       else renderer.setAttribute(frame, 'src', viewerUrl(url, this.toolbar()));
     });
-    // A frame has no place for an error: without this, a render that failed shows an empty frame.
     effect(() => {
       const error = this.pdf.error();
       if (error) console.error(error);

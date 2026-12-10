@@ -26,7 +26,7 @@ WORDS = ("analysis revenue quarterly performance growth market segment customer 
          "implementation measurable outcomes stakeholder engagement sustainability digital "
          "transformation infrastructure investment portfolio diversification risk mitigation "
          "headcount margin pricing contract renewal pipeline conversion inventory turnover").split()
-BODY = 10  # body text size
+BODY = 10
 REGIONS = ["North", "South", "East", "West", "Central", "Export"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
 

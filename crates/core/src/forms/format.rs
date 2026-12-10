@@ -62,7 +62,6 @@ pub(crate) fn display(f: &FieldFormat, value: &str) -> Option<Shown> {
         FormatKind::Number | FormatKind::Percent => number(f, value),
         FormatKind::Date => plain(dated(f.pattern.as_deref()?, parse_local(value)?)),
         FormatKind::Time => {
-            // A time, or a date with a time: not a date alone.
             let t = match value.split_once('T') {
                 Some(_) => parse_local(value),
                 None => parse_local_time(value),
@@ -496,7 +495,6 @@ mod tests {
             ));
             let s = display(&f, v).unwrap();
             assert_eq!((s.text.as_str(), s.red), (want, red), "{style}");
-            // Positive numbers are never red.
             assert!(!display(&f, "1").unwrap().red);
         }
         assert_eq!(
@@ -558,7 +556,6 @@ mod tests {
         let time = r#"{"type":"time","pattern":"HH:MM"}"#;
         assert_eq!(shown(time, "18:30"), "18:30");
         assert_eq!(shown(time, "2026-01-01T09:15"), "09:15");
-        // Dates and times are stored as shown; numbers as they are.
         assert_eq!(stored(&fmt(time), "18:30:00").unwrap(), "18:30");
         assert_eq!(
             stored(&fmt(r#"{"type":"number"}"#), "-1.5").unwrap(),
@@ -632,9 +629,7 @@ mod tests {
         ] {
             assert!(check_pattern(p, FormatKind::Date).is_err(), "{p}");
         }
-        // At most `MAX_PATTERN` characters.
         assert_eq!(check_pattern(&"d ".repeat(32), FormatKind::Date), Ok(()));
-        // A time shows only the time letters.
         for p in ["dd HH", "HH mm", "yy", "HH:MM d"] {
             assert!(check_pattern(p, FormatKind::Time).is_err(), "{p}");
         }
@@ -679,8 +674,6 @@ mod tests {
             r#"AFTime_FormatEx("HH:MM");"#
         );
         assert_eq!(s(r#"{"type":"phone"}"#).1, "AFSpecial_Format(2);");
-        // The defaults React gives a format written with the other key
-        // names: no decimals, no thousands separator.
         let other = r#"{"type":"number","decimals":0,"separators":"1234.56"}"#;
         assert_eq!(s(other).1, r#"AFNumber_Format(0, 1, 0, 0, "", true);"#);
         assert_eq!(shown(other, "1250"), "1250");

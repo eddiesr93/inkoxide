@@ -1,5 +1,3 @@
-// `@inkoxide/react/templates`: React templates served by id, with a zod schema for their data
-// (GUIDE.md, "Serving templates"). test/exports.test.ts pins the list.
 export {
   type GenerateOptions,
   parseData,

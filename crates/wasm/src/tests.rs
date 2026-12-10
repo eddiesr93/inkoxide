@@ -41,12 +41,10 @@ fn images_buffer(images: &[(&str, &[u8])]) -> Vec<u8> {
 fn call(f: impl FnOnce(&mut dyn FnMut(&[u8]) -> (*mut u8, usize)) -> u32) -> (u32, Vec<u8>) {
     let mut alloc = |bytes: &[u8]| {
         let ptr = ink_alloc(bytes.len());
-        // SAFETY: `ink_alloc` gave `bytes.len()` writable bytes at `ptr`.
         unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len()) };
         (ptr, bytes.len())
     };
     let status = f(&mut alloc);
-    // SAFETY: the result stays put until the next call.
     let result = unsafe { std::slice::from_raw_parts(ink_result_ptr(), ink_result_len()) }.to_vec();
     ink_result_free();
     (status, result)
@@ -62,7 +60,6 @@ fn renders_as_the_engine_does() {
         let (o, ol) = alloc(options);
         let (i, il) = alloc(&[]);
         let (f, fl) = alloc(&[]);
-        // SAFETY: buffers from `ink_alloc`, each passed once.
         unsafe { ink_render(d, dl, o, ol, i, il, f, fl) }
     });
     assert_eq!(status, 0, "{}", String::from_utf8_lossy(&pdf));
@@ -88,7 +85,6 @@ fn errors_are_json() {
         let (o, ol) = alloc(b"");
         let (i, il) = alloc(b"");
         let (f, fl) = alloc(b"");
-        // SAFETY: buffers from `ink_alloc`, each passed once.
         unsafe { ink_render(d, dl, o, ol, i, il, f, fl) }
     });
     assert_eq!(status, 1);
@@ -142,12 +138,9 @@ fn options_are_checked_at_their_path() {
             "{json}: {f:?}"
         );
     }
-    // NaN reads as the engine's own message reads it, without the value
-    // of anything else.
     assert!(path(r#"{"threads":"NaN"}"#).message.ends_with("found NaN"));
     let secret = path(r#"{"encryption":{"userPassword":"hunter2","permissions":{"copying":1}}}"#);
     assert!(!secret.message.contains("hunter2"));
-    // Entropy is an array of byte values, of 16 at least.
     let short = failed(render(
         EMPTY,
         br#"{"encryption":{"userPassword":"u","entropy":[1,2,3]}}"#,
@@ -261,7 +254,6 @@ fn hyphenation_patterns_come_when_a_render_needs_them() {
             let (o, ol) = alloc(b"");
             let (i, il) = alloc(b"");
             let (f, fl) = alloc(b"");
-            // SAFETY: buffers from `ink_alloc`, each passed once.
             unsafe { ink_render(d, dl, o, ol, i, il, f, fl) }
         })
     };
@@ -273,7 +265,6 @@ fn hyphenation_patterns_come_when_a_render_needs_them() {
         let (status, _) = call(|alloc| {
             let (f, fl) = alloc(b"de");
             let (a, al) = alloc(&automaton);
-            // SAFETY: buffers from `ink_alloc`, each passed once.
             unsafe { ink_register_builtin_hyphenation(f, fl, a, al) }
         });
         assert_eq!(status, 0);

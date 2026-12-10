@@ -4,9 +4,6 @@ import { defineConfig } from 'vitest/config';
 
 import { pdfTemplates } from './packages/vue/src/vite.ts';
 
-// The single-file components of the Vue tests and the conformance suite, compiled for Inkoxide's
-// renderer, as `@inkoxide/vue/vite` does in a server build; Svelte's, for the server in Node and
-// for the client in the DOM tests.
 const plugins = [pdfTemplates(vue()), svelte()];
 const timeouts = { testTimeout: 30_000, hookTimeout: 60_000 };
 
@@ -25,7 +22,6 @@ export default defineConfig({
         },
       },
       {
-        // As in a browser: the `browser` exports of the packages (Svelte's client runtime).
         extends: true,
         resolve: { conditions: ['browser'] },
         test: {

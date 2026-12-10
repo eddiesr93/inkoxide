@@ -147,20 +147,16 @@ fn a_paragraph_outlines_each_line_and_the_runs_on_it() {
     let baselines = shapes(p, BASELINE);
     assert!(lines.len() >= 3, "{lines:?}");
     assert_eq!(baselines.len(), lines.len());
-    // Line boxes stack from the top of the content box, centred in it.
     let mut top = content.y;
     for (l, b) in lines.iter().zip(&baselines) {
         assert!((l.y - top).abs() < 1e-3, "{l:?}");
         top += l.h;
         let (left, right) = (l.x - content.x, content.x + content.w - l.x - l.w);
         assert!((left - right).abs() < 1e-3, "{l:?} in {content:?}");
-        // The baseline crosses the line box.
         assert_eq!((b.x, b.w), (l.x, l.w));
         assert!(b.y > l.y && b.y < l.y + l.h);
     }
     assert!((top - (content.y + content.h)).abs() < 1e-3);
-    // Runs alternate colours; each is in a line box, as high as its size
-    // (Inter: ascender 1984, descender -494, 2048 units per em).
     let even = shapes(p, RUN[0]);
     let odd = shapes(p, RUN[1]);
     let inter = |size: f32| size * (1984.0 + 494.0) / 2048.0;
@@ -180,7 +176,6 @@ fn a_paragraph_outlines_each_line_and_the_runs_on_it() {
             .unwrap_or_else(|| panic!("{r:?} in no line"));
         assert!(r.x >= line.x - 1e-3 && r.x + r.w <= line.x + line.w + 1e-3);
     }
-    // Still one outlined content box, and no text drawn for the outline.
     assert_eq!(outlines(p).len(), 1);
 }
 
@@ -199,14 +194,11 @@ fn a_paragraph_split_across_pages_outlines_the_lines_on_each_page() {
         }
         total += lines.len();
     }
-    // One line outline per line of the paragraph: one run in one font
-    // draws one text op per line.
     let texts: usize = pages
         .iter()
         .map(|p| p.ops.iter().filter(|op| matches!(op, Op::Text(_))).count())
         .sum();
     assert_eq!(total, texts);
-    // Without `debug`, nothing of it.
     for p in &self::pages(&json.replace(r#""debug":true"#, r#""debug":false"#)) {
         assert!(shapes(p, LINE).is_empty() && shapes(p, RUN[0]).is_empty());
     }
@@ -226,7 +218,6 @@ fn nested_boxes_show_margin_border_padding_and_content() {
     let pages = pages(&json);
     assert_eq!(pages.len(), 1);
     let p = &pages[0];
-    // The outer box and its first child; the second child has no `debug`.
     assert_eq!(
         outlines(p),
         [
@@ -256,8 +247,6 @@ fn nested_boxes_show_margin_border_padding_and_content() {
             Rect::new(20.0, 20.0, 160.0, 30.0)
         )]
     );
-    // One label each, at the top-left corner of the border box; the child's
-    // moves to its top-right corner rather than cover the parent's.
     let l = labels(p);
     assert_eq!(l.len(), 2);
     assert_eq!((l[0].x, l[0].y), (15.0, 15.0));
@@ -275,8 +264,6 @@ fn a_box_split_across_pages_is_outlined_on_each_page() {
     );
     let pages = pages(&json);
     assert_eq!(pages.len(), 2);
-    // Laid out 120 high; pagination pushes the second child to page 2,
-    // so the box is painted 160 high: sliced at each page's band.
     assert_eq!(
         outlines(&pages[0]),
         [Outline {
@@ -291,7 +278,6 @@ fn a_box_split_across_pages_is_outlined_on_each_page() {
             clipped: true
         }]
     );
-    // Each slice carries its label at its own top.
     for p in &pages {
         let l = labels(p);
         assert_eq!(l.len(), 1);
@@ -340,8 +326,6 @@ fn a_fixed_element_is_outlined_on_every_page() {
     );
     let pages = pages(&json);
     assert_eq!(pages.len(), 2);
-    // Placed in the page content box on every page, and not clipped to
-    // the flow's band, like the element itself.
     for p in &pages {
         assert_eq!(
             outlines(p),
@@ -365,8 +349,6 @@ fn an_overlay_under_the_flow_is_outlined_unclipped() {
                             "width":30,"height":20,"zIndex":-1}}}}]}}]}}"#
     );
     let pages = pages(&json);
-    // Outlined in paint order, the overlay first; reaching into the
-    // margin, it is not clipped to the flow's band.
     assert_eq!(
         outlines(&pages[0]),
         [
@@ -384,8 +366,6 @@ fn an_overlay_under_the_flow_is_outlined_unclipped() {
 
 #[test]
 fn an_overlay_with_page_numbers_is_outlined_as_laid_out_on_each_page() {
-    // Shrink-wrapped text with page numbers, fixed in the top-left corner,
-    // over a flow of three pages.
     let overlay = |runs: &str| {
         format!(
             r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
@@ -416,8 +396,6 @@ fn an_overlay_with_page_numbers_is_outlined_as_laid_out_on_each_page() {
         })
         .collect();
     assert_eq!(widths.len(), 3);
-    // Each page's box is the one its own digits need: as wide as the same
-    // text written out, not as wide as the `999` stand-ins.
     for (k, w) in widths.iter().enumerate() {
         let written = overlay(&run(&format!(r#""text":"Page {} of 3""#, k + 1)));
         let want = outlines(&pages(&written)[0])[0].content.w;
@@ -440,9 +418,7 @@ fn debug_on_the_page_outlines_every_element() {
     );
     let pages = pages(&json);
     let o = outlines(&pages[0]);
-    // Page, table, row, two cells, their two children, header.
     assert_eq!(o.len(), 8, "{o:?}");
-    // The page: its content area, inside its margins.
     assert_eq!(o[0].content, Rect::new(10.0, 20.0, W - 20.0, H - 40.0));
     assert_eq!(
         rings(&pages[0], MARGIN)[0],
@@ -451,7 +427,6 @@ fn debug_on_the_page_outlines_every_element() {
             Rect::new(10.0, 20.0, W - 20.0, H - 40.0)
         )
     );
-    // Table, row, then each cell and its content.
     let flow: Vec<Rect> = o[1..7].iter().map(|o| o.content).collect();
     let half = (W - 20.0) / 2.0;
     assert_eq!(
@@ -488,7 +463,6 @@ fn a_rotated_box_is_outlined_in_its_own_transform() {
             _ => None,
         })
         .unwrap();
-    // The outline uses the transform the box was painted with.
     let outline = ops[..stroke]
         .iter()
         .rev()
@@ -566,7 +540,6 @@ fn debug_adds_no_text_links_or_fields() {
     };
     let (plain, plain_marks) = paint(&rich(""));
     let (debug, debug_marks) = paint(&rich(r#","debug":true"#));
-    // Several pages, each with the header's text.
     assert!(plain.len() > 1);
     assert!(plain.iter().all(|p| !p.is_empty()));
     let all = plain.concat();
@@ -600,7 +573,6 @@ fn outlined_elements_on_one_page_render_in_linear_time() {
         let start = std::time::Instant::now();
         let pages = pages(&json);
         let took = start.elapsed();
-        // The page and every box.
         assert_eq!(labels(&pages[0]).len(), n + 1);
         took
     });

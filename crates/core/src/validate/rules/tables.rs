@@ -46,8 +46,6 @@ impl Checker<'_> {
             );
             return;
         }
-        // Occupancy: the row each column is covered until (exclusive) by a
-        // rowSpan from above.
         let mut busy = vec![0usize; ncols];
         self.at("rows", |c| {
             for (ri, row) in t.rows.iter().enumerate() {
@@ -70,8 +68,6 @@ impl Checker<'_> {
                                 while col < ncols && busy[col] > ri {
                                     col += 1;
                                 }
-                                // Saturating: on a 32-bit target a span near
-                                // u32::MAX would wrap past the column count.
                                 let span = cell.col_span.max(1) as usize;
                                 let rows_to = ri.saturating_add(cell.row_span as usize);
                                 if cell.col_span == 0 || cell.row_span == 0 {

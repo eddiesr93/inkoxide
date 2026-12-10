@@ -104,8 +104,6 @@ pub(crate) fn program(
     }
     let (data, length) = match font.compressed_program(|p| deflate(p, flate::LEVEL)) {
         Ok(whole) => whole,
-        // A variable font's instance over every glyph fails where one of
-        // them does not vary; the glyphs the document uses may still.
         Err(e) if !subset && font.data.outlines == crate::fonts::Outlines::Variable => {
             let glyphs: Vec<u16> = used.iter().copied().collect();
             let Some(p) = make_subset(font, &glyphs)? else {
@@ -233,8 +231,6 @@ pub(crate) fn write_font(
     let file = alloc.next();
     let cmap_ref = alloc.next();
     let map_ref = program.cid_to_gid.as_ref().map(|_| alloc.next());
-    // Only a subset needs one (ISO 19005-1, 6.3.5); PDF/A-2 and later
-    // need none, and check that one present is complete.
     let cid_set_ref = (profile.cid_set() && !program.tag.is_empty()).then(|| alloc.next());
     let vtype0 = vertical.then(|| alloc.next());
 
@@ -267,9 +263,6 @@ pub(crate) fn write_font(
     .base_font(Name(name));
     system_info(c.insert(Name(b"CIDSystemInfo")), &identity(out));
     let width = |g: u16| pdf_width(font, g);
-    // Dictionaries are not encrypted, so an encrypted file lists the
-    // widths of the whole font: those of the glyphs used would tell
-    // which they are.
     let (default_width, widths) = if out.is_encrypted() {
         let all: Vec<f32> = (0..font.glyph_count()).map(width).collect();
         whole_font_widths(&all)
@@ -285,7 +278,6 @@ pub(crate) fn write_font(
         Some(r) => {
             c.pair(Name(b"CIDToGIDMap"), r);
         }
-        // Only TrueType CIDFonts take a CIDToGIDMap.
         None if !cff => {
             c.cid_to_gid_map_predefined(Name(b"Identity"));
         }
@@ -300,8 +292,6 @@ pub(crate) fn write_font(
             };
         }
     }
-    // The metrics of most upright glyphs, so that a column of them needs
-    // few adjustments.
     let (vy, advance) = if vertical {
         let (vy, advance) = font.vertical_metrics();
         ((vy * to_1000).round(), (advance * to_1000).round())
@@ -324,9 +314,6 @@ pub(crate) fn write_font(
         flags |= FontFlags::SERIF;
     }
     let s = |v: f32| (v * to_1000).round();
-    // A variable font's `head` box is its default instance's, which an
-    // instance's outlines can exceed: theirs too, of every glyph, so that
-    // an encrypted file's box does not tell which glyphs are used.
     let bbox = if font.instance.is_some() {
         (0..font.glyph_count())
             .filter_map(|g| font.glyph_bbox(g))
@@ -349,7 +336,6 @@ pub(crate) fn write_font(
         .ascent(s(m.ascender))
         .descent(s(m.descender))
         .cap_height(s(m.cap_height))
-        // No reliable source in TrueType; the usual weight-based estimate.
         .stem_v((10.0 + 0.244 * (f32::from(m.weight) - 50.0)).round());
     if cff {
         d.font_file3(file);
@@ -473,7 +459,6 @@ fn width_runs(
     let Some(max) = max_array else {
         return runs;
     };
-    // Each `consecutive` entry is two array items: its start and widths.
     if runs.len() > max / 2 {
         if let (Some(&first), Some(&last)) = (used.first(), used.last()) {
             runs = vec![first..=last];
@@ -519,14 +504,11 @@ mod tests {
         let used = BTreeSet::from([1, 2, 3, 7, 9, 10]);
         assert_eq!(width_runs(&used, None), [1..=3, 7..=7, 9..=10]);
         assert_eq!(width_runs(&used, Some(8191)), [1..=3, 7..=7, 9..=10]);
-        // Pieces of at most `max` glyphs; past `max / 2` runs, one range
-        // from the first glyph to the last.
         assert_eq!(width_runs(&used, Some(6)), [1..=3, 7..=7, 9..=10]);
         assert_eq!(
             width_runs(&used, Some(2)),
             [1..=2, 3..=4, 5..=6, 7..=8, 9..=10]
         );
-        // Every other id: too many runs, so one range covers them all.
         let sparse: BTreeSet<u16> = (0..20_000).step_by(2).collect();
         let runs = width_runs(&sparse, Some(8191));
         assert_eq!(runs, [0..=8190, 8191..=16381, 16382..=19998]);
@@ -554,7 +536,6 @@ mod tests {
                 Each(9, vec![700.0])
             ]
         );
-        // Every glyph's width, read back.
         let mut read = [default; 11];
         for e in &entries {
             match e {
@@ -569,7 +550,6 @@ mod tests {
             }
         }
         assert_eq!(read.map(f32::to_bits), widths.map(f32::to_bits));
-        // Short runs join the `Each` before them; ties pick the smallest.
         let (default, entries) = whole_font_widths(&[1.0, 2.0, 2.0, 3.0, 3.0, 1.0]);
         assert_eq!(default.to_bits(), 1.0f32.to_bits());
         assert_eq!(entries, [Each(1, vec![2.0, 2.0, 3.0, 3.0])]);
@@ -579,7 +559,6 @@ mod tests {
 
     #[test]
     fn cid_sets_hold_every_cid_the_subset_holds() {
-        // A CFF subset: the CIDs used, and `.notdef`.
         assert_eq!(cid_set_bits(&BTreeSet::new(), false), [0x80]);
         assert_eq!(cid_set_bits(&BTreeSet::from([1, 7]), false), [0xC1]);
         assert_eq!(
@@ -587,7 +566,6 @@ mod tests {
             [0x90, 0x80, 0x40]
         );
         assert_eq!(cid_set_bits(&BTreeSet::from([u16::MAX]), false).len(), 8192);
-        // A TrueType subset: every CID its map covers, up to the last used.
         assert_eq!(cid_set_bits(&BTreeSet::new(), true), [0x80]);
         assert_eq!(
             cid_set_bits(&BTreeSet::from([3, 8, 17]), true),

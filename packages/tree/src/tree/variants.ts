@@ -52,7 +52,6 @@ export function stackVariants(variants: ReadonlyArray<{ node: SchemaNode; pages:
       if (v[k] !== undefined) (wrapper as unknown as Record<string, unknown>)[k] = v[k];
       delete v[k];
     }
-    // Both outlined: the wrapper holds the margins, the variant the border and padding.
     if (v.debug === true) wrapper.debug = true;
     const inner: Record<string, unknown> = { ...(v.style as Record<string, unknown> | undefined) };
     for (const k of OUTER_KEYS) {
@@ -62,7 +61,6 @@ export function stackVariants(variants: ReadonlyArray<{ node: SchemaNode; pages:
     inner.gridRow = { start: 1 };
     inner.gridColumn = { start: 1 };
     v.style = inner as Style;
-    // An own `pages` filter on the element narrows every variant.
     v.pages = pages as [number, ...number[]];
     wrapper.children?.push(v);
   }

@@ -1,22 +1,3 @@
-#!/usr/bin/env node
-// Checks that the WebAssembly build of the engine behaves as the native one:
-// - every fixtures/docs document, and every fixture image alone on a page, renders to the same
-//   bytes, and the one with files as PDF/A-3b too, whose file identifier hashes them. Those
-//   listed in fixtures/wasm-parity.json may differ only in numbers, by at most 1e-6 relative,
-//   and in the file identifier, compared with their streams decompressed. Whether they differ
-//   depends on the platform's math library: on Linux they are identical, on macOS they differ in
-//   the last digits;
-// - the fuzz seeds (the fixture fonts, malformed and limit fonts included, and the fixture
-//   images) register with the same outcome, and those that register render text with the same
-//   outcome and bytes;
-// - documents at the engine's limits (from crates/core/tests/limits.rs) fail with the same code
-//   and message, or render the same, in at most LIMIT_SECONDS.
-// Needs both builds: scripts/build-node.sh and scripts/build-wasm.sh.
-//
-// With --threads, the same checks compare the module with threads against the one-thread module
-// instead, on one thread and on pools of 3 and 8, and every render must give exactly the same
-// bytes. Needs scripts/build-wasm.sh and scripts/build-wasm.sh --threads.
-//   node scripts/wasm-parity.mjs [--threads]
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,11 +8,9 @@ const LIMIT_SECONDS = 20;
 const CREATION_DATE = '2026-10-08T00:00:00Z';
 const withThreads = process.argv.includes('--threads');
 
-// An instance of @inkoxide/wasm of its own (a query makes another module), started with `init`.
 async function wasmEngine(tag, ...init) {
   const engine = await import(`../packages/wasm/index.js?${tag}`);
   await engine.init(...init);
-  // renderSync cannot fetch the built-in hyphenation patterns: all of them, first.
   await engine.loadHyphenation(
     readdirSync(join(ROOT, 'crates/core/hyphenation'))
       .filter((f) => f.endsWith('.bin'))
@@ -40,7 +19,6 @@ async function wasmEngine(tag, ...init) {
   return engine;
 }
 
-// The engines compared, the first against each of the others.
 const threaded = new URL('../packages/wasm/inkoxide-threads.wasm', import.meta.url);
 const bindings = withThreads
   ? {
@@ -99,8 +77,6 @@ function agree(what, r) {
   return true;
 }
 
-// PDF text with its streams decompressed, without what moves when a number's digits change: the
-// file identifier, stream lengths and the cross-reference table after the last object.
 function normalised(pdf) {
   const text = Buffer.from(pdf).toString('latin1');
   const inflate = (_, data) => {
@@ -130,7 +106,6 @@ function closeEnough(a, b) {
   });
 }
 
-// Fonts: every fixture font, as the fixture tests register them, and the fuzz seeds.
 for (const f of files('fixtures/fonts', ['.ttf', '.otf'])) {
   for (const b of Object.values(bindings)) b.registerFont(stem(f), read('fixtures/fonts', f));
 }
@@ -142,8 +117,6 @@ for (const dir of ['fixtures/fonts/woff', 'fixtures/fonts/malformed', 'fixtures/
     if (agree(`register ${dir}/${f}`, r) && r[first].ok) seeds.push(`${dir}/${f}`);
   }
 }
-// Each seed that registers, rendering text: letters, digits, a ligature, accents, Arabic, an
-// emoji and a hyphen, which reach its cmap, shaping, outlines and subsetting.
 for (const seed of seeds) {
   const id = `seed-${seed.slice(seed.lastIndexOf('/') + 1)}`;
   const doc = JSON.stringify({
@@ -164,7 +137,6 @@ for (const seed of seeds) {
   );
 }
 
-// Two WebAssembly modules have one math library: they must give the same bytes.
 const allowed = withThreads ? { docs: [], images: [] } : JSON.parse(read('fixtures/wasm-parity.json'));
 let identical = 0;
 
@@ -187,7 +159,6 @@ function sameRender(what, name, allow, r) {
   if (same) identical++;
 }
 
-// Images: each fixture image alone in a document.
 const images = Object.fromEntries(
   files('fixtures/images', ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']).map((f) => [
     stem(f),
@@ -211,7 +182,6 @@ for (const [id, bytes] of Object.entries(images)) {
   );
 }
 
-// Fixture documents, with their own hyphenation patterns.
 const hyphenation = files('fixtures/hyphenation', ['.tex']);
 for (const f of files('fixtures/docs', ['.json'])) {
   const name = stem(f);
@@ -237,8 +207,6 @@ for (const f of files('fixtures/docs', ['.json'])) {
   }
 }
 
-// PDF/A, whose file identifier hashes the document's files and their names: the fixture with
-// files, at the one level that takes them.
 sameRender(
   'attachments as PDF/A-3b',
   'attachments',
@@ -248,7 +216,6 @@ sameRender(
   ),
 );
 
-// Documents at the engine's limits (crates/core/tests/limits.rs).
 const page = (children, fonts = [{ id: 'Inter-Regular', family: 'Inter' }], extra = {}) =>
   JSON.stringify({
     version: 1,

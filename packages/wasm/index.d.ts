@@ -1,8 +1,3 @@
-// Public contract of the `@inkoxide/wasm` npm package: the contract of the
-// `inkoxide` package (packages/inkoxide/index.d.ts), plus `init`,
-// `threadCount`, `loadHyphenation` and `clearCaches`. Hand-written; keep in sync with crates/wasm/src/lib.rs,
-// index.js and the `inkoxide` package.
-
 /**
  * Where the engine's WebAssembly module comes from: a URL (a relative one is
  * resolved against this module's URL), a `Response`, its bytes, or the module

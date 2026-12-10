@@ -485,7 +485,6 @@ impl RenderOptions {
                     "PDF/A does not allow encryption".into(),
                 ));
             }
-            // Assistive technology reads the content (ISO 14289-1, 7.16).
             Some(e)
                 if self.pdf_ua
                     && e.permissions
@@ -554,7 +553,6 @@ fn validate_with(
     images: Option<&ImageStore>,
 ) -> Vec<ValidationError> {
     match validate::parse(doc, format) {
-        // No profile: `validate` does not know the level.
         Ok(d) => validate::check(&d, fonts, &[], images, None, Profile::default()),
         Err(e) => vec![e],
     }
@@ -605,7 +603,6 @@ pub fn validate_with_options(
 /// again, with the same output. In WebAssembly the memory goes back to the
 /// instance for reuse, not to the host.
 pub fn clear_caches() {
-    // Every process-wide cache (a `SharedLru` static).
     images::CACHE.clear();
     images::svg::TEXT_TREES.clear();
     pdf::SUBSETS.clear();
@@ -630,15 +627,8 @@ pub fn render(
     images: &ImageStore,
 ) -> Result<Vec<u8>, InkoxideError> {
     let _span = tracing::debug_span!("render", bytes = doc.len()).entered();
-    // Rayon resumes a worker's panic, with its payload, in the thread that
-    // waits for it, so this also catches panics in parallel sections. The
-    // inputs are only read, and the process-wide caches recover from a
-    // lock poisoned by a panic (lru.rs, images/svg/limits.rs).
     catch_unwind(AssertUnwindSafe(|| match options.threads {
         None => render_inner(doc, format, options, fonts, images, true),
-        // Outside a pool, rayon would use the global one: run every
-        // parallel section in sequence instead, so concurrent one-thread
-        // renders each keep to their own thread.
         Some(0 | 1) => render_inner(doc, format, options, fonts, images, false),
         Some(n) => {
             let pool = pool::get(n)?;
@@ -669,7 +659,6 @@ fn render_inner(
 ) -> Result<Vec<u8>, InkoxideError> {
     let profile = options.profile();
     let document = validate::parse(doc, format)?;
-    // A deferred font may be missing: it stands in until a render needs it.
     let checked = validate::check(
         &document,
         fonts,
@@ -683,7 +672,6 @@ fn render_inner(
     }
 
     let (option_date, encryption) = options.checked()?;
-    // Already validated.
     let creation_date = option_date.or_else(|| {
         document
             .meta
@@ -697,14 +685,11 @@ fn render_inner(
     let mut image_set =
         images::ImageSet::load(&document.pages, images, &images::ImageCrateDecoder)?;
     image_set.load_emoji(&document.emoji_images, images, &images::ImageCrateDecoder)?;
-    // The instances of variable fonts text asks for besides the declared
-    // ones, before the shaper loads a face for each.
     font_set.add_variants(text::font_asks(&document, &font_set, &image_set));
     let shaper = HarfRustShaper::new(&font_set)
         .with_hyphenator(&hyphenator)
         .with_objects(Arc::new(image_set.inline_objects()));
     let mut text = TextCache::new(shaper, document.meta.lang.as_deref());
-    // SVG text is shaped with the document's text, before layout.
     let svg_text = image_set.lay_out_text(text.shaper());
     if let Some(e) = text.shaping_error() {
         return Err(e);
@@ -730,13 +715,9 @@ fn render_inner(
         (profile, plan.as_ref()),
         |page| sink.encode_page(&page, &font_set, plan.as_ref()),
     );
-    // Text left unshaped may have failed layout another way.
     if let Some(e) = text.shaping_error() {
         return Err(e);
     }
-    // Text that needed a deferred font, or built-in hyphenation patterns
-    // this build was not given, was laid out without them: render again
-    // once they are.
     let not_loaded = NotLoaded {
         fonts: font_set.not_loaded(),
         hyphenation: hyphenator.not_loaded(),
@@ -746,8 +727,6 @@ fn render_inner(
     }
     let (pages, marks, colors) = laid_out?;
     let unicode: UnicodeMap = text.into_unicode();
-    // After layout, which a missing font fails: compressed once, though an
-    // encrypted render writes the document twice.
     let files = attachments::prepare(
         &document.attachments,
         &options.attachments,

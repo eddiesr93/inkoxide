@@ -23,7 +23,6 @@ export default defineConfig({
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
-  // Started in order: the second serves what the first built.
   webServer: [
     {
       command: `vite build --configLoader runner && vite preview --configLoader runner --port ${PORT} --strictPort`,

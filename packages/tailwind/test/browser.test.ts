@@ -49,7 +49,6 @@ describe('the browser entry', () => {
       const code = out.outputFiles[0]?.text ?? '';
       return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
     };
-    // A class source that knows no class.
     const source = {
       candidate: () => ({ ok: false, problem: { kind: 'unknown' } }),
       sort: (classes: string[]) => classes,

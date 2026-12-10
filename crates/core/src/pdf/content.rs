@@ -50,12 +50,8 @@ pub(super) fn encode_page(
     let mut figures = Vec::new();
     let mut type3 = BTreeSet::new();
     let mut type3_text = BTreeMap::new();
-    // The text of the span open, which a colour glyph in it has.
     let mut span: Option<&str> = None;
-    // The element whose content is drawn.
     let mut owner: Option<StructId> = None;
-    // Links and widgets are areas on the page: they cover where the
-    // transform in effect puts them.
     let mut ctm: Option<[f32; 6]> = None;
     let mut saved = Vec::new();
     for op in &page.ops {
@@ -69,8 +65,6 @@ pub(super) fn encode_page(
             Op::Restore => ctm = saved.pop().flatten(),
             Op::Transform(m) => ctm = Some(ctm.map_or(*m, |c| mul(c, *m))),
             Op::Text(t) => {
-                // The painter leaves out the text of a font without
-                // outlines (`ColorGlyphs::push`): it is never embedded.
                 debug_assert!(fonts.get(t.font).has_outlines(), "{}", fonts.get(t.font).id);
                 glyphs
                     .entry(t.font)
@@ -120,8 +114,6 @@ pub(super) fn encode_page(
                 f.owner = plan.and(owner);
                 fields.push(f);
             }
-            // An icon stays upright and the same size: only its corner
-            // moves.
             Op::Icon(i) => {
                 let mut i = (**i).clone();
                 if let Some(m) = ctm {
@@ -134,7 +126,6 @@ pub(super) fn encode_page(
         }
     }
     let (raw, mcids, placements) = marked_content_stream(page, fonts, profile, plan)?;
-    // An SVG drawn only with its parts tagged needs no form of its own.
     for key in placements.iter().map(|p| p.key).collect::<BTreeSet<_>>() {
         let placed = placements.iter().filter(|p| p.key == key).count();
         let drawn = page
@@ -222,7 +213,6 @@ impl Marker<'_> {
             }
             None if !self.artifact => {
                 match self.band {
-                    // ISO 32000-1, 14.8.2.2.2.
                     Some(band) => {
                         let subtype: &[u8] = match band {
                             PageBand::Header => b"Header",
@@ -370,9 +360,6 @@ pub(super) fn show_text(
     c.begin_text();
     c.set_font(Name(font_name(t.font).as_bytes()), size);
     let glyphs = &t.glyphs;
-    // Tagged, each glyph after the first of its cluster is in a span of no
-    // text: the font maps it to the combining grapheme joiner, as tagged
-    // output must map every glyph, and extraction would read that too.
     let silent = |g: &TextGlyph| tagged && g.continues;
     let mut i = 0;
     while i < glyphs.len() {
@@ -381,7 +368,6 @@ pub(super) fn show_text(
             i += 1;
             continue;
         }
-        // Text space is y-up; the page is flipped, so flip back.
         c.set_text_matrix([
             1.0,
             0.0,
@@ -403,12 +389,10 @@ pub(super) fn show_text(
             i += 1;
             continue;
         }
-        // Up to the next glyph moved up or down, or silent.
         let end = glyphs[i..]
             .iter()
             .position(|g| g.y_offset != 0.0 || silent(g))
             .map_or(glyphs.len(), |n| i + n);
-        // Or up to the next glyph too far from the pen for an adjustment.
         let mut pen = g0.x;
         let mut far = None;
         for (n, g) in glyphs[i..end].iter().enumerate() {
@@ -454,7 +438,6 @@ pub(super) fn show_kerned(
                 items.show(Str(&buf));
                 buf.clear();
             }
-            // TJ adjustments are in thousandths of text space, inverted.
             items.adjust(round(-delta * 1000.0 / em));
         }
         buf.extend_from_slice(&id.to_be_bytes());
@@ -575,7 +558,6 @@ pub(crate) fn marked_content_stream(
         resume: None,
         spans: 0,
     });
-    // Flip to a top-left origin once; everything below is in layout space.
     c.transform([1.0, 0.0, 0.0, -1.0, 0.0, round_pt(page.height)]);
     let mut unspanned = HashSet::new();
     for (i, op) in page.ops.iter().enumerate() {
@@ -597,7 +579,6 @@ pub(crate) fn marked_content_stream(
         };
         if let Some(m) = &mut marker {
             match op {
-                // Its own form marks all it draws.
                 Op::Image { .. } if placed.is_some() => m.save_level(&mut c),
                 Op::Tag(id) => m.tag(&mut c, *id),
                 Op::EndTag => m.end_tag(&mut c),
@@ -617,7 +598,6 @@ pub(crate) fn marked_content_stream(
                 | Op::Image { .. }
                 | Op::InvisibleText(_)
                 | Op::ColorGlyph(_) => m.draw(&mut c),
-                // Nothing drawn: state, clips and annotations.
                 Op::Transform(_)
                 | Op::ClipRect(_)
                 | Op::ClipPath { .. }

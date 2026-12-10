@@ -1,6 +1,3 @@
-// `@inkoxide/vue`: Vue templates to PDF in Node, with the native engine. One import for templates
-// and rendering: the components come with the renderer. test/exports.test.ts pins the list. In a
-// browser: `@inkoxide/vue/browser`; templates served by id: `@inkoxide/vue/templates`.
 export * from './core.ts';
 export {
   countPages,

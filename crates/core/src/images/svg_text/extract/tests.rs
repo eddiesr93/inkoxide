@@ -79,7 +79,6 @@ fn resolves_the_cascade_like_usvg() {
              </text>
            </g>"#);
     let [a, b, c] = [&t.spans[0], &t.spans[1], &t.spans[2]];
-    // `!important` in a sheet wins over the `style` attribute.
     assert_eq!(a.size, 40.0);
     assert_eq!(*a.families, ["Brand"]);
     assert_eq!(a.letter_spacing, 2.0);
@@ -92,7 +91,6 @@ fn resolves_the_cascade_like_usvg() {
         (c.size, c.weight, c.italic, c.word_spacing),
         (12.0, 300, true, 0.0)
     );
-    // The `style` attribute wins over the sheet for paint.
     assert!(t.paints[0].starts_with("fill:red;"), "{}", t.paints[0]);
 }
 
@@ -103,10 +101,7 @@ fn inherit_takes_the_parent_value() {
              <tspan fill="red" stroke="inherit">b</tspan></text></g>"#,
     );
     assert_eq!(t.spans[0].size, 30.0);
-    // Paint not declared on the text or its spans inherits through the
-    // placeholder.
     assert_eq!(t.paints, ["", "fill:red;"]);
-    // Where a rule could reach the placeholder, it says so.
     let t = one(
         r#"<style>path { stroke: red }</style><g fill="blue"><text fill="inherit">a
              <tspan fill="red" stroke="inherit">b</tspan></text></g>"#,
@@ -126,7 +121,6 @@ fn placeholders_avoid_elements_important_rules_name() {
     };
     let plain = (ProbeShape::Path, "a", String::new());
     assert_eq!(form(""), plain);
-    // Rules without `!important` lose to the placeholder's `style`.
     assert_eq!(
         form("path, a { fill: none }"),
         (ProbeShape::Path, "a", "fill:inherit;".into())
@@ -139,7 +133,6 @@ fn placeholders_avoid_elements_important_rules_name() {
         form("svg [d] { marker: url(#m) !important }").0,
         ProbeShape::Polygon
     );
-    // Rules that would match the text too, or about something else, stay.
     let elements = |sheet: &str| {
         let f = form(sheet);
         (f.0, f.1)
@@ -153,7 +146,6 @@ fn placeholders_avoid_elements_important_rules_name() {
         (ProbeShape::Path, "a")
     );
     assert_eq!(form("path { font-size: 9px !important }"), plain);
-    // Every shape named: the first.
     assert_eq!(
         form("path, polygon { fill: none !important }").0,
         ProbeShape::Path
@@ -191,7 +183,6 @@ fn the_placeholder_takes_the_effects_and_the_id() {
         t.effects,
         "transform:rotate(5);opacity:0.5;clip-path:url(#c);mix-blend-mode:multiply;"
     );
-    // Initial values where a style sheet could set others.
     let t = one("<style>a { mask: url(#m); filter: none }</style><text>a</text>");
     assert_eq!(t.effects, "mask:none;filter:none;");
     assert!(!t.in_clip);
@@ -201,7 +192,6 @@ fn the_placeholder_takes_the_effects_and_the_id() {
 
 #[test]
 fn resolves_positions_and_rotations() {
-    // As in `usvg`'s documentation of `resolve_positions_list`.
     let t = one(
         r#"<text>a<tspan x="10 20 30" dy="1em 2" rotate="5 6">bc</tspan>d
              <tspan x="100 110 120 130" font-size="10">e<tspan x="50" dx="10%">fg</tspan></tspan>h</text>"#,
@@ -225,7 +215,6 @@ fn resolves_positions_and_rotations() {
     assert_eq!(t.chars[1].dy, 16.0);
     assert_eq!(t.chars[2].dy, 2.0);
     assert_eq!(t.chars[6].dx, 20.0);
-    // The last rotation repeats in its element and the ones after it.
     let r: Vec<f32> = t.chars.iter().map(|c| c.rotate).collect();
     assert_eq!(r, [0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     let t = one(r#"<text rotate="10 20">abc<tspan rotate="30">de</tspan>f</text>"#);
@@ -281,7 +270,6 @@ fn hides_spans_that_are_not_displayed() {
     let t = one(r#"<text x="1 2 3">a<tspan display="none">b</tspan>c</text>"#);
     let hidden: Vec<bool> = t.chars.iter().map(|c| c.hidden).collect();
     assert_eq!(hidden, [false, true, false]);
-    // A hidden character still takes its position.
     assert_eq!(t.chars[2].x, Some(3.0));
 }
 
@@ -308,11 +296,8 @@ fn reads_writing_modes_and_orientations() {
         let t = one(&format!(r#"<g writing-mode="{mode}"><text>a</text></g>"#));
         assert_eq!(t.writing, want, "{mode}");
     }
-    // Only the text element's mode counts.
     let t = one(r#"<text>a<tspan writing-mode="tb">b</tspan></text>"#);
     assert_eq!(t.writing, Writing::Horizontal);
-    // Orientations inherit; the SVG 1.1 property is read where the CSS one
-    // is not set. Vertical text sits on its central baseline unless set.
     let t = one(
         r#"<text writing-mode="tb" text-orientation="upright">a<tspan text-orientation="sideways">b</tspan>
            <tspan glyph-orientation-vertical="90" text-orientation="mixed">c</tspan>
@@ -342,11 +327,8 @@ fn reads_text_paths() {
     assert_eq!(t.paths.len(), 1);
     assert_eq!(t.paths[0].start, 10.0);
     assert_eq!(t.paths[0].geom.length(), 100.0);
-    // The textPath element's own positions are ignored; its spans' are not.
     assert_eq!(t.chars[1].x, None);
     assert_eq!(t.chars[2].dx, 3.0);
-    // `path` wins over `href`, which wins over `xlink:href`; two textPaths
-    // on one element share its geometry.
     let t = one(r##"<path id="p" d="M0 0H10"/><path id="q" d="M0 0H20"/>
            <text xmlns:xlink="http://www.w3.org/1999/xlink">
              <textPath path="M0 0H30" href="#p">a</textPath>
@@ -359,15 +341,12 @@ fn reads_text_paths() {
     assert!(Arc::ptr_eq(&t.paths[2].geom, &t.paths[4].geom));
     assert!(!Arc::ptr_eq(&t.paths[2].geom, &t.paths[3].geom));
     assert_eq!(t.paths[2].start, 5.0);
-    // Without a path, or not directly in the text, the characters take
-    // positions but are not drawn.
     let t = one(
         r##"<path id="p" d="M0 0H10"/><g id="g"/><text><textPath href="#none">a</textPath><textPath href="#g">b</textPath><tspan><textPath href="#p">c</textPath></tspan><textPath href="#p">d<textPath href="#p">e</textPath></textPath></text>"##,
     );
     let hidden: Vec<bool> = t.chars.iter().map(|c| c.hidden).collect();
     assert_eq!(string(&t), "abcde");
     assert_eq!(hidden, [true, true, true, false, true]);
-    // Vertical text goes on a path too.
     let t = one(
         r##"<path id="p" d="M0 0H10"/><text writing-mode="tb"><textPath href="#p">a</textPath></text>"##,
     );
@@ -434,7 +413,6 @@ fn shares_inherited_font_families_and_counts_what_texts_keep() {
         .flat_map(|t| &t.spans)
         .all(|s| Arc::ptr_eq(&s.families, first)));
 
-    // One list is kept once, however many spans inherit it.
     let src = format!(r#"<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>"#);
     let doc = Document::parse(&src).unwrap();
     let once = families.len() + 1_000 * (5 + size_of::<String>());
@@ -443,7 +421,6 @@ fn shares_inherited_font_families_and_counts_what_texts_keep() {
         panic!("kept more than allowed");
     };
     assert!(e.contains("text properties"), "{e}");
-    // Paint declarations count too.
     let src = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg"><text>{}</text></svg>"#,
         r#"<tspan fill="red">a</tspan><tspan fill="blue">a</tspan>"#
@@ -478,22 +455,17 @@ fn reads_font_features() {
             s("tnum", 1)
         ]
     );
-    // `normal` and a list with an error leave the variants.
     assert_eq!(tags(1), [s("kern", 0), s("onum", 1), s("smcp", 1)]);
     assert_eq!(tags(2), [s("onum", 1), s("smcp", 1)]);
-    // The settings win over the variant.
     assert_eq!(tags(3), [s("clig", 0), s("liga", 1)]);
-    // Spans with the same features share them; none is empty.
     assert!(one("<text>a</text>").spans[0].features.is_empty());
     let t = one(r#"<text font-variant="small-caps">a<tspan>b</tspan></text>"#);
     assert!(Arc::ptr_eq(&t.spans[0].features, &t.spans[1].features));
-    // At most 64 different sets in an SVG.
     let mut many = String::new();
     for i in 0..65 {
         let _ = write!(many, r#"<text font-feature-settings="'tnum' {i}">a</text>"#);
     }
     assert!(error(&many).contains("different sets of font features"));
-    // At most 32 features on a span, as on a document's run.
     let tags: Vec<String> = (0..33).map(|i| format!("'a{i:03}'")).collect();
     let settings = |n: usize| {
         format!(
@@ -517,8 +489,6 @@ fn copies_by_use_take_the_fonts_of_the_use() {
            <use href="#g"/><use href="#g" font-size="16"/><use xlink:href="#g" font-size="8"
              xmlns:xlink="http://www.w3.org/1999/xlink"/>"##,
     );
-    // The text where it is, and the copies of the first and the last
-    // `use`: the others give it nothing new.
     assert_eq!(t.len(), 3);
     let at = |t: &SvgText, k: usize| t.spans[k].clone();
     assert_eq!((at(&t[0], 0).size, at(&t[0], 0).weight), (16.0, 700));
@@ -538,7 +508,6 @@ fn copies_by_use_go_into_the_source_under_ids_of_their_own() {
     let (doc_text, _) = extract(&doc, usize::MAX).unwrap();
     assert_eq!(doc_text.copies.len(), 1);
     let copy = &doc_text.copies[0];
-    // The id is not one the SVG has.
     assert_eq!(copy.id, "inkoxide-use-0_");
     let out = super::super::rewrite::worst_case(src, &doc_text);
     let parsed = Document::parse(&out).unwrap();
@@ -563,7 +532,6 @@ fn copies_by_use_take_the_first_element_of_an_id() {
         r##"<defs><text id="a" y="20">First</text><text id="a" y="20">Second</text></defs>
            <use href="#a" y="50" font-size="30"/>"##,
     );
-    // The two texts where they are, and the copy of the first.
     assert_eq!(t.len(), 3);
     assert_eq!(string(&t[2]), "First");
     assert_eq!(t[2].spans[0].size, 30.0);
@@ -582,7 +550,6 @@ fn a_use_from_an_entity_gets_no_copy() {
     let (doc_text, _) = extract(&doc, usize::MAX).unwrap();
     assert!(doc_text.copies.is_empty());
     assert_eq!(doc_text.texts.len(), 1);
-    // The DTD is left as it is.
     let out = super::super::rewrite::worst_case(src, &doc_text);
     let dtd = &src[..src.find("<svg").unwrap()];
     assert!(out.starts_with(dtd), "{out}");
@@ -607,7 +574,6 @@ fn most_bytes_bounds_every_placeholder_form() {
     assert!(!t[1].in_clip && t[1].paints.len() == 3);
     assert_eq!(t[2].paints.len(), 1);
     let out = super::super::rewrite::worst_case(&src, &doc_text);
-    // The source but its texts, which the placeholders replace.
     let replaced: usize = t.iter().map(|t| t.range.len()).sum();
     let most = super::super::rewrite::most_bytes(&doc_text);
     assert!(

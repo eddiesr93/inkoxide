@@ -1,6 +1,3 @@
-// Every JSON document in packages/schema/EXAMPLES.md validates and renders, with the fonts of
-// fixtures/fonts and the images of fixtures/images under their file stems, as
-// `inkoxide render --fonts fixtures/fonts --images fixtures/images` gives them.
 import assert from 'node:assert';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, parse } from 'node:path';
