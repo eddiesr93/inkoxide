@@ -147,6 +147,16 @@ fn runaway_page_count_is_an_error() {
     });
 }
 
+#[test]
+fn page_count_past_u32_is_an_error() {
+    let d = r#"{"version":1,"pages":[{"size":{"width":98,"height":15},"children":[
+        {"type":"box","bookmark":{"title":"B"},
+         "style":{"width":1000000,"aspectRatio":1e-6}}]}]}"#;
+    let err = render(d, Some(1)).unwrap_err();
+    assert_eq!(err.code(), "LAYOUT_ERROR", "{err}");
+    assert!(err.to_string().contains("the limit is 100000"), "{err}");
+}
+
 /// A box about 1180 pages tall.
 const TALL: &str = r#"{"type":"box","style":{"height":1000000}}"#;
 

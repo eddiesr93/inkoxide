@@ -289,7 +289,7 @@ pub(crate) fn paginate(tree: &Tree<'_>, page_h: f32, lines: &mut dyn LineSource)
     }
     let (rt, rh) = p.out.paged_rect(tree, 0);
     last_page = last_page.max(p.out.page_of_bottom(rt + rh));
-    p.out.pages = last_page + 1;
+    p.out.pages = last_page.saturating_add(1);
     for r in &mut p.out.page_range {
         *r = (r.0.min(last_page), r.1.min(last_page));
     }
