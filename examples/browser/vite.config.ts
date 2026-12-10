@@ -1,3 +1,4 @@
+import { inkoxide } from '@inkoxide/react/vite';
 import { inkoxideTailwind } from '@inkoxide/tailwind/plugin';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -80,15 +81,12 @@ const { INKOXIDE_CDN } = process.env;
 
 export default defineConfig({
   plugins: [
+    inkoxide(),
     inkoxideTailwind(),
     ...(process.env.INKOXIDE_ISOLATED || INKOXIDE_CDN === 'page' ? [isolated()] : []),
     ...(INKOXIDE_CDN === 'assets' ? [cdn()] : []),
   ],
   ...(INKOXIDE_CDN ? { base: `${CDN}/` } : {}),
-  resolve: {
-    alias: [{ find: /^@inkoxide\/react$/, replacement: '@inkoxide/react/browser' }],
-  },
-  worker: { format: 'es' },
   build: { target: 'es2023', ...(INKOXIDE_CDN ? { outDir: 'dist-cdn' } : {}) },
   preview: { headers: { 'Content-Security-Policy': INKOXIDE_CDN ? CDN_CSP : CSP } },
 });

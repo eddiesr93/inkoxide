@@ -19,6 +19,9 @@
     () => document,
     () => options,
   );
+  $effect(() => {
+    if (pdf.error) console.error(pdf.error);
+  });
 </script>
 
 {#if pdf.url === null}

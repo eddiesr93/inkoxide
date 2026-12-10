@@ -32,6 +32,10 @@ export class InkPdfViewer {
       if (url === null) renderer.removeAttribute(frame, 'src');
       else renderer.setAttribute(frame, 'src', viewerUrl(url, this.toolbar()));
     });
+    effect(() => {
+      const error = this.pdf.error();
+      if (error) console.error(error);
+    });
   }
 
   static ɵfac: i0.ɵɵFactoryDeclaration<InkPdfViewer, never> = i0.ɵɵngDeclareFactory({
