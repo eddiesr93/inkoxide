@@ -143,7 +143,6 @@ pub(crate) fn paint_flow(
         ops,
         debug,
     };
-    // Split boxes are sliced, like CSS `box-decoration-break: slice`.
     if let Some(band) = band {
         p.save();
         p.state(Op::ClipRect(band));
@@ -252,7 +251,6 @@ impl BoxPainter<'_, '_, '_, '_> {
     fn node(&mut self, i: NodeIdx) {
         let ln = &self.tree.nodes[i as usize];
         let Some(node) = ln.node() else {
-            // Rows and cells: the table paints their backgrounds and borders.
             if !self.mode.shows(i) {
                 self.fixed_inside(i);
                 return;
@@ -288,13 +286,10 @@ impl BoxPainter<'_, '_, '_, '_> {
         let (shift, extra) = self.mode.shifts(i);
         let (x, y, w, h) = (g.x + self.dx, g.y + shift + self.dy, g.w, g.h + extra);
         let own = s.is_transformed().then(|| box_transform(s, x, y, w, h));
-        // Its outline, which its content adds lines to.
         let outlined = (node.debug || self.debug.all).then_some(self.debug.boxes.len());
         if outlined.is_some() {
             self.outline(&g, shift, extra, window, own);
         }
-        // Only the part of the box shown on this page takes clicks, and is
-        // where a figure is.
         let (top, bottom) = match window {
             Some(win) => win.clip(y, y + h, self.dy),
             None => (y, y + h),
@@ -314,8 +309,6 @@ impl BoxPainter<'_, '_, '_, '_> {
                         .flatten(),
                     owner: self.content.link_owner(node),
                 };
-                // Under the box's own transform, even when it is invisible
-                // (opacity 0 still takes clicks, as in CSS).
                 match own {
                     Some(m) => {
                         self.ops
@@ -346,13 +339,10 @@ impl BoxPainter<'_, '_, '_, '_> {
             self.ctm = Some(self.ctm.map_or(m, |c| mul(c, m)));
         }
 
-        // Repeated header rows are decoration: the first ones are read.
         let tag = match self.mode {
             Mode::Header { .. } => None,
             _ => self.content.owner(node),
         };
-        // A box with content of its own (a figure) owns its background
-        // and borders.
         let own_tag = tag.filter(|_| matches!(node.kind, NodeKind::Box { .. }));
         if let Some(id) = own_tag {
             self.ops.push(Op::Tag(id));
@@ -387,7 +377,6 @@ impl BoxPainter<'_, '_, '_, '_> {
             });
         }
 
-        // After the clip: row backgrounds must not escape rounded corners.
         let table = self.tree.tables.get(&i).cloned();
         if let Some(t) = &table {
             self.table_body(i, &g, t);
@@ -471,7 +460,6 @@ impl BoxPainter<'_, '_, '_, '_> {
         let first = placement.first_page(i);
         self.dy += (page as f32 - first as f32) * placement.page_h;
         (self.opacity, self.ctm) = (1.0, None);
-        // Its `debug` outlines are not sliced like the flow's.
         let k = self.debug.boxes.len();
         self.node(i);
         let fixed: Vec<DebugBox> = self.debug.boxes.drain(k..).collect();
@@ -559,8 +547,6 @@ impl BoxPainter<'_, '_, '_, '_> {
         let mode = self.mode;
         let header_pass = matches!(mode, Mode::Header { .. });
         let range = if header_pass { 0..t.header_rows } else { 0..n };
-        // Rows on this page. Only `lo..hi` is scanned below, so painting a
-        // long table costs O(rows on the page), not O(rows) per page.
         let in_page = |r: usize| range.contains(&r) && mode.shows(rows[r]);
         let lo = range.clone().find(|&r| in_page(r)).unwrap_or(n);
         let hi = range
@@ -571,13 +557,10 @@ impl BoxPainter<'_, '_, '_, '_> {
         let visible = |r: usize| r >= lo && r < hi && in_page(r);
         let shift = |r: usize| mode.shifts(rows[r]).0;
         let extra = |r: usize| mode.shifts(rows[r]).1;
-        // Shift of the bottom of row `r`.
         let bshift = |r: usize| shift(r) + extra(r);
         let Rect { x: cx, y: cy, .. } = g.content_box();
         let (ox, oy) = (cx + self.dx, cy + self.dy);
 
-        // Bands to paint: (rect, colour, style, horizontal). Backgrounds
-        // and solid edges are filled, dashed and dotted edges stroked.
         let mut fills: Vec<(Rect, Color, BorderStyle, bool)> = Vec::new();
         let first_cell = t.cells.partition_point(|c| c.row < lo);
         if t.separate {
@@ -620,7 +603,6 @@ impl BoxPainter<'_, '_, '_, '_> {
         let first_h = t.h_edges.partition_point(|e| e.line < lo);
         for e in t.h_edges[first_h..].iter().take_while(|e| e.line <= hi) {
             let (x, w) = (ox + t.col_x[e.col], t.col_w[e.col]);
-            // The edge's band, with its top at `y`.
             let band = |y: f32| (Rect::new(x, y, w, e.width), e.color, e.style, true);
             let l = e.line;
             if l == 0 {
@@ -637,8 +619,6 @@ impl BoxPainter<'_, '_, '_, '_> {
                     fills.push(band(oy + t.row_y[l] - e.width / 2.0 + shift(l)));
                 }
             } else {
-                // The line falls on a page break: close the fragment above,
-                // and open the one below unless a repeated header does.
                 if visible(l - 1) {
                     fills.push(band(oy + t.row_y[l] - e.width + bshift(l - 1)));
                 }
@@ -733,26 +713,21 @@ impl BoxPainter<'_, '_, '_, '_> {
         let Some((pl, page)) = self.mode.paged() else {
             return;
         };
-        // Below the repeated header rows of the tables around it, when
-        // they leave room on the page (as pagination keeps it).
         let above = pl.header_above.get(&i).copied().unwrap_or(0.0);
         if !t.repeats_header(above, pl.page_h) {
             return;
         }
         let rows: Vec<NodeIdx> = self.tree.children(i).collect();
-        // The table's own header is on this page: nothing to repeat.
         if pl.on_page(rows[0], page) {
             return;
         }
         let page_top = pl.page_top(page) + above;
-        // First body row on this page, if it starts below a reserved header.
         let Some(first) = (t.header_rows..rows.len()).find(|&r| pl.on_page(rows[r], page)) else {
             return;
         };
         let Rect { y: cy, .. } = g.content_box();
         let fr = rows[first];
         let first_top = cy + t.row_y[first] + pl.shift(fr);
-        // A row split across pages continues below a repeated header.
         let continued = pl.first_page(fr) < page && pl.is_split(fr);
         if !continued && (first_top - (page_top + t.header_height())).abs() > PAGED_EPS {
             return;
@@ -781,7 +756,6 @@ impl BoxPainter<'_, '_, '_, '_> {
     /// box is split across pages.
     fn borders(&mut self, s: &Style, widths: Edges<f32>, rect: Rect, radii: &Radii) {
         let Rect { x, y, w, h } = rect;
-        // Per side, in the order of `colors` and `styles`.
         let side_w = widths.to_array();
         if side_w.iter().all(|w| *w <= 0.0) {
             return;
@@ -797,7 +771,6 @@ impl BoxPainter<'_, '_, '_, '_> {
             h: ih,
         } = inner;
 
-        // The ring between the border box and the padding box.
         let mut ring = rounded_rect(rect, radii);
         ring.segs.extend(rounded_rect(inner, &inner_radii).segs);
 
@@ -811,14 +784,12 @@ impl BoxPainter<'_, '_, '_, '_> {
 
         let (r, b) = (x + w, y + h);
         let (ir, ib) = (ix + iw, iy + ih);
-        // Mitred trapezoid per side.
         let sides = [
             [(x, y), (r, y), (ir, iy), (ix, iy)],
             [(r, y), (r, b), (ir, ib), (ir, iy)],
             [(r, b), (x, b), (ix, ib), (ir, ib)],
             [(x, b), (x, y), (ix, iy), (ix, ib)],
         ];
-        // The line along the middle of each side, for dashes and dots.
         let mid = |k: usize| match k {
             0 => line(x, y + bt / 2.0, r, y + bt / 2.0),
             1 => line(r - br / 2.0, y, r - br / 2.0, b),
@@ -848,8 +819,6 @@ impl BoxPainter<'_, '_, '_, '_> {
             return;
         }
         if style == BorderStyle::Solid && square {
-            // No ring needed: avoids hairline seams where the outer and
-            // inner edges of a zero-width side coincide.
             for &k in &active {
                 self.fill(polygon(&sides[k]), colors[k]);
             }
@@ -862,12 +831,10 @@ impl BoxPainter<'_, '_, '_, '_> {
             rule: FillRule::EvenOdd,
         });
         if style == BorderStyle::Solid {
-            // Rounded, several colours: trapezoids cut by the ring clip.
             for &k in &active {
                 self.fill(polygon(&sides[k]), colors[k]);
             }
         } else {
-            // Dashed / dotted: stroke along the middle of each side.
             let uniform =
                 active.len() == 4 && side_w.windows(2).all(|p| p[0] == p[1]) && same_color;
             if uniform && !square {
@@ -960,7 +927,6 @@ pub(crate) fn content_radii(s: &Style, g: &Geometry) -> Radii {
 }
 
 fn rotation(deg: f32) -> [f32; 6] {
-    // y-down space: positive angles turn clockwise, as in CSS.
     let (sin, cos) = deg.to_radians().sin_cos();
     [cos, sin, -sin, cos, 0.0, 0.0]
 }
@@ -1032,7 +998,6 @@ mod tests {
 
     #[test]
     fn functions_apply_right_to_left_like_css() {
-        // translate then scale (CSS order): the scale happens first.
         let m = box_transform(
             &style(
                 r#"{"transform":[{"translate":[10,0]},{"scale":[2,1]}],"transformOrigin":[0,0]}"#,

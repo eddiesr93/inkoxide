@@ -1,15 +1,3 @@
-#!/usr/bin/env node
-// Creates the git tag and the GitHub release for a CHANGELOG.md section.
-// Plain Node, no dependencies; needs the GitHub CLI (`gh`), authenticated.
-//
-//   node scripts/release/github-release.mjs [--dry-run] [--section <name>] [--target <commit>]
-//
-// --section picks a section by its heading without the date ("0.2.0" or
-// "@inkoxide/render 0.1.1"); the default is the newest one below "Unreleased".
-// The tag is v<version> for a bare version and <package>@<version> otherwise;
-// --target is the commit a new tag points at (default: HEAD); an existing tag
-// keeps its commit. A release that already exists is left alone. --dry-run prints the tag and the notes only.
-
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -32,7 +20,6 @@ function parseArgs(argv) {
   return args;
 }
 
-// The "## <name> - <date>" sections of the changelog, newest first.
 function sections(changelog) {
   const out = [];
   let current;
@@ -53,7 +40,6 @@ function tagFor(name) {
   return { tag: `${m[1]}@${m[2]}`, title: name, bare: false };
 }
 
-// Links relative to the repository root would break on the release page.
 function absolutize(text, ref) {
   return text.replace(
     /\]\((?!https?:|#|mailto:)([^)\s]+)\)/g,
@@ -61,8 +47,6 @@ function absolutize(text, ref) {
   );
 }
 
-// Release pages keep single line breaks, so the changelog's wrapped
-// paragraphs and list items are joined into one line each.
 function unwrap(text) {
   const out = [];
   let fence = false;
@@ -101,8 +85,6 @@ function main() {
     fail(args.section ? `no changelog section "${args.section}"` : 'no released changelog section');
 
   const { tag, title, bare } = tagFor(section.name);
-  // An existing tag keeps its commit; otherwise the release tags --target,
-  // which must already be on GitHub. Links point at that commit.
   const existing = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${tag}^{commit}`], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -123,7 +105,6 @@ function main() {
     return;
   }
   const create = ['release', 'create', tag, '--title', title, '--notes-file', '-', '--target', commit];
-  // Package releases never take "latest" from the repository release.
   if (!bare) create.push('--latest=false');
   const r = gh(create, { input: notes, stdio: ['pipe', 'inherit', 'inherit'] });
   if (r.status !== 0) fail(`gh release create ${tag} failed (exit ${r.status})`);

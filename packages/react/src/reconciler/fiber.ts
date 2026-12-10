@@ -7,7 +7,6 @@ interface FiberLike {
   return?: FiberLike | null;
 }
 
-// React work tags (stable across 18/19): function, class, forward-ref, memo, simple memo, host.
 const COMPONENT_TAGS = new Set([0, 1, 11, 14, 15]);
 const HOST_COMPONENT = 5;
 

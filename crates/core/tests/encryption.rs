@@ -260,13 +260,10 @@ fn encrypted_fixtures_decrypt_to_the_plain_render() {
             encrypted.starts_with(b"%PDF-1.7"),
             "{name}: not a PDF 1.7 header"
         );
-        // Deterministic, on one thread too.
         assert!(
             encrypted == render(&options(Some(both())).with_threads(1)),
             "{name}: encrypted output is not deterministic"
         );
-        // Font names are not encrypted, so their subset tags must not be
-        // the plain ones, made from the glyph set.
         for tag in subset_tags(&plain) {
             assert!(
                 !subset_tags(&encrypted).contains(&tag),
@@ -340,8 +337,6 @@ fn encrypted_scripts_groups_lists_and_notes_decrypt_to_the_plain_render() {
         );
     }
     assert_decrypts_to(&encrypted, &plain, "forms-notes");
-    // The radio button repeated on both pages is one state, on in both,
-    // as in the plain file.
     let o = qpdf(
         &["--json=2", "--json-key=qpdf", &format!("--password={USER}")],
         &encrypted,
@@ -363,7 +358,6 @@ fn encrypted_scripts_groups_lists_and_notes_decrypt_to_the_plain_render() {
                 .unwrap()
         })
         .collect();
-    // The repeated button's widgets, then the other button's.
     states.sort_unstable();
     let on = field["/V"].as_str().unwrap();
     assert!(states.len() > 2, "{states:?}");
@@ -411,12 +405,10 @@ fn qpdf_reads_revision_6_permissions_and_passwords() {
     ] {
         assert!(report.contains(line), "no `{line}` in:\n{report}");
     }
-    // A wrong password does not open it, and neither does none.
     assert!(!qpdf(&["--check", "--password=wrong"], &path)
         .status
         .success());
     assert!(!qpdf(&["--check"], &path).status.success());
-    // With an owner password only, the file opens without one.
     let path = write(
         "invoice-owner-only",
         Encryption::new()
@@ -451,10 +443,8 @@ fn encrypted_text_is_not_in_plain_sight() {
         b"CANARY-BOOKMARK",
         b"canary_field",
         b"CANARY-VALUE",
-        // Radio buttons' values, which name their states in plain output.
         b"CANARY-RADIO-A",
         b"CANARY-RADIO-B",
-        // Content streams, written uncompressed here.
         b"\nBT\n",
     ] {
         assert!(has(&plain, needle), "{}", String::from_utf8_lossy(needle));
@@ -464,9 +454,7 @@ fn encrypted_text_is_not_in_plain_sight() {
             String::from_utf8_lossy(needle)
         );
     }
-    // The passwords are nowhere in the file.
     assert!(!has(&encrypted, USER.as_bytes()) && !has(&encrypted, OWNER.as_bytes()));
-    // MessagePack input gives the same bytes.
     #[cfg(feature = "msgpack")]
     {
         let value: serde_json::Value = serde_json::from_slice(doc).unwrap();
@@ -681,8 +669,6 @@ fn every_part_of_the_document_changes_the_key() {
         )
     };
     let photo = fs::read(root().join("fixtures/images/photo.jpg")).unwrap();
-    // The same JPEG with one byte of its compressed data changed: it is
-    // embedded as it is, so only the image stream differs.
     let mut changed = photo.clone();
     let mid = changed.len() / 2;
     changed[mid] ^= 0x01;
@@ -705,8 +691,6 @@ fn every_part_of_the_document_changes_the_key() {
                 .unwrap();
             pdf[start..start + len].to_vec()
         };
-        // The file identifier, and the `Encrypt` dictionary (salts and
-        // wrapped keys).
         (find(b"/ID [", b"]"), find(b"/Filter /Standard", b"endobj"))
     };
     let base = render(doc("https://a.example", "v", "n", "b"), &photo);
@@ -849,7 +833,6 @@ fn entropy_makes_each_render_differ() {
     let b = render(both().with_entropy([2; 32]));
     assert_ne!(a, render(both()));
     assert_ne!(a, b);
-    // The same entropy gives the same file.
     assert_eq!(a, render(both().with_entropy([1; 32])));
     if !qpdf_available() {
         return;

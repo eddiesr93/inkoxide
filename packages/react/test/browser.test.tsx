@@ -82,8 +82,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     expect(chunks.length).toBe(Math.ceil(expected.byteLength / (64 * 1024)));
     expect(Buffer.concat(chunks).equals(Buffer.from(expected))).toBe(true);
 
-    // A reader that transfers a chunk's buffer gets an error, not a PDF cut short: a PDF of a few
-    // chunks.
     const { Document, Page, Text } = browser;
     const long = (
       <Document>
@@ -117,12 +115,10 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     );
     expect(browser.engineStatus()?.fonts).toContain('Inter-Regular');
     expect(browser.engineStatus()?.fonts).not.toContain('RobotoMono-Regular');
-    // Noto Sans, the fallback, only when a character needs it.
     expect(browser.engineStatus()?.fonts).not.toContain('NotoSans-Regular');
   });
 
   it('fetches the fallback font when a character needs it, for the bytes Node renders', async () => {
-    // Inter has no U+01C4 (Ǆ); Noto Sans, the fallback, has.
     const node = await load<typeof import('../src/index.ts')>('../src/index.ts');
     const doc = (ink: Pick<Entry, 'Document' | 'Page' | 'Text'>) => (
       <ink.Document>
@@ -136,7 +132,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     await browser.init({ worker: false });
     const pdf = await browser.renderToBuffer(doc(browser), OPTS);
     expect(Buffer.from(pdf).equals(Buffer.from(expected))).toBe(true);
-    // It drew with Noto Sans: the font is in the PDF.
     expect(Buffer.from(pdf).toString('latin1')).toMatch(/NotoSans-Regular/);
   });
 
@@ -159,7 +154,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
       code: 'INVALID_FONT',
       message: expect.stringContaining('no file system'),
     });
-    // A file path is an error even where text is a URL on the page.
     vi.stubGlobal('location', { href: 'https://example.com/app/' });
     for (const [family, src] of [
       ['File URL', 'file:///fonts/Brand.ttf'],
@@ -184,7 +178,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
   });
 
   it('takes the bundled files from `assets`, and fails with INTERNAL on one it cannot fetch', async () => {
-    // Only Inter Regular: neither Noto Sans nor the engine's German hyphenation patterns.
     const dir = mkdtempSync(join(tmpdir(), 'inkoxide-assets-'));
     mkdirSync(join(dir, 'fonts'));
     copyFileSync(
@@ -193,7 +186,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     );
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const browser = await load<Entry>('../src/browser.ts');
-    // A folder without the `/` at the end is the same folder.
     await browser.init({ worker: false, assets: pathToFileURL(dir) });
     const { Document, Page, Text } = browser;
     const page = (text: string, lang?: string) => (
@@ -220,7 +212,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
   });
 
   it('falls back from hyphenation patterns it cannot read, and fails with INTERNAL on a font it cannot read', async () => {
-    // What a server that answers a missing file with its page sends.
     const page = '<!doctype html><title>App</title>';
     const dir = mkdtempSync(join(tmpdir(), 'inkoxide-assets-'));
     mkdirSync(join(dir, 'fonts'));
@@ -258,9 +249,7 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
 
   it('keeps the options of the first init, and starts again after a start that failed', async () => {
     const browser = await load<Entry>('../src/browser.ts');
-    // Not a WebAssembly module.
     const broken = browser.init({ worker: false, wasm: new Uint8Array([1, 2, 3, 4]) });
-    // Before the engine has started: the options of the first call still count.
     const plain = browser.init();
     for (const call of [broken, plain]) {
       await expect(call).rejects.toMatchObject({
@@ -290,7 +279,6 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     const timedOut = await browser.renderToBuffer(doc, { timeoutMs: 50 }).catch((e: unknown) => e);
     expect(timedOut).toBeInstanceOf(DOMException);
     expect(timedOut).toMatchObject({ name: 'TimeoutError' });
-    // 0 has passed already, however fast the render.
     const now = await browser
       .renderToBuffer(
         <Document>

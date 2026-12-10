@@ -25,7 +25,6 @@ def grid_style(w=0.75, c=LINE):
     return {"borderWidth": edges(w), "borderColor": edges(c)}
 
 
-# --- table-basic -------------------------------------------------------
 g = grid_style()
 basic_rows = [
     {"backgroundColor": HEAD, "cells": [cell("Fixed 90pt", bold=True, **g), cell("1fr", bold=True, **g),
@@ -70,7 +69,6 @@ write("table-basic", {
     ]}],
 })
 
-# --- table-split-header-repeat -------------------------------------------
 head = {"backgroundColor": ACCENT, "cells": [
     {"style": {"padding": edges(6)}, "children": [label(h, "Inter-Bold", 9, [1, 1, 1, 1], textAlign=a)]}
     for h, a in [("#", "right"), ("Description", "left"), ("Category", "left"), ("Amount", "right")]]}

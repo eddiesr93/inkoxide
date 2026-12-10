@@ -336,8 +336,6 @@ impl FloatContext {
     /// the floats reaching below `y`, one band a strip of those with a
     /// shape, sorted by top.
     pub fn bands(&self, x: f32, y: f32, w: f32) -> Vec<Band> {
-        // The band of a float's part from `top` to `bottom` of its margin
-        // box, taking room from `l` to `r` of it.
         let band = |f: &Placed, top: f32, bottom: f32, (l, r): (f32, f32)| {
             let (left, right) = match f.side {
                 Side::Left => ((f.x + r - x).max(0.0), 0.0),
@@ -380,11 +378,8 @@ mod tests {
         let a = c.place(Side::Left, (40.0, 20.0), 0.0, None);
         let b = c.place(Side::Left, (40.0, 30.0), 0.0, None);
         assert_eq!((a.x, a.y, b.x, b.y), (0.0, 0.0, 40.0, 0.0));
-        // No room for a third beside them: below the shorter one, `b`
-        // still takes the room it needs; below both, it fits.
         let d = c.place(Side::Left, (40.0, 10.0), 0.0, None);
         assert_eq!((d.x, d.y), (0.0, 30.0));
-        // A right float goes no higher than `d`, and takes the room there.
         let r = c.place(Side::Right, (15.0, 10.0), 0.0, None);
         assert_eq!((r.x, r.y), (85.0, 30.0));
         let insets = |left, right| Insets { left, right };
@@ -420,7 +415,6 @@ mod tests {
         c.place(Side::Left, (30.0, 50.0), 0.0, None);
         c.place(Side::Right, (30.0, 20.0), 0.0, None);
         c.retire(20.0);
-        // The right float is done with: no longer active, still cleared.
         assert_eq!(c.floats.len(), 1);
         assert_eq!(c.clear_y(Clear::Right), Some(20.0));
         assert_eq!(
@@ -435,7 +429,6 @@ mod tests {
         assert_eq!(c.next_change(0.0), None);
         assert_eq!(c.clear_y(Clear::Both), Some(50.0));
         assert_eq!(c.clear_y(Clear::Left), Some(50.0));
-        // A later float still goes no higher than the earlier ones.
         assert_eq!(c.place(Side::Left, (10.0, 10.0), 0.0, None).y, 0.0);
     }
 
@@ -445,11 +438,8 @@ mod tests {
         let z = c.place(Side::Left, (0.0, 0.0), 5.0, None);
         assert_eq!((z.x, z.y), (0.0, 5.0));
         let a = c.place(Side::Left, (60.0, 10.0), 5.0, None);
-        // Wider than the room beside `a`, and than the container: below
-        // every float, at its side.
         let w = c.place(Side::Right, (150.0, 10.0), 5.0, None);
         assert_eq!((w.x, w.y), (-50.0, a.bottom()));
-        // Bands of a box beside them, relative to its content box.
         let bands = c.bands(10.0, 5.0, 80.0);
         assert_eq!(
             bands[0],

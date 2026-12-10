@@ -27,8 +27,6 @@ fn size_of(image: &DecodedImage, encoded: usize) -> usize {
         ImageBody::Raw { samples, alpha, .. } => {
             samples.len() + alpha.as_ref().map_or(0, |a| a.plane.len()) + encoded
         }
-        // A parsed tree is several times larger than its source; its text
-        // is kept apart from the tree.
         ImageBody::Svg { text, .. } => text
             .as_deref()
             .map_or(0, super::svg::TextSource::heap_size)
@@ -47,7 +45,6 @@ pub(crate) fn decode(
     if let Some(image) = CACHE.get(&key) {
         return Ok(image);
     }
-    // Decode outside the lock: other renders keep going meanwhile.
     let image = Arc::new(decoder.decode(bytes)?);
     CACHE.insert(key, image.clone(), size_of(&image, bytes.len()));
     Ok(image)

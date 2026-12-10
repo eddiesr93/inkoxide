@@ -1,8 +1,3 @@
-// The benchmark on the server: the invoice and the report rendered by Inkoxide.
-//   pnpm bench [warm runs]
-// Warm: median of N renders after one warm-up, in one process, with all cores (the default) and
-// with threads: 1. Cold: one render in a fresh process, including loading the library, median of
-// 5 processes.
 import { execFileSync } from 'node:child_process';
 import { cpus, totalmem } from 'node:os';
 

@@ -77,7 +77,6 @@ pub(super) fn numbered_text<'a>(
     let (tree, pl) = (&l.flow, &l.placement);
     let mut repeated = vec![false; tree.nodes.len()];
     let mut out = Vec::new();
-    // Breadth-first: a parent comes before its children.
     for i in 1..tree.nodes.len() {
         let ln = &tree.nodes[i];
         let parent = ln.parent as usize;

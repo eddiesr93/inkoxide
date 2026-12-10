@@ -1,5 +1,3 @@
-// What every front end does around its own render: the error of a template that threw, the
-// reading of what it rendered, and the two functions a template becomes a document tree with.
 import type { Document } from '@inkoxide/schema';
 
 import type { HostType } from './components/index.ts';

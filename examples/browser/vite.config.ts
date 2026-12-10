@@ -79,7 +79,6 @@ export const cdn = (): Plugin => ({
 const { INKOXIDE_CDN } = process.env;
 
 export default defineConfig({
-  // The page's classes come from a table built here, not from Tailwind's compiler.
   plugins: [
     inkoxideTailwind(),
     ...(process.env.INKOXIDE_ISOLATED || INKOXIDE_CDN === 'page' ? [isolated()] : []),
@@ -87,7 +86,6 @@ export default defineConfig({
   ],
   ...(INKOXIDE_CDN ? { base: `${CDN}/` } : {}),
   resolve: {
-    // The invoice imports from `@inkoxide/react`, as it would in Node: the browser entry here.
     alias: [{ find: /^@inkoxide\/react$/, replacement: '@inkoxide/react/browser' }],
   },
   worker: { format: 'es' },

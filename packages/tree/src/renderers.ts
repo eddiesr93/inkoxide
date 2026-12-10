@@ -1,7 +1,3 @@
-// What the renderers of template languages share (Vue's, Angular's, Svelte's reading): the props
-// as attributes set them, the links of nodes to their parents, stacks from traces, and the
-// components they are given with their values. Exported by `@inkoxide/tree/internal`, for
-// Inkoxide's own front ends.
 import { BOOLEAN_PROPS } from './components/index.ts';
 import { TemplateError } from './errors.ts';
 import { componentNames, formatStack, hostName, type Instance, type Trace, withoutRepeats } from './nodes.ts';

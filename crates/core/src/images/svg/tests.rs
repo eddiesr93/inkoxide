@@ -38,18 +38,14 @@ fn refuses_sizes_and_view_boxes_too_small_to_scale() {
         ] {
             let e = rejected(&root(&attrs));
             assert!(e.contains("at least"), "{attrs}: {e}");
-            // Nested, it is left out, as an invalid SVG is.
             let t = parse(image_of(&root(&attrs), 1, 0).as_bytes()).unwrap().0;
             assert_eq!(nested_images(t.root()), (0, 0), "{attrs}");
         }
     }
-    // A viewBox of no size or a negative one, which `usvg` ignores, and
-    // one whose numbers have no separator before a sign.
     for vb in ["0 0 0 10", "0 0 10 -1", "-0-0 1e-6 10"] {
         let e = rejected(&root(&format!(r#"width="10" height="10" viewBox="{vb}""#)));
         assert!(e.contains("at least"), "{vb}: {e}");
     }
-    // The smallest and largest sizes are accepted.
     let t = parse(root(r#"width="1e-5" height="100000""#).as_bytes())
         .unwrap()
         .0;
@@ -61,12 +57,10 @@ fn refuses_sizes_and_view_boxes_too_small_to_scale() {
 
 #[test]
 fn reads_text_and_rejects_garbage() {
-    // The tree leaves text out; it comes with what drawing it needs.
     let text = parse_text(svg("<text x='1' y='5'>Hi</text>").as_bytes())
         .unwrap()
         .text;
     assert_eq!(text.unwrap().text.texts.len(), 1);
-    // Empty text elements are no text.
     let text = parse_text(svg("<text x='1' y='5'> </text>").as_bytes())
         .unwrap()
         .text;
@@ -74,14 +68,11 @@ fn reads_text_and_rejects_garbage() {
     assert!(parse(b"<svg").is_err());
     assert!(parse(b"<html/>").is_err());
     assert!(parse(&[0xFF, 0xFE, 0x3C]).is_err());
-    // Text in a nested SVG comes with the outer one.
     let outer = image_of(&svg("<text x='1' y='5'>Hi</text>"), 1, 0);
     let text = parse_text(outer.as_bytes()).unwrap().text;
     let text = text.unwrap();
     assert!(text.text.texts.is_empty());
     assert_eq!(text.nested[0].text.texts.len(), 1);
-    // Text on a path and vertical text are read, vertical text on a path
-    // too.
     for body in [
         "<path id='p' d='M0 0H9'/><text><textPath href='#p'>Hi</textPath></text>",
         "<text writing-mode='tb'>Hi</text>",
@@ -108,7 +99,6 @@ fn counts_text_per_copy() {
 
 #[test]
 fn an_embedded_raster_over_the_pixel_limit_fails_the_svg() {
-    // A PNG header of 10000 × 10000 pixels: probing reads no further.
     let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
     png.extend(10_000u32.to_be_bytes());
     png.extend(10_000u32.to_be_bytes());
@@ -123,7 +113,6 @@ fn an_embedded_raster_over_the_pixel_limit_fails_the_svg() {
 
 #[test]
 fn rejects_reference_bombs() {
-    // Ten levels of ten `use`s: 10^10 elements once expanded.
     let mut body = String::from(r#"<defs><rect id="l0" width="1" height="1"/>"#);
     for i in 1..=10 {
         let _ = write!(body, r#"<g id="l{i}">"#);
@@ -136,7 +125,6 @@ fn rejects_reference_bombs() {
     let e = parse(svg(&body).as_bytes()).unwrap_err();
     assert!(e.contains("too complex"), "{e}");
 
-    // Self-reference is not a bomb.
     parse(svg(r##"<g id="a"><use href="#a"/></g>"##).as_bytes()).unwrap();
 
     let mut deep = String::new();
@@ -160,7 +148,6 @@ fn a_view_box_fits_the_box_it_fills_like_css() {
     assert_eq!(view_box(r#"viewBox="0 0 0 10""#), None);
     let vb = view_box(r#"viewBox="0,0 100 100""#).unwrap();
     assert_eq!((vb.align, vb.slice), (Some((0.5, 0.5)), false));
-    // Numbers need no separator before a sign, as `usvg` reads them.
     let compact = view_box(r#"viewBox="-0-0 20 20""#).unwrap();
     assert_eq!(compact.rect, [0.0, 0.0, 20.0, 20.0]);
     let bx = Rect::new(10.0, 20.0, 100.0, 40.0);
@@ -169,7 +156,6 @@ fn a_view_box_fits_the_box_it_fills_like_css() {
         let close = got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-3);
         assert!(close && clip == clipped, "{got:?} {clip}, want {want:?}");
     };
-    // A square drawing in a wide box: a 40 pt square, centred.
     near(
         vb.place((100.0, 100.0), bx),
         [40.0, 20.0, 40.0, 40.0],
@@ -192,7 +178,6 @@ fn a_view_box_fits_the_box_it_fills_like_css() {
         [10.0, 20.0, 100.0, 40.0],
         false,
     );
-    // slice covers the box: 100 × 100, the middle 40 shown.
     near(
         place(
             r#"viewBox="0 0 100 100" preserveAspectRatio="defer xMidYMid slice""#,
@@ -201,14 +186,11 @@ fn a_view_box_fits_the_box_it_fills_like_css() {
         [10.0, -10.0, 100.0, 100.0],
         true,
     );
-    // An SVG whose size is wider than its viewBox: the viewBox, not the
-    // size, fits the box.
     near(
         place(r#"viewBox="0 0 100 100""#, (200.0, 100.0)),
         [20.0, 20.0, 80.0, 40.0],
         false,
     );
-    // An invalid value is the default.
     near(
         place(
             r#"viewBox="0 0 100 100" preserveAspectRatio="xFooYMin""#,
@@ -217,8 +199,6 @@ fn a_view_box_fits_the_box_it_fills_like_css() {
         [40.0, 20.0, 40.0, 40.0],
         false,
     );
-    // So is a value that is not ASCII, of any length: eight bytes but not
-    // eight characters among them.
     for value in ["xMiéYMin", "xMiéMax", "xMinYMié", "é"] {
         near(
             place(
@@ -304,8 +284,6 @@ fn nested_images(g: &usvg::Group) -> (usize, usize) {
 
 #[test]
 fn nested_svgs_share_the_budget() {
-    // Each copy of a nested SVG is parsed again: a thousand copies of
-    // 47k elements must not get a fresh budget each.
     let inner = bomb(4);
     crate::test_timing::assert_bounded("copies", 1000, |n| {
         let doc = image_of(&inner, n, 0);
@@ -316,12 +294,10 @@ fn nested_svgs_share_the_budget() {
         took
     });
 
-    // Nor each level: 50 copies of 50 copies of 4.7k elements.
     let mid = image_of(&bomb(3), 50, 0);
     let e = parse(image_of(&mid, 50, 0).as_bytes()).unwrap_err();
     assert!(e.contains("too complex"), "{e}");
 
-    // A few copies fit.
     let t = parse(image_of(&inner, 3, 0).as_bytes()).unwrap().0;
     assert_eq!(nested_images(t.root()), (3, 1));
 }
@@ -338,13 +314,10 @@ fn caps_svg_in_svg_nesting() {
     let e = parse(chain(MAX_NESTING + 1, 0).as_bytes()).unwrap_err();
     assert!(e.contains("too complex") && e.contains("nest"), "{e}");
 
-    // Element depth adds up across levels: each level is its groups,
-    // root, `use` and image deep, and the innermost has a rect.
     let groups = (MAX_DEPTH - 1) / MAX_NESTING - 3;
     let e = parse(chain(MAX_NESTING, groups + 1).as_bytes()).unwrap_err();
     assert!(e.contains("deeper"), "{e}");
 
-    // The deepest accepted chain converts on a small stack.
     let doc = chain(MAX_NESTING, groups);
     let t = std::thread::Builder::new()
         .stack_size(2 << 20)
@@ -357,7 +330,6 @@ fn caps_svg_in_svg_nesting() {
 
 #[test]
 fn limits_embedded_image_bytes() {
-    // `usvg` decodes the URL again for every copy.
     let png = format!("data:image/png;base64,{}", "A".repeat(1 << 20));
     let body = format!(r#"<defs><image id="i" width="4" height="4" href="{png}"/></defs>"#);
     let e =
@@ -371,8 +343,6 @@ fn counts_markers_per_vertex() {
     let marker = |content: &str| format!(r#"<defs><marker id="m">{content}</marker></defs>"#);
     let dot = marker(r#"<circle r="1"/>"#);
     let long = format!("M0 0{}", "h1".repeat(200_000));
-    // A dot at each of 200k vertices, however the marker is set, is
-    // refused at the cost of the path alone.
     for shape in [
         format!(r#"<path d="{long}" marker-mid="url(#m)"/>"#),
         format!(r#"<path d="{long}" style="MARKER-MID: url(#m)"/>"#),
@@ -399,7 +369,6 @@ fn counts_markers_per_vertex() {
             },
         );
     }
-    // An embedded image in a marker is decoded at every vertex.
     let png = format!("data:image/png;base64,{}", "A".repeat(1 << 20));
     let image = marker(&format!(r#"<image width="1" height="1" href="{png}"/>"#));
     let path = format!(
@@ -409,7 +378,6 @@ fn counts_markers_per_vertex() {
     let e = rejected(&svg(&(image + &path)));
     assert!(e.contains("MiB"), "{e}");
 
-    // Arrowheads at the ends of a long path, dots along a short line.
     let arrows = format!(r#"<path d="{long}" marker-start="url(#m)" marker-end="url(#m)"/>"#);
     parse(svg(&(dot.clone() + &arrows)).as_bytes()).unwrap();
     let dots = format!(
@@ -434,10 +402,8 @@ fn limits_embedded_pixels() {
         let url = png_url(7000, 7000, salt);
         format!(r#"<image id="i{salt}" width="1" height="1" href="{url}"/>"#)
     };
-    // An image is decoded once, however many copies draw it.
     let copies = r##"<use href="#i0"/>"##.repeat(1000);
     parse(svg(&format!("<defs>{}</defs>{copies}", image(0))).as_bytes()).unwrap();
-    // Five 49-megapixel images are too many.
     let five: String = (0..5).map(image).collect();
     let e = rejected(&svg(&five));
     assert!(e.contains("megapixels"), "{e}");
@@ -445,7 +411,6 @@ fn limits_embedded_pixels() {
 
 #[test]
 fn limits_path_data() {
-    // `usvg` parses path data again for every copy.
     let d = format!("M0 0{}", "h1".repeat(1 << 17));
     let body = format!(r#"<defs><path id="p" d="{d}"/></defs>"#);
     let e = rejected(&svg(&(body.clone() + &r##"<use href="#p"/>"##.repeat(130))));
@@ -461,12 +426,10 @@ fn charges_shared_paint_servers_once() {
         )
     };
     let rects = |n| r#"<rect width="5" height="5" fill="url(#p)"/>"#.repeat(n);
-    // `usvg` converts a pattern once: its image is decoded once.
     let mut png = crate::test_fixtures::fixture("images/logo.png");
     png.resize(1 << 20, 0);
     let png = url_of("image/png", &png);
     parse(svg(&(pattern(&png) + &rects(200))).as_bytes()).unwrap();
-    // Its content is still copied for every shape.
     let e = rejected(&svg(&(pattern(&data_url(&bomb(4))) + &rects(10))));
     assert!(e.contains("too complex"), "{e}");
 }
@@ -474,10 +437,6 @@ fn charges_shared_paint_servers_once() {
 #[test]
 fn limits_styles() {
     type Doc<'a> = &'a dyn Fn(usize) -> String;
-    // The CSS parser scans a style from its start for every
-    // declaration, and `usvg` parses a copied element's style again:
-    // what is too long is refused in linear time. It also scans after
-    // every unitless number, in sheets too.
     let style = "fill:none;".repeat(100);
     let copied = |copies: usize| {
         let uses = r##"<use href="#a"/>"##.repeat(copies);
@@ -489,8 +448,6 @@ fn limits_styles() {
     let declarations = |n: usize| svg(&format!(r#"<g style="{}"/>"#, "fill:none;".repeat(n)));
     let numbers = |n: usize| svg(&format!(r#"<rect style="{}"/>"#, dashes(n)));
     let in_sheet = |n: usize| svg(&format!("<style>rect{{{}}}</style><rect/>", dashes(n)));
-    // A sign or a point alone is a number too, an at-rule needs a name,
-    // and a block the parser gives up on costs a scan as well.
     let signs = |n: usize| svg(&format!(r#"<path style="fill:{}"/>"#, "+".repeat(n)));
     let points = |n: usize| svg(&format!(r#"<path style="fill:{}"/>"#, "-.".repeat(n)));
     let at_rules = |n: usize| svg(&format!("<style>{}</style><rect/>", "@".repeat(n)));
@@ -520,7 +477,6 @@ fn limits_styles() {
     parse(svg(&format!(r#"<rect style="{}"/>"#, dashes(1_000))).as_bytes()).unwrap();
     parse(copied(100).as_bytes()).unwrap();
 
-    // Every style sheet rule is matched against each copy.
     let sheet = format!("<style>{}</style>", ".a{}".repeat(2_000));
     let uses = r##"<use href="#r"/>"##.repeat(30_000);
     let e = rejected(&svg(&format!(
@@ -529,7 +485,6 @@ fn limits_styles() {
     assert!(e.contains("rule matches"), "{e}");
     parse(svg(&format!("{sheet}<rect/>")).as_bytes()).unwrap();
 
-    // Declarations are copied onto every element they match.
     let sheet = format!("<style>{}</style>", ".a{fill:red}".repeat(2_000));
     let e = rejected(&svg(&format!(
         r#"{sheet}<defs><rect id="r"/></defs>{uses}"#
@@ -539,14 +494,11 @@ fn limits_styles() {
 
 #[test]
 fn weighs_selectors_by_their_combinators() {
-    // Each descendant combinator may try every ancestor.
     let groups = 60;
     let deep = format!("{}<rect/>{}", "<g>".repeat(groups), "</g>".repeat(groups));
     let selector = vec!["*"; 30].join(" ");
-    // A selector list is one rule per selector.
     let list = vec!["g rect"; 20_000].join(",");
     let flat = "<rect/>".repeat(3_000);
-    // Ordinary sheets fit, and the others are refused as fast.
     let sheet = "<style>.st0{fill:#fff} svg g .st1{stroke:red} #a > path{fill:none}</style>";
     let ordinary = svg(&format!("{sheet}{deep}{flat}"));
     for (what, doc) in [
@@ -588,10 +540,7 @@ fn refuses_huge_radii() {
         r#"<circle style="r: 1e20"/>"#,
         r#"<circle style="/**/ r: 1e20"/>"#,
         r#"<circle r="1e6in"/>"#,
-        // A `textPath`'s own path data.
         r#"<text><textPath path="M-1e42 0A1e42 1e42 0 1 0 1e42 0">x</textPath></text>"#,
-        // A radius in `em` is as large as the font size, which the element,
-        // an ancestor, a `use`, nested relative sizes or a sheet may set.
         r#"<circle font-size="1e30" r="1e7em"/>"#,
         r#"<g font-size="1e30"><circle r="1e7ex"/></g>"#,
         r#"<g style="font-size:1e7pt"><ellipse rx="2EM" ry="1"/></g>"#,
@@ -641,7 +590,6 @@ fn counts_markers_on_every_shape() {
     let shapes = r#"<circle r="2" marker-mid="url(#m)"/>"#.repeat(2_000);
     let e = rejected(&svg(&format!("{marker}{shapes}")));
     assert!(e.contains("too complex"), "{e}");
-    // Arcs in path data become several curves, each with a vertex.
     let arcs = format!(
         r#"<path d="M0 0{}" marker-mid="url(#m)"/>"#,
         "A1 1 0 0 1 1 1".repeat(3_000)
@@ -654,8 +602,6 @@ fn counts_markers_on_every_shape() {
 
 #[test]
 fn follows_links_as_usvg_reads_them() {
-    // Spaces around a link, quotes in `url()`, and a plain `href` that
-    // wins over `xlink:href` all reach the referenced element.
     let bomb = bomb(5);
     let body = &bomb[bomb.find("<defs>").unwrap()..bomb.rfind("<use").unwrap()];
     for user in [
@@ -668,7 +614,6 @@ fn follows_links_as_usvg_reads_them() {
         let e = rejected(&doc);
         assert!(e.contains("too complex"), "{user}: {e}");
     }
-    // The last of two elements with one id is followed too.
     let doc = svg(&format!(
         r##"{body}<defs><marker id="m"/><marker id="m"><use href="#l5"/></marker></defs><path d="M0 0h1h1" marker-mid="url(#m)"/>"##
     ));
@@ -682,7 +627,6 @@ fn refuses_href_loops() {
         r##"<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#c"/><linearGradient id="c" href="#b"/></defs><rect width="5" height="5" fill="url(#a)"/>"##,
     ));
     assert!(e.contains("loop"), "{e}");
-    // A chain that ends, or an element naming itself, is fine.
     parse(
         svg(r##"<defs><linearGradient id="a" href="#b"/><linearGradient id="b" href="#b"><stop offset="0"/></linearGradient></defs><rect width="5" height="5" fill="url(#a)"/>"##)
             .as_bytes(),
@@ -702,7 +646,6 @@ fn limits_entities() {
     assert!(e.contains("entities expand"), "{e}");
     let e = rejected(&entity("&amp;&amp;", 1));
     assert!(e.contains("other entities"), "{e}");
-    // The namespace entities of drawing programs.
     let illustrator = r#"<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
         <!ENTITY ns_svg "http://www.w3.org/2000/svg">
         <!ENTITY ns_xlink "http://www.w3.org/1999/xlink">
@@ -712,7 +655,6 @@ fn limits_entities() {
 
 #[test]
 fn charges_inherited_attributes_per_shape() {
-    // An inherited attribute is stored again on every shape.
     let dashes = "1 ".repeat(100_000);
     let rects = r#"<rect width="1" height="1"/>"#.repeat(300);
     let e = rejected(&svg(&format!(
@@ -730,7 +672,6 @@ fn charges_inherited_attributes_per_shape() {
 
 #[test]
 fn charges_inherited_text_properties_per_span() {
-    // Each span of a text reads the properties it inherits again.
     let families = vec!["a"; 50_000].join(",");
     let spans = "<tspan>a</tspan>".repeat(400);
     let e = rejected(&svg(&format!(
@@ -748,10 +689,6 @@ fn charges_inherited_text_properties_per_span() {
 
 #[test]
 fn deep_xml_is_refused_before_it_is_parsed() {
-    // The XML parser and the conversion recurse per element: a deep
-    // document would overflow the stack before the element depth is
-    // checked. A level takes about half a KiB of stack in a release build
-    // and some 14 KiB in a debug one.
     let on_stack = |mib: usize, doc: String| {
         std::thread::Builder::new()
             .stack_size(mib << 20)
@@ -763,15 +700,12 @@ fn deep_xml_is_refused_before_it_is_parsed() {
     let nested = |n: usize| format!("{}{}", "<g>".repeat(n), "</g>".repeat(n));
     let e = on_stack(2, svg(&nested(20_000))).unwrap_err();
     assert!(e.contains("deeper than 256"), "{e}");
-    // As deep as the parser is given: the element depth refuses it.
     let metadata = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5"><metadata>{}</metadata></svg>"#,
         nested(MAX_XML_DEPTH - 2)
     );
     let e = on_stack(8, metadata).unwrap_err();
     assert!(e.contains(&format!("deeper than {MAX_DEPTH}")), "{e}");
-    // An entity's elements nest where it is referred to; comments,
-    // character data and self-closing tags do not nest.
     let entity = format!(
         r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY e "{}">]><svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">{}&e;{}</svg>"#,
         nested(150),
@@ -798,19 +732,16 @@ fn counts_the_path_segments_drawn() {
         let t = parse(svg(body).as_bytes()).unwrap().0;
         super::limits::drawn_segments(t.root(), false)
     };
-    // A move, two lines and a close.
     let shape = r#"d="M0 0H5V5Z""#;
     assert_eq!(drawn(&format!(r"<path {shape}/>")), 4);
     assert_eq!(drawn(&format!(r#"<path {shape} stroke="red"/>"#)), 8);
     assert_eq!(drawn(&format!(r#"<path {shape} fill="none"/>"#)), 0);
-    // Two copies, one clipped by the shape, which a clip path only fills.
     assert_eq!(
         drawn(&format!(
             r##"<defs><path id="p" {shape}/><clipPath id="c"><path {shape} stroke="red"/></clipPath></defs><use href="#p"/><use href="#p" clip-path="url(#c)"/>"##
         )),
         12
     );
-    // Filled with a pattern that draws the shape.
     assert_eq!(
         drawn(&format!(
             r#"<defs><pattern id="t" width="5" height="5" patternUnits="userSpaceOnUse"><path {shape}/></pattern></defs><path {shape} fill="url(#t)"/>"#

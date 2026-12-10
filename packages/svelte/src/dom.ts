@@ -1,5 +1,3 @@
-// Renders in a browser: `mount` builds the template in an element of no document, which is read
-// back, then unmounted.
 import { flushSync, mount, unmount } from 'svelte';
 
 import { readDom } from './markup.ts';

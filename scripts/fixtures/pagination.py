@@ -23,7 +23,6 @@ def para(t, **kw):
     return text(run(t, size=10.5), lineHeight=1.5, textAlign="justify", margin={"bottom": 8}, **kw)
 
 
-# --- multi-page-text: ~5 pages of flowing paragraphs and headings ---------
 children = [text(run("Multi-page text", "Inter-Bold", 24), margin={"bottom": 4}),
             text(run("Paragraphs, headings and a long quote flowing over several pages.", size=11, color=MUTED), margin={"bottom": 10})]
 for section in range(1, 9):
@@ -42,7 +41,6 @@ write("multi-page-text", {
     "pages": [{"size": A4, "margin": edges(56), "children": children}],
 })
 
-# --- keep-together: cards that must not split, a forced page break -------
 def card(i, lines):
     return box(
         text(run(f"Card {i}", "Inter-Bold", 12)),
@@ -67,7 +65,6 @@ write("keep-together", {
     "pages": [{"size": A4, "margin": edges(56), "children": kt}],
 })
 
-# --- header-footer-pagenumbers: two page templates, fixed watermark ------
 def header(title):
     return box(
         text(run(title, "Inter-Bold", 9, MUTED)),

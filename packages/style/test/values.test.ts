@@ -121,7 +121,6 @@ describe('lengths', () => {
         `width: ${v} (depends on the font or page size, which is not known here)`,
       );
     }
-    // A line height or letter spacing in `em` stays relative to its text.
     expect(r.dim('1.5em')).toEqual({ v: 1.5, u: 'em' });
   });
 
@@ -277,7 +276,6 @@ describe('substituteVars', () => {
   });
 
   it('throws ValueError for a var() that grows with each level', () => {
-    // --v0 names --v1 four times, --v1 names --v2 four times, and so on: 4^12 expansions.
     const levels = (last: string) => (name: string) => {
       const n = Number(name.slice(3));
       return n === 12 ? last : Array.from({ length: 4 }, () => `var(--v${n + 1})`).join(' ');
@@ -371,7 +369,6 @@ describe('parseFontFeatureSettings', () => {
       salt: 3,
     });
     expect(read('normal')).toEqual({});
-    // A later setting wins; a tag may hold a comma or a space.
     expect(read(`'tnum', 'tnum' 0, "a,b " 2`)).toEqual({ tnum: 0, 'a,b ': 2 });
   });
 
@@ -422,7 +419,6 @@ describe('parseFontVariationSettings', () => {
       GRAD: 0.5,
     });
     expect(read('normal')).toEqual({});
-    // A later value wins.
     expect(read(`'wght' 300, 'wght' 700`)).toEqual({ wght: 700 });
     expect(read({ wght: 650, ital: 1 })).toEqual({ wght: 650, ital: 1 });
   });

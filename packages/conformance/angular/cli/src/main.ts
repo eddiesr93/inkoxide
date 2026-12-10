@@ -1,5 +1,3 @@
-// An Angular CLI application whose template uses Tailwind classes: test/angular-cli.test.ts builds
-// it, with the Tailwind plugin (the class table) and without (Tailwind's compiler).
 import { bootstrapApplication } from '@angular/platform-browser';
 import { initTailwind, tw } from '@inkoxide/tailwind';
 

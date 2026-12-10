@@ -134,7 +134,6 @@ export class FontRegistry {
    * @deprecated Read the files and pass their bytes to `register`.
    */
   loadDirectory(dir: string, faces: readonly FontFace[]): { loaded: string[]; missing: string[] } {
-    // Not imported, so that the package loads where there is no `node:fs`.
     const process = (globalThis as { process?: { getBuiltinModule?(id: string): unknown } }).process;
     const fs = process?.getBuiltinModule?.('node:fs') as typeof import('node:fs') | undefined;
     const path = process?.getBuiltinModule?.('node:path') as typeof import('node:path') | undefined;
@@ -273,7 +272,6 @@ export class FontRegistry {
     const id = `${face.id}@${axesKey(byTag(variations))}`;
     const known = this.instances.get(id);
     if (known) {
-      // Most recently used last.
       this.instances.delete(id);
       this.instances.set(id, known);
       return id;
@@ -281,7 +279,6 @@ export class FontRegistry {
     if (this.instances.size >= MAX_KEPT_FONTS) {
       const oldest = this.instances.keys().next().value as string;
       this.instances.delete(oldest);
-      // Fonts resolved before may name it.
       this.memo.clear();
     }
     const wght = variations.wght;
@@ -336,7 +333,6 @@ function nearestStretch(pool: readonly Face[], w: number): Face[] {
 function nearestWeight(pool: readonly Face[], w: number): Face {
   const exact = pool.find((f) => f.weights[0] <= w && w <= f.weights[1]);
   if (exact) return exact;
-  // Where each face stands: the end of its range nearer `w`.
   const at = (f: Face) => (w < f.weights[0] ? f.weights[0] : f.weights[1]);
   const asc = [...pool].sort((a, b) => at(a) - at(b));
   const above = asc.filter((f) => at(f) > w);

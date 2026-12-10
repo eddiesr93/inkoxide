@@ -162,7 +162,6 @@ impl TextPathGeom {
                 at += length;
             }
         }
-        // Points and lengths go out as f32: what overflows it is no path.
         let fits = |v: f64| v.abs() <= f64::from(f32::MAX);
         let finite = segments.iter().all(|s| {
             let (a, b) = s.ends();
@@ -202,9 +201,6 @@ impl TextPathGeom {
             .min(self.pieces.len() - 1);
         let p = self.pieces[i];
         let s = &self.segments[p.segment as usize];
-        // Within the piece, the parameter in proportion to the length,
-        // then two Newton steps on a curve, which is not as fast at every
-        // point.
         let (t0, t1) = (f64::from(p.t0), f64::from(p.t1));
         let want = f64::from(distance - p.start);
         let f = if p.length > 0.0 {
@@ -225,7 +221,6 @@ impl TextPathGeom {
         }
         let point = s.at(t);
         let mut d = s.deriv(t);
-        // A cusp has no direction: take the segment's chord.
         if d[0].hypot(d[1]) < 1e-9 {
             let (a, b) = s.ends();
             d = [b[0] - a[0], b[1] - a[1]];
@@ -305,7 +300,6 @@ impl Builder {
     /// A quarter ellipse from the current point, centred at `c`, ending at
     /// `p`.
     fn quarter(&mut self, c: Point, p: Point) -> Result<(), TextError> {
-        // The control points are k along the tangents at each end.
         const K: f64 = 0.552_284_749_830_793_4;
         let a = self.at;
         let c1 = [a[0] + K * (p[0] - c[0]), a[1] + K * (p[1] - c[1])];
@@ -514,14 +508,12 @@ mod tests {
             close(p.x, 30.0) && close(p.y, 15.0) && close(p.angle, 90.0),
             "{p:?}"
         );
-        // A quadratic curve: the parabola y = x² / 20 from 0 to 20.
         let g = geom(r#"<path d="M0 0Q10 0 20 20"/>"#, false).unwrap();
         let exact = {
             let f = |x: f64| x / 2.0 * (1.0 + x * x).sqrt() + (x + (1.0 + x * x).sqrt()).ln() / 2.0;
             (10.0 * f(2.0)) as f32
         };
         assert!(close(g.length(), exact), "{} {exact}", g.length());
-        // A circle, from its rightmost point, clockwise (down first).
         let g = geom(r#"<circle cx="50" cy="50" r="10"/>"#, false).unwrap();
         assert!(
             (g.length() - 20.0 * std::f32::consts::PI).abs() < 0.01,
@@ -533,7 +525,6 @@ mod tests {
             close(p.x, 60.0) && close(p.y, 50.0) && close(p.angle, 90.0),
             "{p:?}"
         );
-        // An arc in path data becomes curves.
         let g = geom(r#"<path d="M0 0A10 10 0 0 1 20 0"/>"#, false).unwrap();
         assert!(
             (g.length() - 10.0 * std::f32::consts::PI).abs() < 0.01,
@@ -560,12 +551,9 @@ mod tests {
             close(g.length(), 20.0) && close(p.x, 10.0) && close(p.y, 20.0),
             "{p:?}"
         );
-        // `side="right"` goes the other way.
         let g = geom(r#"<path d="M0 0H30"/>"#, true).unwrap();
         let p = g.at(0.0).unwrap();
         assert!(close(p.x, 30.0) && close(p.angle.abs(), 180.0), "{p:?}");
-        // Off the path: before it, after it, and between subpaths nothing
-        // is counted.
         let g = geom(r#"<path d="M0 0H10M50 50H60"/>"#, false).unwrap();
         assert!(close(g.length(), 20.0));
         assert!(g.at(-0.1).is_none() && g.at(20.1).is_none());
@@ -583,7 +571,6 @@ mod tests {
         )
         .is_none());
         assert!(geom(r#"<rect width="0" height="10"/>"#, false).is_none());
-        // Finite, but past what f32 holds: its length, or a point.
         assert!(geom(r#"<path d="M0 0H10" transform="scale(1e100)"/>"#, false).is_none());
         assert!(geom(r#"<path d="M1e100 0h10"/>"#, false).is_none());
     }

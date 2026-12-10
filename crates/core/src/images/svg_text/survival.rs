@@ -232,8 +232,6 @@ fn patterns_masks_and_clip_paths_hold_their_text() {
         ),
         [found(0, 0, Some("#ffffff"), None)]
     );
-    // In a clip path the placeholder is bare probes, one per paint style;
-    // `usvg` fills them black, as it does every shape there.
     assert_eq!(
         probes_of(
             r#"<clipPath id="c"><text>a<tspan fill="red">b</tspan></text></clipPath>
@@ -314,7 +312,6 @@ fn reuses_a_conversion_of_the_same_layout() {
     let (a, _) = parse_with_text(&source, size(), &mut stub).unwrap();
     let (b, _) = parse_with_text(&source, size(), &mut stub).unwrap();
     assert!(std::sync::Arc::ptr_eq(&a, &b));
-    // Another layout is another conversion.
     let (c, _) = parse_with_text(&source, size(), &mut |t| LaidText {
         ink: Some([0.0, 0.0, 1.0, 1.0]),
         ..stub(t)
@@ -335,7 +332,6 @@ fn texts_with_the_same_box_get_their_own_probes() {
 fn text_without_ink_keeps_its_id() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text id="t"> </text><use href="#t"/></svg>"##;
     let source = parse_text(svg.as_bytes()).unwrap().text;
-    // An empty text is no text at all.
     assert!(source.is_none());
 }
 

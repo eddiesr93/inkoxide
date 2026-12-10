@@ -29,7 +29,6 @@ test('renders on a pool of threads with the scripts of another origin', async ({
   expect(await call(page, 'threads')).toBe(Math.min(cores, 8));
   expect(await call(page, 'invoiceDigest')).toBe(node.invoice);
   expect(await call(page, 'letterDigest')).toBe(node.letter);
-  // The page's own script came from the other origin, and its workers are the page's.
   expect(await page.evaluate(() => [...document.scripts].map((s) => new URL(s.src).port))).toContain(
     String(CDN_PORT),
   );

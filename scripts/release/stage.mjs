@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular) and
  * writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
@@ -39,10 +38,8 @@ const fail = failer('stage');
  */
 const PACKAGES = [
   { name: 'style', sideEffects: false },
-  // Not side-effect free: importing @tailwindcss/node registers module resolution hooks.
   { name: 'tailwind' },
   { name: 'tree', sideEffects: false },
-  // Not side-effect free: its entries install the engine host of where they run.
   { name: 'render', assets: true },
   { name: 'react', extras: ['media', 'GUIDE.md'] },
   { name: 'vue', extras: ['GUIDE.md'] },
@@ -103,14 +100,12 @@ function build(name, svelte = false) {
   const dist = join(dir, 'dist');
   rmSync(dist, { recursive: true, force: true });
   console.log(`stage: building @inkoxide/${name}`);
-  // The version the React package reports, from its package.json.
   if (name === 'react') {
     execFileSync(process.execPath, [join(ROOT, 'scripts', 'gen-react-version.mjs')], { stdio: 'inherit' });
   }
   execFileSync(process.execPath, [TSC, '-p', join(dir, 'tsconfig.build.json')], { stdio: 'inherit' });
   const src = join(dir, 'src');
   for (const file of walk(src)) {
-    // The types of Svelte components are written by hand or generated, next to them.
     if (/\.(ts|tsx|md)$/.test(file) && !file.endsWith('.svelte.d.ts')) continue;
     const target = join(dist, relative(src, file));
     if (existsSync(target)) continue;
@@ -131,13 +126,11 @@ function importedPackages(dist) {
   const names = new Set();
   const spec = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'".][^'"]*)['"]/g;
   for (const file of walk(dist).filter((f) => /\.(js|d\.ts)$/.test(f))) {
-    // Not the examples in doc comments.
     const code = readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '');
     for (const m of code.matchAll(spec)) {
       const s = m[1];
-      // Node's own modules: declarations name them without `node:` (`import("stream").Readable`).
       if (isBuiltin(s)) continue;
       names.add(s.startsWith('@') ? s.split('/').slice(0, 2).join('/') : s.split('/')[0]);
     }
@@ -169,24 +162,16 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
   for (const [dep, spec] of Object.entries(pkg.dependencies ?? {})) {
     deps[dep] = resolveVersion(dep, spec);
   }
-  // Workspace peers (an optional @inkoxide/tailwind, imported only when installed) take the
-  // versions released with this one and later compatible ones.
-  // A framework peer (vue, svelte, @angular/core) keeps the range it gives.
   const peers = {};
   for (const [dep, spec] of Object.entries(pkg.peerDependencies ?? {})) {
     peers[dep] = spec.startsWith('workspace:') ? `^${resolveVersion(dep, spec)}` : spec;
   }
-  // A dev dependency that the emitted code or declarations import (types such as
-  // @inkoxide/schema in @inkoxide/tailwind's .d.ts) is a runtime dependency of the published copy.
   for (const used of importedPackages(dist)) {
     if (deps[used] || peers[used]) continue;
     const dev = pkg.devDependencies?.[used];
     if (!dev) fail(`@inkoxide/${name} imports ${used}, which is not in its package.json.`);
     deps[used] = resolveVersion(used, dev);
   }
-  // Each workspace entry `./src/<file>.ts` (`.` and subpaths such as `./templates`) is
-  // `./dist/<file>.js` with its declarations. An entry with conditions (`{ browser, default }`)
-  // keeps them, with the declarations of its default.
   const exports = {};
   const built = (key, target) => {
     const m = typeof target === 'string' ? /^\.\/src\/(.+)\.tsx?$/.exec(target) : null;
@@ -211,7 +196,6 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
   }
   exports['./package.json'] = './package.json';
   if (pkg.exports?.['./*']) exports['./*'] = './dist/*';
-  // TypeScript with `moduleResolution: node10` ignores `exports`; point it at the subpaths' types.
   const subpaths = Object.entries(exports).filter(([k, v]) => k !== '.' && typeof v === 'object');
   const typesVersions = subpaths.length
     ? { '*': Object.fromEntries(subpaths.map(([k, v]) => [k.slice(2), [v.types]])) }
@@ -231,8 +215,6 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
     engines: { node: NODE_ENGINE },
   };
   if (sideEffects === false) out.sideEffects = false;
-  // React is a peer: the reconciler and the user's components must share one copy. The range
-  // matches react-reconciler's own peer range; the workspace keeps the exact pin.
   if (deps.react) {
     peers.react = `^${deps.react}`;
     delete deps.react;

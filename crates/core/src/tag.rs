@@ -202,7 +202,6 @@ impl Numbering {
             return None;
         }
         let all = |f: &dyn Fn(&str) -> bool| marks.iter().all(|m| f(m));
-        // One letter each, of a kind.
         let letters = |f: fn(&char) -> bool| -> Option<Vec<char>> {
             marks
                 .iter()
@@ -472,9 +471,6 @@ impl Plan {
     /// Plans `node` under element `parent`; inside an element that holds
     /// its content (`merge`), its content is that element's.
     fn node(&mut self, node: &Node, parent: StructId, merge: Option<StructId>, lang: Option<&str>) {
-        // What `display: none` hides draws nothing, and is no destination:
-        // an id is that of the first displayed node with it, as in the
-        // page destinations (`Marks`).
         if node.is_decoration() || node.hidden() {
             return;
         }
@@ -529,7 +525,6 @@ impl Plan {
             NodeKind::Box { children, alt } => {
                 let mut parent = parent;
                 let mut merge = merge;
-                // Its role's element, else its link's.
                 let mut own = None;
                 let around = merge.unwrap_or(parent);
                 if merge.is_none() {
@@ -545,8 +540,6 @@ impl Plan {
                         if kind.holds_content() {
                             merge = Some(parent);
                         }
-                        // A figure's own background and borders are its
-                        // content: it may draw nothing else.
                         if kind == Kind::Figure {
                             self.content.insert(key(node), parent);
                         }
@@ -561,8 +554,6 @@ impl Plan {
                         }
                     }
                 } else if node.link.is_some() {
-                    // A link inside a paragraph: its annotation joins the
-                    // paragraph's.
                     self.links.insert(key(node), merge.unwrap_or(parent));
                 }
                 for c in children {
@@ -651,7 +642,6 @@ mod tests {
             (&["A.", "B."], Numbering::UpperAlpha),
             (&["i.", "ii.", "iii.", "iv."], Numbering::LowerRoman),
             (&["I", "II"], Numbering::UpperRoman),
-            // Consecutive letters count; others may be Roman numerals.
             (&["c", "d"], Numbering::LowerAlpha),
             (&["v", "x"], Numbering::LowerRoman),
             (&["–", "–"], Numbering::None),

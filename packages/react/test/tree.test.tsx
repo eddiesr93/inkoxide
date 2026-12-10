@@ -104,7 +104,6 @@ describe('text inheritance and runs', () => {
   });
 
   it('cases a word split over several strings as one word', () => {
-    // JSX makes `{fruit}s pie` the strings 'apple' and 's pie'.
     const fruit = 'apple';
     const r = render(<Text className="capitalize">{fruit}s pie</Text>);
     expect(first<TextNode>(r).runs.map((x) => x.text)).toEqual(['Apples Pie']);
@@ -681,7 +680,6 @@ describe('hyphenation callback', () => {
         </Text>
       </>,
     );
-    // Runs carry no language: the paragraph's English patterns would break the German word.
     const [on, off] = body(r) as TextNode[];
     expect(on?.runs.map(({ text, hyphenate }) => ({ text, hyphenate }))).toEqual([
       { text: 'hello Donaudampfschifffahrt ', hyphenate: undefined },
@@ -711,13 +709,11 @@ describe('hyphenation callback', () => {
       { fonts: reg },
     );
     const [on, off] = r.document.pages[0].children as TextNode[];
-    // The callback replaces the patterns in the rest of the text.
     expect(on?.style).toBeUndefined();
     expect(on?.runs.map(({ text, hyphenate }) => ({ text, hyphenate }))).toEqual([
       { text: `som${SHY}e `, hyphenate: undefined },
       { text: 'words', hyphenate: true },
     ]);
-    // Without `hyphenate`, a run without a callback is not hyphenated.
     expect(off?.runs.map(({ text, hyphenate }) => ({ text, hyphenate }))).toEqual([
       { text: `som${SHY}e words`, hyphenate: undefined },
     ]);
@@ -995,7 +991,6 @@ describe('pages, images and structure', () => {
       const r = output(conformance);
       expect(r.output).toEqual({ pdfA });
       expect(r.document.meta).toEqual({ title: 'A' });
-      // Rebuilds for the page count keep it.
       expect(r.rebuild(2).output).toEqual({ pdfA });
     }
     for (const level of ['PDF/A-3u', 'PDF/A-1a']) {
@@ -1033,7 +1028,6 @@ describe('pages, images and structure', () => {
     }
     expect(JSON.parse(JSON.stringify(r.output))).toEqual({ encryption: '<redacted>' });
     expect(r.rebuild(2).output.encryption?.userPassword).toBe(secret);
-    // Without the props there is no encryption.
     const plain = renderTemplate(
       <Document>
         <Page />
@@ -1041,7 +1035,6 @@ describe('pages, images and structure', () => {
       { fonts },
     );
     expect(plain.output.encryption).toBeUndefined();
-    // Entropy: true, or a copy of the bytes; false is none.
     const entropy = (value: boolean | Uint8Array) =>
       renderTemplate(
         <Document userPassword="u" entropy={value}>
@@ -1054,7 +1047,6 @@ describe('pages, images and structure', () => {
     const bytes = new Uint8Array(16).fill(3);
     expect(entropy(bytes)).toEqual(bytes);
     expect(entropy(bytes)).not.toBe(bytes);
-    // Wrong types fail without showing the value.
     for (const props of [
       { userPassword: 12345 },
       { ownerPassword: [secret] },
@@ -1183,7 +1175,6 @@ describe('pages, images and structure', () => {
       minHeight: 40,
       justifyContent: 'center',
     });
-    // Its own padding wins, and a vertical inset turns off the centring.
     expect((p.footer as BoxNode).style).toEqual({ padding: { right: 10, bottom: 8, left: 10 } });
   });
 
@@ -1209,7 +1200,6 @@ describe('pages, images and structure', () => {
       alignItems: 'center',
       minHeight: 40,
     });
-    // Its own vertical alignment turns the centring off.
     expect((p.footer as BoxNode).style).not.toHaveProperty('minHeight');
   });
 
@@ -1340,7 +1330,6 @@ describe('errors carry component stacks', () => {
     expect(inBoundary.kind).toBe('render');
     expect(inBoundary.message).toContain('A component inside <Suspense> suspended');
     expect(inBoundary.componentStack).toBe('\n    in Suspense\n    in Page\n    in Document');
-    // React retries the boundary later, from a timer: that must not crash the process.
     await new Promise((ok) => setTimeout(ok, 500));
   });
 
@@ -1433,7 +1422,6 @@ describe('errors carry component stacks', () => {
       expect(e.componentStack).toMatch(/^\n {4}in Text\n {4}in Page/);
     }
     expect(thrown(inline({ id: 'x' }, true)).message).toMatch(/^A <Link> inside <Text> is an inline run/);
-    // Defaults, `debug`, and the props of a run are fine.
     const ok = render(
       <Text>
         a{' '}

@@ -27,7 +27,6 @@ describe('pdfTemplates', () => {
   it('compiles the files its filter matches for the client, by their id, in both hooks', () => {
     const vue = plugin();
     const wrapped = pdfTemplates(vue, /\/pdf\//);
-    // The source of a template names no folder: the filter reads the id, not the code.
     const code = '<template><Document /></template>';
     for (const id of ['/app/src/pdf/Invoice.vue', '/app/src/App.vue']) {
       (wrapped.load as Load)(`${id}?vue&type=script&setup=true&lang.ts`, { ssr: true });

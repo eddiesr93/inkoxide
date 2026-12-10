@@ -1,6 +1,3 @@
-// The invoice, written as an Angular component, in the browser's PDF viewer and behind a download
-// link, rendered in the engine's Web Worker. The components compile just in time here; an
-// application built with Angular's compiler needs no `@angular/compiler` and no 'unsafe-eval'.
 import '@angular/compiler';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';

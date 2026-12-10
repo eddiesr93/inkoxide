@@ -117,7 +117,6 @@ pub(crate) fn splice_encrypt(mut pdf: Vec<u8>, r: Ref) -> Option<Vec<u8>> {
         let trailer = find(start, b"\ntrailer\n")?;
         xref + trailer + find(&start[trailer..], b"\n>>\n")?
     } else {
-        // The stream's dictionary comes before its data.
         const TYPE: &[u8] = b"/Type /XRef";
         xref + find(start, TYPE)? + TYPE.len()
     };
@@ -155,7 +154,6 @@ impl Crypt {
         o[32..40].copy_from_slice(ovs);
         o[40..].copy_from_slice(oks);
         let ik_o = hash_2b(&params.owner, oks, &u);
-        // Every key from the same secret, each with its own label.
         let derive = |label: &[u8]| hmac(&[ik_u, ik_o].concat(), &[label, d]);
         let key = derive(b"key");
 
@@ -168,7 +166,6 @@ impl Crypt {
         let mut perms = [0; 16];
         perms[..4].copy_from_slice(&params.p.to_le_bytes());
         perms[4..8].fill(0xFF);
-        // `EncryptMetadata` is true.
         perms[8..12].copy_from_slice(b"Tadb");
         perms[12..].copy_from_slice(&derive(b"perms")[..4]);
         let mut block = aes::Block::from(perms);
@@ -300,8 +297,6 @@ fn hash_2b(password: &[u8], salt: &[u8], udata: &[u8]) -> [u8; 32] {
         let key: [u8; 16] = k[..16].try_into().unwrap_or_default();
         let iv: [u8; 16] = k[16..32].try_into().unwrap_or_default();
         let e = cbc_encrypt(&Aes128::new(&key.into()), &iv, &k1);
-        // The first 16 bytes as a big-endian number, modulo 3: 256 is 1
-        // modulo 3, so the sum of the bytes.
         let sum: u32 = e[..16].iter().map(|&b| u32::from(b)).sum();
         k = match sum % 3 {
             0 => Sha256::digest(&e).to_vec(),
@@ -334,7 +329,6 @@ mod tests {
 
     #[test]
     fn hmac_matches_rfc_4231() {
-        // Test cases 1, 2 and 6 (a key longer than a block).
         assert_eq!(
             hmac(&[0x0B; 20], &[b"Hi There"]).to_vec(),
             hex("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")
@@ -355,7 +349,6 @@ mod tests {
 
     #[test]
     fn cbc_matches_nist_sp_800_38a() {
-        // F.2.5, CBC-AES256.Encrypt, the first two blocks.
         let key = hex("603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4");
         let iv: [u8; 16] = hex("000102030405060708090a0b0c0d0e0f").try_into().unwrap();
         let plain = hex("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51");
@@ -394,25 +387,19 @@ mod tests {
             entropy: None,
         };
         let (crypt, dict) = Crypt::new(&params, &[7; 32]);
-        // A user password checks against `U`, and its intermediate key
-        // unwraps `UE` to the file key; likewise the owner password with
-        // `O` and `OE`.
         assert_eq!(hash_2b(b"user", &dict.u[32..40], &[]), dict.u[..32]);
         assert_eq!(hash_2b(b"owner", &dict.o[32..40], &dict.u), dict.o[..32]);
         let ik_u = hash_2b(b"user", &dict.u[40..], &[]);
         let ik_o = hash_2b(b"owner", &dict.o[40..], &dict.u);
         let key = cbc_decrypt(&ik_u, &[0; 16], &dict.ue);
         assert_eq!(cbc_decrypt(&ik_o, &[0; 16], &dict.oe), key);
-        // `Perms` decrypts to the permissions and `adb`.
         let perms = decrypt(&key, &dict.perms);
         assert_eq!(perms[..4], (-3904i32).to_le_bytes());
         assert_eq!(&perms[8..12], b"Tadb");
-        // A stream decrypts with the file key, its IV first.
         let sealed = crypt.stream(Ref::new(3), b"hello");
         let plain = cbc_decrypt(&key, &sealed[..16], &sealed[16..]);
         assert_eq!(&plain[..5], b"hello");
         assert_eq!(&plain[5..], [11; 11]);
-        // Deterministic, and another document has another key.
         let (_, again) = Crypt::new(&params, &[7; 32]);
         assert_eq!((again.ue, again.id), (dict.ue, dict.id));
         let (_, other) = Crypt::new(&params, &[8; 32]);
@@ -492,13 +479,11 @@ mod tests {
             (dict.u[32..].to_vec(), dict.o[32..].to_vec())
         };
         let base = salts(b"user", b"owner");
-        // The same document: another password, other salts.
         assert_ne!(salts(b"user2", b"owner").0, base.0);
         assert_ne!(salts(b"user", b"owner2").0, base.0);
         assert_ne!(salts(b"user2", b"owner").1, base.1);
         assert_ne!(salts(b"user", b"owner2").1, base.1);
         assert_eq!(salts(b"user", b"owner"), base);
-        // They are not the HMAC of the digest alone.
         assert_ne!(base.0, hmac(&[7; 32], &[b"salts"])[..16]);
     }
 
@@ -524,7 +509,6 @@ mod tests {
             text.contains("trailer\n<<\n  /Size 3\n  /Root 1 0 R\n  /ID [<AB> <AB>]\n  /Encrypt 3 0 R\n>>\nstartxref\n"),
             "{text}"
         );
-        // `startxref` still points at the cross-reference table.
         let xref = spliced.windows(6).position(|w| w == b"\nxref\n").unwrap() + 1;
         assert!(
             text.ends_with(&format!("startxref\n{xref}\n%%EOF")),
@@ -574,7 +558,6 @@ mod tests {
             crypt.stream(Ref::new(1), b"x"),
             crypt.stream(Ref::new(1), b"x")
         );
-        // A whole block of padding after a whole number of blocks.
         assert_eq!(crypt.stream(Ref::new(2), &[0; 16]).len(), 48);
     }
 }

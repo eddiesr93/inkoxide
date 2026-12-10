@@ -15,7 +15,6 @@ interface GradientDef {
   geometry: string;
   stops: string[];
 }
-// Kept out of the class, so a gradient's public API is `stop()` alone.
 const defs = new WeakMap<CanvasGradient, GradientDef>();
 
 /**
@@ -148,11 +147,9 @@ const INITIAL: State = {
   lineWidth: 1,
   lineCap: 'butt',
   lineJoin: 'miter',
-  // PDF's default, as in pdfkit; SVG's is 4.
   miterLimit: 10,
   dash: undefined,
   font: undefined,
-  // pdfkit's default.
   fontSize: 12,
 };
 
@@ -173,8 +170,6 @@ export class Painter {
   private clips = 0;
   /** The id of each gradient written so far, by its markup without the id. */
   private readonly gradients = new Map<string, string>();
-
-  // Path construction ---------------------------------------------------------------------------
 
   moveTo(x: number, y: number): this {
     this.d += `M${fmt(x)} ${fmt(y)}`;
@@ -241,8 +236,6 @@ export class Painter {
     this.d += d;
     return this;
   }
-
-  // State -----------------------------------------------------------------------------------------
 
   fillColor(color: Paint, opacity?: number): this {
     this.state.fill = color;
@@ -317,8 +310,6 @@ export class Painter {
     return this;
   }
 
-  // Transforms apply to what is painted after them, until restore().
-
   translate(x: number, y: number): this {
     return this.group(`translate(${fmt(x)} ${fmt(y)})`);
   }
@@ -337,8 +328,6 @@ export class Painter {
     this.groups++;
     return this;
   }
-
-  // Clipping and gradients ----------------------------------------------------------------------
 
   /** Clips what is painted after it to the current path, until restore(). Ends the path. */
   clip(rule: 'nonzero' | 'evenodd' = 'nonzero'): this {
@@ -388,8 +377,6 @@ export class Painter {
     return `url(#${id})`;
   }
 
-  // Painting --------------------------------------------------------------------------------------
-
   fill(color?: Paint, rule: 'nonzero' | 'evenodd' = 'nonzero'): this {
     if (color !== undefined) this.state.fill = color;
     return this.emit(true, false, rule);
@@ -417,7 +404,6 @@ export class Painter {
   /** The fill, stroke and opacity attributes of what is painted next, in the current state. */
   private paintAttrs(fill: boolean, stroke: boolean, rule: 'nonzero' | 'evenodd'): string {
     const s = this.state;
-    // Gradients are written before the shape that uses them.
     const fillPaint = fill ? this.writePaint(s.fill) : 'none';
     const strokePaint = stroke ? this.writePaint(s.stroke) : '';
     let a = ` fill="${fillPaint}"`;
@@ -434,8 +420,6 @@ export class Painter {
     if (s.opacity !== 1) a += ` opacity="${fmt(s.opacity)}"`;
     return a;
   }
-
-  // Text ----------------------------------------------------------------------------------------
 
   /**
    * The font of the text after it: a registered font id (`Inter-Bold`), a family name, or one of

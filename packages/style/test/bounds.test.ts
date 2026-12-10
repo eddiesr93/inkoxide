@@ -1,4 +1,3 @@
-// The bounds the readers check are the schema's.
 import schema from '@inkoxide/schema/document.v1.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 

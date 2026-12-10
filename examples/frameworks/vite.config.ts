@@ -58,7 +58,6 @@ export default defineConfig({
   plugins: [
     vue(),
     svelte(),
-    // The classes of the templates, in .vue, .svelte and the inline templates of Angular's .ts.
     inkoxideTailwind({
       sources: ['src', `${conformance}/vue`, `${conformance}/svelte`, `${conformance}/angular`],
     }),
@@ -68,7 +67,6 @@ export default defineConfig({
   ],
   ...(INKOXIDE_CDN ? { base: `${CDN}/` } : {}),
   resolve: {
-    // The templates import from the main entries, as they would in Node: the browser entries here.
     alias: [
       { find: /^@inkoxide\/vue$/, replacement: '@inkoxide/vue/browser' },
       { find: /^@inkoxide\/svelte$/, replacement: '@inkoxide/svelte/browser' },

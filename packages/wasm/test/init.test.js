@@ -1,8 +1,6 @@
-// `init` and the calls before it, on the one-thread module.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-// An instance of the package of its own: `init` takes effect once per instance.
 let instances = 0;
 const engine = () => import(`../index.js?init-${instances++}`);
 
@@ -36,7 +34,6 @@ test('later init calls ignore their options, hyphenation too', async () => {
   await ink.init();
   await ink.init(undefined, { hyphenation: 'file:///nonexistent/hyphenation/' });
   await ink.loadHyphenation(['de']);
-  // The first call's folder is the one used.
   const other = await engine();
   await other.init(undefined, { hyphenation: 'file:///nonexistent/hyphenation/' });
   await assert.rejects(other.loadHyphenation(['de']), (e) => {

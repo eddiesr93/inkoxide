@@ -1,6 +1,3 @@
-// The Vite plugin of `@inkoxide/vue/vite`: `@vitejs/plugin-vue`, compiling the PDF templates for
-// the client in a server build too.
-
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 type HookOrObject = Hook | { handler: Hook };
 
@@ -25,8 +22,6 @@ export function pdfTemplates<P extends VuePluginLike>(vuePlugin: P, include?: Te
     if (include === undefined) return true;
     return typeof include === 'function' ? include(file) : include.test(file);
   };
-  // `id` is where the hook gets the file's id, and `at` its options: `load(id, options)` and
-  // `transform(code, id, options)`.
   const wrap = (hook: unknown, id: number, at: number): unknown => {
     if (hook === undefined) return undefined;
     const fn = (typeof hook === 'function' ? hook : (hook as { handler: Hook }).handler) as Hook;

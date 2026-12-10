@@ -1,6 +1,3 @@
-// Public contract of the `inkoxide` npm package. Hand-written; keep in
-// sync with crates/node/src/lib.rs and index.js.
-
 /**
  * Codes of document problems, from `validate` and from a failed `render`
  * (mirrors Rust `ValidationCode`). New codes may be added in minor

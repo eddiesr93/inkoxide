@@ -1,5 +1,3 @@
-// Svelte templates to document trees: the component renders once, then what it rendered is read
-// into host nodes and walked into the schema tree.
 import {
   type Container,
   finishTemplate,

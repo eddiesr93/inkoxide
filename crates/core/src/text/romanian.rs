@@ -43,10 +43,8 @@ pub(crate) fn hyphenate(word: &str) -> Vec<usize> {
     let n = letters.len();
     let vowel = |i: usize| {
         let c = letters[i].1;
-        // A final `i` after a consonant is not a syllable (`pomi`, `ochi`).
         is_vowel(c) && !(c == 'i' && i + 1 == n && i > 0 && !is_vowel(letters[i - 1].1))
     };
-    // A consonant, `ch` and `gh` as one, by the index of its first letter.
     let consonants = |from: usize, to: usize| {
         let mut units = Vec::new();
         let mut i = from;
@@ -60,7 +58,6 @@ pub(crate) fn hyphenate(word: &str) -> Vec<usize> {
     };
 
     let mut out = Vec::new();
-    // The end of the last group of vowels.
     let mut after_vowel: Option<usize> = None;
     let mut i = 0;
     while i < n {
@@ -88,8 +85,6 @@ pub(crate) fn hyphenate(word: &str) -> Vec<usize> {
 fn split(units: &[usize], letter: impl Fn(usize) -> char) -> usize {
     match units {
         [one] => *one,
-        // A stop or `f`, `h`, `v` with `l` or `r` begins a syllable
-        // (`co-bră`, `su-plu`, `a-flu`).
         [first, second] => {
             let liquid = matches!(letter(*second), 'l' | 'r')
                 && matches!(
@@ -209,12 +204,10 @@ mod tests {
 
     #[test]
     fn bounds_and_other_input() {
-        // Two letters at least on each side.
         assert_eq!(split("examen"), "exa-men");
         assert_eq!(split("apă"), "apă");
         assert_eq!(split(""), "");
         assert_eq!(split("str"), "str");
-        // Words only: the engine passes runs of letters.
         assert!(hyphenate("ca-li").is_empty());
     }
 }

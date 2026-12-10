@@ -1,12 +1,3 @@
-// The browser benchmark: the invoice and the report rendered by @inkoxide/react/browser
-// (WebAssembly, in a Web Worker). Builds the page with Vite, serves it with `vite preview`, and
-// opens it in a fresh browser context each time, so that nothing is cached between cold starts.
-//   pnpm bench:browser [warm runs]       (after scripts/build-wasm.sh)
-// Cold: from the start of navigation to the first invoice, the download of the library, its
-// engine and fonts from localhost included; median of 3 page loads. Warm: median of N renders
-// after one, in the page (10 for the report). The page is cross-origin isolated, and renders on
-// one thread; then the report again on pools of 4 and 8 threads (after
-// scripts/build-wasm.sh --threads).
 import { readFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
@@ -23,7 +14,6 @@ const COLD_LOADS = 3;
 const configFile = fileURLToPath(new URL('vite.config.ts', import.meta.url));
 const dist = fileURLToPath(new URL('dist/', import.meta.url));
 
-// The runner loads the workspace's TypeScript packages the config imports.
 await build({ configFile, configLoader: 'runner', logLevel: 'warn' });
 const server = await preview({
   configFile,
@@ -55,7 +45,6 @@ async function load(browser: Awaited<ReturnType<BrowserType['launch']>>, threads
   page.on('request', (r) => {
     if (r.url().startsWith(origin)) urls.add(new URL(r.url()).pathname);
   });
-  // Worker requests go through the context.
   context.on('request', (r) => {
     if (r.url().startsWith(origin)) urls.add(new URL(r.url()).pathname);
   });
@@ -74,7 +63,7 @@ async function load(browser: Awaited<ReturnType<BrowserType['launch']>>, threads
     try {
       bytes = readFileSync(join(dist, path.slice(1)));
     } catch {
-      continue; // Not a file of the build (a favicon).
+      continue;
     }
     const kind = path.endsWith('.wasm') ? 'wasm' : /\.(ttf|otf)$/.test(path) ? 'fonts' : 'js';
     download[kind] += brotli(bytes);
@@ -111,7 +100,6 @@ try {
     for (const doc of ['invoice', 'report'] as const) {
       const r = loads[0]?.result.warm[doc];
       if (!r) continue;
-      // Long tasks are those over 50 ms.
       const task =
         r.longestTaskMs === null ? '—' : r.longestTaskMs === 0 ? 'none over 50 ms' : f(r.longestTaskMs);
       console.log(`| ${doc} | ${r.pages} | ${f(r.ms)} | ${task} |`);

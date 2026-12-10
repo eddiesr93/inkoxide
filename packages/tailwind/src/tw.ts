@@ -118,7 +118,6 @@ export function tw(className: string | undefined | null | false, units?: TwUnits
   const key = classes.join(' ');
   let style = key === className ? undefined : cache.get(key);
   if (!style) {
-    // A style that depends on the units is cached under them, never under the classes alone.
     const unitsKey = units
       ? `${key}\n${units.parentFontSize} ${units.fontSize} ${units.page.width} ${units.page.height}`
       : `${key}\n`;
@@ -150,7 +149,6 @@ tw.cacheSize = (): number => cache.size;
 
 /** Switches strict mode at runtime (for tests). */
 export function setTailwindStrict(value: boolean): void {
-  // Cached styles skipped the classes they could not map, so check them again.
   if (value !== strict) cache.clear();
   strict = value;
 }

@@ -1,5 +1,3 @@
-// The invoice in @inkoxide/react, styled with className: the server benchmark (bench.tsx) and the
-// browser one (browser/) render it.
 import {
   Cell,
   Document,

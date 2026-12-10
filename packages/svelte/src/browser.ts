@@ -1,8 +1,3 @@
-// `@inkoxide/svelte/browser`: the components and rendering in a browser, with the engine as
-// WebAssembly (`@inkoxide/wasm`) in a Web Worker. The API of the main entry without what needs
-// Node (renderToFile, image files), with renderToStream as a web stream, renderToBlob, the Svelte
-// helpers createPdf, PdfDownloadLink, PdfViewer and BlobProvider, and generate for templates.
-// test/exports.test.ts pins the list.
 export * from './core.ts';
 export {
   type BrowserOptions,

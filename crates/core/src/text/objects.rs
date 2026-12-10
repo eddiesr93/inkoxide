@@ -176,9 +176,7 @@ mod tests {
         assert_eq!(size(image, Some(10.0), Some(30.0), 12.0), (10.0, 30.0));
         assert_eq!(size(image, Some(10.0), None, 12.0), (10.0, 5.0));
         assert_eq!(size(image, None, Some(10.0), 12.0), (20.0, 10.0));
-        // 1em high by default.
         assert_eq!(size(image, None, None, 12.0), (24.0, 12.0));
-        // A degenerate image is square.
         assert_eq!(size((0.0, 0.0), None, None, 12.0), (12.0, 12.0));
     }
 }

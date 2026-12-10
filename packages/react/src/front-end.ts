@@ -22,7 +22,6 @@ export const react: FrontEnd<ReactElement, TemplateComponent> = {
   renderTemplate,
   withData: (Template, data) => createElement(Template, { data }),
   componentName(element) {
-    // JavaScript callers can pass anything.
     const t = (element as { type?: unknown } | null | undefined)?.type as
       | string
       | { displayName?: string; name?: string }

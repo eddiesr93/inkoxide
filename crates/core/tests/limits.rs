@@ -37,7 +37,6 @@ fn shrink(n: usize) {
     let _ = LIVE.try_with(|live| live.set(live.get().saturating_sub(n)));
 }
 
-// SAFETY: every call is passed on to the system allocator unchanged.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let p = unsafe { System.alloc(layout) };
@@ -84,22 +83,18 @@ fn fonts() -> FontStore {
     ))
     .unwrap();
     f.register("Inter-Regular", bytes).unwrap();
-    // Its GSUB substitutes `A` with `AA`, 14 times over: 16 384 glyphs.
     let bytes = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/fonts/limits/glyph-doubling.ttf"
     ))
     .unwrap();
     f.register("Doubling", bytes).unwrap();
-    // A COLR glyph whose layers paint the next level 255 times, eight
-    // levels deep.
     let bytes = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/fonts/limits/colr-fanout.ttf"
     ))
     .unwrap();
     f.register("Fanout", bytes).unwrap();
-    // The same, with a last level that paints nothing: no painter call.
     let bytes = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/fonts/limits/colr-fanout-empty.ttf"
@@ -141,8 +136,6 @@ fn render(doc: &str, threads: Option<usize>) -> Result<Vec<u8>, InkoxideError> {
 
 #[test]
 fn runaway_page_count_is_an_error() {
-    // Lengths are bounded (±1000000 points), but enough of them still add
-    // up to more pages than allowed: here about 118 000, then 472 000.
     assert_bounded("pages", 100, |n| {
         let d = doc(&vec![TALL; n].join(","));
         let t = Instant::now();
@@ -188,7 +181,6 @@ fn runaway_repeated_content_is_an_error() {
                 "runs":[{{"text":"{text}","font":"Inter-Regular","size":10,"link":"https://example.com"}}]}}"#
         )
     };
-    // Shown on the first page only, it is painted once.
     repeated_past_the_limit("text", &fixed(""), &fixed(r#""pages":"first","#));
 }
 
@@ -234,7 +226,6 @@ fn bookmark_titles_repeated_on_every_page_are_counted() {
         assert!(err.to_string().contains("the limit is 64 MB"), "{err}");
         took
     });
-    // Short titles on as many pages fit, as does a long one on a few.
     render(&doc(&header(2), "Chapter", 2), Some(1)).unwrap();
     render(&doc(&header(40), &long, 0), Some(1)).unwrap();
 }
@@ -271,7 +262,6 @@ fn runaway_leaders_are_an_error() {
             t.elapsed()
         },
     );
-    // A long table of contents fits.
     render(&lines(2000, 10.0, 595), Some(1)).unwrap();
 }
 
@@ -299,7 +289,6 @@ fn runaway_notes_repeated_on_every_page_are_an_error() {
             r#"{{"type":"note","break":{{"fixed":true}},{pages}"note":{{"contents":"{contents}"}}}}"#
         )
     };
-    // 32 KB on each page.
     repeated_past_the_limit("notes", &note(""), &note(r#""pages":"first","#));
 }
 
@@ -326,7 +315,6 @@ fn wavy_decorations_are_drawn_where_the_page_shows_them() {
             r#","transform":[{"translate":[-1000000,0]}]"#,
         ),
     ] {
-        // Four times as wide takes about as long.
         assert_bounded(what, 250, |spacing| {
             let page = doc(&vec![wide(style, spacing); 3].join(","));
             let (out, took, peak) = measure(|| render(&page, Some(1)));
@@ -363,9 +351,7 @@ fn image_text_repeated_on_every_page_is_counted() {
         let runs = [image.as_str(); 100].join(",");
         format!(r#"{{"type":"text","break":{{"fixed":true}},{pages}"runs":[{runs}]}}"#)
     };
-    // About 190 pages for each `n`.
     let tall = |n: usize| format!(r#"{{"type":"box","style":{{"height":{}}}}}"#, 160 * n);
-    // A colour glyph's text is its cluster's: here with the marks after it.
     let emoji = |pages: &str| {
         let text = format!("😀{}", "\u{301}".repeat(1000)).repeat(100);
         format!(
@@ -445,7 +431,6 @@ fn colour_glyphs_carry_their_own_text() {
         assert!(pdf.len() < 4 << 20, "{what}: {} KiB", pdf.len() >> 10);
         assert!(peak < 64 << 20, "{what}: {} MiB", peak >> 20);
         if what == "page text" {
-            // The copies extract as the emoji alone.
             let own = b"/ActualText <FEFFD83DDE00>";
             let found = pdf.windows(own.len()).filter(|w| w == own).count();
             assert!(found >= 2000, "{found} spans");
@@ -530,7 +515,6 @@ fn runaway_glyphs_from_shaping_are_an_error() {
                "pages":[{{"size":{{"width":595,"height":842}},"children":[{paras}]}}]}}"#
         )
     };
-    // Enough paragraphs to be shaped in parallel on 4 threads.
     for threads in [1, 4] {
         assert_bounded(&format!("{threads} threads"), 200, |n| {
             let many = doc(&vec![doubling("A A"); n].join(","));
@@ -620,7 +604,6 @@ fn svgs_share_the_bound_on_feature_sets() {
 #[test]
 fn copies_of_svg_text_are_counted() {
     let inter = r#"{"id":"Inter-Regular","family":"Inter"}"#;
-    // `levels` levels of ten copies each: `line` × 10^levels characters.
     let svg = |levels: usize, line: usize| {
         let line = "x".repeat(line);
         let mut defs = format!(r#"<text id="l0">{line}</text>"#);
@@ -641,7 +624,6 @@ fn copies_of_svg_text_are_counted() {
         assert!(err.to_string().contains("characters of text"), "{err}");
         took
     });
-    // A hundred copies render.
     render_svg(inter, &svg(2, 1000)).unwrap();
 }
 
@@ -880,15 +862,12 @@ fn svg_text_at_scale_renders_in_linear_time() {
         svg(&spans)
     };
     let comments = |n: usize| svg(&format!("<text>{}</text>", "a<!---->".repeat(n)));
-    // Runs of upright and sideways characters in turn, each shaped on its
-    // own.
     let vertical = |n: usize| {
         svg(&format!(
             r#"<text writing-mode="tb">{}</text>"#,
             "a§".repeat(n)
         ))
     };
-    // A character on each curve of a path.
     let on_path = |n: usize| {
         svg(&format!(
             r##"<path id="p" d="M0 0{}"/><text font-size="1"><textPath href="#p">{}</textPath></text>"##,
@@ -945,7 +924,6 @@ fn svg_text_at_scale_renders_in_linear_time() {
             took
         });
     }
-    // Text nodes count as elements.
     let err = render_svg(inter, &comments(300_000)).unwrap_err();
     assert!(
         err.to_string().contains("more than 250000 elements"),
@@ -992,7 +970,6 @@ fn validation_and_render_agree_on_svg_text() {
         stroke-miterlimit: 4; stroke-dasharray: none; stroke-dashoffset: 0; paint-order: normal; \
         visibility: visible; color: black; transform: none; opacity: 1; clip-path: none; \
         mask: none; filter: none; display: inline; mix-blend-mode: normal; isolation: auto }";
-    // `copies` copies of a text, by `use`s of `use`s.
     let svg = |copies: usize| {
         let mut defs = String::from(r#"<text id="l0">a</text>"#);
         let mut left = copies;
@@ -1040,8 +1017,6 @@ fn instances(n: usize) -> String {
 
 #[test]
 fn instances_take_time_in_proportion_to_their_number() {
-    // Each instance is made, measured and embedded once: 64, the most a
-    // document declares, take about four times as long as 16.
     assert_linear("instances", 16, |n| {
         let d = instances(n);
         let t = Instant::now();
@@ -1085,8 +1060,6 @@ fn text_paths_are_read_once_and_bounded() {
         render_svg(inter, &svg(segments, texts)).unwrap();
         t.elapsed()
     };
-    // Read once: the long path and the many texts cost what each does
-    // alone, where reading it per text would cost 10 000 times as much.
     assert_as_fast(
         "text paths",
         || took(100_000, 1) + took(1, 10_000),
@@ -1098,7 +1071,6 @@ fn text_paths_are_read_once_and_bounded() {
         err.to_string().contains("more than 100000 segments"),
         "{err}"
     );
-    // Copies of text on a path through `use` lay it out once.
     let mut defs = r##"<path id="p" d="M0 0H1000"/><text id="l0"><textPath href="#p">on a path</textPath></text>"##.to_string();
     for i in 1..=3 {
         let uses = format!(r##"<use href="#l{}"/>"##, i - 1).repeat(10);
@@ -1118,9 +1090,6 @@ fn text_paths_are_read_once_and_bounded() {
 /// path, and so does the render, before anything is written.
 #[test]
 fn path_segments_drawn_are_bounded_when_the_svg_is_decoded() {
-    // `copies` × 10 000 segments: a square drawn with its fill and its
-    // stroke (8), clipped by a path of 9 992 (`usvg` converts the clip
-    // path once, and every copy draws it).
     let svg = |copies: usize| {
         let steps = "h1v1".repeat(4995);
         format!(
@@ -1132,10 +1101,8 @@ fn path_segments_drawn_are_bounded_when_the_svg_is_decoded() {
         let (doc, images) = svg_doc("", &svg(copies));
         inkoxide::validate(doc.as_bytes(), InputFormat::Json, &fonts(), &images)
     };
-    // 5 000 000 segments.
     let errors = validate(500);
     assert!(errors.is_empty(), "{errors:?}");
-    // 5 010 000.
     let errors = validate(501);
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert_eq!(errors[0].code.as_str(), "INVALID_IMAGE", "{errors:?}");

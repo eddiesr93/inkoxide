@@ -1,6 +1,3 @@
-// Where each component may go: the rules every front end checks as it creates host nodes
-// (`checkElement`, `checkText`), or after, on the whole tree (`checkTree`).
-
 import { HOST, type HostType } from './components/index.ts';
 import { TemplateError } from './errors.ts';
 import { componentStack, type Container, hostName, isHostType, type Node } from './nodes.ts';

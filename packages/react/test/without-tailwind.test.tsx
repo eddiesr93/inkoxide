@@ -4,7 +4,6 @@ import { loadWith } from '../../tree/src/tailwind.ts';
 import { Document, Page, renderTemplate, Text } from '../src/index.ts';
 import { registry, thrown } from './helpers.ts';
 
-// Its own file: Tailwind is not loaded here, and the module state carries from test to test.
 const page = (text: React.ReactNode) => (
   <Document>
     <Page size="A4">{text}</Page>
@@ -19,7 +18,6 @@ const missing = (name: string) =>
 it('styles with `style` alone need no Tailwind', () => {
   const r = renderTemplate(page(<Text style={{ fontSize: 18 }}>Hello</Text>), { fonts: registry() });
   expect(r.document.pages[0]?.children?.[0]).toMatchObject({ type: 'text', runs: [{ size: 18 }] });
-  // The document's default families are Tailwind's `font-sans` all the same.
   expect((r.document.fonts ?? []).map((f) => f.family)).toContain('Inter');
 });
 

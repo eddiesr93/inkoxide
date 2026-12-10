@@ -19,7 +19,6 @@ static POOLS: Mutex<Option<HashMap<usize, Arc<ThreadPool>>>> = Mutex::new(None);
 
 pub(crate) fn get(threads: usize) -> Result<Arc<ThreadPool>, InkoxideError> {
     let n = threads.clamp(1, MAX_THREADS);
-    // No threads to start: a pool would fail to build.
     if cfg!(target_family = "wasm") && n > 1 {
         return Err(InkoxideError::Validation(ValidationError {
             code: ValidationCode::InvalidValue,

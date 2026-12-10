@@ -447,7 +447,6 @@ fn attributes(s: &mut Src, g: &mut Gen, tag: &str) {
         }
         _ => {}
     }
-    // Each attribute at most once, as XML requires.
     let mut seen: Vec<&str> = Vec::new();
     for _ in 0..s.below(4) {
         let (name, value) = match s.below(9) {
@@ -528,8 +527,6 @@ fn color(s: &mut Src) -> &'static str {
 }
 
 fn number(s: &mut Src) -> String {
-    // Numbers past the limits only in the one document in eight that may
-    // break the rules, so the others get past the checks.
     match s.below(40) {
         0 if s.chaos => s
             .pick(&["1e7", "9999999", "1e8", "1e30", "-1e7", "3e38", "1e400"])
@@ -700,7 +697,6 @@ mod tests {
         for i in 0..300 {
             let data: Vec<u8> = (0..64 << (i % 4))
                 .map(|_| {
-                    // xorshift64
                     x ^= x << 13;
                     x ^= x >> 7;
                     x ^= x << 17;
@@ -723,8 +719,6 @@ mod tests {
 
     #[test]
     fn nested_image_charges_the_elements_it_used() {
-        // Not chaos; a 5×5 image with no style sheet and one element (a
-        // path), after which the input runs out.
         let s = &mut Src::new(&[0, 5, 5, 255, 0, 3]);
         let mut g = Gen {
             out: String::new(),

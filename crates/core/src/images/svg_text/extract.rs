@@ -142,12 +142,9 @@ pub(crate) fn extract(
     let viewport = viewport(root);
     let mut texts: Vec<SvgText> = Vec::new();
     for n in root.descendants().filter(|n| is_svg(*n, "text")) {
-        // A text inside a text is not drawn.
         if n.ancestors().skip(1).any(|a| is_svg(a, "text")) {
             continue;
         }
-        // Each text is replaced where it is in the source: one an entity
-        // expands to is somewhere else.
         let after = texts.last().map_or(root.range().start, |t| t.range.end);
         if n.range().start < after {
             return Err(TextError::Unsupported(
@@ -200,20 +197,15 @@ fn use_copy<'a, 'i>(
     source: &str,
     id: String,
 ) -> Result<Option<UseCopy>, TextError> {
-    // A `use` in a text is not drawn.
     if u.ancestors().skip(1).any(|a| is_svg(a, "text")) {
         return Ok(None);
     }
     let href = u
         .attribute("href")
         .or_else(|| u.attribute((XLINK_NS, "href")));
-    // A `use` names the first element with the id, as in `usvg`.
     let Some((target, _)) = href.and_then(iri).and_then(|id| cascade.element(id)) else {
         return Ok(None);
     };
-    // What an XML entity writes has its source in the DTD, before the
-    // root element: there the `href` cannot name a copy, nor the element
-    // be copied from where it is.
     let root_start = u.document().root_element().range().start;
     if !matches!(target.tag_name().namespace(), None | Some(SVG_NS))
         || u.ancestors().any(|a| a == target)
@@ -236,7 +228,6 @@ fn use_copy<'a, 'i>(
     if here == there {
         return Ok(None);
     }
-    // Copied from the source as written.
     let range = target.range();
     let hrefs: Vec<_> = u
         .attributes()
@@ -385,7 +376,6 @@ struct FeatureDecls {
 
 impl<'a, 'i: 'a> Cascade<'a, 'i> {
     fn new(doc: &'a Document<'i>, max_kept: usize) -> Self {
-        // As `usvg` collects them (`resolve_css`).
         let mut sheet = StyleSheet::new();
         for n in doc.descendants().filter(|n| n.has_tag_name("style")) {
             if !matches!(n.attribute("type"), None | Some("text/css")) {
@@ -569,8 +559,6 @@ impl<'a, 'i: 'a> Cascade<'a, 'i> {
             .attribute("startOffset")
             .and_then(|v| Length::from_str(v).ok())
             .map_or(0.0, |l| length(l, self.font_size(n), geom.length()));
-        // A start past f32 is as far past the path's end (or before its
-        // start) as one within it.
         Ok(Some(TextPathSpec {
             geom,
             start: if start.is_nan() {
@@ -671,15 +659,12 @@ impl<'a, 'i: 'a> Cascade<'a, 'i> {
     /// `!important` rule names by their type (see [`ProbeForm`]), with
     /// `inherit` on a group for the paint the sheets declare.
     fn form(&self) -> ProbeForm {
-        // A rule `usvg` applies over a placeholder's `style`: it declares
-        // something a placeholder sets, `!important`.
         let overrides = |rule: &simplecss::Rule<'_>| {
             rule.declarations
                 .iter()
                 .any(|d| d.important && (placed(d.name).is_some() || d.name == "marker"))
         };
         let rules: Vec<_> = self.sheet.rules.iter().filter(|r| overrides(r)).collect();
-        // A rule that names element `tag`, not one any element would match.
         let names = |tag: &'static str, attrs: &'static [&'static str]| {
             rules.iter().any(|r| {
                 r.selector.matches(&Placeholder::Element(tag, attrs))
@@ -733,7 +718,6 @@ impl<'a, 'i: 'a> Cascade<'a, 'i> {
             w = match v.as_str() {
                 "normal" => 400,
                 "bold" => 700,
-                // As Chrome does: 400 becomes 700 and 200.
                 "bolder" => (w + if w == 400 { 300 } else { 100 }).min(900),
                 "lighter" => w.saturating_sub(if w == 400 { 200 } else { 100 }).max(100),
                 s => s
@@ -1021,7 +1005,6 @@ fn collect<'a, 'i>(
             "tspan" | "a" | "textPath" => {
                 collect(child, depth + 1, space_of(child, space), nodes, elems)?;
             }
-            // `tref` and anything else draw nothing.
             _ => {}
         }
     }
@@ -1143,7 +1126,6 @@ fn read_text<'a, 'i>(
     cascade: &mut Cascade<'a, 'i>,
     (vw, vh): (f32, f32),
 ) -> Result<SvgText, TextError> {
-    // One-line text: the vertical modes are all the same.
     let writing = match cascade.inherited(text, "writing-mode").as_deref() {
         Some("tb" | "tb-rl" | "vertical-rl" | "vertical-lr") => Writing::Vertical,
         Some("sideways-rl") => Writing::SidewaysRl,
@@ -1159,7 +1141,6 @@ fn read_text<'a, 'i>(
     collect(text, 0, space, &mut nodes, &mut elems)?;
     trim_text_nodes(&mut nodes, space);
 
-    // Character ranges of the elements.
     let mut starts = Vec::with_capacity(nodes.len() + 1);
     starts.push(0);
     for n in &nodes {
@@ -1168,9 +1149,6 @@ fn read_text<'a, 'i>(
     let range = |e: &Elem<'_, '_>| starts[e.nodes.start]..starts[e.nodes.end];
     let total = starts[nodes.len()];
 
-    // Text paths: a `textPath` that is a child of the text takes its
-    // characters along its path; any other, or one without a path, draws
-    // none of them (they still take positions).
     let mut paths: Vec<TextPathSpec> = Vec::new();
     let mut path_of: Vec<Option<u16>> = vec![None; total];
     let mut off_path = vec![false; total];
@@ -1192,16 +1170,12 @@ fn read_text<'a, 'i>(
         }
     }
 
-    // Positions and rotations (`resolve_positions_list` and
-    // `resolve_rotate_list`): inner elements win; a rotation repeats the
-    // last one given.
     let mut x = vec![None; total];
     let mut y = vec![None; total];
     let mut dx = vec![0.0; total];
     let mut dy = vec![0.0; total];
     let mut rotate = vec![0.0; total];
     let mut last_rotate = 0.0;
-    // A `textPath` has no positions of its own.
     for e in elems.iter().filter(|e| !e.text_path) {
         let r = range(e);
         let size = cascade.font_size(e.node);
@@ -1239,7 +1213,6 @@ fn read_text<'a, 'i>(
         }
     }
 
-    // `textLength`, innermost first.
     let mut adjust = Vec::new();
     for e in elems.iter().rev() {
         let Some(l) = e
@@ -1260,7 +1233,6 @@ fn read_text<'a, 'i>(
         });
     }
 
-    // Spans: the elements that hold text, with their properties.
     let mut spans: Vec<SvgSpan> = Vec::new();
     let mut paints: Vec<String> = Vec::new();
     let mut paint_of: HashMap<String, u32> = HashMap::new();
@@ -1303,10 +1275,7 @@ fn read_text<'a, 'i>(
         }
     }
 
-    // The placeholder: what the element keeps, and its effects.
     let mut attrs = String::new();
-    // In a `use` copy, the copy's id is on the element copied; the
-    // elements in it have none.
     let id = match cascade.via {
         Some((root, _)) => (text.id() == root).then_some(cascade.copy_id.as_str()),
         None => text.attribute("id"),
@@ -1393,7 +1362,6 @@ fn span_props<'a, 'i>(
             .and_then(|p| cascade.own_or_parent(p, "dominant-baseline"));
     }
     let alignment = cascade.own_or_parent(n, "alignment-baseline");
-    // Vertical text sits on its central baseline unless told otherwise.
     let auto = if writing.is_horizontal() {
         Baseline::Alphabetic
     } else {
@@ -1403,7 +1371,6 @@ fn span_props<'a, 'i>(
         None | Some("auto" | "baseline") => baseline(dominant.as_deref(), auto),
         Some(a) => baseline(Some(a), auto),
     };
-    // `glyph-orientation-vertical` is the SVG 1.1 name (SVG 2, 11.10.1.3).
     let orientation = match cascade.inherited(n, "text-orientation").as_deref() {
         Some("upright") => Some(TextOrientation::Upright),
         Some("sideways" | "sideways-right") => Some(TextOrientation::Sideways),
@@ -1436,7 +1403,6 @@ fn span_props<'a, 'i>(
             }
         }
     }
-    // A decoration set on any ancestor applies (`resolve_decoration`).
     let weight = cascade.font_weight(n);
     let mut decoration = |kind: &str| {
         cascade.lineage(n).into_iter().any(|a| {
@@ -1504,7 +1470,6 @@ fn paint_style<'a, 'i>(
             Some(v) => {
                 let _ = write!(out, "{prop}:{};", v.trim());
             }
-            // Inherited anyway, unless a rule says otherwise.
             None if cascade.ruled.contains(prop) => {
                 let _ = write!(out, "{prop}:inherit;");
             }

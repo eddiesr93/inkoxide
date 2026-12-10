@@ -65,11 +65,8 @@ fn parse_msgpack(doc: &[u8]) -> Result<Document, ValidationError> {
     }
     let path = format_path(err.path());
     match err.into_inner() {
-        // Messages from serde itself and from our deserialisers.
         E::Syntax(msg) => Err(classify(path, &msg)),
-        // An array with more items than its fixed length, as in JSON.
         E::LengthMismatch(_) if !path.is_empty() => Err(too_many_items(path)),
-        // A reserved marker (0xc1) is malformed input, not a type error.
         E::TypeMismatch(marker) if !path.is_empty() && marker.to_u8() != 0xc1 => {
             Err(ValidationError {
                 code: Code::InvalidType,
@@ -97,8 +94,6 @@ fn parse_msgpack(_: &[u8]) -> Result<Document, ValidationError> {
 }
 
 fn parse_json(doc: &[u8]) -> Result<Document, ValidationError> {
-    // Fast path: path tracking costs about a third of the parse, and is
-    // only needed to report an error. Parse again with it on failure.
     if let Ok(d) = serde_json::from_slice::<Document>(doc) {
         return Ok(d);
     }
@@ -126,9 +121,6 @@ fn parse_json(doc: &[u8]) -> Result<Document, ValidationError> {
         Some(i) if !inner.is_syntax() && !inner.is_eof() => raw[..i].to_string(),
         _ => raw,
     };
-    // Inside the document, "trailing characters" is an array with more
-    // items than its fixed length (a colour, a transform function):
-    // `serde_json` reports it once the items it needed are read.
     if inner.is_syntax() && !path.is_empty() && msg.starts_with("trailing characters") {
         return Err(too_many_items(path));
     }
@@ -262,13 +254,10 @@ fn classify(mut path: String, msg: &str) -> ValidationError {
         (Code::ParseError, None)
     };
     let message = match (code, field) {
-        // serde lists every accepted field; for the raw node struct that
-        // list is misleading, so keep the message short.
         (Code::UnknownField, Some(f)) => format!("unknown field `{f}`"),
         (Code::MissingField, Some(f)) => format!("missing required field `{f}`"),
         _ => msg.to_string(),
     };
-    // serde_path_to_error already ends the path at an unknown key.
     if let (Code::MissingField, Some(f)) = (code, field) {
         push_key(&mut path, f);
     }

@@ -85,10 +85,7 @@ export function createRenderer<Input, Component>(
       const size = pdf.byteLength;
       let at = 0;
       return new ReadableStream<Uint8Array>({
-        // Views of the PDF, as the reader asks for them.
         pull(controller) {
-          // A reader that transferred a chunk's buffer took the whole PDF with it: an error, not a
-          // PDF cut short.
           if (pdf.byteLength !== size) {
             controller.error(new TypeError('renderToStream: the PDF was transferred while it was read'));
             return;

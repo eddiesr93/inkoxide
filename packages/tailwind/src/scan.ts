@@ -76,7 +76,6 @@ function tokens(text: string, out: Set<string>, values: boolean): void {
       else if (c === ']' || c === ')') depth--;
       continue;
     }
-    // `(` opens a value only right after `-` (`bg-(--brand)`); elsewhere it is a call's.
     const opens = values && (c === '[' || (c === '(' && text[i - 1] === '-' && start >= 0));
     if (DELIMITERS.has(c) || (!opens && (c === '(' || c === '[' || c === ']'))) {
       end(i);
@@ -94,9 +93,7 @@ const START = /^[a-z0-9\-!@[*]/i;
 function add(token: string, out: Set<string>): void {
   if (token.length === 0 || token.length > MAX_TOKEN || !START.test(token)) return;
   out.add(token);
-  // A Svelte class directive (`class:p-4={on}`).
   if (token.startsWith('class:')) add(token.slice('class:'.length), out);
-  // At the end of a sentence or a label.
   const trimmed = token.replace(/[.:]+$/, '');
   if (trimmed !== token && trimmed.length > 0) out.add(trimmed);
 }
@@ -172,7 +169,6 @@ export function isSource(
 ): boolean {
   const under = (dir: string) => file === dir || file.startsWith(dir + sep);
   if ([...exclude].some(under) || excludeGlobs.some((g) => matchesGlob(file, g))) return false;
-  // The directories between the root and the file are all ones the walk enters.
   const entered = (dir: string) =>
     file
       .slice(dir.length + 1)
@@ -199,9 +195,7 @@ export function scanFiles(files: readonly string[]): Set<string> {
   for (const file of files) {
     try {
       candidatesIn(readFileSync(file, 'utf8'), out);
-    } catch {
-      // Gone since it was listed.
-    }
+    } catch {}
   }
   return out;
 }

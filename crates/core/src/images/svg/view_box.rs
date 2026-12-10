@@ -30,7 +30,6 @@ impl ViewBox {
         if !(w > 0.0 && h > 0.0) {
             return None;
         }
-        // An invalid value is the default, `xMidYMid meet`.
         let ratio = svg
             .attribute("preserveAspectRatio")
             .and_then(|v| v.parse::<AspectRatio>().ok())

@@ -109,8 +109,6 @@ fn element(chars: &[(usize, char)], i: usize) -> Option<(usize, bool)> {
 /// (`©`, `☺︎`) are sequences too: they still keep their selector with
 /// their base.
 pub(crate) fn sequences(text: &str) -> Vec<Sequence> {
-    // Every emoji sequence has a character outside ASCII (a keycap ends in
-    // U+20E3, or has U+FE0F).
     if text.is_ascii() {
         return Vec::new();
     }
@@ -151,7 +149,6 @@ pub(crate) fn font(seq: &Sequence, primary: FontKey, fonts: &FontSet<'_>) -> Fon
     let color = |f: FontKey| fonts.get(f).has_color();
     let fallback = |want: &dyn Fn(FontKey) -> bool| fonts.fallback(|f| want(f) && has(f));
     let first = if seq.emoji { fallback(&color) } else { None };
-    // A deferred run font that is not registered keeps the sequence, as in `prepare.rs`.
     let deferred = fonts.get(primary).is_deferred();
     first
         .or_else(|| (has(primary) || deferred).then_some(primary))
@@ -180,7 +177,6 @@ mod tests {
     #[test]
     fn single_emoji_and_presentation_selectors() {
         assert_eq!(scan("a😀b"), [("😀", true)]);
-        // Text by default: emoji with FE0F, text without or with FE0E.
         assert_eq!(scan("❤"), [("❤", false)]);
         assert_eq!(scan("❤\u{FE0F}"), [("❤\u{FE0F}", true)]);
         assert_eq!(scan("☺\u{FE0E}"), [("☺\u{FE0E}", false)]);
@@ -191,10 +187,8 @@ mod tests {
     #[test]
     fn skin_tones_flags_keycaps_and_tags() {
         assert_eq!(scan("👍🏽"), [("👍🏽", true)]);
-        // A lone modifier is an emoji of its own.
         assert_eq!(scan("🏽"), [("🏽", true)]);
         assert_eq!(scan("🇫🇷🇩🇪"), [("🇫🇷", true), ("🇩🇪", true)]);
-        // A lone regional indicator.
         assert_eq!(scan("🇫x"), [("🇫", true)]);
         assert_eq!(
             scan("1\u{FE0F}\u{20E3} #\u{20E3} 9"),
@@ -202,7 +196,6 @@ mod tests {
         );
         let england = "🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
         assert_eq!(scan(england), [(england, true)]);
-        // Tags without their terminator are left out.
         assert_eq!(scan("🏴\u{E0067}\u{E0062}"), [("🏴", true)]);
     }
 
@@ -214,11 +207,9 @@ mod tests {
         assert_eq!(scan(&format!("x{family}y")), [(family, true)]);
         let toned = "👩🏽\u{200D}💻";
         assert_eq!(scan(toned), [(toned, true)]);
-        // A trailing or lone ZWJ is not part of a sequence.
         assert_eq!(scan("😀\u{200D}"), [("😀", true)]);
         assert_eq!(scan("\u{200D}"), []);
         assert_eq!(scan("😀\u{200D}a"), [("😀", true)]);
-        // Text presentation joined to an emoji asks for emoji.
         assert_eq!(scan("❤\u{200D}🔥"), [("❤\u{200D}🔥", true)]);
     }
 

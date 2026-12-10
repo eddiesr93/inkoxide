@@ -15,7 +15,6 @@ impl Checker<'_> {
     /// Records a well-formed field `name` and the groups it makes, after
     /// checking it against the names and groups seen so far.
     pub(super) fn field_name(&mut self, f: &Field) {
-        // The groups the name is in: what comes before each of its dots.
         let groups = f.name.match_indices('.').map(|(i, _)| &f.name[..i]);
         if let Some(g) = groups.clone().find(|g| self.fields.contains_key(*g)) {
             self.err(
@@ -94,7 +93,6 @@ impl Checker<'_> {
         match (&f.font, f.is_text_like()) {
             (Some(font), _) => {
                 self.font_ref(Some("font"), font);
-                // The font it draws with: the declaration's `source`.
                 let data = self
                     .declared
                     .get(font.as_str())
@@ -272,7 +270,6 @@ impl Checker<'_> {
                 "select and list fields require `options`",
             ),
             FieldKind::Select | FieldKind::List => match &f.value {
-                // A select with `edit` takes any text.
                 Some(FieldValue::One(_)) if f.edit => {}
                 Some(FieldValue::One(v)) if !f.options.contains(v) => {
                     self.err(Code::InvalidValue, Some("value"), "is not one of `options`");

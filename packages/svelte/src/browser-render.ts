@@ -1,6 +1,3 @@
-// Svelte's functions in a browser: the templates mount in the page, the engine runs in a Web
-// Worker. Each is documented on `BrowserRenderer` (@inkoxide/render/browser), so that the front
-// ends say the same.
 import { createRenderer } from '@inkoxide/render/browser';
 
 import { templates } from './dom.ts';

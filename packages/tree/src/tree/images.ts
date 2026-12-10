@@ -195,7 +195,6 @@ export class ImageTable {
       case 'data':
         return { data: s.src };
       case 'path':
-        // Without localImages a path, `file:` URLs included, is an image id like any other string.
         if (!this.opts.localImages) return { src: s.src };
         return { src: this.pendingId(`file\0${s.src}`, 'file', () => ({ kind: 'file', path: s.src })) };
       case 'url': {
@@ -211,7 +210,6 @@ export class ImageTable {
         break;
       case 'function':
         return { src: this.pendingId(s.src, 'deferred', () => ({ kind: 'deferred', src: s.src })) };
-      // Read when the render loads its images, as a function `src` is called.
       case 'blob': {
         const { blob } = s;
         return { src: this.pendingId(blob, 'deferred', () => ({ kind: 'deferred', src: () => blob })) };
@@ -219,7 +217,6 @@ export class ImageTable {
       case 'promise':
         return {
           src: this.pendingId(s.src, 'deferred', () => {
-            // Handled now, awaited by the caller: a rejection before then must not crash the process.
             const promise = Promise.resolve(s.src);
             promise.catch(() => {});
             return { kind: 'deferred', src: promise };
@@ -261,7 +258,6 @@ export class ImageTable {
  */
 function requestKey(r: ImageRequest): string | undefined {
   const { body } = r;
-  // Only plain header objects are compared; a `Headers` instance keeps its request apart.
   const proto = r.headers === undefined ? null : Object.getPrototypeOf(r.headers);
   if (proto !== null && proto !== Object.prototype) return undefined;
   const bytes = body instanceof Uint8Array;

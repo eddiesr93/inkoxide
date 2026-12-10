@@ -72,7 +72,6 @@ struct Asked {
 
 impl Asked {
     fn new(node: usize, i: &LayoutInput) -> Self {
-        // Past any `f32`'s bits.
         let length = |v: Option<f32>| v.map_or(1 << 32, |v| u64::from(v.to_bits()));
         let space = |a: AvailableSpace| match a {
             AvailableSpace::Definite(v) => u64::from(v.to_bits()),
@@ -225,14 +224,11 @@ where
     }
 
     fn compute_child_layout(&mut self, id: NodeId, inputs: LayoutInput) -> LayoutOutput {
-        // Past the budget nothing is worked out any more: the algorithms
-        // above return, each after one pass over its children.
         if self.work > self.budget {
             return LayoutOutput::HIDDEN;
         }
         let k = usize::from(id);
         let layout = inputs.run_mode == RunMode::PerformLayout;
-        // Under a hidden ancestor, whatever its own `display`.
         if inputs.run_mode == RunMode::PerformHiddenLayout {
             return compute_hidden_layout(self, id);
         }
@@ -246,7 +242,6 @@ where
         let before = self.work;
         let out = compute_cached_layout(self, id, inputs, Self::compute);
         if layout {
-            // Worked out now, or what Taffy kept from the last time.
             self.slots[k].placed = Some(asked.clone());
             self.slots[k].wanted = None;
         }

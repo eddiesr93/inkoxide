@@ -1,6 +1,3 @@
-// The receipt of examples/receipt.tsx as an application's build compiles it, ahead of time, with
-// signal inputs (which only Angular's compiler reads): test/angular-aot.test.ts compiles it with
-// `ngc` and renders it, with no JIT compiler loaded.
 import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
 
 @Component({

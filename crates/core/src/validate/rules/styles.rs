@@ -69,7 +69,6 @@ impl Checker<'_> {
         if !negative && v < 0.0 {
             self.err(Code::OutOfRange, field, "must be non-negative");
         } else if !(v.abs() <= max) {
-            // Percentages are stored as fractions; report them as written.
             let max = if unit == "%" { max * 100.0 } else { max };
             let min = if negative {
                 format!("-{max}")
@@ -147,9 +146,6 @@ impl Checker<'_> {
             None => {}
         }
         if is_cell {
-            // The table places and sizes a cell and paints its background
-            // and borders: its own box placement, size within the row and
-            // visual effects would be dropped.
             for (name, set) in [
                 ("transform", s.transform.is_some()),
                 ("transformOrigin", s.transform_origin.is_some()),
@@ -271,7 +267,6 @@ impl Checker<'_> {
             if !(0.0..=1.0).contains(&o) {
                 self.err(Code::OutOfRange, Some("opacity"), "must be within [0, 1]");
             } else if o > 0.0 && o < 1.0 {
-                // 0 draws nothing.
                 self.transparent(Some("opacity"), "an `opacity` below 1");
             }
         }

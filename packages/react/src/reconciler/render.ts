@@ -53,8 +53,6 @@ interface FiberRoot {
   current: Fiber & { alternate: Fiber | null; memoizedState: { element?: unknown } | null };
 }
 
-// React internals (stable across 18/19): the work tags of `<Suspense>` and of a `lazy` component
-// not loaded yet, and the flag of a fiber whose render did not complete.
 const SUSPENSE_COMPONENT = 13;
 const LAZY_COMPONENT = 16;
 const INCOMPLETE = 32768;
@@ -153,7 +151,6 @@ export function renderToInstances(element: ReactNode, parent?: HostType): Contai
   reconciler.flushSyncWork();
   const suspended = captured ? undefined : suspension(root as unknown as FiberRoot, element, parent);
   if (suspended) {
-    // Unmounted, so React does not render the template again when the promise settles.
     unmount();
     throw suspended;
   }

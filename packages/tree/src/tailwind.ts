@@ -1,5 +1,3 @@
-// `@inkoxide/tailwind` is optional: templates that style with `style` alone do not need it, and
-// it is loaded only when it is installed.
 import type { FlatStyle, Units } from '@inkoxide/style';
 import { DEFAULT_SANS } from '@inkoxide/style/internal';
 

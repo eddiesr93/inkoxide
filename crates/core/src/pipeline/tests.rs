@@ -19,7 +19,6 @@ fn store() -> FontStore {
 
 /// A document of `pages` pages whose footer is `footer` (a node).
 fn doc(pages: u32, footer: &str) -> String {
-    // A box a little shorter than `pages` pages takes exactly `pages`.
     let flow = f32::from(u16::try_from(pages).unwrap()) * H - 1.0;
     format!(
         r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
@@ -196,12 +195,10 @@ fn close(a: f32, b: f32) -> bool {
 fn right_aligned_page_numbers_end_at_the_edge() {
     let right = W - PAD;
     for pages in COUNTS {
-        // Pushed right by the footer: the text box is as wide as the text.
         let pushed = footer(
             r#""flexDirection":"row","justifyContent":"flex-end","#,
             &page_n_of_m(""),
         );
-        // Aligned right inside a full-width text box.
         let aligned = footer("", &page_n_of_m(r#""textAlign":"right""#));
         for f in [pushed, aligned] {
             each_line(&doc(pages, &f), pages, |n, lines| {
@@ -295,8 +292,6 @@ fn right_to_left_page_numbers_read_left_to_right() {
             written,
         )
     };
-    // At the start of the line, which is its right end; pushed right by
-    // the footer, in a box as wide as the text; and centred.
     let aligned = |w| footer("", &hebrew("", w));
     let pushed = |w| {
         footer(
@@ -312,8 +307,6 @@ fn right_to_left_page_numbers_read_left_to_right() {
         each_line(&doc(pages, &f), pages, |n, lines| {
             assert!(close(lines[0].2, right), "page {n}: {lines:?}");
         });
-        // The total is on the left, and each number reads left to right
-        // ("10", not "01").
         for (k, numbers) in painted_numbers(&doc(pages, &f)).iter().enumerate() {
             assert_eq!(numbers, &["12".to_string(), (k + 1).to_string()]);
         }
@@ -352,9 +345,6 @@ fn letter_spaced_page_numbers_take_their_own_width() {
         }
     }
 }
-
-// Fixed nodes: overlays (fixed and absolutely positioned, at the top of the
-// flow) and fixed nodes in the flow.
 
 /// Page margin in the documents with fixed nodes; the content box is
 /// `W - 2·M` by `H - 2·M`.
@@ -436,8 +426,6 @@ const FIXED: &str = r#","break":{"fixed":true}"#;
 #[test]
 fn overlays_are_placed_in_the_content_box_of_every_page() {
     let (cw, ch) = (W - 2.0 * M, H - 2.0 * M);
-    // From the bottom-right corner of one page's content box, not of the
-    // flow (several pages tall).
     let corner = red_box(
         FIXED,
         r#""position":"absolute","inset":{"bottom":5,"right":5},"width":20,"height":10"#,
@@ -447,7 +435,6 @@ fn overlays_are_placed_in_the_content_box_of_every_page() {
         3,
         (M + cw - 25.0, M + ch - 15.0, 20.0, 10.0),
     );
-    // Percentages are of the content box.
     let centre = red_box(
         FIXED,
         r#""position":"absolute","inset":{"top":"50%","left":"25%"},"width":"50%","height":"10%""#,
@@ -457,7 +444,6 @@ fn overlays_are_placed_in_the_content_box_of_every_page() {
         2,
         (M + cw / 4.0, M + ch / 2.0, cw / 2.0, ch / 10.0),
     );
-    // Insets on all sides size the box; negative ones reach into the margin.
     let border = red_box(
         FIXED,
         r#""position":"absolute","inset":{"top":-5,"right":-5,"bottom":-5,"left":-5}"#,
@@ -471,12 +457,9 @@ fn overlays_are_placed_in_the_content_box_of_every_page() {
 
 #[test]
 fn a_fixed_table_repeats_whole() {
-    // A fixed table in the flow repeats with its row and cell fills, not
-    // only its cells' content.
     let table = r#"{"type":"table","break":{"fixed":true},"columns":[{"width":"1fr"}],"rows":[
         {"backgroundColor":[1,0,0,1],"cells":[{"children":[{"type":"box","style":{"height":10}}]}]},
         {"cells":[{"style":{"backgroundColor":[1,0,0,1]},"children":[{"type":"box","style":{"height":10}}]}]}]}"#;
-    // It takes room on every page, so the flow runs onto a fourth.
     let boxes = red_boxes(&with_fixed(3, table));
     assert_eq!(boxes.len(), 4, "{boxes:?}");
     for (k, page) in boxes.iter().enumerate() {
@@ -496,9 +479,6 @@ fn a_fixed_table_repeats_whole() {
 
 #[test]
 fn collapsed_borders_keep_their_style() {
-    // Two cells with 2pt red borders. Every edge between them and around
-    // them is drawn once: dashed ones stroked with a dash, solid ones
-    // filled. At equal widths a solid border wins over a dashed one.
     let cell = |style: &str| {
         format!(
             r#"{{"style":{{"borderWidth":{{"top":2,"right":2,"bottom":2,"left":2}},
@@ -535,7 +515,6 @@ fn collapsed_borders_keep_their_style() {
             (dashed, solid)
         })
     };
-    // Top and bottom of each cell, and three vertical lines.
     assert_eq!(edges(&table("dashed", "dashed")), (7, 0));
     assert_eq!(edges(&table("dashed", "solid")), (3, 4));
     assert_eq!(edges(&table("solid", "dashed")), (3, 4));
@@ -543,8 +522,6 @@ fn collapsed_borders_keep_their_style() {
 
 #[test]
 fn a_repeated_header_is_painted_once_per_page() {
-    // A table at the top of the flow, over two pages: its header row on
-    // each page once, including the first.
     let row = r#"{"cells":[{"children":[{"type":"box","style":{"height":30}}]}]}"#;
     let rows = [row; 12].join(",");
     let table = format!(
@@ -557,7 +534,6 @@ fn a_repeated_header_is_painted_once_per_page() {
             &format!(r#""headerRows":1{collapse}"#),
             1,
         );
-        // The pages after the table hold only the box that follows it.
         let boxes = red_boxes(&with_fixed(1, &table));
         let on_table = boxes.iter().take_while(|page| !page.is_empty()).count();
         assert!(on_table >= 2, "{collapse} {boxes:?}");
@@ -569,8 +545,6 @@ fn a_repeated_header_is_painted_once_per_page() {
 
 #[test]
 fn a_nested_table_repeats_its_header_below_the_outer_one() {
-    // An outer row taller than a page holds an inner table: on every page,
-    // the inner header row (red) sits below the outer one (green, 20pt).
     let cell = |h: f32| format!(r#"{{"children":[{{"type":"box","style":{{"height":{h}}}}}]}}"#);
     let rows = vec![format!(r#"{{"cells":[{}]}}"#, cell(10.0)); 20].join(",");
     let inner = format!(
@@ -598,13 +572,11 @@ fn a_nested_table_repeats_its_header_below_the_outer_one() {
 
 #[test]
 fn overlays_take_no_space() {
-    // Below the content box: painted off the page, without adding pages.
     let low = red_box(
         FIXED,
         r#""position":"absolute","inset":{"top":1000},"width":20,"height":10"#,
     );
     assert_eq!(red_boxes(&with_fixed(2, &low)).len(), 2);
-    // The flow starts at the top of the content box, as without it.
     let flow = with_fixed(
         1,
         &format!(
@@ -627,7 +599,6 @@ fn overlays_show_the_page_they_are_on() {
     for (k, numbers) in painted_numbers(&json).iter().enumerate() {
         assert_eq!(numbers, &[(k + 1).to_string(), pages.to_string()]);
     }
-    // Laid out with each page's digits: it ends at the content box's edge.
     each_line(&json, pages, |n, lines| {
         assert_eq!(lines.len(), 1, "page {n}: {lines:?}");
         assert!(close(lines[0].2, W - M), "page {n}: {lines:?}");
@@ -649,8 +620,6 @@ fn overlays_follow_their_page_filter() {
 
 #[test]
 fn fixed_nodes_in_the_flow_repeat_where_they_are() {
-    // Not positioned: it takes its room once, in the flow (which then needs
-    // a fourth page), and is painted at the same place on every page.
     let fixed = red_box(FIXED, r#""height":10"#);
     on_every_page(&with_fixed(3, &fixed), 4, (M, M, W - 2.0 * M, 10.0));
 }
@@ -675,7 +644,6 @@ fn fills(json: &str) -> Vec<Vec<f32>> {
 
 #[test]
 fn fixed_nodes_in_the_flow_are_painted_in_paint_order() {
-    // Boxes told apart by their red component; `{F}` is where `fixed` goes.
     let shade = |red: f32, f: &str, style: &str, children: &str| {
         format!(
             r#"{{"type":"box"{f},"style":{{"backgroundColor":[{red},0,0,1],"height":10{style}}}{children}}}"#
@@ -687,15 +655,10 @@ fn fixed_nodes_in_the_flow_are_painted_in_paint_order() {
         shade(red, "", style, &format!(r#","children":[{child}]"#))
     };
     let cases = [
-        // First in document order.
         vec![fixed(0.1, ""), plain(0.2, "")],
-        // Over its next sibling.
         vec![fixed(0.1, r#","zIndex":1"#), plain(0.2, "")],
-        // Under its previous sibling.
         vec![plain(0.2, ""), fixed(0.1, r#","zIndex":-1"#)],
-        // Nested: after its parent, before the parent's next sibling.
         vec![around(0.3, "", &fixed(0.1, "")), plain(0.2, "")],
-        // In a parent painted over its next sibling.
         vec![
             around(0.3, r#","zIndex":1"#, &fixed(0.1, "")),
             plain(0.2, ""),
@@ -706,13 +669,10 @@ fn fixed_nodes_in_the_flow_are_painted_in_paint_order() {
         let with = fills(&with_fixed(2, &children.replace("{F}", FIXED)));
         let without = fills(&with_fixed(2, &children.replace("{F}", "")));
         assert_eq!(with[0], without[0], "{children}");
-        // On later pages, alone, even where its parent is not.
         assert_eq!(with[1], [0.1], "{children}");
     }
-    // Not cut to the content band, unlike the flow around it.
     let children = format!("{},{}", fixed(0.1, ""), plain(0.2, "")).replace("{F}", FIXED);
     let clipped = render_doc(&with_fixed(1, &children), |pages, _| {
-        // Per fill, whether a clip is in effect.
         let mut stack = vec![false];
         let mut out = Vec::new();
         for op in &pages[0].ops {
@@ -731,7 +691,6 @@ fn fixed_nodes_in_the_flow_are_painted_in_paint_order() {
 
 #[test]
 fn fixed_nodes_inside_a_node_left_out_of_a_page_are_left_out_there() {
-    // A fixed box, told apart by its red component, in a box 10 high.
     let around = |red: f32, extra: &str, style: &str| {
         format!(
             r#"{{"type":"box"{extra},"style":{{"height":10{style}}},"children":[{{"type":"box"{FIXED},"style":{{"backgroundColor":[{red},0,0,1],"height":10}}}}]}}"#
@@ -744,8 +703,6 @@ fn fixed_nodes_inside_a_node_left_out_of_a_page_are_left_out_there() {
         around(0.4, "", r#","display":"none""#),
         around(0.5, "", r#","opacity":0.5"#),
     ];
-    // Where its parent is only not on the page, it is still painted; it
-    // keeps its own opacity whatever its parent's.
     assert_eq!(
         fills(&with_fixed(2, &children.join(","))),
         [vec![0.1, 0.5], vec![0.2, 0.5], vec![0.2, 0.5]]
@@ -754,9 +711,6 @@ fn fixed_nodes_inside_a_node_left_out_of_a_page_are_left_out_there() {
 
 #[test]
 fn header_rows_as_tall_as_a_page_are_not_painted_again() {
-    // A header row 85 high on pages with 80 of content height, then a row
-    // that splits inside its cell: its boxes, told apart by their red
-    // component, continue at the top of the next pages, under no header.
     let json = format!(
         r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":{M},"right":{M},"bottom":{M},"left":{M}}},
@@ -775,7 +729,6 @@ fn header_rows_as_tall_as_a_page_are_not_painted_again() {
 
 #[test]
 fn overlays_with_a_negative_z_index_are_painted_under_the_flow() {
-    // Boxes told apart by their red component.
     let shade = |red: f32, extra: &str, style: &str| {
         format!(r#"{{"type":"box"{extra},"style":{{"backgroundColor":[{red},0,0,1],{style}}}}}"#)
     };
@@ -795,8 +748,6 @@ fn overlays_with_a_negative_z_index_are_painted_under_the_flow() {
         overlay(0.6, r#","zIndex":-1"#),
     ];
     let pages = fills(&with_fixed(1, &children.join(",")));
-    // By `zIndex` then document order: the negative ones before the flow
-    // (0.5, on the first page), the others after it.
     assert_eq!(
         pages,
         [
@@ -804,7 +755,6 @@ fn overlays_with_a_negative_z_index_are_painted_under_the_flow() {
             vec![0.4, 0.1, 0.6, 0.3, 0.2]
         ]
     );
-    // Under the flow, an overlay still shows the page it is on.
     let numbers =
         page_n_of_m(r#""position":"absolute","inset":{"bottom":0,"right":0},"zIndex":-1"#);
     let overlay = numbers.replacen(r#""type":"text""#, &format!(r#""type":"text"{FIXED}"#), 1);
@@ -824,10 +774,8 @@ fn ids_and_bookmarks_in_overlays_point_at_the_first_page() {
     let json = with_fixed(2, &format!("{heading},{overlay},{after}"));
     render_doc(&json, |pages, marks| {
         assert_eq!(pages.len(), 3);
-        // Once each, in document order.
         let titles: Vec<&str> = marks.outline.iter().map(|e| e.title).collect();
         assert_eq!(titles, ["Body", "Stamp", "After"]);
-        // PDF coordinates: y up from the bottom of the page.
         let want = Dest {
             page: 0,
             x: M,
@@ -837,8 +785,6 @@ fn ids_and_bookmarks_in_overlays_point_at_the_first_page() {
         assert_eq!(marks.anchors["stamp"], want);
     });
 }
-
-// Page numbers in the flow.
 
 /// A document (no margins) whose flow fills `before` pages with a box,
 /// then shows `child` at the top of the next.
@@ -854,7 +800,6 @@ fn in_flow(before: u32, child: &str) -> String {
 #[test]
 fn flow_page_numbers_take_their_own_width() {
     let right = W - PAD;
-    // Pushed right in a row: the text box is as wide as the text.
     let pushed = |written| {
         footer(
             r#""flexDirection":"row","justifyContent":"flex-end","#,
@@ -869,7 +814,6 @@ fn flow_page_numbers_take_their_own_width() {
             panic!("page {pages}: {:?}", lines[last]);
         };
         assert!(close(line.2, right), "{pages} pages: ends at {}", line.2);
-        // Laid out as if the numbers were written out.
         let written = painted_lines(&in_flow(pages - 1, &pushed(Some((pages, pages)))));
         let [(_, x0, x1)] = written[last][..] else {
             panic!("{:?}", written[last]);
@@ -883,9 +827,6 @@ fn flow_page_numbers_take_their_own_width() {
 
 #[test]
 fn page_numbers_can_bring_flow_text_back_a_page() {
-    // 13 pt are left at the foot of the page. "Page 999 of 999" takes two
-    // lines in 70 pt and moves on to a second page; "Page 1 of 1" takes
-    // one and fits.
     let text = page_n_of_m(r#""width":70"#);
     let json = format!(
         r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
@@ -907,7 +848,6 @@ fn page_numbers_can_bring_flow_text_back_a_page() {
 #[test]
 fn repeated_flow_text_shows_each_page_s_numbers() {
     let numbers = page_n_of_m("");
-    // A fixed node in the flow is painted on every page.
     let fixed = numbers.replacen(r#""type":"text""#, &format!(r#""type":"text"{FIXED}"#), 1);
     let pages = painted_numbers(&with_fixed(3, &fixed));
     assert!(pages.len() >= 3, "{pages:?}");
@@ -915,7 +855,6 @@ fn repeated_flow_text_shows_each_page_s_numbers() {
     for (k, numbers) in pages.iter().enumerate() {
         assert_eq!(numbers, &[(k + 1).to_string(), total.clone()]);
     }
-    // So is a table's header row, on every page the table is on.
     let row = r#"{"cells":[{"children":[{"type":"box","style":{"height":30}}]}]}"#;
     let rows = [row; 8].join(",");
     let table = format!(
@@ -929,8 +868,6 @@ fn repeated_flow_text_shows_each_page_s_numbers() {
         assert_eq!(numbers, &[(k + 1).to_string(), total.clone()]);
     }
 }
-
-// The pages of nodes.
 
 /// A run that shows the page of the node with id `id`.
 fn page_of(id: &str) -> String {
@@ -948,8 +885,6 @@ fn word(text: &str) -> String {
 
 #[test]
 fn a_run_shows_the_page_of_a_node() {
-    // A table of contents ahead of what it lists, in two page templates;
-    // the second one's footer shows where the first chapter is too.
     let toc = text_node("", &[word("A "), page_of("a"), word(" B "), page_of("b")]);
     let filler = |pages: f32| format!(r#"{{"type":"box","style":{{"height":{}}}}}"#, pages * H);
     let json = format!(
@@ -966,7 +901,6 @@ fn a_run_shows_the_page_of_a_node() {
         let (a, b) = (marks.anchors["a"].page + 1, marks.anchors["b"].page + 1);
         (numbers_of(glyphs(&pages, fonts)), a, b)
     });
-    // The box that does not fit under the contents starts on page 2.
     assert_eq!((a, b), (4, 6));
     assert_eq!(numbers[0], ["4", "6"]);
     assert!(numbers[1..4].iter().all(Vec::is_empty), "{numbers:?}");
@@ -975,7 +909,6 @@ fn a_run_shows_the_page_of_a_node() {
 
 #[test]
 fn the_page_of_a_node_takes_its_own_width() {
-    // Pushed right in a row: the text box is as wide as the text.
     let pushed = |number: String| {
         footer(
             r#""flexDirection":"row","justifyContent":"flex-end","#,
@@ -993,9 +926,6 @@ fn the_page_of_a_node_takes_its_own_width() {
 
 #[test]
 fn the_page_of_a_node_is_where_the_numbers_shown_leave_it() {
-    // "Page 999 of 999" takes two lines in 70 pt, which leaves no room on
-    // the page for the node after it; "Page 1 of 1" takes one, and the
-    // node stays on the page.
     let toc = text_node(
         r#","style":{"width":70}"#,
         &[word("Page "), page_of("t"), word(" of "), page_of("t")],
@@ -1014,7 +944,6 @@ fn the_page_of_a_node_is_where_the_numbers_shown_leave_it() {
 
 #[test]
 fn repeated_text_shows_the_page_of_a_node() {
-    // A fixed node in the flow, painted on every page.
     let fixed = text_node(FIXED, &[word("at "), page_of("t")]);
     let target = text_node(r#","id":"t""#, &[word("x")]);
     let json = with_fixed(3, &fixed).replace("]}]}", &format!(",{target}]}}]}}"));
@@ -1087,7 +1016,6 @@ fn painted_text(json: &str) -> Vec<(String, Vec<String>)> {
 
 #[test]
 fn a_header_shows_the_title_of_the_current_bookmark() {
-    // A chapter and its sections, then a chapter without one yet.
     let header = text_node(
         "",
         &[
@@ -1115,8 +1043,6 @@ fn a_header_shows_the_title_of_the_current_bookmark() {
 
 #[test]
 fn a_bookmark_title_takes_its_own_width_and_fonts() {
-    // Right-aligned, after the page number; the run's font has no Hebrew
-    // letters, so the title is shaped in the fallback font.
     let text = text_node(
         r#","style":{"textAlign":"right"}"#,
         &[
@@ -1193,14 +1119,11 @@ fn a_leader_fills_the_room_its_line_has_left() {
     let width = 150.0;
     let entry = |title: &str, page: &str| text_node("", &[word(title), leader("."), word(page)]);
     let json = in_box(width, &[entry("Ab", "7"), entry("Abcdef", "123")]);
-    // Each line ends at the edge of the box, the number after the dots.
     let lines = &painted_lines(&json)[0];
     assert_eq!(lines.len(), 2);
     for line in lines {
         assert!(close(line.1, 0.0) && close(line.2, width), "{lines:?}");
     }
-    // The dots are whole, between the title and the number, and on one
-    // grid from the right edge on both lines.
     let step = render_with(&store(), &json, |_, _, fonts| {
         let font = fonts.get(fonts.key("Inter-Regular").unwrap());
         font.advance(font.glyph('.').unwrap()) * font.scale(10.0)
@@ -1214,7 +1137,6 @@ fn a_leader_fills_the_room_its_line_has_left() {
         let steps = (width - x) / step;
         assert!((steps - steps.round()).abs() < 0.01, "{x} of {dots:?}");
     }
-    // Nearly all the room: less than a dot is left on each side.
     let free = |title: &str, page: &str| {
         let plain = in_box(width, &[text_node("", &[word(title), word(page)])]);
         let line = painted_lines(&plain)[0][0];
@@ -1226,8 +1148,6 @@ fn a_leader_fills_the_room_its_line_has_left() {
 
 #[test]
 fn a_leader_stays_on_the_line_of_what_follows_it() {
-    // Too narrow for both words and the number: the second word goes down
-    // with the leader and the number, and the first line has no dots.
     let entry = text_node("", &[word("Aaaaaa Bbbbbb"), leader(". "), word("7")]);
     let json = in_box(70.0, &[entry]);
     let lines = &painted_lines(&json)[0];
@@ -1243,7 +1163,6 @@ fn a_leader_stays_on_the_line_of_what_follows_it() {
 
 #[test]
 fn a_leader_takes_no_room_of_its_own() {
-    // In a row, the text is as wide as its words: nothing to fill.
     let entry = text_node("", &[word("Ab"), leader("."), word("7")]);
     let plain = text_node("", &[word("Ab"), word("7")]);
     let row = |text: &str| {
@@ -1255,7 +1174,6 @@ fn a_leader_takes_no_room_of_its_own() {
     };
     assert!(dots(&row(&entry)).is_empty());
     assert_eq!(painted_lines(&row(&entry)), painted_lines(&row(&plain)));
-    // Two leaders share the room: the middle word is centred.
     let both = text_node(
         "",
         &[word("A"), leader("."), word("B"), leader("."), word("C")],
@@ -1333,14 +1251,12 @@ fn an_svg_without_a_size_is_laid_out_without_its_text() {
             _ => None,
         })
         .unwrap();
-    // 40 × 20 px is 30 × 15 pt.
     assert!(close(matrix[0].abs(), 30.0), "{matrix:?}");
     assert!(close(matrix[3].abs(), 15.0), "{matrix:?}");
 }
 
 #[test]
 fn a_background_image_fills_the_padding_box_under_the_borders() {
-    // 150 pt high on 100 pt pages: split over two.
     let json = format!(
         r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"height":150,"padding":{{"top":5,"left":5}},
@@ -1353,8 +1269,6 @@ fn a_background_image_fills_the_padding_box_under_the_borders() {
     let pages = ops_with_logo(&json);
     assert_eq!(pages.len(), 2);
     for (k, ops) in pages.iter().enumerate() {
-        // Background colour, then the image clipped to the rounded padding
-        // box, then the border ring, then the child.
         let fill = |c: [f32; 4]| {
             ops.iter()
                 .position(|op| matches!(op, Op::FillPath { color, .. } if *color == c))
@@ -1376,8 +1290,6 @@ fn a_background_image_fills_the_padding_box_under_the_borders() {
             panic!("page {k}: no clip before the image: {:#?}", ops[image - 1]);
         };
         assert!(matches!(ops[image - 2], Op::Save) && matches!(ops[image + 1], Op::Restore));
-        // The padding box: inside the 2 pt border, the whole box shifted up
-        // by a page on the second.
         let top = 2.0 - k as f32 * H;
         let ys = path.segs.iter().filter_map(|s| match *s {
             paint::PathSeg::MoveTo(_, y) | paint::PathSeg::LineTo(_, y) => Some(y),
@@ -1394,7 +1306,6 @@ fn a_background_image_fills_the_padding_box_under_the_borders() {
             .segs
             .iter()
             .any(|s| matches!(s, paint::PathSeg::CubicTo(..))));
-        // The child, on the first page only, over the image.
         let child = fill([1.0, 0.0, 0.0, 1.0]);
         if k == 0 {
             assert!(image < child && child < usize::MAX);
@@ -1509,11 +1420,9 @@ fn colour_glyphs_take_the_colour_of_their_run() {
         })
         .collect();
     assert_eq!(keys.len(), 5, "{keys:?}");
-    // The star in red, in blue, and in red again; the grin in both.
     assert_ne!(keys[0], keys[1]);
     assert_eq!(keys[0], keys[2]);
     assert_eq!(keys[3], keys[4]);
-    // Three glyphs of the Type 3 font: two stars and a grin.
     let mut distinct = keys.clone();
     distinct.sort_unstable();
     distinct.dedup();
@@ -1534,8 +1443,6 @@ fn outlined_text_draws_its_colour_glyphs_as_images() {
         };
         assert_eq!(images(&plain[0]), 1, "{fallback}");
         assert_eq!(images(&outlined[0]), 1, "{fallback}");
-        // The same text as without `debug`: none in the colour font draws
-        // the emoji in one colour, or with nothing.
         let texts = |ops: &[Op]| -> Vec<(String, Vec<u16>)> {
             ops.iter()
                 .filter_map(|op| match op {
@@ -1548,7 +1455,6 @@ fn outlined_text_draws_its_colour_glyphs_as_images() {
                 .collect()
         };
         assert_eq!(texts(&outlined[0]), texts(&plain[0]), "{fallback}");
-        // The debug outline is drawn on top.
         assert!(outlined[0].len() > plain[0].len());
     }
 }
@@ -1579,8 +1485,6 @@ fn colour_glyphs_are_type3_glyphs_in_spans_with_their_text() {
     for fallback in ["EmojiTest-COLR", "EmojiTest-CBDT"] {
         let (pages, ids) = emoji_ops("a \u{1F600}\u{1F1EB}\u{1F1F7} b", fallback);
         let ops = &pages[0];
-        // Each colour glyph: a span with its text and the glyph of its
-        // Type 3 font, on the baseline.
         let spans: Vec<&str> = ops
             .iter()
             .filter_map(|op| match op {
@@ -1588,8 +1492,6 @@ fn colour_glyphs_are_type3_glyphs_in_spans_with_their_text() {
                 _ => None,
             })
             .collect();
-        // The space after the flag is the colour font's: without outlines
-        // (CBDT), nothing draws it, but it keeps its text.
         let space: &[&str] = if fallback == "EmojiTest-CBDT" {
             &[" "]
         } else {
@@ -1611,8 +1513,6 @@ fn colour_glyphs_are_type3_glyphs_in_spans_with_their_text() {
         assert_ne!(glyphs[0].code, glyphs[1].code);
         assert!(close(glyphs[0].size, 20.0) && close(glyphs[1].x - glyphs[0].x, 22.0));
         assert!(!ops.iter().any(|op| matches!(op, Op::Image { .. })));
-        // Only the space of the font without outlines has an invisible
-        // space, of Inter.
         let spaces: Vec<_> = ops
             .iter()
             .filter_map(|op| match op {
@@ -1628,8 +1528,6 @@ fn colour_glyphs_are_type3_glyphs_in_spans_with_their_text() {
             at(|op| matches!(op, Op::EndSpan)),
         );
         assert!(span < glyph && glyph < end, "{ops:#?}");
-        // The letters stay text in Inter; the colour font draws no text
-        // but the spaces next to the emoji.
         for op in ops {
             if let Op::Text(t) = op {
                 if ids[t.font as usize] != "Inter-Regular" {
@@ -1671,12 +1569,10 @@ fn superscripts_and_subscripts_are_painted_off_the_baseline() {
         })
         .collect();
     assert_eq!(ys.len(), 4, "{ys:?}");
-    // Inter's OS/2 offsets for a size of 1229 units: 717 up, 154 down.
     let (up, down) = (6.0 * 717.0 / 1229.0, 6.0 * 154.0 / 1229.0);
     assert_eq!(ys[0], ys[2]);
     assert!((ys[0] - ys[1] - up).abs() < 1e-3, "{ys:?}");
     assert!((ys[3] - ys[0] - down).abs() < 1e-3, "{ys:?}");
-    // The superscript's underline is drawn under its own baseline.
     let underline = pages[0]
         .ops
         .iter()
@@ -1707,8 +1603,6 @@ fn justified_pretty_lines_are_painted_within_their_box() {
         let n = lines[0].len();
         for (k, &(_, x0, x1)) in lines[0].iter().enumerate() {
             assert!(x0 >= 20.0 - 1e-3, "{wrap} {k}: {x0}");
-            // Justified lines but the last end at the right edge, the
-            // spaces of some shrunk to get there.
             if k + 1 < n {
                 assert!((x1 - (W - 20.0)).abs() < 0.5, "{wrap} {k}: {x1}");
             } else {
@@ -1738,7 +1632,6 @@ fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
             _ => None,
         })
         .collect();
-    // Only the image with alternative text has a span.
     assert_eq!(spans, ["Logo"]);
     let images: Vec<[f32; 6]> = ops
         .iter()
@@ -1748,8 +1641,6 @@ fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
         })
         .collect();
     assert_eq!(images.len(), 2);
-    // [w 0 0 -h x y+h]: 16 pt square on the baseline (16 pt down, as it
-    // is the tallest), then a 4 pt square at the top of the line.
     let (first, second) = (images[0], images[1]);
     assert!(close(first[0], 16.0) && close(-first[3], 16.0), "{first:?}");
     assert!(close(first[5] + first[3], 0.0), "{first:?}");
@@ -1757,9 +1648,7 @@ fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
         close(second[0], 4.0) && close(second[5] + second[3], 0.0),
         "{second:?}"
     );
-    // The second follows the first.
     assert!(close(second[4], first[4] + 16.0), "{first:?} {second:?}");
-    // The letters are text.
     assert!(ops
         .iter()
         .any(|op| matches!(op, Op::Text(t) if t.glyphs.len() == 2)));
@@ -1802,8 +1691,6 @@ fn inline_images_follow_the_visual_order_of_right_to_left_text() {
             Ok,
         )
         .unwrap();
-        // The x of the text ops, in paint order, with their glyph counts,
-        // and of the image.
         let texts: Vec<(f32, usize)> = pages[0]
             .ops
             .iter()
@@ -1820,14 +1707,10 @@ fn inline_images_follow_the_visual_order_of_right_to_left_text() {
                 _ => None,
             })
             .unwrap();
-        // The first word by its length (two letters and a space), then the
-        // second (five and a space).
         let x = |n: usize| texts.iter().find(|t| t.1 == n).unwrap().0;
         assert_eq!(texts.len(), 2, "{texts:?}");
         (x(3), image, x(6))
     };
-    // Right to left: the first word on the right, the image, the second
-    // word on its left.
     let (first, image, second) = paint("rtl", ["אב ", " גדהוז"]);
     assert!(second < image && image < first, "{first} {image} {second}");
     let (first, image, second) = paint("ltr", ["ab ", " cdefg"]);
@@ -1867,8 +1750,6 @@ fn a_hyphen_follows_its_word_in_the_words_direction() {
         Ok,
     )
     .unwrap();
-    // The x of the first line's text ops, by glyph count: the word's start
-    // (`docu`, 4), the hyphen (1), and the Hebrew word with its space (3).
     let x = |n: usize| {
         pages[0]
             .ops
@@ -1898,7 +1779,6 @@ fn debug_outlines_box_inline_images_where_they_are_drawn() {
     );
     let pages = ops_with_logo(&json);
     let ops = &pages[0];
-    // [w 0 0 -h x y+h] → (x, y, w, h).
     let images: Vec<(f32, f32, f32, f32)> = ops
         .iter()
         .filter_map(|op| match op {
@@ -1907,7 +1787,6 @@ fn debug_outlines_box_inline_images_where_they_are_drawn() {
         })
         .collect();
     assert_eq!(images.len(), 2);
-    // The run boxes, by run: the even runs in one path, the odd in another.
     let boxes = |color: crate::schema::Color| -> Vec<(f32, f32, f32, f32)> {
         let Some(Op::FillPath { path, .. }) = ops
             .iter()
@@ -1942,7 +1821,6 @@ fn debug_outlines_box_inline_images_where_they_are_drawn() {
     };
     let [even, odd] = paint::debug::RUN;
     let (even, odd) = (boxes(even), boxes(odd));
-    // Runs 0 and 2 (the text, the top image), then run 1 (the tall image).
     assert_eq!((even.len(), odd.len()), (2, 1), "{even:?} {odd:?}");
     for (image, run) in [(images[0], odd[0]), (images[1], even[1])] {
         assert!(
@@ -1975,7 +1853,6 @@ fn text_beside_a_float_is_painted_beside_it_and_the_float_over_backgrounds() {
         }
     }
     assert!(lines[0].iter().any(|&(y, x0, _)| y > 30.0 && x0 < 1.0));
-    // The float is painted after the paragraph's background.
     let pages = render_with(&store(), &json, |pages, _, _| pages);
     let fills: Vec<_> = pages[0]
         .ops
@@ -2004,7 +1881,6 @@ fn inline_images_beside_a_float_sit_in_its_line_boxes() {
     let mut beside = 0;
     for op in &pages[0] {
         if let Op::Image { matrix: m, .. } = op {
-            // [w 0 0 -h x y+h]: the image's top is y.
             let (x, top) = (m[4], m[5] + m[3]);
             assert!(x + m[0] <= W + 1e-3, "{m:?}");
             if top < 30.0 {
@@ -2029,13 +1905,10 @@ fn right_to_left_text_beside_floats_starts_at_the_right_of_each_line_box() {
                     "runs":[{{"text":"{words}","font":"Inter-Regular","size":10}}]}}]}}]}}"#
         );
         let lines = painted_lines(&json);
-        // Baselines, about 10 below their line's top: the lines that start
-        // above the float's bottom.
         let beside = |y: f32| y < 38.0;
         assert_eq!(lines[0].iter().filter(|l| beside(l.0)).count(), 3, "{side}");
         for &(y, x0, x1) in &lines[0] {
             if beside(y) {
-                // In the box beside the float, against its right edge.
                 assert!(x0 >= left - 1e-3, "{side} {y}: {x0}");
                 assert!((x1 - right).abs() < 0.5, "{side} {y}: {x1}");
             } else {

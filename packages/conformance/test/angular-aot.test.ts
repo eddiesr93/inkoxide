@@ -23,7 +23,6 @@ import { sha } from './sha.ts';
 
 const PACKAGES = fileURLToPath(new URL('../../', import.meta.url));
 const CONFORMANCE = fileURLToPath(new URL('../', import.meta.url));
-// Inside the package, so that the compiled modules find the packages they import.
 const out = mkdtempSync(join(CONFORMANCE, '.angular-aot-'));
 const dts = join(out, 'dts');
 const OPTIONS = { creationDate: '2026-10-25T00:00:00Z' };
@@ -90,7 +89,6 @@ function compile(): void {
     rootDir: CONFORMANCE,
     outDir: join(out, 'js'),
     rewriteRelativeImportExtensions: true,
-    // Each workspace package's entries, as their declaration files.
     paths: {
       '@inkoxide/*/browser': [join(dts, '*/src/browser.d.ts')],
       '@inkoxide/*/props': [join(dts, '*/src/props.d.ts')],
@@ -142,7 +140,6 @@ describe('ahead of time', () => {
     const linked = await (
       await babelTransform()
     )(outputText, {
-      // A JavaScript file: the linker writes types into a TypeScript one.
       filename: file.replace(/\.ts$/, '.js'),
       plugins: [linker],
       configFile: false,
@@ -151,7 +148,6 @@ describe('ahead of time', () => {
     const code = linked?.code ?? '';
     expect(code).not.toMatch(/ɵɵngDeclare\w*\(/);
     expect(code.match(/ɵɵdefineDirective\(/g)).toHaveLength(3);
-    // Next to the sources, so that its imports find them.
     const at = join(out, 'linked', 'directives.js');
     mkdirSync(dirname(at), { recursive: true });
     const from = relative(dirname(at), dirname(file));

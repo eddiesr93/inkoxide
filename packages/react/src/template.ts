@@ -1,5 +1,3 @@
-// React templates to document trees: React renders once, synchronously, then the host nodes are
-// walked into the schema tree.
 import {
   componentStack,
   type Container,
@@ -31,8 +29,6 @@ const renderPage: RenderPage = (inst: Instance, page: PageInfo): Container => {
       inst.type,
     );
   } catch (e) {
-    // The content is rendered in a root of its own, whose stack ends at the call of `fn`: the
-    // components around the element carry it on.
     if (e instanceof TemplateError && e.componentStack?.endsWith(RENDER_CALL)) {
       e.componentStack = e.componentStack.slice(0, -RENDER_CALL.length) + componentStack(inst);
     }

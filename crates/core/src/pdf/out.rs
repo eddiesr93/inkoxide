@@ -230,7 +230,6 @@ mod tests {
         ] {
             let n = written(&s);
             assert!(n <= written_text_len(&s), "{s}: {n}");
-            // Close, apart from the room for encryption.
             assert!(written_text_len(&s) <= 2 * n + 66, "{s}: {n}");
         }
     }

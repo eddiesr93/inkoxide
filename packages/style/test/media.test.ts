@@ -27,19 +27,15 @@ describe('parseMedia', () => {
     expect(on('(width: 612pt)')).toEqual([false, false, false, true, false]);
     expect(on('(width = 21cm)')).toEqual([true, false, false, false, false]);
     expect(on('(width)')).toEqual([true, true, true, true, true]);
-    // 1pc is 12pt.
     expect(on('(width > 50pc)')).toEqual([false, true, false, true, false]);
   });
 
   it('meets the presets at their boundaries, to 1/100 pt', () => {
-    // 210mm is 595.2756pt; A4 is 595.28pt.
     expect(parseMedia('(max-width: 210mm)').matches(A4)).toBe(true);
     expect(parseMedia('(min-width: 210mm)').matches(A4)).toBe(true);
-    // 48rem is 576pt: `md:` and `max-md:` never both match.
     const at = { width: 576, height: 800 };
     expect(parseMedia('(width >= 48rem)').matches(at)).toBe(true);
     expect(parseMedia('(width < 48rem)').matches(at)).toBe(false);
-    // Orientation rounds the sides too: a page square to 1/100 pt is portrait.
     const near = { width: 500.004, height: 500 };
     expect(parseMedia('(orientation: portrait)').matches(near)).toBe(true);
     expect(parseMedia('(orientation: landscape)').matches(near)).toBe(false);
@@ -113,7 +109,6 @@ describe('parseMedia', () => {
   });
 
   it('reads a query of at most 1000 characters', () => {
-    // `(width > 1…1pt)`: 12 characters besides the digits.
     const query = (length: number) => `(width > ${'1'.repeat(length - 12)}pt)`;
     expect(query(MAX_MEDIA_QUERY)).toHaveLength(1000);
     expect(parseMedia(query(MAX_MEDIA_QUERY)).matches(A4)).toBe(false);

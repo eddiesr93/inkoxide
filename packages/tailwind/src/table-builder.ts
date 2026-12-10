@@ -44,13 +44,11 @@ export class TableBuilder {
       try {
         r = this.compiler.candidate(c);
       } catch {
-        // Not a class Tailwind can write: a token of code, not of a class string.
         continue;
       }
       if (!r.ok && r.problem.kind === 'unknown') continue;
       this.known.set(c, r);
       added = true;
-      // The class without its variants tells whose problem it is (`md:space-x-2`).
       if (!r.ok) this.add([c.slice(variantOf(c).length)]);
     }
     return added;
@@ -60,7 +58,6 @@ export class TableBuilder {
   table(): Table {
     const names = [...this.known.keys()].sort();
     const usable = names.filter((n) => this.known.get(n)?.ok);
-    // Ranks over the whole set order any subset of it as Tailwind does.
     const ranks = this.compiler.ranks(usable);
     const classes: Record<string, TableEntry> = {};
     const reached = new Set<string>();

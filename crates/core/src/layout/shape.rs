@@ -52,8 +52,6 @@ pub(crate) fn strips(shape: &ShapeOutside, margin: f32, w: f32, h: f32) -> Arc<[
         return Arc::from([]);
     }
     let resolved = resolve(shape, w, h);
-    // At least `STRIP` high each (one when the box is lower), and at most
-    // `MAX_STRIPS`.
     let n = ((h / STRIP).floor() as usize).clamp(1, MAX_STRIPS);
     let step = h / n as f32;
     (0..n)
@@ -80,8 +78,6 @@ fn resolve(shape: &ShapeOutside, w: f32, h: f32) -> Resolved {
     match shape {
         ShapeOutside::Circle(c) => {
             let (cx, cy) = at(c.at);
-            // CSS: a percentage of the diagonal over √2; by default to the
-            // closest side.
             let r = c.radius.map_or_else(
                 || {
                     cx.abs()
@@ -138,7 +134,6 @@ impl Resolved {
     fn extent(&self, y0: f32, y1: f32) -> Option<(f32, f32)> {
         match *self {
             Self::Ellipse { cx, cy, rx, ry } => {
-                // Widest at the height nearest the centre.
                 let y = cy.clamp(y0, y1);
                 let dy = y - cy;
                 if ry <= 0.0 || dy.abs() > ry {
@@ -157,8 +152,6 @@ impl Resolved {
                 if x1 < x0 || y1 < top || y0 > bottom {
                     return None;
                 }
-                // Widest between the rounded corners; else at the height
-                // nearest them, the corners' arcs set it in.
                 let y = (top + r)
                     .clamp(y0, y1)
                     .max((bottom - r).min(y1).min(top + r));
@@ -174,8 +167,6 @@ impl Resolved {
                 Some((x0 + inset, x1 - inset))
             }
             Self::Polygon(ref points) => {
-                // The region's extremes in a band are on its outline: the
-                // edges, cut to the band.
                 let mut extent: Option<(f32, f32)> = None;
                 let mut add = |x: f32| {
                     extent = Some(extent.map_or((x, x), |(l, r)| (l.min(x), r.max(x))));
@@ -219,19 +210,16 @@ mod tests {
         let circle = ShapeOutside::Circle(ShapeCircle::default());
         let s = strips(&circle, 0.0, 100.0, 100.0);
         assert_eq!(s.len(), 50);
-        // The middle strips reach the sides, the top one barely.
         let mid = s[25].extent.unwrap();
         assert!(mid.0 < 1.0 && mid.1 > 99.0, "{mid:?}");
         let top = s[0].extent.unwrap();
         assert!(top.0 > 30.0 && top.1 < 70.0, "{top:?}");
-        // A smaller circle at the top leaves the strips below it empty.
         let small = ShapeOutside::Circle(ShapeCircle {
             radius: Some(pt(10.0)),
             at: Some([pct(0.5), pt(10.0)]),
         });
         let s = strips(&small, 0.0, 100.0, 100.0);
         assert!(s[0].extent.is_some() && s[20].extent.is_none());
-        // A margin widens it, within the margin box.
         let s = strips(&small, 5.0, 100.0, 100.0);
         assert_eq!(s[4].extent.map(|(l, r)| r - l), Some(30.0));
         assert!(s[13].extent.is_none() && s[12].extent.is_some());
@@ -254,11 +242,9 @@ mod tests {
         });
         let s = strips(&inset, 0.0, 100.0, 100.0);
         assert!(s[0].extent.is_none());
-        // In a rounded corner, then between them.
         let corner = s[5].extent.unwrap();
         assert!(corner.0 > 10.0 && corner.1 < 100.0, "{corner:?}");
         assert_eq!(s[25].extent, Some((10.0, 100.0)));
-        // A triangle, pointing down.
         let triangle = ShapeOutside::Polygon(vec![
             [pct(0.0), pct(0.0)],
             [pct(1.0), pct(0.0)],

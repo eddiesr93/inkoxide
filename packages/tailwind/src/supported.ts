@@ -40,7 +40,6 @@ const NEUTRAL_300 = C(0.831444, 0.831444, 0.831444);
 const RED_500 = C(0.982661, 0.171797, 0.21307);
 
 export const SUPPORTED: readonly SupportedFamily[] = [
-  // Layout
   {
     group: 'Layout',
     utilities: '`flex`, `grid`, `hidden`',
@@ -99,7 +98,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'overflow-clip': { overflow: 'hidden' },
     },
   },
-  // Flexbox
   {
     group: 'Flexbox',
     utilities: '`flex-row`, `flex-col`, `flex-row-reverse`, `flex-col-reverse`',
@@ -207,7 +205,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'gap-[14pt]': { rowGap: 14, columnGap: 14 },
     },
   },
-  // Grid
   {
     group: 'Grid',
     utilities: '`grid-cols-N`, `grid-cols-[…]`, `grid-rows-N`, `grid-rows-[…]`',
@@ -256,7 +253,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'justify-self-end': { justifySelf: 'flex-end' },
     },
   },
-  // Spacing
   {
     group: 'Spacing',
     utilities: '`p-*`, `px-*`, `py-*`, `pt-*`, `pr-*`, `pb-*`, `pl-*`, `ps-*`, `pe-*`',
@@ -285,7 +281,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'm-[3pt_0_18pt]': { marginTop: 3, marginRight: 0, marginBottom: 18, marginLeft: 0 },
     },
   },
-  // Sizing
   {
     group: 'Sizing',
     utilities: '`w-*`, `h-*`, `size-*`',
@@ -341,7 +336,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'aspect-auto': {},
     },
   },
-  // Position
   {
     group: 'Position',
     utilities: '`relative`, `absolute`',
@@ -362,7 +356,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       '-bottom-1': { insetBottom: -3 },
     },
   },
-  // Visual
   {
     group: 'Visual',
     utilities: '`bg-*` (colour, `/alpha`, arbitrary)',
@@ -492,7 +485,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'object-[1rem]': { objectPosition: { x: 12, y: 'center' } },
     },
   },
-  // Border
   {
     group: 'Border',
     utilities:
@@ -606,7 +598,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'align-text-bottom': { verticalAlign: 'textBottom' },
     },
   },
-  // Text
   {
     group: 'Text',
     utilities: '`text-{size}`, `text-[11pt]`, `text-{size}/{leading}`',
@@ -847,7 +838,6 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'hyphens-none': { hyphenate: false },
     },
   },
-  // Page variants
   {
     group: 'Page variants',
     utilities: PAGE_VARIANTS.map((v) => `\`${v.split(' … ').join('` … `')}\``).join(', '),

@@ -1,4 +1,3 @@
-// A front end's host nodes to an Inkoxide document: `buildDocument`, and what it gives back.
 import type { Document } from '@inkoxide/schema';
 
 import type { PageInfo } from './components/index.ts';
@@ -113,7 +112,6 @@ export function buildDocument(
     remoteElsewhere: opts.remoteImagesElsewhere,
     localImages: opts.localImages,
   };
-  // The document's container and the roots of its `render` props, which `dispose` releases.
   const rendered = [container];
   const dispose = () => {
     for (const root of rendered.splice(0)) root.dispose?.();
@@ -155,7 +153,6 @@ function fromContainer(
   const t2 = performance.now();
   let tracked: { doc: Document; origin: Map<object, Instance> } | undefined;
   const locateFn = (path: string): Located | undefined => {
-    // Tracking runs `render` props again; the functions they create need not stay in the table.
     tracked ??= track(container, {
       ...build,
       images: { ...images, generated: new ImageIds(images.registered) },

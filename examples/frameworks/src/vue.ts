@@ -1,5 +1,3 @@
-// The invoice, written as Vue single-file components, in the browser's PDF viewer and behind a
-// download link, rendered in the engine's Web Worker.
 import { engineStatus, PdfDownloadLink, PdfViewer, renderToBuffer } from '@inkoxide/vue/browser';
 import { createApp, h } from 'vue';
 

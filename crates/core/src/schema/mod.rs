@@ -1077,10 +1077,6 @@ pub struct Table {
     pub rows: Vec<TableRow>,
 }
 
-// ---------------------------------------------------------------------------
-// Style
-// ---------------------------------------------------------------------------
-
 macro_rules! kebab_enum {
     ($(#[$m:meta])* $name:ident { $($variant:ident = $s:literal),+ $(,)? }) => {
         $(#[$m])*
@@ -1403,7 +1399,6 @@ impl<'de> Deserialize<'de> for NodeStyle {
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Style {
-    // Layout
     pub display: Option<Display>,
     pub flex_direction: Option<FlexDirection>,
     pub flex_wrap: Option<FlexWrap>,
@@ -1452,7 +1447,6 @@ pub struct Style {
     /// points.
     pub shape_margin: Option<f32>,
 
-    // Visual
     pub background_color: Option<Color>,
     pub opacity: Option<f32>,
     pub border_width: Option<OptEdges<f32>>,
@@ -1470,7 +1464,6 @@ pub struct Style {
     #[serde(default, deserialize_with = "de::opt_int")]
     pub z_index: Option<i32>,
 
-    // Text (text nodes only)
     pub text_align: Option<TextAlign>,
     pub line_height: Option<f32>,
     #[serde(default, deserialize_with = "de::opt_int")]
@@ -1495,10 +1488,8 @@ pub struct Style {
     #[serde(default, deserialize_with = "de::opt_int")]
     pub widows: Option<u32>,
 
-    // Table cells only
     pub vertical_align: Option<VerticalAlign>,
 
-    // Tables only
     pub border_collapse: Option<BorderCollapse>,
     pub border_spacing: Option<f32>,
 }

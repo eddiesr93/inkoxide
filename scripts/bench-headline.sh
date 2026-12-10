@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Headline benchmark: renders fixtures/docs/report-100p-realistic.json
-# (98 pages, 40 tables, header and footer) 10 times with the release CLI
-# and prints the median in milliseconds. Extra arguments go to
-# `inkoxide bench`, e.g. `scripts/bench-headline.sh --threads 1`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo build -q --release -p inkoxide-cli

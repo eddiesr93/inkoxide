@@ -6,8 +6,6 @@
 //! `{ code, path, message }`; `packages/inkoxide/index.js` unpacks it into an
 //! `InkoxideError` with those three properties.
 
-// napi exports take owned JS values and document their errors in
-// `packages/inkoxide/index.d.ts`; napi objects hold JS handles that have no `Debug`.
 #![allow(
     clippy::needless_pass_by_value,
     clippy::missing_errors_doc,
@@ -257,8 +255,6 @@ pub fn register_font(id: String, data: Uint8Array) -> Result<()> {
     let mut fonts = FONTS
         .write()
         .map_err(|_| js_error(Failure::internal("font registry poisoned")))?;
-    // The panic is caught while the guard is still held, so it does not
-    // poison the registry, and a font is only inserted once it has parsed.
     catch_panic(|| fonts.register(id, bytes))?.map_err(js_error)
 }
 

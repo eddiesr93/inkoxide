@@ -9,7 +9,6 @@
 //! the rest of the pipeline only reads the arena. Taffy's types stay in
 //! this module: leaves are measured with [`Size`] and [`AvailableSpace`].
 
-// Grid code walks parallel arrays by index; iterators would obscure it.
 #![allow(clippy::needless_range_loop)]
 
 mod fast;
@@ -224,7 +223,6 @@ impl<'a> Tree<'a> {
             children: 0..0,
             geo: Geometry::default(),
         };
-        // Breadth-first: children of node i are appended together.
         let mut i = 0;
         while i < nodes.len() {
             let start = nodes.len() as NodeIdx;
@@ -341,7 +339,6 @@ fn leaf_baseline(
         )
     };
     let (padding, border) = (inset(style.padding), inset(style.border));
-    // The width the text is painted at: its content box's.
     let width = size.width - padding.left - padding.right - border.left - border.right;
     let baseline = leaves.first_baseline(node, width.max(0.0))?;
     Some(padding.top + border.top + baseline)
@@ -536,14 +533,11 @@ impl<'m> LayoutCtx<'m> {
                 }
             }
         }
-        // Subtree nodes in BFS order; children of each entry are contiguous.
-        // Table internals are excluded: tables are leaves here.
         let mut list: Vec<(NodeIdx, usize, usize)> = vec![(root, 0, 0)];
         let mut k = 0;
         while k < list.len() {
             let idx = list[k].0;
             let ln = &tree.nodes[idx as usize];
-            // Tables and float containers are leaves here.
             let leaf_table = ln.is_table() || self.flows(tree, idx);
             let start = list.len();
             if !leaf_table {
@@ -565,15 +559,11 @@ impl<'m> LayoutCtx<'m> {
                 root_style(ln, mode)
             } else {
                 let mut s = match mode {
-                    // The page content box is a page child's containing
-                    // block: its percentage heights are of the page.
                     RootMode::Flow { min_height, .. } if k <= list[0].2 && min_height > 0.0 => {
                         style::to_taffy_on_page(ln.style(), min_height)
                     }
                     _ => style::to_taffy(ln.style()),
                 };
-                // Checkboxes and radio buttons are `size` + 2 pt squares
-                // unless sized.
                 let button = |n: &Node| {
                     matches!(&n.kind, NodeKind::Field(f)
                         if matches!(f.kind, FieldKind::Checkbox | FieldKind::Radio))
@@ -587,8 +577,6 @@ impl<'m> LayoutCtx<'m> {
             solve_nodes.push(solve::SolveNode {
                 style,
                 children: start..start + len,
-                // A root without children is measured as its node only
-                // when it is a leaf of its own.
                 leaf: (len == 0 && (k > 0 || leaf_root)).then_some(idx),
             });
         }
@@ -598,8 +586,6 @@ impl<'m> LayoutCtx<'m> {
             RootMode::Cell(space) => space.width,
             RootMode::Item { width, .. } => width,
         };
-        // The height the children of a float container resolve their
-        // percentages against: the page's, for the flow root.
         let parent_h_of = |i: NodeIdx| -> Option<f32> {
             match mode {
                 RootMode::Flow { min_height, .. } if i == root && min_height > 0.0 => {
@@ -649,8 +635,6 @@ impl<'m> LayoutCtx<'m> {
                         .into()
                     },
                 );
-                // A text leaf's baseline is its first line's, for
-                // baseline alignment and its box's own baseline.
                 if inputs.run_mode == taffy::RunMode::PerformLayout {
                     if let Some(n) = nodes[idx as usize].node() {
                         out.baselines.first = leaf_baseline(
@@ -676,7 +660,6 @@ impl<'m> LayoutCtx<'m> {
         let size = layouts[0].size.into();
         let mut geos = Vec::new();
         if collect {
-            // Positions are relative to the parent; accumulate from the root.
             let mut abs: Vec<(f32, f32)> = vec![(0.0, 0.0); list.len()];
             let mut parent_pos: Vec<usize> = vec![0; list.len()];
             for k in 0..list.len() {
@@ -723,8 +706,6 @@ impl<'m> LayoutCtx<'m> {
         idx: NodeIdx,
         available: Size<AvailableSpace>,
     ) -> Size<f32> {
-        // `available` is already the content box (Taffy subtracts padding
-        // and border from a known width).
         match self.table(tree, idx, available.width) {
             Ok(t) => Size {
                 width: t.width,
@@ -800,8 +781,6 @@ fn root_style(ln: &LNode<'_>, mode: RootMode) -> taffy::Style {
             insets,
         }) => {
             let mut s = style::to_taffy(ln.style());
-            // Collapsed borders are reserved as Taffy borders (the table
-            // paints them).
             let [t, r, b, l] = insets.to_array().map(LengthPercentage::length);
             s.border = taffy::geometry::Rect {
                 top: t,
@@ -821,8 +800,6 @@ fn root_style(ln: &LNode<'_>, mode: RootMode) -> taffy::Style {
                 s.min_size.height = LengthPercentageAuto::length(h);
                 s.max_size.height = LengthPercentageAuto::length(h);
             }
-            // A column cell places its content by `verticalAlign` on its
-            // main axis; `lay_out_tree` moves the content of other cells.
             if ln.style().column() {
                 s.justify_content = Some(match ln.style().vertical_align {
                     Some(VerticalAlign::Middle) => JustifyContent::CENTER,
@@ -842,7 +819,6 @@ fn root_style(ln: &LNode<'_>, mode: RootMode) -> taffy::Style {
                 Some(h) => style::to_taffy_on_page(ln.style(), h),
                 None => style::to_taffy(ln.style()),
             };
-            // The container places it: no margins or offsets of its own.
             s.margin = taffy::geometry::Rect::zero();
             s.inset = taffy::geometry::Rect::auto();
             s.position = taffy::style::Position::Relative;
@@ -917,8 +893,6 @@ fn lay_out_tree(
         tree.nodes[idx as usize].geo = g;
     }
 
-    // Tables, outer before nested (BFS order): lay out rows and cells at
-    // the final width and write their absolute geometry.
     let mut i = 0usize;
     while i < tree.nodes.len() {
         if tree.nodes[i].is_table() {
@@ -942,9 +916,6 @@ fn lay_out_tree(
             }
             for cell in &layout.cells {
                 let width = AvailableSpace::Definite(cell.w);
-                // The content of a cell that is not a column keeps its own
-                // height and moves down by `verticalAlign`, as CSS places a
-                // cell's content (a column cell places it itself).
                 let s = tree.nodes[cell.idx as usize].style();
                 let at = match s.vertical_align {
                     Some(VerticalAlign::Middle) if !s.column() => 0.5,
@@ -978,7 +949,6 @@ fn lay_out_tree(
             tree.tables.insert(idx, layout);
         }
         if ctx.flows(tree, i as NodeIdx) {
-            // A float container: its children, at its final size.
             let idx = i as NodeIdx;
             let cb = tree.nodes[i].geo.content_box();
             let parent_h = if i == 0 && min_height > 0.0 {

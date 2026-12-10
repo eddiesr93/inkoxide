@@ -1,6 +1,3 @@
-// Svelte's render functions in Node: documents, and templates served by id; the templates render
-// with `svelte/server`. Each is documented on `NodeRenderer` (@inkoxide/render), so that the front
-// ends say the same.
 import { createRenderer } from '@inkoxide/render';
 
 import { svelteFrontEnd } from './front-end.ts';

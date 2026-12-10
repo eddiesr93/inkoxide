@@ -79,7 +79,7 @@ const ALL = [QUICKSTART.name, ...EXAMPLES.map((e) => e.name)];
 /** Page width in the screenshot, in pixels; the frame adds a margin around it. */
 const WIDTH = 900;
 const MARGIN = 36;
-const CANVAS = [243, 244, 246] as const; // gray-100
+const CANVAS = [243, 244, 246] as const;
 
 /** The page on a light grey canvas with a soft shadow and a hairline edge, like a sheet of paper. */
 function frame(page: Rgb): Rgb {
@@ -90,7 +90,6 @@ function frame(page: Rgb): Rgb {
   const dy = 6;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      // Distance from the shadow's rectangle (the page, moved down by dy).
       const dx0 = Math.max(MARGIN - x, 0, x - (MARGIN + page.width - 1));
       const dy0 = Math.max(MARGIN + dy - y, 0, y - (MARGIN + dy + page.height - 1));
       const t = Math.min(Math.hypot(dx0, dy0) / blur, 1);
@@ -116,7 +115,6 @@ const readmeOnly = process.argv[2] === '--readme';
 const names = readmeOnly ? [] : process.argv.length > 2 ? process.argv.slice(2) : ALL;
 
 for (const name of names) {
-  // Imported here, so that `--readme` runs without the engine.
   const { renderToBuffer } = await import('@inkoxide/react');
   const mod = (await import(`./${name}.tsx`)) as { default: ComponentType<object>; sample: object };
   const t0 = performance.now();

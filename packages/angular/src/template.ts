@@ -1,5 +1,3 @@
-// Angular templates to document trees: the component renders once, synchronously, then the host
-// nodes are walked into the schema tree.
 import type { Type } from '@angular/core';
 import { type TemplateFunctions, templateFunctions } from '@inkoxide/tree';
 import { componentAndValues } from '@inkoxide/tree/internal';

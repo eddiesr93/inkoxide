@@ -299,16 +299,11 @@ impl PdfWriterSink {
         let Some(params) = &self.encryption else {
             return self.emit(doc, &fonts, Out::plain())?.finish();
         };
-        // The keys are derived from the whole file as it is written
-        // unencrypted, so documents that differ anywhere get different
-        // keys.
         let plain = self.emit(doc, &fonts, Out::plain())?.finish()?;
         let (crypt, dict) =
             crypt::Crypt::new(params, &crypt::digest(&plain, params.entropy.as_deref()));
         drop(plain);
         let mut w = self.emit(doc, &fonts, Out::encrypted(crypt))?;
-        // Last but for the object streams, so every other object keeps
-        // its number.
         let r = w.alloc.next();
         dict.write(&mut w.pdf, r);
         w.pdf.set_file_id((dict.id.to_vec(), dict.id.to_vec()));
@@ -345,8 +340,6 @@ impl PdfWriterSink {
                 field_text.record(key, glyph, c.encode_utf8(&mut buf));
             }
         }
-        // The glyphs of SVG text laid out for the images painted: every
-        // text, drawn or not, so a superset of what the forms show.
         let mut vertical = BTreeSet::new();
         for uses in svg_text_uses(doc) {
             for (font, glyph) in uses.glyphs {
@@ -354,7 +347,6 @@ impl PdfWriterSink {
             }
             vertical.extend(uses.upright);
         }
-        // Subsetting and compression are independent per font.
         let program = |(key, glyphs): (&FontKey, &BTreeSet<u16>)| {
             font::program(doc.fonts.get(*key), glyphs, self.subset_fonts)
         };

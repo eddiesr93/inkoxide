@@ -38,7 +38,6 @@ pub(super) fn write_icons(
             let key = tags
                 .as_deref_mut()
                 .map(|t| t.add(r, i, icon.owner, AnnotKind::Other));
-            // Inside the page, where viewers show it.
             let x = icon.x.min(page.width - ICON).max(0.0);
             let y = icon.y.min(page.height - ICON).max(0.0);
             let rect = annot_rect(Rect::new(x, y, ICON, ICON), page.height);
@@ -47,7 +46,6 @@ pub(super) fn write_icons(
                     write_note(pdf, out, (r, ap), note, (rect, page_refs[i]), key, profile)?;
                 }
                 IconKind::Attachment(a) => {
-                    // Validation checked that the file is declared.
                     let Some(&(spec, file)) = files.by_name.get(a.file.as_str()) else {
                         continue;
                     };
@@ -206,7 +204,6 @@ fn icon(icon: NoteIcon, color: &Color, profile: Profile) -> Result<Vec<u8>, Inko
             c.close_path();
         }
         NoteIcon::Key => {
-            // A ring, a shaft and two teeth.
             let k = 2.5 * crate::paint::KAPPA;
             c.move_to(9.5, 12.5);
             c.cubic_to(9.5, 12.5 + k, 7.0 + k, 15.0, 7.0, 15.0);
@@ -236,7 +233,6 @@ fn icon(icon: NoteIcon, color: &Color, profile: Profile) -> Result<Vec<u8>, Inko
             c.line_to(14.0, 6.0);
         }
         NoteIcon::Paragraph => {
-            // A bowl on two stems.
             c.move_to(14.5, 15.0);
             c.line_to(8.5, 15.0);
             c.cubic_to(5.5, 15.0, 5.5, 10.5, 8.5, 10.5);
@@ -264,7 +260,6 @@ fn file_icon(icon: FileIcon, color: &Color, profile: Profile) -> Result<Vec<u8>,
     c.set_line_width(1.25);
     match icon {
         FileIcon::PushPin => {
-            // A round head, a collar and a needle.
             let k = 2.5 * crate::paint::KAPPA;
             c.move_to(12.5, 13.5);
             c.cubic_to(12.5, 13.5 + k, 10.0 + k, 16.0, 10.0, 16.0);
@@ -294,7 +289,6 @@ fn file_icon(icon: FileIcon, color: &Color, profile: Profile) -> Result<Vec<u8>,
             }
         }
         FileIcon::Tag => {
-            // A label with a cut corner and a hole.
             c.move_to(5.0, 9.0);
             c.line_to(5.0, 15.0);
             c.line_to(11.0, 15.0);
@@ -381,10 +375,8 @@ mod tests {
             assert!(pdf.contains(entry), "{entry}: {pdf}");
         }
         assert_eq!(rects(&pdf), [[0.0, 180.0, 20.0, 200.0]]);
-        // The icon is in the appearance stream, in the note's colour.
         assert!(pdf.contains("/BBox [0 0 20 20]"), "{pdf}");
         assert!(pdf.contains("1 0.82 0.2 rg"), "{pdf}");
-        // Closed and anonymous by default, in its own colour.
         let pdf = render("", &note(r#"{"contents":"x","color":[0,0,1,1]}"#), 1, false);
         assert!(!pdf.contains("/Open") && !pdf.contains("/T ("), "{pdf}");
         assert!(pdf.contains("/C [0 0 1]"), "{pdf}");
@@ -392,7 +384,6 @@ mod tests {
 
     #[test]
     fn notes_take_no_space_and_stay_inside_the_page() {
-        // Between two boxes, which touch.
         let pdf = render(
             "",
             &[
@@ -408,7 +399,6 @@ mod tests {
             rects(&pdf),
             [[0.0, 140.0, 200.0, 150.0], [0.0, 130.0, 20.0, 150.0]]
         );
-        // At the bottom right corner, the icon is moved in.
         let pdf = render(
             "",
             r#"{"type":"note","style":{"position":"absolute","inset":{"left":195,"top":195}},"note":{"contents":"x"}}"#,
@@ -453,7 +443,6 @@ mod tests {
     fn a_note_after_a_break_or_on_the_bottom_edge_is_on_one_page() {
         let full = r#"{"type":"box","style":{"height":200}}"#;
         let count = |pdf: &str| pdf.matches("/Subtype /Text").count();
-        // On the bottom edge of the last page.
         let pdf = render(
             "",
             &format!("{full},{}", note(r#"{"contents":"x"}"#)),
@@ -462,7 +451,6 @@ mod tests {
         );
         assert_eq!(count(&pdf), 1);
         assert_eq!(rects(&pdf), [[0.0, 0.0, 20.0, 20.0]]);
-        // At the top of the next page, before more content.
         let pdf = render(
             "",
             &format!("{full},{},{full}", note(r#"{"contents":"x"}"#)),
@@ -472,7 +460,6 @@ mod tests {
         assert_eq!(count(&pdf), 1);
         assert_eq!(pdf.matches("/Type /Page\n").count(), 2, "{pdf}");
         assert_eq!(rects(&pdf), [[0.0, 180.0, 20.0, 200.0]]);
-        // After a forced break.
         let pdf = render(
             "",
             &format!(
@@ -502,8 +489,6 @@ mod tests {
             1,
             false,
         );
-        // The top-left corner (0, 0) turns a quarter around (50, 20), then
-        // moves by (50, 60): to (120, 30).
         assert_eq!(rects(&pdf), [[120.0, 150.0, 140.0, 170.0]]);
     }
 
@@ -567,29 +552,22 @@ mod tests {
         let [[x0, y0, x1, y1]] = rects(&pdf)[..] else {
             panic!("{pdf}");
         };
-        // After `ab`, at the line's top.
         assert!(x0 > 5.0 && x0 < 15.0, "{x0}");
         assert_eq!((x1 - x0, y0, y1), (20.0, 180.0, 200.0));
-        // It takes no room and draws nothing in the text.
         let (_, plain) = render_text("", &text(200, &["ab", "cd"]), 1);
         assert_eq!(streams, plain);
     }
 
     #[test]
     fn a_note_in_text_stays_with_its_word() {
-        // `aaaa bbbb` does not fit on one line.
         let rect = |runs: &[&str]| {
             let (pdf, _) = render_text("", &text(30, runs), 1);
             rects(&pdf)[0]
         };
-        // After a word, it stays at its end on the first line.
         let [x0, y0, ..] = rect(&["aaaa", "@n", " bbbb"]);
         assert!(x0 > 15.0 && y0 == 180.0, "{x0} {y0}");
-        // After a space, it goes with the next word, at the start of the
-        // second line.
         let [x0, y0, ..] = rect(&["aaaa ", "@n", "bbbb"]);
         assert!(x0 == 0.0 && y0 < 180.0, "{x0} {y0}");
-        // The spaces around it collapse to one.
         let (_, two) = render_text("", &text(200, &["a ", "@n", " b"]), 1);
         let (_, one) = render_text("", &text(200, &["a ", "b"]), 1);
         assert_eq!(two, one);
@@ -598,10 +576,8 @@ mod tests {
     #[test]
     fn a_note_in_text_is_on_the_page_of_its_line() {
         let count = |pdf: &str| pdf.matches("/Subtype /Text").count();
-        // In a header, on every page.
         let (pdf, _) = render_text(&text(200, &["Draft", "@x"]), "", 3);
         assert_eq!(count(&pdf), 3);
-        // A line on the second page.
         let full = r#"{"type":"box","style":{"height":195}}"#;
         let (pdf, _) = render_text("", &format!("{full},{}", text(200, &["a", "@x"])), 1);
         assert_eq!(pdf.matches("/Type /Page\n").count(), 2, "{pdf}");
@@ -637,8 +613,6 @@ mod tests {
             .map(|a| a.split("endobj").next().unwrap())
             .collect();
         assert_eq!(annots.len(), 3, "{pdf}");
-        // The description, else the file name; blue and a push pin by
-        // default; each opens its file specification.
         for (annot, entries) in annots.iter().zip([
             &[
                 "/Contents (Data (raw))",

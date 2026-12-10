@@ -99,7 +99,6 @@ fn nested_boxes_split_between_children() {
     ));
     let (t, p) = run(&d);
     assert_eq!(p.pages, 2);
-    // Outer box spans both pages; third child starts page 2.
     let outer = rect(&t, &p, 1);
     assert_eq!(outer.0, 0.0);
     assert!(outer.1 > H);
@@ -141,8 +140,6 @@ fn forced_breaks_never_create_blank_pages() {
         {"type":"box","style":{"height":10}}"#,
     );
     let (t, p) = run(&d);
-    // Box 1 stays on page 0 (already at the top); pageBreak → page 1;
-    // box 3 ends with a break → box 4 on page 2 (its own break is a no-op).
     assert_eq!(rect(&t, &p, 1).0, 0.0);
     assert_eq!(rect(&t, &p, 3).0, 100.0);
     assert_eq!(rect(&t, &p, 4).0, 200.0);
@@ -162,8 +159,6 @@ fn min_presence_ahead_pushes_headings() {
 
 #[test]
 fn box_whose_first_child_does_not_fit_moves_whole() {
-    // Without the head rule the wrapper's top padding would be left alone
-    // at the bottom of page 1.
     let d = doc(&format!(
         r#"{},{{"type":"box","style":{{"padding":{{"top":10}}}},"children":[{}]}}"#,
         boxes(&[80.0]),
@@ -176,9 +171,6 @@ fn box_whose_first_child_does_not_fit_moves_whole() {
 
 #[test]
 fn a_box_takes_its_first_child_s_presence_and_forced_break() {
-    // A 70pt box, then a card with 10pt top padding whose first child asks
-    // to start a page or for 40pt of room. The card moves with it rather
-    // than leaving its empty top at the foot of page 0.
     for brk in [r#"{"minPresenceAhead":40}"#, r#"{"before":"page"}"#] {
         let d = doc(&format!(
             r#"{},{{"type":"box","style":{{"padding":{{"top":10}}}},"children":[
@@ -209,8 +201,6 @@ fn a_page_break_first_in_a_box_moves_the_box() {
 
 #[test]
 fn a_first_row_taller_than_a_page_starts_where_the_table_is() {
-    // The row splits inside its cell, so the table starts on page 0 when
-    // the first piece of the cell fits there.
     for header in ["", r#"{"cells":[{"style":{"height":10}}]},"#] {
         let cell = [r#"{"type":"box","style":{"height":25}}"#; 6].join(",");
         let d = doc(&format!(
@@ -313,7 +303,6 @@ fn text_splits_between_lines() {
             "line crosses a page: {top}"
         );
     }
-    // The node's paged extent covers its lines; the box after it follows.
     let (_, after_bottom) = rect(&tree, &p, 3);
     assert!(after_bottom > prev_top);
     check_invariants(&tree, &p);
@@ -358,8 +347,6 @@ fn count(pages: &[u32], pg: u32) -> usize {
 
 #[test]
 fn widows_and_orphans_move_the_break() {
-    // 15 pt lines; 70 pt box leaves room for two lines on page 0.
-    // ~15 words of "lorem " make three lines at 200 pt.
     let base = line_pages(70.0, "", 15);
     assert_eq!(base.len(), 3, "fixture text is three lines");
     assert_eq!((count(&base, 0), count(&base, 1)), (2, 1));
@@ -367,11 +354,9 @@ fn widows_and_orphans_move_the_break() {
     let w = line_pages(70.0, r#","widows":2"#, 15);
     assert_eq!((count(&w, 0), count(&w, 1)), (1, 2));
 
-    // Three lines cannot keep two on each side: the paragraph moves.
     let ow = line_pages(70.0, r#","widows":2,"orphans":2"#, 15);
     assert_eq!((count(&ow, 0), count(&ow, 1)), (0, 3));
 
-    // Orphans alone: one line fits at the bottom (85 pt box), so it moves.
     let o = line_pages(85.0, r#","orphans":2"#, 15);
     assert_eq!(count(&o, 0), 0);
     let o1 = line_pages(85.0, "", 15);
@@ -390,9 +375,7 @@ fn tables_split_between_rows_and_reserve_header_space() {
     ));
     let (t, p) = run(&d);
     let rows: Vec<u32> = t.children(2).collect();
-    // The table starts on page 0 right after the box.
     assert_eq!(p.shift_top[rows[0] as usize], 0.0);
-    // Every page after the first starts with 10pt reserved for the header.
     for &r in &rows[1..] {
         let (top, h) = p.paged_rect(&t, r);
         let pg = p.page_of(top);
@@ -409,8 +392,6 @@ fn tables_split_between_rows_and_reserve_header_space() {
 
 #[test]
 fn header_rows_as_tall_as_a_page_are_not_repeated() {
-    // 150 points of header rows on 100-point pages: the body rows follow
-    // them page after page, with no room kept above them.
     let header = r#"{"cells":[{"style":{"height":50}}]}"#;
     let body: Vec<String> = (0..20)
         .map(|_| r#"{"cells":[{"style":{"height":10}}]}"#.to_string())
@@ -430,8 +411,6 @@ fn header_rows_as_tall_as_a_page_are_not_repeated() {
 
 #[test]
 fn horizontal_padding_narrows_measured_text() {
-    // Regression: Taffy hands leaf measures the border-box width; text
-    // must wrap at the content width, or it overflows its box.
     use crate::fonts::FontSet;
     use crate::text::{HarfRustShaper, TextCache};
     let store = crate::test_fixtures::inter();
@@ -463,7 +442,6 @@ fn forced_breaks_inside_a_box_that_fits_start_a_page() {
         r#"{"type":"box","style":{"height":10}},{"type":"box","style":{"height":10},"break":{"before":"page"}}"#,
         r#"{"type":"box","style":{"height":10}},{"type":"box","children":[{"type":"pageBreak"}]},{"type":"box","style":{"height":10}}"#,
     ] {
-        // A forced break wins over `inside: avoid`, as in CSS.
         for brk in ["", r#","break":{"inside":"avoid"}"#] {
             let d = doc(&format!(r#"{{"type":"box"{brk},"children":[{inner}]}}"#));
             let (t, p) = run(&d);
@@ -477,7 +455,6 @@ fn forced_breaks_inside_a_box_that_fits_start_a_page() {
 
 #[test]
 fn keep_together_box_with_a_forced_break_keeps_its_first_part_together() {
-    // 70 pt on page 0 leaves 30: the 40 pt before the break moves whole.
     let d = doc(&format!(
         r#"{},{{"type":"box","break":{{"inside":"avoid"}},"children":[{},{{"type":"pageBreak"}},{}]}}"#,
         boxes(&[70.0]),
@@ -494,7 +471,6 @@ fn keep_together_box_with_a_forced_break_keeps_its_first_part_together() {
 
 #[test]
 fn a_break_before_the_first_child_moves_its_box() {
-    // The box's top padding goes with its first child, not alone on page 0.
     for first in [
         r#"{"type":"box","style":{"height":10},"break":{"before":"page"}}"#,
         r#"{"type":"pageBreak"},{"type":"box","style":{"height":10}}"#,
@@ -510,7 +486,6 @@ fn a_break_before_the_first_child_moves_its_box() {
         assert_eq!(p.page_range[2], (1, 1), "{first}");
         assert_eq!(p.pages, 2, "{first}");
     }
-    // After a pending break, too: one new page, not two.
     let d = doc(&format!(
         r#"{{"type":"box","style":{{"height":10}},"break":{{"after":"page"}}}},{{"type":"box","style":{{"padding":{{"top":5}}}},"children":[{{"type":"pageBreak"}},{}]}}"#,
         boxes(&[10.0])
@@ -522,7 +497,6 @@ fn a_break_before_the_first_child_moves_its_box() {
 
 #[test]
 fn a_page_break_marks_the_top_of_the_next_page() {
-    // A link to a `pageBreak`'s id goes to the page it starts.
     let d = doc(&format!(
         r#"{},{{"type":"pageBreak"}},{}"#,
         boxes(&[10.0]),
@@ -574,7 +548,6 @@ fn fixed_nodes_are_collected_in_paint_order() {
             r#"{{"type":"box","break":{{"fixed":true}},"style":{{"position":"absolute","zIndex":{z},"height":10,"width":10}}}}"#
         )
     };
-    // Document order, depth first: the nested one comes first.
     let d = doc(&format!(
         r#"{{"type":"box","children":[{{"type":"box","children":[{}]}}]}},{{"type":"box","children":[{}]}}"#,
         fixed(0),
@@ -585,7 +558,6 @@ fn fixed_nodes_are_collected_in_paint_order() {
     let shallow = t.children(2).next().unwrap();
     assert!(shallow < deep, "arena order is breadth first");
     assert_eq!(p.fixed, vec![deep, shallow]);
-    // Then by `zIndex` among siblings, as the flow paints them.
     let d = doc(&format!(
         r#"{{"type":"box","children":[{},{}]}}"#,
         fixed(1),
@@ -623,21 +595,17 @@ fn row_and_grid_boxes_taller_than_a_page_split_by_rows() {
             boxes(&[10.0])
         ));
         let (t, p) = run(&d);
-        // The row starts on page 0, below the first box.
         assert_eq!(rect(&t, &p, 2).0, 30.0, "{style}");
         check_invariants(&t, &p);
-        // The row ends below its longer column, and the next box follows it.
         let (_, row_bottom) = rect(&t, &p, 2);
         let tall = t.children(2).find(|&c| t.children(c).count() == 5).unwrap();
         let last = t.children(tall).last().unwrap();
         assert!(row_bottom >= rect(&t, &p, last).1 - PAGED_EPS, "{style}");
         assert!(rect(&t, &p, 3).0 >= row_bottom - PAGED_EPS, "{style}");
-        // Both columns are stretched to the row and end with it.
         for c in t.children(2) {
             assert_eq!(rect(&t, &p, c).1, row_bottom, "{style}");
         }
     }
-    // A grid's second row starts below the first row's longer cell.
     let d = doc(&format!(
         r#"{{"type":"box","style":{{"display":"grid","gridTemplateColumns":["1fr","1fr"]}},"children":[{},{},{},{}]}}"#,
         column(&[40.0, 40.0, 40.0]),
@@ -706,7 +674,6 @@ fn text_in_a_row_taller_than_a_page_splits_between_lines() {
         text(60, "")
     ));
     assert!(pages >= 3);
-    // Taller than a page, a paragraph with `inside: avoid` splits too.
     let pages = check_lines(&format!(
         r#"{{"type":"box","style":{{"height":30}}}},{}"#,
         text(120, r#","break":{"inside":"avoid"}"#)
@@ -716,8 +683,6 @@ fn text_in_a_row_taller_than_a_page_splits_between_lines() {
 
 #[test]
 fn a_box_holding_only_a_trailing_page_break_adds_no_page() {
-    // Nothing follows the break inside the box or after it: the box stays
-    // where it is, and its break adds no page.
     for children in [
         format!(
             r#"{},{{"type":"box","children":[{{"type":"pageBreak"}}]}}"#,
@@ -737,8 +702,6 @@ fn a_box_holding_only_a_trailing_page_break_adds_no_page() {
         assert_eq!(p.pages, 1, "{children}");
         check_invariants(&t, &p);
     }
-    // Between content, such a box keeps its place and the content after it
-    // starts the next page.
     let d = doc(&format!(
         r#"{},{{"type":"box","children":[{{"type":"pageBreak"}}]}},{},{{"type":"box","children":[{{"type":"pageBreak"}}]}}"#,
         boxes(&[10.0]),
@@ -755,7 +718,6 @@ fn a_trailing_page_break_at_the_page_bottom_adds_no_page() {
     let d = doc(&format!(r#"{},{{"type":"pageBreak"}}"#, boxes(&[H])));
     let (_, p) = run(&d);
     assert_eq!(p.pages, 1);
-    // A link to it goes to the foot of the last page.
     assert_eq!(p.page_range[2], (0, 0));
     let d = doc(&format!(
         r#"{{"type":"box","children":[{},{{"type":"pageBreak"}}]}}"#,
@@ -767,7 +729,6 @@ fn a_trailing_page_break_at_the_page_bottom_adds_no_page() {
 
 #[test]
 fn a_break_with_nothing_above_it_on_its_page_adds_no_page() {
-    // At the start of the flow, below a top margin.
     for children in [
         format!(
             r#"{{"type":"box","style":{{"margin":{{"top":10}}}},"children":[{{"type":"pageBreak"}},{}]}}"#,
@@ -786,7 +747,6 @@ fn a_break_with_nothing_above_it_on_its_page_adds_no_page() {
         assert_eq!(p.page_range[1], (0, 0), "{children}");
         check_invariants(&t, &p);
     }
-    // On a page whose content above it ended on the page before.
     let d = doc(&format!(
         r#"{},{{"type":"box","style":{{"height":10,"margin":{{"top":10}}}},"break":{{"before":"page"}}}}"#,
         boxes(&[H])
@@ -830,9 +790,6 @@ fn a_float_moves_to_the_next_page_with_the_lines_beside_it() {
              {{"type":"text","runs":[{{"text":"{FLOAT_WORDS}","font":"Inter-Regular","size":10}}]}}]}}"#
     );
     run_text(&children, |t, p, lines| {
-        // Node 2 is the container, 3 the float, 4 the text. The float fits
-        // on the first page, the lines beside it do not: they move
-        // together.
         let (ftop, fbottom) = rect(t, p, 3);
         assert_eq!(p.page_of(ftop), 1, "{ftop}");
         assert_eq!(p.page_of_bottom(fbottom), 1);
@@ -842,7 +799,6 @@ fn a_float_moves_to_the_next_page_with_the_lines_beside_it() {
         for (k, line) in layout.lines.iter().enumerate() {
             let top = cy + line.top + p.line_shift(4, k);
             if line.top < 20.0 {
-                // Beside the float, on its page, next to it.
                 assert_eq!(p.page_of(top), 1, "line {k}");
                 assert!(top >= ftop - PAGED_EPS && top < fbottom, "line {k}: {top}");
             }
@@ -860,7 +816,6 @@ fn a_float_taller_than_a_page_is_sliced() {
              {{"type":"text","runs":[{{"text":"{FLOAT_WORDS}","font":"Inter-Regular","size":10}}]}}]}}"#
     );
     run_text(&children, |t, p, _| {
-        // Moved whole to a new page, then sliced across two.
         let (ftop, fbottom) = rect(t, p, 3);
         assert_eq!(ftop, 100.0);
         assert_eq!(fbottom - ftop, 150.0);
@@ -870,9 +825,6 @@ fn a_float_taller_than_a_page_is_sliced() {
 
 #[test]
 fn a_nested_table_continues_below_the_repeated_outer_header() {
-    // An outer row taller than a page holds an inner table, with or without
-    // its own header rows: its rows on later pages start below the outer
-    // header (20pt), and below the inner one (10pt) when it has one.
     let row = r#"{"cells":[{"style":{"height":10}}]}"#;
     for inner_header in [0u8, 1] {
         let inner_rows = vec![row; 30].join(",");

@@ -261,12 +261,10 @@ mod tests {
         assert_eq!(zeros.size, 4096);
         assert_eq!(zeros.mime_type, DEFAULT_MIME_TYPE);
         assert_eq!(zeros.modified, created);
-        // Two bytes deflate to more than two.
         assert!(!hi.compressed);
         assert_eq!((&hi.data[..], hi.size), (&b"hi"[..], 2));
         assert_eq!(hi.modified.unwrap().offset_minutes, 120);
         assert_ne!(zeros.hash, hi.hash);
-        // Without compression, every file is stored as it is.
         let stored = prepare(&decls, &store, None, None, false).unwrap();
         assert!(stored
             .iter()
@@ -288,7 +286,6 @@ mod tests {
             assert_eq!(&f.bytes().unwrap()[..], bytes);
             assert!(f.max_len() >= bytes.len(), "{b64}");
         }
-        // Base64 in lines: the bound counts the digits, not the breaks.
         let lines = InlineFile::new(format!("{}\r\n", "QUFB".repeat(19)).repeat(100));
         assert_eq!(lines.bytes().unwrap().len(), 5700);
         assert_eq!(lines.max_len(), 5703);

@@ -31,11 +31,8 @@ fn written_uri_len_bounds_what_uris_take() {
 fn numbers_are_rounded_bounded_and_never_non_finite() {
     assert_eq!(round_pt(1.234_56), 1.235);
     assert_eq!(round_pt(-0.000_4), -0.0);
-    // Tiny values keep their precision where they are not rounded.
     assert_eq!(number(1e-7), 1e-7);
     assert_eq!(number(-1e-30), -1e-30);
-    // Large values pass unchanged up to the bound, and stop there,
-    // whether or not they are too large to scale by 1000.
     for v in [1e6, 1e10, MAX_NUMBER] {
         assert_eq!(number(v), v);
         assert_eq!(number(-v), -v);
@@ -48,8 +45,6 @@ fn numbers_are_rounded_bounded_and_never_non_finite() {
         assert_eq!(round_pt(-v), -MAX_NUMBER);
         assert_eq!(round_to(v, 1e5), MAX_NUMBER);
     }
-    // ±2^31 would be written as a 32-bit integer: -2^31 is past the
-    // range pdf-writer can register.
     assert!(number(-2_147_483_648.0) > -2_147_483_648.0);
     assert!(number(2_147_483_648.0) < 2_147_483_648.0);
     for v in [f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
@@ -61,10 +56,6 @@ fn numbers_are_rounded_bounded_and_never_non_finite() {
 
 #[test]
 fn bounded_numbers_are_written_as_numbers_readers_parse() {
-    // pdf-writer writes a finite f32 as an integer when it is one
-    // within 32 bits, as a real below 1e12, and digits only (an
-    // integer past 32 bits) from there. Every bounded number is one of
-    // the first two.
     let mut c = Content::new();
     for v in [
         MAX_NUMBER,
@@ -108,7 +99,6 @@ fn dates_keep_the_sign_of_offsets_under_an_hour() {
         };
         assert_eq!(pdf_date(t), format!("D:20261012093000{zone}"));
     }
-    // The information dictionary and XMP name the same instant.
     let doc = br#"{"version":1,"pages":[{"size":{"width":10,"height":10}}]}"#;
     let options = crate::RenderOptions::default()
         .with_creation_date("2026-10-12T09:30:00-00:30")
@@ -163,8 +153,6 @@ fn annotation_rects(children: &str) -> Vec<[f32; 4]> {
 
 #[test]
 fn links_and_widgets_cover_their_transformed_area() {
-    // A linked 100 × 20 box at the top left, holding a linked run and a
-    // text field, moved by (150, 100).
     let moved = annotation_rects(
         r#"{"type":"box","link":"https://a.example","style":{"width":100,"height":40,"transform":[{"translate":[150,100]}]},
            "children":[{"type":"text","runs":[{"text":"Click","font":"Inter-Regular","size":10,"link":"https://b.example"}]},
@@ -175,9 +163,7 @@ fn links_and_widgets_cover_their_transformed_area() {
     let [x0, y0, _, y1] = moved[1];
     assert_eq!((x0, y1), (150.0, 200.0), "{moved:?}");
     assert!(y0 > 180.0);
-    // Widgets come after links; the field sits under the 12 pt line.
     assert_eq!(moved[2], [150.0, 168.0, 250.0, 188.0]);
-    // Turned a quarter around its centre (50, 20): 40 wide, 100 tall.
     let turned = annotation_rects(
         r#"{"type":"box","link":"https://a.example","style":{"width":100,"height":40,"rotate":90}}"#,
     );
@@ -186,7 +172,6 @@ fn links_and_widgets_cover_their_transformed_area() {
 
 #[test]
 fn a_link_reaches_past_its_box_by_its_slop() {
-    // A 100 × 40 box at (50, 60) on the 300 pt tall page.
     let boxed = |slop: &str| {
         annotation_rects(&format!(
             r#"{{"type":"box","link":"https://a.example"{slop},"style":{{"width":100,"height":40,"margin":{{"left":50,"top":60}}}}}}"#
@@ -197,12 +182,10 @@ fn a_link_reaches_past_its_box_by_its_slop() {
         boxed(r#","linkSlop":{"top":4,"right":10,"bottom":6,"left":2}"#),
         [[48.0, 194.0, 160.0, 244.0]]
     );
-    // Sides left out are 0.
     assert_eq!(
         boxed(r#","linkSlop":{"right":10}"#),
         [[50.0, 200.0, 160.0, 240.0]]
     );
-    // A run: around its part of the line.
     let run = |slop: &str| {
         annotation_rects(&format!(
             r#"{{"type":"box","style":{{"margin":{{"left":50,"top":60}}}},"children":[{{"type":"text","runs":[{{"text":"Click","font":"Inter-Regular","size":10,"link":"https://b.example"{slop}}}]}}]}}"#
@@ -269,7 +252,6 @@ fn the_content_stream_writes_non_finite_numbers_as_zero_and_bounds_the_rest() {
             assert!(t.parse::<i32>().is_ok(), "`{token}` in:\n{out}");
         }
     }
-    // f32::MAX stops at the bound, as a real.
     assert!(out.contains("0 0 0 1 0 100000000000.0 cm"), "{out}");
 }
 
@@ -295,8 +277,6 @@ fn meta_sets_the_producer_page_mode_and_page_layout() {
         .unwrap();
         String::from_utf8_lossy(&pdf).into_owned()
     };
-    // By default, bookmarks open with the outline shown, and the
-    // layout is the viewer's.
     let plain = render("{}", false, false);
     assert!(!plain.contains("/PageMode") && !plain.contains("/PageLayout"));
     let producer = concat!("/Producer (Inkoxide ", env!("CARGO_PKG_VERSION"), ")");
@@ -361,15 +341,12 @@ fn a_span_carries_its_actual_text_around_what_it_draws() {
     assert!(matches!(page.ops[3], Op::EndSpan));
     let text =
         String::from_utf8(content_stream(&page, &fonts, Profile::default()).unwrap()).unwrap();
-    // Not ASCII: UTF-16BE with a byte order mark, as PDF text strings are.
     let mut hex = String::from("FEFF");
     for u in "a (b) \\ ☃".encode_utf16() {
         std::fmt::Write::write_fmt(&mut hex, format_args!("{u:04X}")).unwrap();
     }
     let span = format!("/Span <<\n  /ActualText <{hex}>\n>> BDC\n1 0 0 rg\n20 10 30 30 re\nf\n");
     assert!(text.contains(&span), "{span} in:\n{text}");
-    // The invisible glyph: in its own save level, in mode 3, scaled to
-    // 30 pt from the space's advance.
     let font = fonts.get(fonts.key("Inter-Regular").unwrap());
     let space = font.glyph(' ').unwrap();
     let scaling = round_pt(100.0 * 30.0 / (font.advance(space) * font.scale(10.0)));
@@ -426,7 +403,6 @@ fn extraction_reads_the_actual_text() {
         .output();
     std::fs::remove_dir_all(&dir).unwrap();
     let Ok(out) = out else {
-        // CI installs pdftotext, so there a missing one fails.
         assert!(
             std::env::var_os("CI").is_none(),
             "pdftotext is not installed"
@@ -478,7 +454,6 @@ fn a_wide_invisible_glyph_keeps_to_the_pdf_a_1_bound() {
             .parse()
             .unwrap()
     };
-    // About 1.8 million percent at 1 pt, at every level but 1b.
     assert!(operand(Profile::default(), " Tz") > 1e6);
     for level in [crate::PdfALevel::A2b, crate::PdfALevel::A3b] {
         let p = Profile::new(Some(level));
@@ -488,7 +463,6 @@ fn a_wide_invisible_glyph_keeps_to_the_pdf_a_1_bound() {
     let one_b = Profile::new(Some(crate::PdfALevel::A1b));
     let (tz, size) = (operand(one_b, " Tz"), operand(one_b, " Tf"));
     assert_eq!(tz, pdfa::limits::REAL);
-    // The same width: the font size makes up the scaling.
     let plain = (
         operand(Profile::default(), " Tz"),
         operand(Profile::default(), " Tf"),
@@ -527,7 +501,6 @@ fn outline_entries_start_closed_and_open_the_view_they_ask_for() {
         },
         node: &node,
     };
-    // A (closed) holds B, which holds C; D (open) holds E and F.
     let entries = [
         entry("A", 1, false, None),
         entry("B", 2, true, Some(BookmarkZoom::Page)),
@@ -545,14 +518,11 @@ fn outline_entries_start_closed_and_open_the_view_they_ask_for() {
         out[start..start + out[start..].find("endobj").unwrap()].to_string()
     };
     let item = |n: i32| object(Ref::new(root.get() + n));
-    // A closed entry counts what opening it shows, negated; the root
-    // counts the entries shown: A, D, E and F.
     assert!(item(1).contains("/Count -2"), "{}", item(1));
     assert!(item(2).contains("/Count 1"), "{}", item(2));
     assert!(item(4).contains("/Count 2"), "{}", item(4));
     assert!(!item(5).contains("/Count"), "{}", item(5));
     assert!(object(root).contains("/Count 4"), "{}", object(root));
-    // Each opens its own view of the node's top-left corner.
     assert!(
         item(1).contains("/Dest [1000 0 R /XYZ 10 20 0]"),
         "{}",

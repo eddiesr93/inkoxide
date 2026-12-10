@@ -155,8 +155,6 @@ impl Checker<'_> {
                     format!("must be within 1..={MAX_BOOKMARK_LEVEL}"),
                 );
             }
-            // The title changes from page to page: only text laid out on
-            // every page shows it.
             if !self.in_fixed && !self.in_overlay {
                 self.err(
                     Code::InvalidValue,
@@ -178,7 +176,6 @@ impl Checker<'_> {
                 );
             }
         }
-        // What it shows in place of text, other than a placeholder or an image.
         let shown = r.is_mark() || r.page_of.is_some() || r.bookmark_title.is_some();
         match (&r.text, &r.placeholder, &r.image) {
             (Some(_), Some(_), _) => self.err(

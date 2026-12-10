@@ -82,8 +82,6 @@ impl LoadedFont<'_> {
     /// colour.
     pub fn color_glyph_tinted(&self, gid: u16) -> Option<(ColorGlyph, bool)> {
         let (black, maybe) = self.painted(gid, BLACK_TEXT)?;
-        // Painted black somewhere: the foreground, or the palette's own
-        // black, which white tells apart.
         let tinted = maybe && self.color_glyph_in(gid, [255, 255, 255]).as_ref() != Some(&black);
         Some((black, tinted))
     }
@@ -109,7 +107,6 @@ impl LoadedFont<'_> {
                 return Some(glyph);
             }
         }
-        // The largest strike that has the glyph.
         let img = self.font.bitmap_strikes().select_bitmap(id, None)?;
         let Pixels::Png(png) = img.pixels() else {
             return None;
@@ -118,8 +115,6 @@ impl LoadedFont<'_> {
         if width == 0.0 || height == 0.0 {
             return None;
         }
-        // Each corner from where the table puts the image, in pixels, its
-        // outer bearings aside.
         let upem = self.metrics().units_per_em;
         let (sx, sy) = (
             upem / f32::from(img.ppem_x()),
@@ -267,7 +262,6 @@ impl<'a> PaintGraph<'a> {
             Some(())
         };
         match format {
-            // PaintColrLayers: the layers it names, while they can be read.
             1 => {
                 let (Some(count), Some(first)) =
                     (r.u8(at.saturating_add(1)), r.u32(at.saturating_add(2)))
@@ -289,21 +283,18 @@ impl<'a> PaintGraph<'a> {
                     add(self, n)?;
                 }
             }
-            // PaintGlyph, and the transforms: one child, first.
             10 | 12..=31 => {
                 if let Some(c) = child(1) {
                     let n = self.paint(c);
                     add(self, n)?;
                 }
             }
-            // PaintColrGlyph: another glyph.
             11 => {
                 if let Some(gid) = r.u16(at.saturating_add(1)) {
                     let n = self.glyph(gid);
                     add(self, n)?;
                 }
             }
-            // PaintComposite: source and backdrop.
             32 => {
                 for field in [1, 5] {
                     if let Some(c) = child(field) {
@@ -312,7 +303,6 @@ impl<'a> PaintGraph<'a> {
                     }
                 }
             }
-            // Solid fills and gradients.
             _ => {}
         }
         Some(total)
@@ -415,7 +405,6 @@ fn svg_table_glyph(
         .find(|n| n.attribute("id") == Some(id.as_str()));
     let mut content = String::new();
     match target {
-        // Deep in the document: drawn by reference, the rest only defined.
         Some(n) if n != root && n.parent() != Some(root) => {
             let _ = write!(
                 content,
@@ -423,7 +412,6 @@ fn svg_table_glyph(
                 &source[root.range()]
             );
         }
-        // The root's content, without the other glyphs.
         Some(_) => {}
         None if alone => {}
         None => return None,
@@ -445,7 +433,6 @@ fn svg_table_glyph(
             .replace("context-fill", "currentColor")
             .replace("context-stroke", "currentColor");
     }
-    // The root `viewBox` fits the em square.
     if let Some(vb) = ViewBox::of(root) {
         let [vx, vy, vw, vh] = vb.rect;
         let (fx, fy, fw, fh) = vb.fit((0.0, 0.0, upem, upem));
@@ -458,7 +445,6 @@ fn svg_table_glyph(
             r#"<svg xmlns="{SVG_NS}" xmlns:xlink="{XLINK_NS}" viewBox="{x} {y} {w} {h}" width="{w}" height="{h}"><g{attrs}>{content}</g></svg>"#
         )
     };
-    // Its box, from what it draws.
     let (tree, _) = crate::images::svg::parse(svg([0.0, 0.0, 1.0, 1.0]).as_bytes()).ok()?;
     let b = tree.root().abs_stroke_bounding_box();
     let (x, y, w, h) = (b.x(), b.y(), b.width(), b.height());
@@ -609,7 +595,6 @@ fn sweep_color(stops: &[(f32, Rgba)], extend: Extend, t: f32) -> [f32; 4] {
     let span = b.0 - a.0;
     let f = if span > 0.0 { (t - a.0) / span } else { 1.0 };
     let (ca, cb) = (rgba(a.1), rgba(b.1));
-    // Rounded to the 8 bits colours have, so that equal wedges merge.
     [0, 1, 2, 3].map(|i| ((ca[i] + (cb[i] - ca[i]) * f) * 255.0).round() / 255.0)
 }
 
@@ -775,8 +760,6 @@ impl<'f> SvgPainter<'f> {
                 self.body.push_str("</linearGradient>");
                 self.fill_path(&format!("url(#{id})"), 1.0);
             }
-            // Normalising the stops can give a circle a negative radius,
-            // which SVG has not: it starts at a point.
             Brush::RadialGradient {
                 c0,
                 r0,
@@ -840,7 +823,6 @@ impl<'f> SvgPainter<'f> {
         for &(_, [r, g, b, _]) in &stops {
             self.text_seen |= [r, g, b] == self.text;
         }
-        // Far enough from the centre to cover the outline, in paint space.
         let Some(inverse) = invert(self.transform) else {
             return;
         };
@@ -856,12 +838,9 @@ impl<'f> SvgPainter<'f> {
             return;
         }
         let radius = reach * 1.01 + 1.0;
-        // At an angle counter-clockwise in the font's y-up space, as the
-        // wedges are drawn: clockwise, the rest of the turn.
         let color_at = |angle: f32| {
             let clockwise = 360.0 - angle;
             let t = if a0 == a1 {
-                // No range: the first stop before it, the last after.
                 if clockwise < a0 {
                     0.0
                 } else {
@@ -902,7 +881,6 @@ impl<'f> SvgPainter<'f> {
                 apex = (cx - back * mid.cos(), cy - back * mid.sin());
             }
             let _ = write!(out, "<path d=\"M{} {}", apex.0, apex.1);
-            // A point every 45° at most keeps the polygon around the arc.
             let n = ((to - from) / 45.0).ceil().max(1.0) as usize;
             for k in 0..=n {
                 let t = (from + (to - from) * k as f32 / n as f32).to_radians();
@@ -935,7 +913,6 @@ impl<'f> SvgPainter<'f> {
         let (b, s) = (self.next_id('b'), self.next_id('s'));
         let mut out = format!(r#"<defs><g id="{b}">{backdrop}</g><g id="{s}">{source}</g></defs>"#);
         let draw = |id: &str| format!(r##"<use href="#{id}"/>"##);
-        // `what` where `shape` is (alpha), or where it is not.
         let masked = |this: &mut Self, out: &mut String, what: &str, shape: &str, inside: bool| {
             let m = this.next_id('m');
             let _ = write!(
@@ -946,8 +923,6 @@ impl<'f> SvgPainter<'f> {
             let m = if inside {
                 m
             } else {
-                // White everywhere, black where the shape is: a luminance
-                // mask of what it leaves.
                 let n = this.next_id('m');
                 let _ = write!(
                     out,
@@ -1003,7 +978,6 @@ impl<'f> SvgPainter<'f> {
             M::HslSaturation => out.push_str(&blend("saturation")),
             M::HslColor => out.push_str(&blend("color")),
             M::HslLuminosity => out.push_str(&blend("luminosity")),
-            // Source over, and modes the table does not define.
             _ => {
                 out.push_str(&draw(&b));
                 out.push_str(&draw(&s));
@@ -1168,7 +1142,6 @@ impl PaintSink for SvgPainter<'_> {
             return;
         };
         let source = self.body.split_off(start);
-        // The backdrop: what the enclosing layer holds before this one.
         let from = self.layers.last().map_or(start, |&(at, _)| at);
         let backdrop = self.body.split_off(from);
         let out = if mode == CompositeMode::SrcOver {
@@ -1229,39 +1202,28 @@ mod tests {
     fn colr_v1_glyphs_become_svg_with_gradients_clips_and_transforms() {
         with_fonts(|fonts| {
             let colr = fonts.get(0);
-            // A radial gradient and solid fills, in the font's clip box.
             let (grin, bbox) = svg(colr, '😀');
             assert_eq!(bbox, [50.0, -150.0, 1050.0, 850.0]);
             assert!(grin.contains(r#"viewBox="50 -850 1000 1000""#), "{grin}");
             assert!(grin.contains("<radialGradient"), "{grin}");
             assert!(grin.contains(r#"fill="rgb(60,40,30)""#), "{grin}");
-            // Alpha 0.8, as the font gives it.
             assert!(grin.contains(r#"fill-opacity="0.8""#), "{grin}");
             assert!(grin.contains("<clipPath"), "{grin}");
-            // A linear gradient whose colour lines run along p0p2: from
-            // (100, -100) to (1000, 800) with p2 straight right of p0, the
-            // gradient runs straight up.
             let (key, bbox) = svg_of(colr, KEYCAP_ONE);
             assert!(
                 key.contains(r#"x1="100" y1="-100" x2="100" y2="800""#),
                 "{key}"
             );
-            // No clip box: the bounds of what is filled.
             assert_eq!(bbox, [100.0, -100.0, 1000.0, 800.0]);
-            // A sweep gradient: wedges of a degree around its centre, from
-            // purple to green, merged where the colour is the same, clipped
-            // to the outline; past its end angle, the last stop.
             let (woman, _) = svg(colr, '👩');
             assert!(woman.contains(r#"fill="rgb(90,30,140)""#), "{woman}");
             assert!(woman.contains(r#"fill="rgb(40,160,90)""#), "{woman}");
             let wedges = woman.matches("<path d=\"M5").count();
             assert!((100..=360).contains(&wedges), "{wedges}");
             assert!(woman.contains("<clipPath"), "{woman}");
-            // A composite and a rotation.
             let (laptop, _) = svg_of(colr, LAPTOP);
             assert!(laptop.contains("<g>"), "{laptop}");
             assert!(laptop.contains("matrix(0.99"), "{laptop}");
-            // Other colour glyphs painted again under transforms.
             let (coder, _) = svg_of(colr, WOMAN_LAPTOP);
             assert!(
                 coder.contains("matrix(0.6000061 0 0 0.6000061 0 300)"),
@@ -1279,7 +1241,6 @@ mod tests {
         with_fonts(|fonts| {
             let font = fonts.get(5);
             assert!(font.has_color());
-            // Half size in a viewBox half the em: x 100..1000, y -100..800.
             let (grin, bbox) = svg(font, '😀');
             assert_eq!(bbox, [100.0, -100.0, 1000.0, 800.0], "{grin}");
             assert!(grin.contains("<radialGradient"), "{grin}");
@@ -1288,7 +1249,6 @@ mod tests {
                 "{grin}"
             );
             assert!(!grin.contains("<?xml"), "{grin}");
-            // The heart keeps the gradient it shares, not the star.
             let (heart, bbox) = svg(font, '\u{2764}');
             assert!(heart.contains("<linearGradient"), "{heart}");
             assert!(
@@ -1296,7 +1256,6 @@ mod tests {
                 "{heart}"
             );
             assert_eq!(bbox[3], 640.0, "{heart}");
-            // The star takes the text colour.
             let star = font.glyph('\u{2B50}').unwrap();
             assert!(font.color_glyph_tinted(star).unwrap().1);
             assert!(
@@ -1311,7 +1270,6 @@ mod tests {
             };
             assert!(red.contains(r#"color="rgb(255,0,0)""#), "{red}");
             assert!(red.contains(r#"fill="currentColor""#), "{red}");
-            // Nested: drawn by reference; its box is its own.
             let (thumbs, bbox) = svg(font, '👍');
             assert!(thumbs.contains(r##"<use href="#glyph5"/>"##), "{thumbs}");
             assert_eq!(bbox, [250.0, -100.0, 650.0, 500.0]);
@@ -1348,15 +1306,11 @@ mod tests {
         with_fonts(|fonts| {
             let colr = fonts.get(0);
             let (art, _) = svg(colr, '\u{1F3A8}');
-            // Multiply, in a group of its own.
             assert!(art.contains("isolation:isolate"), "{art}");
             assert!(art.contains("mix-blend-mode:multiply"), "{art}");
-            // Source-in: the source in the backdrop's alpha.
             assert!(art.contains(r#"mask-type="alpha""#), "{art}");
-            // Destination-out: the backdrop where the source is not.
             assert!(art.contains(r#"fill="white""#), "{art}");
             assert_eq!(art.matches("<mask ").count(), 3, "{art}");
-            // Each part is written once, and drawn by reference.
             assert_eq!(art.matches(r#"fill="rgb(220,30,60)""#).count(), 1, "{art}");
             assert!(crate::images::svg::parse(art.as_bytes()).is_ok());
         });
@@ -1369,7 +1323,6 @@ mod tests {
         assert_eq!(red(Extend::Pad, 0.5), 128.0);
         assert_eq!(red(Extend::Pad, -3.0), 0.0);
         assert_eq!(red(Extend::Pad, 3.0), 255.0);
-        // Repeat starts again at the first stop; reflect turns back.
         assert_eq!(red(Extend::Repeat, 0.875), 64.0);
         assert_eq!(red(Extend::Reflect, 0.875), 191.0);
         assert_eq!(red(Extend::Reflect, 0.25 - 0.125), 64.0);
@@ -1392,7 +1345,6 @@ mod tests {
             let (black, _) = svg_of(colr, star);
             assert!(black.contains(r#"fill="rgb(0,0,0)""#), "{black}");
             assert!(colr.color_glyph_tinted(star).unwrap().1);
-            // Glyphs with no layer in the foreground colour, bitmaps.
             for c in ['😀', '\u{2764}', '👩'] {
                 assert!(!colr.color_glyph_tinted(colr.glyph(c).unwrap()).unwrap().1);
             }
@@ -1416,7 +1368,6 @@ mod tests {
             let (heart, bbox) = svg(colr, '\u{2764}');
             assert_eq!(heart.matches(r#"fill="rgb(220,30,60)""#).count(), 3);
             assert!(bbox[0] >= 50.0 && bbox[2] <= 1050.0, "{bbox:?}");
-            // Glyphs without colour: the digit, the space.
             assert_eq!(colr.color_glyph(colr.glyph('1').unwrap()), None);
             assert_eq!(colr.color_glyph(colr.glyph(' ').unwrap()), None);
         });
@@ -1433,9 +1384,6 @@ mod tests {
                     panic!("no bitmap in {}", font.id);
                 };
                 assert!(png.starts_with(b"\x89PNG"));
-                // 64 px at 64 ppem in a 1000-unit em, from (3, -10) px: the
-                // largest strike, also in the sbix font, whose first strike
-                // is 32 ppem.
                 assert_eq!(&png[16..20], 64u32.to_be_bytes(), "{}", font.id);
                 assert_eq!(bbox, [46.875, -156.25, 1046.875, 843.75], "{}", font.id);
                 assert_eq!(font.color_glyph(font.glyph(' ').unwrap()), None);
@@ -1446,8 +1394,6 @@ mod tests {
     #[test]
     fn a_glyph_over_the_work_budget_has_no_colour() {
         with_fonts(|fonts| {
-            // Its paints call the painter, or they never do: either way it
-            // stops as fast as an ordinary colour glyph is drawn.
             let colr = fonts.get(0);
             for font in [fonts.get(3), fonts.get(4)] {
                 crate::test_timing::assert_as_fast(
@@ -1560,7 +1506,6 @@ mod tests {
 
     #[test]
     fn paint_graphs_count_each_table_as_often_as_it_is_reached() {
-        // Three layers, each a glyph over one shared fill: 1 + 3 × 2.
         let t = colr(
             &[(1, 0)],
             &[1, 1, 1],
@@ -1568,9 +1513,7 @@ mod tests {
         );
         assert!(paint_graph_within(&t, 1, 7));
         assert!(!paint_graph_within(&t, 1, 6));
-        // A glyph without colour data.
         assert!(paint_graph_within(&t, 9, 0));
-        // A table cut short, which ttf-parser does not read either.
         assert!(!paint_graph_within(&t[..40], 1, 7));
     }
 
@@ -1579,9 +1522,6 @@ mod tests {
     /// be visited 255⁸ times.
     #[test]
     fn paint_graphs_that_fan_out_are_over_without_painting() {
-        // Glyph `level` paints 255 layers, each the glyph of the next level;
-        // the last glyph is one fill. Nothing calls the painter but the
-        // fill, which eight levels reach 255⁸ times.
         let mut glyphs = Vec::new();
         let mut layers = Vec::new();
         let mut paints = Vec::new();
@@ -1595,10 +1535,8 @@ mod tests {
         paints.push(P::Solid);
         let t = colr(&glyphs, &layers, &paints);
         assert!(!paint_graph_within(&t, 0, MAX_PAINT_OPS));
-        // The last level: its layers, their glyph paints and the fill.
         assert!(paint_graph_within(&t, 7, 1 + 255 * 2));
         assert!(!paint_graph_within(&t, 7, 255 * 2));
-        // Each table is counted once, however often it is reached.
         let mut g = PaintGraph::new(&t, usize::MAX).unwrap();
         assert_eq!(g.glyph(5), Some(1 + 255 * (2 + 255 * (2 + 255 * 2))));
         assert!(g.counted.len() <= paints.len());
@@ -1606,10 +1544,8 @@ mod tests {
 
     #[test]
     fn cycles_and_deep_nesting_are_over() {
-        // A glyph that paints itself.
         let t = colr(&[(1, 0)], &[], &[P::ColrGlyph(1)]);
         assert!(!paint_graph_within(&t, 1, MAX_PAINT_OPS));
-        // A chain of glyph paints: as deep as ttf-parser follows, and one more.
         let chain = |n: usize| {
             let mut paints: Vec<P> = (1..n).map(P::Glyph).collect();
             paints.push(P::Solid);

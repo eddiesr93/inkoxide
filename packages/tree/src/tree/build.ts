@@ -227,7 +227,6 @@ class Builder {
       });
     let s: FlatStyle = {};
     if (className?.trim()) {
-      // `em` in the classes is the element's font size, which its `style` may set.
       let fontSize: number | undefined;
       try {
         fontSize = style && styleFontSize(style, parent.fontSize, this.pageBox);
@@ -475,7 +474,6 @@ class Builder {
     if (p.flattenAlpha === true) this.output.flattenAlpha = true;
     const encryption = documentEncryption(p, fail);
     if (encryption) this.output.encryption = encryption;
-    // Checked against the schema's values with the rest of the document.
     if (typeof p.pageMode === 'string') meta.pageMode = p.pageMode as Meta['pageMode'];
     if (typeof p.pageLayout === 'string') meta.pageLayout = p.pageLayout as Meta['pageLayout'];
     if (p.xmpExtensions !== undefined) meta.xmpExtensions = p.xmpExtensions as Meta['xmpExtensions'];
@@ -496,7 +494,6 @@ class Builder {
       .filter((c): c is Instance => c.kind === 'element')
       .map((pg) => this.page(pg, ctx));
     if (pages.length === 0) this.fail(root, '<Document> needs at least one <Page>.');
-    // A <BookmarkTitle> draws the bookmarks' titles: their emoji take images too.
     if (this.showsTitles) for (const [title, owner] of this.bookmarks) this.emojiOf(title, owner);
 
     const fallback = (p.fallbackFonts as string[] | undefined) ?? ['NotoSans-Regular'];
@@ -540,7 +537,6 @@ class Builder {
     this.noFlowProps(inst);
     const own = this.styleOf(inst, parent);
     this.noTextOnly(inst, own);
-    // Padding on a Page is its margin (`<Page style={{ padding: 48 }}>`).
     this.onlyKeys(
       inst,
       own,
@@ -564,8 +560,6 @@ class Builder {
         if (v !== undefined) spec.margin[k] = this.length(inst, 'margin', v, units);
       }
     }
-    // Padding fills the sides the margin prop leaves unset. A percentage is of the page width on
-    // every side, as padding is of the containing block's width in CSS.
     const pad = {
       top: own.paddingTop,
       right: own.paddingRight,
@@ -633,9 +627,7 @@ class Builder {
       let side: unknown;
       try {
         side = toPt('size', size);
-      } catch {
-        // Not a length either: unknown name.
-      }
+      } catch {}
       if (typeof side === 'number') return { width: side, height: side };
       this.fail(
         inst,
@@ -704,7 +696,6 @@ class Builder {
     const p = inst.props;
     commonProps(node, inst);
     if (p.pages !== undefined) node.pages = p.pages as PageFilter;
-    // Aliases for the same behaviour: `wrap`, `break={true}` and `minPresenceAhead`.
     const br = p.break === true ? 'page-before' : p.break === false ? undefined : p.break;
     let b = toBreak(br as BreakProp | undefined);
     if (p.wrap === false) b = { ...b, inside: 'avoid' };
@@ -849,7 +840,6 @@ class Builder {
       );
     }
     const pattern = inst.props.pattern ?? '. ';
-    // Control characters have no glyph to repeat.
     if (
       typeof pattern !== 'string' ||
       [...pattern].length < 1 ||
@@ -987,7 +977,6 @@ class Builder {
       this.role(node, inst);
       if (typeof inst.props.alt === 'string') node.alt = inst.props.alt;
     } else {
-      // <Header> and <Footer>.
       if (isFixed(inst)) {
         const name = HOST_NAME[inst.type];
         this.fail(inst, `<${name} fixed>: a <${name}> is already on every page. Remove \`fixed\`.`, {
@@ -1042,16 +1031,13 @@ class Builder {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i] as Node;
       if (n.kind === 'text') {
-        // JSX splits `{fruit}s pie` into several strings: a word is cased and hyphenated whole.
         let raw = n.text;
         for (let next = nodes[i + 1]; next?.kind === 'text'; next = nodes[i + 1]) {
           raw += next.text;
           i++;
         }
         if (raw === '') continue;
-        // The callback sees the words as displayed, after `textTransform`.
         const text = transformText(raw, ctx.textTransform, ctx.lang);
-        // The engine does not break `pre` and `nowrap` text, so the callback is not asked.
         const cb = ctx.whiteSpace === 'pre' || ctx.whiteSpace === 'nowrap' ? undefined : callbackOf(ctx);
         const patterns = usesPatterns(ctx) && ctx.lang === para.lang;
         const hyphenate = patterns === para.patterns ? undefined : patterns;
@@ -1079,7 +1065,6 @@ class Builder {
             );
           }
           const own = this.styleOf(n, ctx);
-          // `verticalAlign` places the run: only a cell's values are box keys.
           const align = runAlignOf(own);
           const bad = [...boxKeys(own), ...textOnlyKeys(own)].filter(
             (k) => k !== 'verticalAlign' || align === undefined,
@@ -1243,7 +1228,6 @@ class Builder {
    */
   private emojiOf(text: string, owner: Instance): void {
     const source = this.opts.fonts.emojiSource;
-    // Every emoji is outside ASCII (a keycap ends in U+20E3).
     if (!source || !/[\u0080-\u{10FFFF}]/u.test(text)) return;
     for (const [sequence] of text.matchAll(EMOJI)) {
       const key = sequence.replaceAll('\uFE0F', '');
@@ -1260,7 +1244,6 @@ class Builder {
         this.fail(owner, `Font.registerEmojiSource, for ${sequence}: ${msg}`, { kind: 'props' });
       let image = this.imageTable.resolve(src, fail);
       if ('data' in image) {
-        // `emojiImages` takes image ids: a data: URL becomes bytes with an id of their own.
         const body = /;base64,(.*)$/s.exec(image.data)?.[1]?.replace(/\s/g, '');
         if (body === undefined || !/^[A-Za-z0-9+/]*={0,2}$/.test(body)) {
           return fail('a data: URL that is not valid base64 (`data:<type>;base64,…`)');
@@ -1645,7 +1628,6 @@ class Builder {
     const note: NoteNode['note'] = { contents };
     if (typeof p.author === 'string') note.author = p.author;
     if (p.open) note.open = true;
-    // Checked against the schema's values with the rest of the document.
     if (typeof p.icon === 'string') note.icon = p.icon as NoteNode['note']['icon'];
     if (color) note.color = color;
     return note;
@@ -1673,7 +1655,6 @@ class Builder {
   private drawing(inst: Instance, ctx: TextCtx): ImageNode {
     const own = this.styleOf(inst, ctx);
     this.noTextOnly(inst, own);
-    // Its own text colour and font utilities are what the drawing's `currentColor` and text inherit.
     const around = inherit(ctx, own);
     const p = inst.props;
     const name = HOST_NAME[inst.type];
@@ -1768,7 +1749,6 @@ function bandDefaults(margin: PageSpec['margin'], key: 'header' | 'footer', own:
   if (margin?.left) out.paddingLeft = margin.left;
   if (margin?.right) out.paddingRight = margin.right;
   const band = key === 'header' ? margin?.top : margin?.bottom;
-  // The vertical alignment is justify-content in a column and align-items in a row.
   const row = own.flexDirection === 'row' || own.flexDirection === 'row-reverse';
   const vertical = row ? 'alignItems' : 'justifyContent';
   const placed = ['paddingTop', 'paddingBottom', 'height', 'minHeight', vertical].some(

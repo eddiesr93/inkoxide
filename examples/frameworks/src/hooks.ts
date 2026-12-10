@@ -1,5 +1,3 @@
-// What the tests call on every page: the digest of the invoice the page's front end renders, and
-// the threads the engine renders with.
 import type { BrowserRenderOptions } from '@inkoxide/vue/browser';
 
 /** The options of every render: a fixed creation date, so that the bytes are the same as Node's. */

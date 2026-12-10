@@ -69,13 +69,10 @@ export async function instrumentWorkers(page: Page): Promise<() => Promise<numbe
         const stop = render && scope.inkoxideStop === true;
         if (stop) {
           scope.inkoxideStop = false;
-          // The worker answers in order: it is busy in this, and cannot finish the render, until
-          // the stop ends it.
           super.postMessage({ id: -3, op: '__testHold', args: [] });
         }
         if (render && scope.inkoxidePoolPanic) {
           scope.inkoxidePoolPanic = false;
-          // The worker answers in order: it is stuck in this before it gets to the render.
           super.postMessage({ id: -2, op: '__testPoolPanic', args: [] });
         }
         super.postMessage(message, options as StructuredSerializeOptions);
