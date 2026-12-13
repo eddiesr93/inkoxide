@@ -406,12 +406,6 @@ export interface Permissions {
   documentAssembly?: boolean;
 }
 
-/** The part of a level b (`'2'` of `'2b'`). */
-type PartOf<L> = L extends `${infer Part}b` ? Part : never;
-
-/** A PDF/A part and conformance level; a bare part (`'PDF/A-2'`) is level b. */
-export type Conformance = `PDF/A-${PdfALevel}` | `PDF/A-${PartOf<PdfALevel>}`;
-
 export interface DocumentProps {
   title?: string;
   author?: string;
@@ -442,14 +436,14 @@ export interface DocumentProps {
   /** Outlines the boxes of every element on every page (`debug` on each `<Page>`). */
   debug?: boolean;
   /**
-   * Write PDF/A, for archiving: `'PDF/A-2b'` (or `'PDF/A-2'`), `'PDF/A-3b'`, `'PDF/A-1b'`, or
-   * `'PDF/A-2a'` and `'PDF/A-3a'`, which are tagged. PDF/A-1b has no transparency: a render
+   * Write PDF/A, for archiving: `true` or `'2b'` (PDF/A-2b), `'3b'`, `'1b'`, or `'2a'` and
+   * `'3a'`, which are tagged: the values of the render option `pdfA`. PDF/A-1b has no transparency: a render
    * fails with `PDFA_CONFLICT` at the first colour with alpha, `opacity`, image with partial
    * alpha (see `flattenAlpha`) or `debug` outline; an image whose alpha is only clear or opaque,
    * such as a GIF's, is drawn with a stencil mask. The render option `pdfA` wins over this prop.
    * Default: plain PDF.
    */
-  conformance?: Conformance;
+  pdfA?: boolean | PdfALevel;
   /**
    * At PDF/A-1b, draw images whose alpha is partial on white instead of failing with
    * `PDFA_CONFLICT`. Other levels and plain PDF keep the alpha. The render option
@@ -482,7 +476,7 @@ export interface DocumentProps {
    * Write PDF/UA, the standard for accessible PDF: tagged, with a `title`, a `lang`, `alt` on
    * every image that is not decoration and `label` on every field; without them the render
    * fails with `UA_CONFLICT`. `true` or `'1'` writes PDF/UA-1, on PDF 1.7; `'2'` writes
-   * PDF/UA-2, on PDF 2.0, which does not combine with `conformance`.
+   * PDF/UA-2, on PDF 2.0, which does not combine with `pdfA`.
    */
   pdfUA?: boolean | PdfUaPart;
   /**
@@ -492,7 +486,7 @@ export interface DocumentProps {
   attachments?: readonly AttachmentFile[];
   /**
    * XMP schemas the PDF/A metadata declares and fills in, such as `facturX()`'s for an
-   * e-invoice. Needs PDF/A: `conformance`, or the render option `pdfA`.
+   * e-invoice. Needs PDF/A: `pdfA`.
    */
   xmpExtensions?: Meta['xmpExtensions'];
   children?: unknown;
@@ -630,7 +624,7 @@ export interface TextProps extends Flow {
   render?: RenderProp;
 }
 
-/** A `Link` needs a target: `href`, or `src`, which is the same. */
+/** A `Link` and its target, `href`. */
 export type LinkProps = Flow & {
   /**
    * Makes the clickable area larger than the link, which helps small links on touch screens:
@@ -638,13 +632,9 @@ export type LinkProps = Flow & {
    * part of each line.
    */
   hitSlop?: number | { top?: number; right?: number; bottom?: number; left?: number };
-} & (
-    | { href: string; src?: string }
-    | {
-        /** The same as `href`. */
-        src: string;
-      }
-  );
+  /** A URL, `mailto:` address or `#id` of an element in the document. */
+  href: string;
+};
 
 /** A `PageRef` names the element whose page number it shows. */
 export interface PageRefProps {
@@ -747,10 +737,10 @@ export interface CellProps extends Common {
 }
 
 export interface SpacerProps {
-  /** Height in points. */
-  h?: number;
-  /** Width in points. */
-  w?: number;
+  /** Height: points, or a length (`'1cm'`, `'2em'`). */
+  height?: Length;
+  /** Width: points, or a length. */
+  width?: Length;
   className?: string;
   style?: Style;
   id?: string;
@@ -794,38 +784,24 @@ export interface TextFieldProps extends FieldCommon {
  * The format of a single-line `TextField`. `value` must fit it: a number or percent as digits
  * (`'-1234.5'`, `'0.125'` for 12.50 %), a date as `'2026-10-14'` (a time may follow,
  * `T18:30`), a time as `'18:30'` or a date with a time, and a zip code, phone or social security
- * number as its digits.
- *
- * The second key of each pair is its other name. A number or percent format with any of
- * `nDec`, `sepComma`, `negStyle`, `currencyPrepend` and `param` defaults to no decimals and no
- * thousands separator (`nDec: 0`, `sepComma: false`); one without them, to 2 decimals and
- * `'1,234.56'`.
+ * number as its digits. A number or percent has 2 decimals and `'1,234.56'` unless it says
+ * otherwise.
  */
 export interface TextFormat {
-  /** What the value is; `'zip4'` is another name for `'zipPlus4'`. */
-  type: 'number' | 'percent' | 'date' | 'time' | 'zip' | 'zipPlus4' | 'zip4' | 'phone' | 'ssn';
+  /** What the value is. */
+  type: 'number' | 'percent' | 'date' | 'time' | 'zip' | 'zipPlus4' | 'phone' | 'ssn';
   /** Number and percent: digits after the decimal separator; default 2. */
   decimals?: number;
-  nDec?: number;
   /** Number and percent: the separators, by example; default `'1,234.56'`. */
   separators?: '1,234.56' | '1234.56' | '1.234,56' | '1234,56';
-  /** `true` is `'1,234.56'`, `false` `'1234.56'`. */
-  sepComma?: boolean;
   /** Number: how negative numbers show; default `'minus'`. */
   negative?: 'minus' | 'red' | 'parens' | 'parensRed';
-  negStyle?: 'MinusBlack' | 'Red' | 'ParensBlack' | 'ParensRed';
   /** Number: a currency symbol, as it shows (`'$'`, `' €'`). */
   currency?: string;
   /** Number: the currency goes before the number; default `true`. */
   currencyBefore?: boolean;
-  currencyPrepend?: boolean;
   /** Date and time: how the value shows, as `'dd/mm/yyyy'` or `'HH:MM'`. */
   pattern?: string;
-  /**
-   * Date: the pattern. Time: one of four styles, `0` `'HH:MM'`, `1` `'h:MM tt'`, `2`
-   * `'HH:MM:ss'` and `3` `'h:MM:ss tt'`.
-   */
-  param?: string | number;
 }
 
 export interface CheckboxProps extends FieldCommon {

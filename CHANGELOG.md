@@ -23,6 +23,11 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Changed
 
+- **Front-end props take their 2.0 names:** `<Document pdfA>` (`true`, `'2b'`, `'3b'`, `'1b'`,
+  `'2a'` or `'3a'`, as the render option) replaces `conformance`; `<Spacer height width>` replaces
+  `h` and `w`; a `<Link>` takes `href` only; a `TextField` format takes `decimals`,
+  `separators`, `negative`, `currencyBefore`, `pattern` and `zipPlus4` only. The old names fail,
+  naming the new one.
 - **Documents are schema version 2** ([ADR 5](docs/adr/0005-schema-v2.md)): the engine reads
   `"version": 2` only, and a version 1 document is `UNSUPPORTED_VERSION`, whose message points to
   the [upgrade guide](UPGRADING.md#from-1x-to-20). The front ends write version 2.

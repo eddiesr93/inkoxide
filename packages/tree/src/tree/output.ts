@@ -2,7 +2,7 @@ import type { Permissions } from '../components/index.ts';
 import type { Fail } from '../errors.ts';
 
 export interface OutputOptions {
-  /** The PDF/A level of `<Document conformance>`; the render option `pdfA` wins over it. */
+  /** The PDF/A level of `<Document pdfA>`; the render option `pdfA` wins over it. */
   pdfA?: PdfALevel;
   /** `<Document tagged>`: tagged PDF. */
   tagged?: boolean;
@@ -86,20 +86,15 @@ export function documentEncryption(p: Record<string, unknown>, fail: Fail): Encr
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** The PDF/A level of `<Document conformance>`; a bare part (`'PDF/A-2'`) is level b. */
-export function documentConformance(value: unknown, fail: Fail): PdfALevel {
-  const m = typeof value === 'string' ? /^PDF\/A-(\d)([abu]?)$/.exec(value) : null;
-  const level = PDF_A_LEVELS.find((l) => l === `${m?.[1]}${m?.[2] || 'b'}`);
-  if (m && level) return level;
+/** `<Document pdfA>`: `true` (PDF/A-2b) or a level; `false` or left out is plain PDF. */
+export function documentPdfA(value: unknown, fail: Fail): PdfALevel | undefined {
+  if (value === undefined || value === false) return undefined;
+  if (value === true) return '2b';
+  const level = PDF_A_LEVELS.find((l) => l === value);
+  if (level) return level;
   const shown = typeof value === 'string' ? `"${value}"` : `{${String(value)}}`;
-  if (m && PDF_A_LEVELS.some((l) => l === `${m[1]}b`)) {
-    fail(
-      `<Document conformance=${shown}>: the u levels and PDF/A-1a are not supported; use 'PDF/A-${m[1]}b'${m[1] === '1' ? '' : ` or 'PDF/A-${m[1]}a'`}.`,
-    );
-  }
-  const levels = PDF_A_LEVELS.map((l) => `'PDF/A-${l}'`);
-  const parts = PDF_A_LEVELS.filter((l) => l.endsWith('b')).map((l) => `'PDF/A-${l.slice(0, -1)}'`);
+  const levels = PDF_A_LEVELS.map((l) => `'${l}'`);
   fail(
-    `<Document conformance=${shown}> is not a PDF/A level: use ${levels.slice(0, -1).join(', ')} or ${levels.at(-1)} (or ${parts.join(', ')}).`,
+    `<Document pdfA=${shown}> must be true, false, ${levels.slice(0, -1).join(', ')} or ${levels.at(-1)}.`,
   );
 }

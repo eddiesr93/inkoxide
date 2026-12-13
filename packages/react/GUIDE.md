@@ -770,20 +770,20 @@ An id that is not registered is skipped, and `fallbackFonts={[]}` turns the fall
 
 ### PDF/A
 
-`conformance` makes the file PDF/A, for archiving, and so does the `pdfA` render option, which
-wins over it:
+`pdfA` makes the file PDF/A, for archiving, as a `<Document>` prop and as a render option, which
+wins over the prop:
 
 ```tsx
-<Document title="Invoice 2026-0815" conformance="PDF/A-2b">…</Document>
+<Document title="Invoice 2026-0815" pdfA>…</Document>
 ```
 
-| `conformance` | `pdfA` | Writes |
-|---|---|---|
-| `'PDF/A-2b'` or `'PDF/A-2'` | `true` or `'2b'` | PDF/A-2b |
-| `'PDF/A-3b'` or `'PDF/A-3'` | `'3b'` | PDF/A-3b, as 2b, with [attachments](#attachments) (an e-invoice's XML) |
-| `'PDF/A-1b'` or `'PDF/A-1'` | `'1b'` | PDF/A-1b, the oldest level, for archives that require it |
-| `'PDF/A-2a'` | `'2a'` | PDF/A-2a: 2b, [tagged](#accessibility) (accessible) |
-| `'PDF/A-3a'` | `'3a'` | PDF/A-3a: 3b, tagged, with attachments |
+| `pdfA` | Writes |
+|---|---|
+| `true` or `'2b'` | PDF/A-2b |
+| `'3b'` | PDF/A-3b, as 2b, with [attachments](#attachments) (an e-invoice's XML) |
+| `'1b'` | PDF/A-1b, the oldest level, for archives that require it |
+| `'2a'` | PDF/A-2a: 2b, [tagged](#accessibility) (accessible) |
+| `'3a'` | PDF/A-3a: 3b, tagged, with attachments |
 
 PDF/A-1b has no transparency, so a render fails with `ENGINE_REJECTED` (`engineCode`
 `PDFA_CONFLICT`) and the component at fault for a colour with alpha below 1 (a transparent
@@ -794,14 +794,14 @@ GIF's, is drawn with a stencil mask, which PDF/A-1b allows. `flattenAlpha` (a `<
 and a render option, which wins over it) draws images with partial alpha on white instead:
 
 ```tsx
-<Document conformance="PDF/A-1b" flattenAlpha>…</Document>
+<Document pdfA="1b" flattenAlpha>…</Document>
 ```
 
 A flattened image is opaque: on a coloured background it shows a white box where it was
-transparent. The u levels (`'PDF/A-2u'`) and PDF/A-1a are not
+transparent. The u levels (`'2u'`) and PDF/A-1a are not
 supported: they fail with `TEMPLATE_ERROR`.
 
-`conformance` and `flattenAlpha` are not part of the document tree: to render a stored
+`pdfA` and `flattenAlpha` are not part of the document tree: to render a stored
 `result.document` again at the same level, pass `pdfA` (and `flattenAlpha`) to
 [`renderDocument`](#serving-templates), from `@inkoxide/react/templates`.
 
@@ -1224,13 +1224,7 @@ A `time` pattern takes only the time letters, `H`, `h`, `M`, `s` and `t`. Viewer
 format with the standard form scripts, which some (Preview) do not run; a PDF/A document leaves
 the scripts out and keeps the formatted text.
 
-The keys `nDec`, `sepComma` (`true` is `'1,234.56'`, `false` `'1234.56'`), `negStyle`
-(`'MinusBlack'`, `'Red'`, `'ParensBlack'`, `'ParensRed'`), `currencyPrepend` and `param` are
-other names for `decimals`, `separators`, `negative`, `currencyBefore` and `pattern`, and
-`zip4` for `zipPlus4`. A number or percent format with any of them defaults to no decimals and
-no thousands separator, so `{ type: 'number', currencyPrepend: true }` shows `'1250'` as
-`1250`; without them, to 2 decimals and `'1,234.56'`. On a `time`, `param` is a style: `0` (`HH:MM`), `1` (`h:MM tt`), `2`
-(`HH:MM:ss`) or `3` (`h:MM:ss tt`).
+A number or percent format has 2 decimals and `'1,234.56'` unless it says otherwise.
 
 ## Notes
 
@@ -1288,7 +1282,7 @@ render fails with `ENGINE_REJECTED` (`engineCode` `UA_CONFLICT`) and the compone
 `pdfUA="1"` write part 1, on PDF 1.7; `pdfUA="2"` writes **PDF/UA-2** (ISO 14289-2), on PDF 2.0, with
 the same requirements, and links and bookmarks may not go to decoration (`fixed` or
 `role="artifact"`), which has no element for them. PDF/A-1, -2 and -3 are older than PDF 2.0, so `pdfUA="2"` with
-`conformance` fails the render, naming `options.pdfUA`. `conformance="PDF/A-2a"` or `"PDF/A-3a"` is PDF/A, tagged. The render
+`pdfA` fails the render, naming `options.pdfUA`. `pdfA="2a"` or `"3a"` is PDF/A, tagged. The render
 options `tagged` and `pdfUA` do the same and win over the props. Neither prop is part of the
 document tree: to render a stored `result.document` tagged again, pass the render options to
 [`renderDocument`](#serving-templates).
@@ -1328,7 +1322,7 @@ of paragraphs.
 
 ```tsx
 <Document
-  conformance="PDF/A-3b"
+  pdfA="3b"
   attachments={[
     {
       name: 'factur-x.xml',

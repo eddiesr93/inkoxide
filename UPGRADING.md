@@ -85,6 +85,22 @@ A text run needs no `kind`. A note's or an attachment's `color` is the run's `co
 longer needs its own `font` and `size`: a text node takes `font`, `size` and `color`, and its runs
 that set none take them from it. The front ends write the new shapes.
 
+### Front-end props take their 2.0 names
+
+| Before                                                           | 2.0                                     |
+| ---------------------------------------------------------------- | --------------------------------------- |
+| `<Document conformance="PDF/A-2b">`                              | `<Document pdfA>` or `pdfA="2b"`        |
+| `conformance="PDF/A-3b"`, `"PDF/A-1b"`, `"PDF/A-2a"`, `"PDF/A-3a"` | `pdfA="3b"`, `"1b"`, `"2a"`, `"3a"`   |
+| `<Spacer h={12} w={4} />`                                        | `<Spacer height={12} width={4} />`      |
+| `<Link src="#totals">`                                           | `<Link href="#totals">`                 |
+| `format={{ nDec, sepComma, negStyle, currencyPrepend, param }}`  | `decimals`, `separators`, `negative`, `currencyBefore`, `pattern` |
+| `format={{ type: 'zip4' }}`                                      | `type: 'zipPlus4'`                      |
+
+`<Document pdfA>` takes the values of the render option `pdfA`. The old names fail with a message
+that names the new one. A format no longer changes its defaults when it uses the Acrobat names:
+a number or percent has 2 decimals and `'1,234.56'` unless it says otherwise, and a time's
+pattern is written out (`'h:MM tt'`), not a style index.
+
 ### Node.js 24
 
 The packages need Node.js 24 or later.

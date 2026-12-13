@@ -10,7 +10,6 @@ export type {
   CheckboxProps,
   CircleProps,
   ClipPathProps,
-  Conformance,
   DefsProps,
   DocumentProps,
   Edges,
