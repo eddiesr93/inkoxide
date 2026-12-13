@@ -13,7 +13,7 @@ use tracing::{Event, Metadata, Subscriber};
 
 const RENDERS: usize = 4;
 
-const DOC: &str = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+const DOC: &str = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
     "pages":[{"size":{"width":595,"height":842},"children":[
       {"type":"text","runs":[{"text":"Hello","font":"Inter-Regular","size":12}]}]}]}"#;
 

@@ -170,6 +170,10 @@ fn version_error<'de, D: Deserializer<'de>>(de: D) -> Option<ValidationError> {
     (v != f64::from(SCHEMA_VERSION)).then(|| unsupported_version(&v.to_string()))
 }
 
+/// Where a version 1 document is told to look.
+pub(crate) const UPGRADE_GUIDE: &str =
+    "https://github.com/eddiesr93/inkoxide/blob/main/UPGRADING.md#from-1x-to-20";
+
 fn too_many_items(path: String) -> ValidationError {
     ValidationError {
         code: Code::InvalidValue,
@@ -182,9 +186,16 @@ pub(super) fn unsupported_version(found: &str) -> ValidationError {
     ValidationError {
         code: Code::UnsupportedVersion,
         path: "version".into(),
-        message: format!(
-            "document version {found} is not supported; this engine reads version {SCHEMA_VERSION}"
-        ),
+        message: if found == "1" {
+            format!(
+                "document version 1 needs Inkoxide 1.x; this engine reads version {SCHEMA_VERSION}. \
+                 See {UPGRADE_GUIDE}"
+            )
+        } else {
+            format!(
+                "document version {found} is not supported; this engine reads version {SCHEMA_VERSION}"
+            )
+        },
     }
 }
 

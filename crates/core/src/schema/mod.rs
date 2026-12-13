@@ -1,4 +1,4 @@
-//! Serde mirror of `packages/schema/document.v1.json`.
+//! Serde mirror of `packages/schema/document.v2.json`.
 //!
 //! The JSON Schema is the source of truth; these structs are checked against
 //! it in CI (every fixture must pass both). Structural rules that serde can
@@ -20,7 +20,7 @@ use crate::images::InlineData;
 pub use de::{GridLine, GridTrack, Length, LengthPercent, RepeatCount, TrackBreadth, TrackSize};
 
 /// The document `version` this engine reads.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// RGBA, each component in [0, 1].
 pub type Color = [f32; 4];

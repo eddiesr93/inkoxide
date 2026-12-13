@@ -13,7 +13,7 @@ React, Vue, Svelte and Angular.
 use inkoxide::{FontStore, ImageStore, InputFormat, RenderOptions};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
       "pages":[{"size":{"width":595,"height":842},"children":[
         {"type":"text","runs":[{"text":"Hello from Inkoxide","font":"Inter-Regular","size":24}]}]}]}"#;
 

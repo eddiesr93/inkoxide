@@ -20,7 +20,7 @@ fn pages(json: &str) -> Vec<PageContent> {
 /// One page of `W × H` with `page` properties and `children`.
 fn doc(page: &str, children: &str) -> String {
     format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}}{page},
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}}{page},
             "children":[{children}]}}]}}"#
     )
 }
@@ -122,7 +122,7 @@ fn paragraph(page: &str, style: &str, runs: &[(&str, f32)]) -> String {
         .map(|(t, size)| format!(r#"{{"text":"{t}","font":"Inter-Regular","size":{size}}}"#))
         .collect();
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}}{page},"children":[
               {{"type":"text","debug":true,"style":{{{style}}},"runs":[{}]}}]}}]}}"#,
         runs.join(",")
@@ -288,7 +288,7 @@ fn a_box_split_across_pages_is_outlined_on_each_page() {
 #[test]
 fn header_and_footer_bands_are_outlined_on_every_page() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":20,"bottom":20}},
             "header":{{"type":"box","debug":true,"style":{{"height":15}}}},
             "footer":{{"type":"box","debug":true,"style":{{"height":10}}}},
@@ -316,7 +316,7 @@ fn header_and_footer_bands_are_outlined_on_every_page() {
 #[test]
 fn a_fixed_element_is_outlined_on_every_page() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":10,"left":10}},
             "children":[
                 {{"type":"box","style":{{"height":150}}}},
@@ -340,7 +340,7 @@ fn a_fixed_element_is_outlined_on_every_page() {
 #[test]
 fn an_overlay_under_the_flow_is_outlined_unclipped() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":10,"left":10}},
             "children":[
                 {{"type":"box","debug":true,"style":{{"height":20}}}},
@@ -368,7 +368,7 @@ fn an_overlay_under_the_flow_is_outlined_unclipped() {
 fn an_overlay_with_page_numbers_is_outlined_as_laid_out_on_each_page() {
     let overlay = |runs: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                 "pages":[{{"size":{{"width":{W},"height":{H}}},
                 "children":[
                   {{"type":"text","debug":true,"break":{{"fixed":true}},
@@ -479,7 +479,7 @@ fn a_rotated_box_is_outlined_in_its_own_transform() {
 /// A document with text, a link, a bookmark and a form field.
 fn rich(debug: &str) -> String {
     format!(
-        r##"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r##"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}}{debug},
             "header":{{"type":"text"{debug},"runs":[{{"text":"Head","font":"Inter-Regular","size":8}}]}},
             "children":[
@@ -566,7 +566,7 @@ fn outlined_elements_on_one_page_render_in_linear_time() {
             })
             .collect();
         let json = format!(
-            r#"{{"version":1,"pages":[{{"size":{{"width":14400,"height":14400}},"debug":true,
+            r#"{{"version":2,"pages":[{{"size":{{"width":14400,"height":14400}},"debug":true,
                 "children":[{}]}}]}}"#,
             kids.join(",")
         );

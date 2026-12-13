@@ -6,7 +6,7 @@ use crate::InputFormat;
 
 fn doc(children: &str) -> Document {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":600,"height":800}},"children":[{children}]}}]}}"#
+        r#"{{"version":2,"pages":[{{"size":{{"width":600,"height":800}},"children":[{children}]}}]}}"#
     );
     crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap()
 }
@@ -264,7 +264,7 @@ fn simple_cell_fast_path_matches_taffy() {
         )
     };
     let synthetic = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":400,"height":800}},"children":[
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":400,"height":800}},"children":[
             {{"type":"table","columns":[{{"width":"auto"}},{{"width":"1fr"}},{{"width":60}}],"rows":[
               {{"minHeight":40,"cells":[{a},{b},{c}]}},
               {{"cells":[{d},{e},{f}]}}]}}]}}]}}"#,
@@ -463,7 +463,7 @@ fn float_free_column_boxes_lay_out_as_taffy_does() {
         let n = 1 + r.below(4);
         let kids: Vec<String> = (0..n).map(|_| random_node(&mut r, 3)).collect();
         let json = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                 "pages":[{{"size":{{"width":400,"height":800}},"children":[{}]}}]}}"#,
             kids.join(",")
         );
@@ -513,7 +513,7 @@ fn with_floats<R>(
 ) -> R {
     let store = crate::test_fixtures::fonts(&["Inter-Regular"]);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":600,"height":800}},"children":[{children}]}}]}}"#
     );
     let d = crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap();

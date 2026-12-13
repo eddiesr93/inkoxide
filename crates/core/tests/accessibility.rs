@@ -103,7 +103,7 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
         text("Back", "").replace(r#""size":10}"#, r##""size":10,"link":"#end"}"##),
     ];
     let doc = format!(
-        r#"{{"version":1,"meta":{{"title":"Every role","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{"title":"Every role","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":300,"height":600}},"children":[{}]}}]}}"#,
         children.join(",")
     );
@@ -161,7 +161,7 @@ fn a_table_of_contents_is_made_of_its_items() {
         )
     };
     let doc = format!(
-        r#"{{"version":1,"meta":{{"title":"Contents","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{"title":"Contents","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":300,"height":600}},"children":[
         {{"type":"text","role":"h1","runs":[{{"text":"Contents","font":"Inter-Regular","size":10}}]}},
         {{"type":"box","role":"toc","children":[{},{}]}},{},{}]}}]}}"#,
@@ -327,7 +327,7 @@ fn tagged_output_is_the_same_on_any_number_of_threads() {
 fn a_document_without_what_pdf_ua_requires_is_refused() {
     let doc = |meta: &str, children: &str| {
         format!(
-            r#"{{"version":1,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":200,"height":200}},"children":[{children}]}}]}}"#
         )
     };
@@ -546,7 +546,7 @@ fn run_image(alt: &str, image: &str) -> String {
 fn an_image_in_text_with_an_empty_alt_is_an_artifact() {
     let image = r#""data":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4="}"#;
     let doc = format!(
-        r#"{{"version":1,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":200,"height":200}},"children":[{}]}}]}}"#,
         run_image(r#","alt":"""#, image)
     );
@@ -586,7 +586,7 @@ fn images_and_links_in_text_have_elements_in_place() {
         r#"{"text":" a link","link":"https://example.com","font":"Inter-Regular","size":9},{"text":" after","#,
     );
     let doc = format!(
-        r#"{{"version":1,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":200,"height":200}},"children":[{linked}]}}]}}"#
     );
     let pdf = render(doc.as_bytes(), &RenderOptions::default().with_pdf_ua(true)).unwrap();
@@ -618,7 +618,7 @@ fn marked_content_nests_with_save_levels() {
     let options = RenderOptions::default()
         .with_pdf_ua(true)
         .with_compress(false);
-    let inside = br#"{"version":1,"meta":{"title":"T","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let inside = br#"{"version":2,"meta":{"title":"T","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
           {"type":"text","runs":[{"text":"Half ","font":"Inter-Regular","size":9,"color":[0,0,0,0.5]},
             {"text":"linked","font":"Inter-Regular","size":9,"link":"https://example.com"}]},
@@ -657,7 +657,7 @@ fn a_figure_of_backgrounds_and_borders_keeps_its_element() {
     if !qpdf_available() {
         return;
     }
-    let doc = r#"{"version":1,"meta":{"title":"T","lang":"en"},"pages":[{"size":{"width":200,"height":200},
+    let doc = r#"{"version":2,"meta":{"title":"T","lang":"en"},"pages":[{"size":{"width":200,"height":200},
         "children":[{"type":"box","role":"figure","alt":"A red square",
           "style":{"width":20,"height":20,"backgroundColor":[1,0,0,1],
                    "borderWidth":{"top":1,"right":1,"bottom":1,"left":1}},"children":[]}]}]}"#;
@@ -689,7 +689,7 @@ fn annotations_in_headers_come_in_page_order() {
           {"type":"box","link":"https://example.com","style":{"width":20,"height":10},"children":[]},
           {"type":"note","note":{"contents":"A note."}}]},
         "children":[]}"#;
-    let doc = format!(r#"{{"version":1,"pages":[{page},{page}]}}"#);
+    let doc = format!(r#"{{"version":2,"pages":[{page},{page}]}}"#);
     let pdf = render(doc.as_bytes(), &RenderOptions::default().with_tagged(true)).unwrap();
     let objects = objects("header-annotations", &pdf);
     let catalog = objects.values().find(|v| v["/Type"] == "/Catalog").unwrap();
@@ -718,7 +718,7 @@ fn annotations_in_headers_come_in_page_order() {
 fn headers_and_footers_are_pagination_artifacts() {
     let text = r#"{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]}"#;
     let doc = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
             "header":{text},"footer":{text},
             "children":[{{"type":"text","role":"artifact","runs":[{{"text":"y","font":"Inter-Regular","size":9}}]}}]}}]}}"#
     );
@@ -791,7 +791,7 @@ fn a_split_table_reads_its_header_once() {
         .chain((0..40).map(|i| row(&format!("Row {i}"))))
         .collect();
     let doc = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
         "children":[{{"type":"table","columns":[{{"width":"1fr"}}],"headerRows":1,"rows":[{}]}}]}}]}}"#,
         rows.join(",")
     );
@@ -842,7 +842,7 @@ fn reading_order_is_document_order() {
     ]
     .join(",");
     let doc = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},
         "children":[{children}]}}]}}"#
     );
     let options = RenderOptions::default().with_tagged(true);
@@ -894,7 +894,7 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
     let inline = r#"{"type":"box","role":"p","children":[
       {"type":"image","alt":"Boxed chart","src":"chart","style":{"width":40,"height":20}}]}"#;
     let doc = format!(
-        r#"{{"version":1,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{"title":"T","lang":"en"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":200,"height":200}},"children":[{image},{image},
           {{"type":"pageBreak"}},{image},{inline}]}}]}}"#
     );
@@ -983,7 +983,7 @@ fn the_text_of_an_svg_with_tagged_parts_is_embedded() {
             .as_bytes()
             .to_vec(),
     );
-    let doc = r#"{"version":1,"meta":{"title":"T","lang":"en"},
+    let doc = r#"{"version":2,"meta":{"title":"T","lang":"en"},
       "fonts":[{"id":"Inter-Regular","family":"Inter"},
         {"id":"Inter-Bold","family":"Inter","weight":700},
         {"id":"EmojiTest-CBDT","family":"Emoji"}],
@@ -1021,7 +1021,7 @@ fn parts_drawn_in_layers_are_figures_when_they_are_all_the_layer_draws() {
 </svg>"#
             .to_vec(),
     );
-    let doc = r#"{"version":1,"meta":{"title":"T","lang":"en"},
+    let doc = r#"{"version":2,"meta":{"title":"T","lang":"en"},
       "pages":[{"size":{"width":200,"height":200},"children":[
         {"type":"image","alt":"Chart","src":"chart","style":{"width":80,"height":40}}]}]}"#;
     let options = RenderOptions::default()

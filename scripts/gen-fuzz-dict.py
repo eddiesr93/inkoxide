@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates fuzz/render_json.dict, the libFuzzer dictionary of the
-render_json target, from packages/schema/document.v1.json: every property
+render_json target, from packages/schema/document.v2.json: every property
 name and string enum value, plus JSON syntax and fixture ids.
 
   scripts/gen-fuzz-dict.py          # rewrite fuzz/render_json.dict
@@ -11,7 +11,7 @@ import pathlib
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-schema = json.loads((root / "packages/schema/document.v1.json").read_text())
+schema = json.loads((root / "packages/schema/document.v2.json").read_text())
 
 EXTRA_STRINGS = [
     "1fr",
@@ -54,7 +54,7 @@ def entry(token):
 tokens = sorted(strings(schema, set()) | set(EXTRA_STRINGS))
 lines = [
     "# libFuzzer dictionary for render_json: schema keys and enum values.",
-    "# Generated from packages/schema/document.v1.json by scripts/gen-fuzz-dict.py.",
+    "# Generated from packages/schema/document.v2.json by scripts/gen-fuzz-dict.py.",
 ]
 lines += [entry(json.dumps(t)) for t in tokens]
 lines += [entry(t) for t in EXTRA_TOKENS]

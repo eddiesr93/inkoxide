@@ -1,6 +1,6 @@
 # Document schema v1
 
-> Generated from [`packages/schema/document.v1.json`](../packages/schema/document.v1.json) by
+> Generated from [`packages/schema/document.v2.json`](../packages/schema/document.v2.json) by
 > `scripts/gen-schema-doc.py`. Do not edit by hand; edit the schema and
 > regenerate. Behavioural notes live in the schema `description`s and in
 > [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -79,7 +79,7 @@
 | Code | Meaning |
 |---|---|
 | `PARSE_ERROR` | Input is not well-formed JSON or MessagePack |
-| `UNSUPPORTED_VERSION` | `version` is not `1` |
+| `UNSUPPORTED_VERSION` | `version` is not `2`; a version 1 document needs Inkoxide 1.x |
 | `UNKNOWN_FIELD` | Property not allowed at this position |
 | `MISSING_FIELD` | Required property missing |
 | `INVALID_TYPE` | Wrong JSON type |
@@ -114,7 +114,7 @@ A fully resolved, declarative document tree rendered to PDF by the Inkoxide engi
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `version` | `1` | yes |  |
+| `version` | `2` | yes |  |
 | `meta` | [`Meta`](#meta) |  |  |
 | `fonts` | array of [`FontDecl`](#fontdecl) |  | max items 256; Fonts the document references. Bytes are registered through the API (registerFont / options); this list lets validation fail early. |
 | `fallbackFonts` | array of [`Id`](#id) |  | max items 256; Font ids tried, in order, for characters missing from a run's font. Every id must be declared in `fonts`; an id listed again is skipped. |

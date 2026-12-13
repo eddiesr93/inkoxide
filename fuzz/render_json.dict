@@ -1,5 +1,5 @@
 # libFuzzer dictionary for render_json: schema keys and enum values.
-# Generated from packages/schema/document.v1.json by scripts/gen-fuzz-dict.py.
+# Generated from packages/schema/document.v2.json by scripts/gen-fuzz-dict.py.
 "\"#n0\""
 "\"1,234.56\""
 "\"1.234,56\""

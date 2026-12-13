@@ -50,7 +50,7 @@ for i, (name, q, p) in enumerate([("Paper", 3, "4.50"), ("Ink", 1, "12.00"), ("B
     minimal_rows.append({"cells": [cell(name, **b), cell(str(q), "right", **b), cell(p, "right", **b)]})
 
 write("table-basic", {
-    "version": 1, "meta": {"title": "Table basics", "lang": "en"}, "fonts": FONTS,
+    "version": 2, "meta": {"title": "Table basics", "lang": "en"}, "fonts": FONTS,
     "pages": [{"size": A4, "margin": edges(48), "children": [
         label("Tables", "Inter-Bold", 20, margin={"bottom": 4}),
         label("Fixed, fr and auto columns · row and column spans · collapsed borders · vertical alignment",
@@ -83,7 +83,7 @@ for i in range(1, 121):
         row["backgroundColor"] = ZEBRA
     rows.append(row)
 write("table-split-header-repeat", {
-    "version": 1, "meta": {"title": "Table split with header repeat", "lang": "en"}, "fonts": FONTS,
+    "version": 2, "meta": {"title": "Table split with header repeat", "lang": "en"}, "fonts": FONTS,
     "pages": [{"size": A4, "margin": edges(48),
                "footer": {"type": "box", "style": {"padding": {"bottom": 20, "right": 48}, "alignItems": "flex-end"},
                           "children": [{"type": "text", "runs": [run("Page ", size=8, color=MUTED),

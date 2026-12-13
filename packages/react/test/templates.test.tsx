@@ -196,7 +196,7 @@ describe('RenderError', () => {
 describe('health checks', () => {
   it('report the engine version and, once started, its status', async () => {
     const v = version();
-    expect(v).toMatchObject({ engine: expect.any(String), schema: 1, gitSha: expect.any(String) });
+    expect(v).toMatchObject({ engine: expect.any(String), schema: 2, gitSha: expect.any(String) });
     const status = await init();
     expect(engineStatus()).toBe(status);
     expect(status.version).toEqual(v);

@@ -79,7 +79,7 @@ fn warnings(doc: &str) -> Vec<String> {
 /// run properties.
 fn doc(meta: &str, style: &str, run: &str) -> String {
     format!(
-        r#"{{"version":1,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "pages":[{{"size":{{"width":595,"height":842}},"children":[
           {{"type":"text","style":{{{style}}},"runs":[
             {{"text":"documentation","font":"Inter-Regular","size":12{run}}}]}}]}}]}}"#
@@ -122,7 +122,7 @@ fn text_that_does_not_hyphenate_does_not_warn() {
 
 #[test]
 fn an_axis_the_font_lacks_warns() {
-    let d = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter","variations":{"wght":700}}],
+    let d = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter","variations":{"wght":700}}],
         "pages":[{"size":{"width":595,"height":842},"children":[
           {"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":12}]}]}]}"#;
     let seen = warnings(d);

@@ -424,7 +424,7 @@ mod tests {
             let bytes = crate::test_fixtures::fixture(&format!("fonts/{id}.ttf"));
             store.register(id, bytes).unwrap();
         }
-        let json = r#"{"version":1,"fonts":[{"id":"EmojiTest-COLR","family":"a"},
+        let json = r#"{"version":2,"fonts":[{"id":"EmojiTest-COLR","family":"a"},
             {"id":"EmojiTest-CBDT","family":"b"},{"id":"EmojiTest-sbix","family":"c"},{"id":"EmojiTest-SVG","family":"d"}],"pages":[]}"#;
         let doc: crate::schema::Document = serde_json::from_str(json).unwrap();
         f(&FontSet::load(&doc, &store).unwrap());
@@ -435,7 +435,7 @@ mod tests {
         let mut store = crate::FontStore::new();
         let bytes = crate::test_fixtures::fixture("fonts/VarTest-COLRv1.ttf");
         store.register("VarTest-COLRv1", bytes).unwrap();
-        let json = r#"{"version":1,"fonts":[{"id":"a","family":"a","source":"VarTest-COLRv1"},
+        let json = r#"{"version":2,"fonts":[{"id":"a","family":"a","source":"VarTest-COLRv1"},
             {"id":"b","family":"b","source":"VarTest-COLRv1","variations":{"wght":900}}],"pages":[]}"#;
         let doc: crate::schema::Document = serde_json::from_str(json).unwrap();
         let fonts = FontSet::load(&doc, &store).unwrap();

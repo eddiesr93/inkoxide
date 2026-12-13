@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://inkoxide.dev/schema/document.v1.json",
-  "title": "Inkoxide document, version 1",
+  "$id": "https://inkoxide.dev/schema/document.v2.json",
+  "title": "Inkoxide document, version 2",
   "description": "A fully resolved, declarative document tree rendered to PDF by the Inkoxide engine. All lengths are PDF points (1/72 in); all colours are RGBA floats in [0, 1]. Unknown properties are errors.",
   "type": "object",
   "additionalProperties": false,
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "version": {
-      "const": 1
+      "const": 2
     },
     "meta": {
       "$ref": "#/$defs/Meta"

@@ -1,8 +1,8 @@
-import schema from './document.v1.json' with { type: 'json' };
+import schema from './document.v2.json' with { type: 'json' };
 
 export { schema };
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const enginePath = (error) => {
   let path = '';

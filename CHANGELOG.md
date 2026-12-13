@@ -8,6 +8,14 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 `@inkoxide/tree`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular`. The document
 schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
+## Unreleased
+
+### Changed
+
+- **Documents are schema version 2** ([ADR 5](docs/adr/0005-schema-v2.md)): the engine reads
+  `"version": 2` only, and a version 1 document is `UNSUPPORTED_VERSION`, whose message points to
+  the [upgrade guide](UPGRADING.md#from-1x-to-20). The front ends write version 2.
+
 ## 1.2.0 - 2026-12-13
 
 Tables of contents: page references, leaders and running titles, in every front end. A page that

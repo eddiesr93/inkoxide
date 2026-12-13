@@ -123,7 +123,7 @@ only on demand, from the Actions tab, with the ID of that release run.
 - `packages/style/test/bounds.test.ts`: the bounds the style readers and the
   class mapper check (grid lines, font features and variations, stretch,
   `zIndex`, `orphans`, `maxLines`, line height, aspect ratio, run size) are
-  the ones in the schema, read from `document.v1.json`.
+  the ones in the schema, read from `document.v2.json`.
 - `crates/core/tests/threads.rs`: concurrent one-thread renders each run
   on their calling thread, at the same time.
 - `crates/core/tests/clear_caches.rs`: after `clear_caches`, a render

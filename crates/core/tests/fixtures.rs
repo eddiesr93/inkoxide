@@ -279,7 +279,7 @@ fn output_is_independent_of_thread_count() {
         ));
     }
     let doc = format!(
-        r#"{{"version":1,"meta":{{"lang":"en-US"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"Inter-Bold","family":"Inter","weight":700}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},{{"id":"RobotoMono-Regular","family":"Roboto Mono"}}],"pages":[{{"size":{{"width":420,"height":595}},"margin":{{"top":30,"right":30,"bottom":30,"left":30}},"children":[{}]}}]}}"#,
+        r#"{{"version":2,"meta":{{"lang":"en-US"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"Inter-Bold","family":"Inter","weight":700}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},{{"id":"RobotoMono-Regular","family":"Roboto Mono"}}],"pages":[{{"size":{{"width":420,"height":595}},"margin":{{"top":30,"right":30,"bottom":30,"left":30}},"children":[{}]}}]}}"#,
         paras.join(",")
     );
     let render = |threads| {
@@ -297,7 +297,7 @@ fn output_is_independent_of_thread_count() {
 fn msgpack_is_a_parse_error_without_its_feature() {
     let (fonts, images) = stores();
     let ok: serde_json::Value = serde_json::from_str(
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#,
     )
     .unwrap();
     let packed = rmp_serde::to_vec(&ok).unwrap();
@@ -312,22 +312,22 @@ fn msgpack_is_a_parse_error_without_its_feature() {
 fn msgpack_errors_match_json() {
     let (fonts, images) = stores();
     let cases = [
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","colour":1}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100},"children":[]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"flexDirection":"diagonal"}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"spacer","style":{"width":"wide"}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":-5,"height":100},"children":[]}]}"#,
-        r#"{"version":2,"fonts":[],"pages":[]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","colour":1}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100},"children":[]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"flexDirection":"diagonal"}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"spacer","style":{"width":"wide"}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":-5,"height":100},"children":[]}]}"#,
+        r#"{"version":3,"fonts":[],"pages":[]}"#,
         r#"{"version":"1","fonts":[],"pages":[]}"#,
         r#"{"version":2.5,"fonts":[],"pages":[]}"#,
         r#"{"version":true,"fonts":[],"pages":[]}"#,
         r#"{"version":null,"fonts":[],"pages":[]}"#,
         r#"{"fonts":[],"pages":[]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"translate":[1,2],"rotate":5}]}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{}]}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"spin":5}]}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"backgroundColor":[0,0,0,1,1]}}]}]}"#,
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transformOrigin":[1,2,3]}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"translate":[1,2],"rotate":5}]}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{}]}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transform":[{"spin":5}]}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"backgroundColor":[0,0,0,1,1]}}]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[{"type":"box","style":{"transformOrigin":[1,2,3]}}]}]}"#,
     ];
     for json in cases {
         let value: serde_json::Value = serde_json::from_str(json).unwrap();
@@ -343,7 +343,7 @@ fn msgpack_errors_match_json() {
         assert_eq!(key(&a), key(&b), "{json}\n{b:#?}");
     }
     let ok: serde_json::Value = serde_json::from_str(
-        r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#,
+        r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#,
     )
     .unwrap();
     let mut trailing = rmp_serde::to_vec(&ok).unwrap();
@@ -432,7 +432,7 @@ fn colour_emoji_and_images_extract_as_text() {
 #[test]
 fn split_image_alt_is_written_once() {
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"pages":[{"size":{"width":200,"height":200},"children":[
+    let doc = br#"{"version":2,"pages":[{"size":{"width":200,"height":200},"children":[
         {"type":"image","src":"photo","alt":"Harbour","style":{"width":150,"height":500}}]}]}"#;
     let opts = RenderOptions::default().with_compress(false);
     let pdf = inkoxide::render(doc, InputFormat::Json, &opts, &fonts, &images).unwrap();
@@ -467,7 +467,7 @@ fn svg_text_maps_to_unicode() {
 fn form_field_glyphs_map_to_unicode() {
     let field = |field: &str| format!(r#"{{"type":"field","field":{field}}}"#);
     let doc = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{{"width":300,"height":300}},"children":[{},{}]}}]}}"#,
         field(
             r#"{"name":"a","kind":"text","font":"Inter-Regular","value":"Zoë Ζωή","readOnly":true}"#
@@ -540,7 +540,7 @@ fn variable_fonts_embed_whole_instances_without_subsetting() {
 #[test]
 fn instances_have_their_own_font_bbox() {
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"fonts":[{"id":"VarTest-glyf","family":"V"},
+    let doc = br#"{"version":2,"fonts":[{"id":"VarTest-glyf","family":"V"},
         {"id":"heavy","family":"V","source":"VarTest-glyf","variations":{"wght":900}}],
         "pages":[{"size":{"width":200,"height":100},"children":[{"type":"text","runs":[
         {"text":"HOTEL ","font":"VarTest-glyf","size":12},{"text":"HOTEL","font":"heavy","size":12}]}]}]}"#;
@@ -593,7 +593,7 @@ fn svg_text_draws_colour_glyphs_as_images() {
     let (fonts, images) = stores();
     for fallback in ["EmojiTest-CBDT", "EmojiTest-COLR"] {
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{fallback}","family":"E"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{fallback}","family":"E"}}],
                 "fallbackFonts":["{fallback}"],
                 "pages":[{{"size":{{"width":300,"height":100}},"children":[
                 {{"type":"image","data":"PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMDAnIGhlaWdodD0nNDAnPjx0ZXh0IHg9JzAnIHk9JzMwJyBmb250LWZhbWlseT0nSW50ZXInIGZvbnQtc2l6ZT0nMjAnPkhpIPCfmIAg8J+Hq/Cfh7c8L3RleHQ+PC9zdmc+"}}]}}]}}"#

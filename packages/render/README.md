@@ -33,7 +33,7 @@ import { writeFile } from 'node:fs/promises';
 import { renderDocument } from '@inkoxide/render';
 
 const doc = {
-  version: 1,
+  version: 2,
   fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
   pages: [
     {

@@ -131,7 +131,7 @@ fn assert_finite_tokens(tokens: &[String], min_numbers: usize) {
 
 fn doc(page: &str, children: &[String]) -> String {
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{page},"children":[{}]}}]}}"#,
         children.join(",")
     )

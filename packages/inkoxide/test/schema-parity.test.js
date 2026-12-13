@@ -6,7 +6,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 
 import ink from './binding.js';
 
-const schema = JSON.parse(readFileSync(new URL('../../schema/document.v1.json', import.meta.url), 'utf8'));
+const schema = JSON.parse(readFileSync(new URL('../../schema/document.v2.json', import.meta.url), 'utf8'));
 const ajv = new Ajv2020({ discriminator: true, strict: false, validateFormats: false }).compile(schema);
 
 ink.registerFont(
@@ -16,7 +16,7 @@ ink.registerFont(
 
 const doc = (child) =>
   JSON.stringify({
-    version: 1,
+    version: 2,
     fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
     pages: [{ size: { width: 500, height: 500 }, children: [child] }],
   });
@@ -140,7 +140,7 @@ test('integers may be written with a zero fraction', () => {
   const page = '"size":{"width":500,"height":500}';
   const text = '{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]';
   const docWith = (weight, child) =>
-    `{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter","weight":${weight}}],` +
+    `{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter","weight":${weight}}],` +
     `"pages":[{${page},"children":[${child}]}]}`;
   const one = (child) => docWith(400, child);
   const table = (rows, rest = '') =>
@@ -148,8 +148,8 @@ test('integers may be written with a zero fraction', () => {
   const field = (props) =>
     `{"type":"field","field":{"name":"n","kind":"text","font":"Inter-Regular",${props}}}`;
   for (const [d, ok] of [
-    [one(`${text}}`).replace('"version":1', '"version":1.0'), true],
-    [one(`${text}}`).replace('"version":1', '"version":1.5'), false],
+    [one(`${text}}`).replace('"version":2', '"version":2.0'), true],
+    [one(`${text}}`).replace('"version":2', '"version":2.5'), false],
     [docWith('400.0', `${text}}`), true],
     [docWith('400.5', `${text}}`), false],
     [docWith('1e3', `${text}}`), true],

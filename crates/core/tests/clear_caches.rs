@@ -14,7 +14,7 @@ fn fixture(path: &str) -> Vec<u8> {
 
 /// Text in a subset font, JPEGs and an SVG with text: something in each
 /// cache (the CMYK JPEG in PDF/A).
-const DOC: &str = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+const DOC: &str = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
   "pages":[{"size":{"width":300,"height":300},"children":[
     {"type":"text","runs":[{"text":"Cached and cleared","font":"Inter-Regular","size":12}]},
     {"type":"image","src":"photo","style":{"width":80,"height":60}},

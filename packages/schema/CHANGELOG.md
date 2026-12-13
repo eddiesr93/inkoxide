@@ -1,9 +1,18 @@
 # Schema changelog
 
-Changes to the document format. Within schema version 1, changes are backwards compatible:
+Changes to the document format. Within a schema version, changes are backwards compatible:
 documents that were valid stay valid and render the same way, except to fix behaviour that was
-clearly wrong; such fixes are listed under **Fixed**. A breaking change would start schema
-version 2.
+clearly wrong; such fixes are listed under **Fixed**. A breaking change starts a new schema
+version.
+
+## Unreleased
+
+Document schema version 2 ([ADR 5](../../docs/adr/0005-schema-v2.md)). The engine reads version 2
+only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
+
+### Changed
+
+- **`version` is `2`.** The schema is `document.v2.json`.
 
 ## 2.8.0 - 2026-12-13
 

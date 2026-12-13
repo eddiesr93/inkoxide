@@ -56,7 +56,7 @@ test('pdfA writes PDF/A metadata and an output intent', () => {
   assert.match(one, /<pdfaid:part>1<\/pdfaid:part>/);
   assert.match(one, /\/CIDSet/);
   const veiled = JSON.stringify({
-    version: 1,
+    version: 2,
     pages: [{ size: { width: 10, height: 10 }, children: [{ type: 'box', style: { opacity: 0.5 } }] }],
   });
   assert.deepStrictEqual(ink.validate(veiled), []);
@@ -80,7 +80,7 @@ test('pdfA writes PDF/A metadata and an output intent', () => {
 test('tagged writes a structure tree, and pdfUA PDF/UA-1 or -2 or the first thing it lacks', () => {
   const doc = (meta, field = { name: 'agree', kind: 'checkbox', label: 'Agree' }) =>
     JSON.stringify({
-      version: 1,
+      version: 2,
       meta,
       pages: [
         {
@@ -220,7 +220,7 @@ test('images are passed per render', async () => {
 
 test('attachments are passed per render, and a missing one is named', async () => {
   const doc = JSON.stringify({
-    version: 1,
+    version: 2,
     attachments: [{ name: 'data.xml', src: 'xml', mimeType: 'text/xml' }],
     pages: [{ size: { width: 100, height: 100 } }],
   });
@@ -256,7 +256,7 @@ test('threads: 1 renders run side by side', { skip: wasm || availableParallelism
 
 test('validation errors are structured', async () => {
   const doc = JSON.stringify({
-    version: 1,
+    version: 2,
     fonts: [],
     pages: [
       {
@@ -407,7 +407,7 @@ test('out-of-range numeric options are INVALID_ARGUMENT, not converted', async (
 test('a span at the integer bound is INVALID_TABLE in every binding', () => {
   const table = (rows) =>
     JSON.stringify({
-      version: 1,
+      version: 2,
       pages: [
         {
           size: { width: 100, height: 100 },
@@ -434,7 +434,7 @@ test('a span at the integer bound is INVALID_TABLE in every binding', () => {
 test('validate without images still finds the problems after many image references', () => {
   const children = Array.from({ length: 100 }, () => ({ type: 'image', src: 'logo' }));
   children.push({ type: 'text', runs: [{ text: 'x', font: 'nope', size: 10 }] });
-  const doc = JSON.stringify({ version: 1, pages: [{ size: { width: 100, height: 100 }, children }] });
+  const doc = JSON.stringify({ version: 2, pages: [{ size: { width: 100, height: 100 }, children }] });
   const font = [['UNKNOWN_FONT', 'pages[0].children[100].runs[0].font']];
   assert.deepStrictEqual(
     ink.validate(doc).map((e) => [e.code, e.path]),
@@ -449,7 +449,7 @@ test('validate without images still finds the problems after many image referenc
 test('PDF/A-1b masks binary alpha, and flattenAlpha draws partial alpha on white', () => {
   const doc = (src) =>
     JSON.stringify({
-      version: 1,
+      version: 2,
       pages: [
         { size: { width: 100, height: 100 }, children: [{ type: 'image', src, style: { width: 50 } }] },
       ],
@@ -487,7 +487,7 @@ test('PDF/A-1b masks binary alpha, and flattenAlpha draws partial alpha on white
 
 test('validate reports images that do not decode', () => {
   const doc = JSON.stringify({
-    version: 1,
+    version: 2,
     pages: [{ size: { width: 100, height: 100 }, children: [{ type: 'image', src: 'logo' }] }],
   });
   const cut = { logo: images.logo.subarray(0, 60) };
@@ -540,7 +540,7 @@ test('engine failures are coded errors, never a crash', async () => {
   assert.ok(ink.renderSync(invoice).length > 0);
   const deep = '{"type":"box","children":['.repeat(5000) + ']}'.repeat(5000);
   await assert.rejects(
-    ink.render(`{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[${deep}]}]}`),
+    ink.render(`{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[${deep}]}]}`),
     ink.InkoxideError,
   );
   await assert.rejects(ink.render(new Uint8Array([0xff, 0x00, 0x13])), (e) => e.code === 'PARSE_ERROR');
@@ -608,7 +608,7 @@ test(
   { skip: !wasm },
   async () => {
     const doc = JSON.stringify({
-      version: 1,
+      version: 2,
       meta: { lang: 'de' },
       fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
       pages: [
@@ -639,7 +639,7 @@ test('the WebAssembly engine fetches the deferred fonts a document needs', { ski
   const noto = new URL('../../../fixtures/fonts/NotoSans-Regular.ttf', import.meta.url);
   const doc = (text) =>
     JSON.stringify({
-      version: 1,
+      version: 2,
       fonts: [
         { id: 'Inter-Regular', family: 'Inter' },
         { id: 'Deferred-Noto', family: 'Noto Sans' },
@@ -674,7 +674,7 @@ test(
     };
     const doc = (text) =>
       JSON.stringify({
-        version: 1,
+        version: 2,
         fonts: [
           { id: 'Inter-Bold', family: 'Inter', weight: 700 },
           { id: 'Deferred-Inter', family: 'Inter' },

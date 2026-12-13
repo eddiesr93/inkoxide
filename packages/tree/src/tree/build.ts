@@ -501,7 +501,7 @@ class Builder {
     for (const id of fallbackFonts) this.used.add(id);
     const fontIds = this.fontIds();
     const doc: Document = {
-      version: 1,
+      version: 2,
       ...(Object.keys(meta).length > 0 ? { meta } : {}),
       fonts: fontIds.map((id) => this.opts.fonts.decl(id)),
       ...(fallbackFonts.length > 0 ? { fallbackFonts } : {}),

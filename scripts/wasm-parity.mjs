@@ -120,7 +120,7 @@ for (const dir of ['fixtures/fonts/woff', 'fixtures/fonts/malformed', 'fixtures/
 for (const seed of seeds) {
   const id = `seed-${seed.slice(seed.lastIndexOf('/') + 1)}`;
   const doc = JSON.stringify({
-    version: 1,
+    version: 2,
     fonts: [{ id, family: 'Seed' }],
     pages: [
       {
@@ -167,7 +167,7 @@ const images = Object.fromEntries(
 );
 for (const [id, bytes] of Object.entries(images)) {
   const doc = JSON.stringify({
-    version: 1,
+    version: 2,
     fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
     pages: [
       { size: { width: 200, height: 200 }, children: [{ type: 'image', src: id, style: { width: 100 } }] },
@@ -218,7 +218,7 @@ sameRender(
 
 const page = (children, fonts = [{ id: 'Inter-Regular', family: 'Inter' }], extra = {}) =>
   JSON.stringify({
-    version: 1,
+    version: 2,
     fonts,
     ...extra,
     pages: [{ size: { width: 595, height: 842 }, children }],
@@ -257,7 +257,7 @@ const limits = {
   ],
   'shaped glyphs on every page': [
     JSON.stringify({
-      version: 1,
+      version: 2,
       fonts: doubling,
       pages: [{ size: { width: 595, height: 842 }, header: run('A', 'glyph-doubling'), children: tall }],
     }),

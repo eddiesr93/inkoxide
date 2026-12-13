@@ -99,7 +99,7 @@ fn dates_keep_the_sign_of_offsets_under_an_hour() {
         };
         assert_eq!(pdf_date(t), format!("D:20261012093000{zone}"));
     }
-    let doc = br#"{"version":1,"pages":[{"size":{"width":10,"height":10}}]}"#;
+    let doc = br#"{"version":2,"pages":[{"size":{"width":10,"height":10}}]}"#;
     let options = crate::RenderOptions::default()
         .with_creation_date("2026-10-12T09:30:00-00:30")
         .with_pdf_a(true);
@@ -123,7 +123,7 @@ fn dates_keep_the_sign_of_offsets_under_an_hour() {
 /// `children`, in order, rounded to points.
 fn annotation_rects(children: &str) -> Vec<[f32; 4]> {
     let doc = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{{"width":300,"height":300}},"children":[{children}]}}]}}"#
     );
     let options = crate::RenderOptions::default().with_compress(false);
@@ -202,7 +202,7 @@ fn a_link_reaches_past_its_box_by_its_slop() {
 #[test]
 fn the_content_stream_writes_non_finite_numbers_as_zero_and_bounds_the_rest() {
     let doc: crate::schema::Document =
-        serde_json::from_str(r#"{"version":1,"pages":[{"size":{"width":10,"height":10}}]}"#)
+        serde_json::from_str(r#"{"version":2,"pages":[{"size":{"width":10,"height":10}}]}"#)
             .unwrap();
     let store = crate::FontStore::new();
     let fonts = FontSet::load(&doc, &store).unwrap();
@@ -264,7 +264,7 @@ fn meta_sets_the_producer_page_mode_and_page_layout() {
             ""
         };
         let doc = format!(
-            r#"{{"version":1,"meta":{meta},"pages":[{{"size":{{"width":10,"height":10}},"children":[{child}]}}]}}"#
+            r#"{{"version":2,"meta":{meta},"pages":[{{"size":{{"width":10,"height":10}},"children":[{child}]}}]}}"#
         );
         let options = crate::RenderOptions::default().with_pdf_a(pdf_a);
         let pdf = crate::render(
@@ -303,7 +303,7 @@ fn meta_sets_the_producer_page_mode_and_page_layout() {
 /// A document in Inter, its font store and an empty 100 pt page.
 fn inter_page() -> (crate::schema::Document, crate::FontStore, PageContent) {
     let doc: crate::schema::Document = serde_json::from_str(
-        r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+        r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
             "pages":[{"size":{"width":100,"height":100}}]}"#,
     )
     .unwrap();

@@ -51,7 +51,7 @@ LONG = (
 )
 
 doc = {
-    "version": 1,
+    "version": 2,
     "meta": {"title": "Accessible document", "lang": "en", "author": "Inkoxide"},
     "fonts": common.FONTS,
     "pages": [

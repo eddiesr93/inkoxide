@@ -1175,7 +1175,7 @@ mod tests {
             let bytes = crate::test_fixtures::fixture(&format!("fonts/{file}"));
             store.register(id, bytes).unwrap();
         }
-        let json = r#"{"version":1,"fonts":[{"id":"colr","family":"a"},{"id":"cbdt","family":"b"},
+        let json = r#"{"version":2,"fonts":[{"id":"colr","family":"a"},{"id":"cbdt","family":"b"},
             {"id":"sbix","family":"c"},{"id":"fanout","family":"d"},{"id":"fanout-empty","family":"e"},
             {"id":"svg","family":"f"}],"pages":[]}"#;
         let doc: crate::schema::Document = serde_json::from_str(json).unwrap();

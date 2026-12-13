@@ -84,7 +84,7 @@ def img(src, fit="fill", alt=None, **style):
 row = lambda *c: {"type": "box", "style": {"flexDirection": "row", "gap": 16, "margin": {"bottom": 16}}, "children": list(c)}
 
 doc = {
-    "version": 1,
+    "version": 2,
     "meta": {"title": "Images"},
     "fonts": [{"id": "Inter-Regular", "family": "Inter", "weight": 400, "style": "normal"}],
     "pages": [

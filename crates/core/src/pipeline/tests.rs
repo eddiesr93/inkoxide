@@ -21,7 +21,7 @@ fn store() -> FontStore {
 fn doc(pages: u32, footer: &str) -> String {
     let flow = f32::from(u16::try_from(pages).unwrap()) * H - 1.0;
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
             {{"id":"NotoSansHebrew-Regular","family":"Noto Sans Hebrew"}}],
             "fallbackFonts":["Inter-Regular"],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"footer":{footer},
@@ -355,7 +355,7 @@ const M: f32 = 10.0;
 fn with_fixed(pages: u32, fixed: &str) -> String {
     let flow = f32::from(u16::try_from(pages).unwrap()) * (H - 2.0 * M) - 1.0;
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":{M},"right":{M},"bottom":{M},"left":{M}}},
             "children":[{fixed},{{"type":"box","style":{{"height":{flow}}}}}]}}]}}"#
@@ -488,7 +488,7 @@ fn collapsed_borders_keep_their_style() {
     };
     let table = |a: &str, b: &str| {
         format!(
-            r#"{{"version":1,"pages":[{{"size":{{"width":200,"height":100}},"children":[
+            r#"{{"version":2,"pages":[{{"size":{{"width":200,"height":100}},"children":[
                 {{"type":"table","columns":[{{"width":50}},{{"width":50}}],"rows":[{{"cells":[{},{}]}}]}}]}}]}}"#,
             cell(a),
             cell(b)
@@ -712,7 +712,7 @@ fn fixed_nodes_inside_a_node_left_out_of_a_page_are_left_out_there() {
 #[test]
 fn header_rows_as_tall_as_a_page_are_not_painted_again() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},
             "margin":{{"top":{M},"right":{M},"bottom":{M},"left":{M}}},
             "children":[{{"type":"table","columns":[{{"width":"1fr"}}],"headerRows":1,"rows":[
               {{"cells":[{{"style":{{"height":85,"backgroundColor":[0.1,0,0,1]}}}}]}},
@@ -791,7 +791,7 @@ fn ids_and_bookmarks_in_overlays_point_at_the_first_page() {
 fn in_flow(before: u32, child: &str) -> String {
     let filler = f32::from(u16::try_from(before).unwrap()) * H;
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},
             "children":[{{"type":"box","style":{{"height":{filler}}}}},{child}]}}]}}"#
     )
@@ -829,7 +829,7 @@ fn flow_page_numbers_take_their_own_width() {
 fn page_numbers_can_bring_flow_text_back_a_page() {
     let text = page_n_of_m(r#""width":70"#);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},
             "children":[{{"type":"box","style":{{"height":{}}}}},{text}]}}]}}"#,
         H - 13.0
@@ -888,7 +888,7 @@ fn a_run_shows_the_page_of_a_node() {
     let toc = text_node("", &[word("A "), page_of("a"), word(" B "), page_of("b")]);
     let filler = |pages: f32| format!(r#"{{"type":"box","style":{{"height":{}}}}}"#, pages * H);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[
             {{"size":{{"width":{W},"height":{H}}},"children":[{toc},{},{}]}},
             {{"size":{{"width":{W},"height":{H}}},"footer":{},"children":[{},{}]}}]}}"#,
         filler(2.0),
@@ -931,7 +931,7 @@ fn the_page_of_a_node_is_where_the_numbers_shown_leave_it() {
         &[word("Page "), page_of("t"), word(" of "), page_of("t")],
     );
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},
             "children":[{toc},{{"type":"box","style":{{"height":{}}}}},{}]}}]}}"#,
         H - 26.0,
@@ -977,7 +977,7 @@ fn bookmark(title: &str, level: u8) -> String {
 /// A document with the header `header` over the flow `children`.
 fn with_header(header: &str, children: &[String]) -> String {
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
             {{"id":"NotoSansHebrew-Regular","family":"Noto Sans Hebrew"}}],
             "fallbackFonts":["Inter-Regular","NotoSansHebrew-Regular"],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"header":{header},
@@ -1075,7 +1075,7 @@ fn an_overlay_shows_the_title_of_the_current_bookmark() {
     );
     let footer = text_node("", &[title_of(1, "Inter-Regular")]);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"footer":{footer},
             "children":[{overlay},{},{}]}}]}}"#,
         page_box(""),
@@ -1093,7 +1093,7 @@ fn leader(pattern: &str) -> String {
 /// A page of the text nodes `texts` in a box `width` wide.
 fn in_box(width: f32, texts: &[String]) -> String {
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"width":{width}}},"children":[{}]}}]}}]}}"#,
         texts.join(",")
@@ -1167,7 +1167,7 @@ fn a_leader_takes_no_room_of_its_own() {
     let plain = text_node("", &[word("Ab"), word("7")]);
     let row = |text: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"flexDirection":"row"}},"children":[{text}]}}]}}]}}"#
         )
@@ -1216,7 +1216,7 @@ fn ops_with_logo(json: &str) -> Vec<Vec<Op>> {
 #[test]
 fn an_svg_without_a_size_is_laid_out_without_its_text() {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"image","src":"svg","style":{{"alignSelf":"flex-start"}}}}]}}]}}"#
     );
@@ -1258,7 +1258,7 @@ fn an_svg_without_a_size_is_laid_out_without_its_text() {
 #[test]
 fn a_background_image_fills_the_padding_box_under_the_borders() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"height":150,"padding":{{"top":5,"left":5}},
               "backgroundColor":[0,1,0,1],"borderWidth":{{"top":2,"right":2,"bottom":2,"left":2}},
               "borderColor":{{"top":[0,0,1,1],"right":[0,0,1,1],"bottom":[0,0,1,1],"left":[0,0,1,1]}},
@@ -1318,7 +1318,7 @@ fn a_background_image_fills_the_padding_box_under_the_borders() {
 #[test]
 fn a_box_without_a_background_image_paints_no_image() {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
+        r#"{{"version":2,"pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"height":50,"backgroundColor":[0,1,0,1]}}}}]}}]}}"#
     );
     let pages = ops_with_logo(&json);
@@ -1345,7 +1345,7 @@ fn emoji_ops_in(
         store.register(id, bytes).unwrap();
     }
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
             {{"id":"EmojiTest-COLR","family":"Emoji"}},{{"id":"EmojiTest-CBDT","family":"Emoji Bitmap"}},
             {{"id":"NotoSans-Regular","family":"Noto Sans"}}],
             "fallbackFonts":["{fallback}"],
@@ -1392,7 +1392,7 @@ fn colour_glyphs_take_the_colour_of_their_run() {
     ]
     .join(",");
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
             {{"id":"EmojiTest-COLR","family":"Emoji"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"text","runs":[{runs}]}}]}}]}}"#
@@ -1551,7 +1551,7 @@ fn text_without_colour_fonts_paints_no_spans() {
 #[test]
 fn superscripts_and_subscripts_are_painted_off_the_baseline() {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
               {{"type":"text","runs":[
                 {{"text":"x","font":"Inter-Regular","size":10}},
@@ -1591,7 +1591,7 @@ fn justified_pretty_lines_are_painted_within_their_box() {
         which has seen so much, was astonished whenever it shone in her face.";
     let json = |wrap: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":400}},"margin":{{"left":20,"right":20}},"children":[
               {{"type":"text","style":{{"textAlign":"justify","textWrap":"{wrap}"}},
                 "runs":[{{"text":"{prose}","font":"Inter-Regular","size":10}}]}}]}}]}}"#
@@ -1616,7 +1616,7 @@ fn justified_pretty_lines_are_painted_within_their_box() {
 #[test]
 fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"text","style":{{"lineHeight":1}},"runs":[
               {{"text":"ab","font":"Inter-Regular","size":10}},
@@ -1662,7 +1662,7 @@ fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
 fn inline_images_follow_the_visual_order_of_right_to_left_text() {
     let paint = |direction: &str, words: [&str; 2]| {
         let json = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Hebrew","family":"Hebrew"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Hebrew","family":"Hebrew"}}],
                 "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
                 {{"type":"text","style":{{"direction":"{direction}"}},"runs":[
                   {{"text":"{}","font":"Hebrew","size":10}},
@@ -1723,7 +1723,7 @@ fn inline_images_follow_the_visual_order_of_right_to_left_text() {
 #[test]
 fn a_hyphen_follows_its_word_in_the_words_direction() {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Hebrew","family":"Hebrew"}},{{"id":"Inter","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Hebrew","family":"Hebrew"}},{{"id":"Inter","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"box","style":{{"width":60}},"children":[
               {{"type":"text","style":{{"direction":"rtl"}},"runs":[
@@ -1770,7 +1770,7 @@ fn a_hyphen_follows_its_word_in_the_words_direction() {
 #[test]
 fn debug_outlines_box_inline_images_where_they_are_drawn() {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"text","debug":true,"style":{{"lineHeight":1}},"runs":[
               {{"text":"ab","font":"Inter-Regular","size":10}},
@@ -1839,7 +1839,7 @@ fn text_beside_a_float_is_painted_beside_it_and_the_float_over_backgrounds() {
     let words = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod \
         tempor incididunt ut labore et dolore magna aliqua.";
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":400}},"children":[
               {{"type":"box","style":{{"float":"left","width":60,"height":30,"backgroundColor":[1,0,0,1]}}}},
               {{"type":"text","style":{{"backgroundColor":[0,0,1,1]}},
@@ -1872,7 +1872,7 @@ fn inline_images_beside_a_float_sit_in_its_line_boxes() {
     let image = r#"{"font":"Inter-Regular","size":10,"image":{"src":"logo","height":12}}"#;
     let runs = [image; 12].join(r#",{"text":" word ","font":"Inter-Regular","size":10},"#);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":{W},"height":400}},"children":[
               {{"type":"box","style":{{"float":"left","width":60,"height":30,"backgroundColor":[1,0,0,1]}}}},
               {{"type":"text","runs":[{runs}]}}]}}]}}"#
@@ -1898,7 +1898,7 @@ fn right_to_left_text_beside_floats_starts_at_the_right_of_each_line_box() {
         tempor incididunt ut labore et dolore magna aliqua.";
     for (side, left, right) in [("right", 0.0, W - 50.0), ("left", 50.0, W)] {
         let json = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                 "pages":[{{"size":{{"width":{W},"height":400}},"children":[
                   {{"type":"box","style":{{"float":"{side}","width":50,"height":30}}}},
                   {{"type":"text","style":{{"direction":"rtl"}},

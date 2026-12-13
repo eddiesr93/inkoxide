@@ -1,6 +1,6 @@
 # Schema examples
 
-Complete documents for schema version 1. Each one validates and renders
+Complete documents for schema version 2. Each one validates and renders
 as is, once the fonts it declares and the images it names are
 registered: the files of `fixtures/fonts/` and `fixtures/images/`, under
 their names without the extension (`Inter-Regular`, `logo`), as
@@ -25,7 +25,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "fonts": [{"id": "Inter-Regular", "family": "Inter"}],
   "pages": [
     {
@@ -55,7 +55,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "meta": {
     "title": "Invoice INV-0001",
     "author": "Example Ltd",
@@ -373,7 +373,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "meta": {"title": "Quarterly report", "lang": "en"},
   "fonts": [
     {"id": "Inter-Regular", "family": "Inter"},
@@ -677,7 +677,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "meta": {"title": "Expense claim", "lang": "en"},
   "fonts": [
     {"id": "Inter-Regular", "family": "Inter"},
@@ -961,7 +961,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "meta": {"title": "Field notes, autumn issue", "lang": "en"},
   "fonts": [
     {"id": "Inter-Regular", "family": "Inter"},
@@ -1127,7 +1127,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "meta": {"title": "Harbour Café menu", "lang": "en"},
   "fonts": [
     {"id": "Inter-Regular", "family": "Inter"},

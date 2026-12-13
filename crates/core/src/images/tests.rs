@@ -280,7 +280,7 @@ fn painted(node: &str) -> (Xywh, Option<Xywh>) {
 fn painted_ops(node: &str) -> Vec<crate::paint::Op> {
     use crate::paint::ContentCtx;
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":200,"height":200}},"children":[{node}]}}]}}"#
+        r#"{{"version":2,"pages":[{{"size":{{"width":200,"height":200}},"children":[{node}]}}]}}"#
     );
     let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
     let mut store = ImageStore::new();
@@ -497,7 +497,7 @@ fn object_positions_at_the_bounds_render_finite_numbers() {
         }
     }
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":300,"height":300}},"children":[{}]}}]}}"#,
+        r#"{{"version":2,"pages":[{{"size":{{"width":300,"height":300}},"children":[{}]}}]}}"#,
         nodes.join(",")
     );
     let options = crate::RenderOptions::default().with_compress(false);
@@ -587,7 +587,7 @@ fn probes_and_decodes_gif_and_webp() {
 /// two emoji with the same bytes under two ids.
 #[test]
 fn emoji_images_are_deduplicated_with_the_document_s() {
-    let json = r#"{"version":1,"emojiImages":{"😀":"logo","👍":"copy","❤":"other"},
+    let json = r#"{"version":2,"emojiImages":{"😀":"logo","👍":"copy","❤":"other"},
         "pages":[{"size":{"width":100,"height":100},"children":[{"type":"image","src":"logo"}]}]}"#;
     let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
     let mut store = ImageStore::new();
@@ -620,7 +620,7 @@ fn images_with_equal_hashes_stay_apart() {
     };
     assert_ne!(size("logo"), size("other"));
 
-    let json = r#"{"version":1,"pages":[{"size":{"width":100,"height":100},"children":[
+    let json = r#"{"version":2,"pages":[{"size":{"width":100,"height":100},"children":[
         {"type":"image","src":"logo"},{"type":"image","src":"other"}]}]}"#;
     let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
     let set = ImageSet::load(&doc.pages, &store, &ImageCrateDecoder).unwrap();
@@ -630,7 +630,7 @@ fn images_with_equal_hashes_stay_apart() {
         assert_eq!((image.width, image.height), size(id), "{id}");
     }
 
-    let json = r#"{"version":1,"emojiImages":{"😀":"other"},
+    let json = r#"{"version":2,"emojiImages":{"😀":"other"},
         "pages":[{"size":{"width":100,"height":100},"children":[{"type":"image","src":"logo"}]}]}"#;
     let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
     let mut set = ImageSet::load(&doc.pages, &store, &ImageCrateDecoder).unwrap();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates docs/SCHEMA.md from packages/schema/document.v1.json, and
+"""Generates docs/SCHEMA.md from packages/schema/document.v2.json, and
 checks that its table of validation codes lists exactly the codes of
 `ValidationCode` (crates/core/src/error.rs).
 
@@ -12,12 +12,12 @@ import re
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-schema = json.loads((root / "packages/schema/document.v1.json").read_text())
+schema = json.loads((root / "packages/schema/document.v2.json").read_text())
 defs = schema["$defs"]
 
 INTRO = """# Document schema v1
 
-> Generated from [`packages/schema/document.v1.json`](../packages/schema/document.v1.json) by
+> Generated from [`packages/schema/document.v2.json`](../packages/schema/document.v2.json) by
 > `scripts/gen-schema-doc.py`. Do not edit by hand; edit the schema and
 > regenerate. Behavioural notes live in the schema `description`s and in
 > [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -96,7 +96,7 @@ INTRO = """# Document schema v1
 | Code | Meaning |
 |---|---|
 | `PARSE_ERROR` | Input is not well-formed JSON or MessagePack |
-| `UNSUPPORTED_VERSION` | `version` is not `1` |
+| `UNSUPPORTED_VERSION` | `version` is not `2`; a version 1 document needs Inkoxide 1.x |
 | `UNKNOWN_FIELD` | Property not allowed at this position |
 | `MISSING_FIELD` | Required property missing |
 | `INVALID_TYPE` | Wrong JSON type |

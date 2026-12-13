@@ -1,4 +1,4 @@
-import schema from '@inkoxide/schema/document.v1.json' with { type: 'json' };
+import schema from '@inkoxide/schema/document.v2.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 
 import {
