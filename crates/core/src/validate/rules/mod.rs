@@ -31,7 +31,8 @@ use crate::{AttachmentStore, FontStore, ImageStore};
 /// Stop collecting after this many problems; the rest is usually noise.
 pub(crate) const MAX_ERRORS: usize = 100;
 
-/// Largest page edge PDF viewers accept (200 in, PDF 1.6+ user unit aside).
+/// Largest page edge PDF viewers accept (200 in, PDF 1.6+ user unit aside):
+/// the one length bound tighter than [`MAX_NUMBER`].
 pub(crate) const MAX_PAGE_EDGE: f32 = 14_400.0;
 
 /// Largest percentage either way, as a fraction (10000 %), wherever a
@@ -269,12 +270,8 @@ pub(crate) const MAX_EMOJI_IMAGES: usize = 4096;
 pub(crate) const MAX_EMOJI_SEQUENCE: usize = 64;
 /// Thickest `decorationThickness`, in points.
 pub(crate) const MAX_DECORATION_THICKNESS: f32 = 100.0;
-/// Largest `letterSpacing` either way, in points.
-pub(crate) const MAX_LETTER_SPACING: f32 = 1000.0;
 /// Largest `lineHeight` multiplier.
 pub(crate) const MAX_LINE_HEIGHT: f32 = 100.0;
-/// Largest `textIndent` either way, in points.
-pub(crate) const MAX_TEXT_INDENT: f32 = 10_000.0;
 /// Largest `hyphenationPenalty`: from it on, a hyphenation point is no
 /// break (TeX's infinite penalty).
 pub(crate) const MAX_HYPHENATION_PENALTY: f32 = 10_000.0;

@@ -248,7 +248,8 @@ test('images take objectFit and an [x, y] objectPosition', () => {
     [{ objectPosition: ['left'] }, false],
     [{ objectPosition: ['left', 'top', 'center'] }, false],
     [{ objectPosition: { x: 'left', y: 'top' } }, false],
-    [{ objectPosition: [14401, 0] }, false],
+    [{ objectPosition: [1000000, 0] }, true],
+    [{ objectPosition: [1000001, 0] }, false],
   ]) {
     assert.strictEqual(agree({ type: 'image', src: 'logo', ...props }), ok, JSON.stringify(props));
     assert.strictEqual(

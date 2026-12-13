@@ -16,6 +16,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   page's `"margin": 36`.
 - **CSS colours in documents:** every colour of the document format takes a CSS colour string
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
+- **One bound for lengths** in documents: `letterSpacing`, `textIndent`, inline image sizes and
+  positions in points go to ±1000000, as other lengths do. A page's size keeps its 14400.
 
 ### Changed
 

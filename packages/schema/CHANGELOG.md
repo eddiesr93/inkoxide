@@ -16,6 +16,10 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
   page's `margin` take one value as well as an object of sides.
 - **CSS colours:** every colour also takes a CSS colour string: `#rgb`, `#rgba`, `#rrggbb`,
   `#rrggbbaa`, `rgb()` or `rgba()`, with channels past their range clamped, as in CSS.
+- **One bound for lengths:** `letterSpacing`, `textIndent`, a run's `verticalAlign` in points, an
+  inline image's `width` and `height` and `objectPosition` in points take any length within
+  ±1000000, as other lengths do (were ±1000, ±10000 and 14400). Only a page's `size` keeps the
+  14400 that PDF viewers take (`PageLength`).
 
 ### Changed
 

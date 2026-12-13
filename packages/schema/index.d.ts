@@ -4,6 +4,13 @@
  */
 export type Id = string;
 /**
+ * A page side in points, more than 0 and at most 14400 (200 inches), the largest page PDF viewers take.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "PageLength".
+ */
+export type PageLength = number;
+/**
  * One value for every side, or one per side (a missing side is 0).
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -330,6 +337,13 @@ export type TransformOp =
       skew?: never;
     };
 /**
+ * A length in points, within ±1000000: the bound of every length but a page's.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Points".
+ */
+export type Points = number;
+/**
  * Link target. `#id` jumps to the top of the first node with that `id` in the page body (the flow or an overlay): a node in a header or footer, or hidden by `display: none`, is not a destination (`UNKNOWN_ANCHOR` if there is none). Anything else must be an absolute URI with a scheme (`https:`, `mailto:`, …) and opens in the viewer. `javascript:` is rejected.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -391,7 +405,7 @@ export type ImageBytes = string;
  */
 export type ObjectFit = 'fill' | 'contain' | 'cover' | 'none';
 /**
- * Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
+ * Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Percentages are within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
  *
  * @minItems 2
  * @maxItems 2
@@ -400,8 +414,8 @@ export type ObjectFit = 'fill' | 'contain' | 'cover' | 'none';
  * via the `definition` "ObjectPosition".
  */
 export type ObjectPosition = [
-  ('left' | 'center' | 'right') | number | Percent,
-  ('top' | 'center' | 'bottom') | number | Percent
+  ('left' | 'center' | 'right') | Points | Percent,
+  ('top' | 'center' | 'bottom') | Points | Percent
 ];
 /**
  * A flexible size, a share of the free space, of at most 1000000fr, like `"1fr"`.
@@ -775,8 +789,8 @@ export interface PageSpec {
  * via the `definition` "Size".
  */
 export interface Size {
-  width: number;
-  height: number;
+  width: PageLength;
+  height: PageLength;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema
@@ -972,7 +986,7 @@ export interface Style {
   /**
    * text nodes only; indent of the first line in points (negative: hanging indent)
    */
-  textIndent?: number;
+  textIndent?: Points;
   /**
    * text nodes only; base direction of the paragraph (`auto`: from its first strong character). Right-to-left runs are reordered with the Unicode bidi algorithm in any direction.
    */
@@ -1156,7 +1170,7 @@ export interface TextRun {
   font: Id;
   size: number;
   color?: Color;
-  letterSpacing?: number;
+  letterSpacing?: Points;
   decoration?: 'none' | 'underline' | 'line-through';
   /**
    * Default: the run colour.
@@ -1200,7 +1214,7 @@ export interface TextRun {
    */
   verticalAlign?:
     | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
-    | number;
+    | Points;
   /**
    * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
    */

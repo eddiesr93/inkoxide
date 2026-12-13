@@ -1895,8 +1895,8 @@ fn image_object_position_is_bounded() {
         ))
     };
     for ok in [
-        r"[14400,-14400]",
-        r"[-14400,14400]",
+        r"[1000000,-1000000]",
+        r"[-1000000,1000000]",
         r#"["10000%","-10000%"]"#,
         r#"["-10000%","10000%"]"#,
         r#"["9999.99%",0]"#,
@@ -1904,8 +1904,8 @@ fn image_object_position_is_bounded() {
         assert_eq!(run(&image(ok)), vec![], "{ok}");
     }
     for (bad, field) in [
-        (r#"[14400.5,"center"]"#, "[0]"),
-        (r#"["center",-20000]"#, "[1]"),
+        (r#"[1000000.5,"center"]"#, "[0]"),
+        (r#"["center",-2000000]"#, "[1]"),
         (r#"[1e30,"center"]"#, "[0]"),
         (r#"["10000.5%","center"]"#, "[0]"),
         (r#"["center","-99999%"]"#, "[1]"),
@@ -1926,7 +1926,7 @@ fn image_object_position_is_bounded() {
             "{bad}"
         );
     }
-    let errs = run(&image(r#"["-20000%",20000]"#));
+    let errs = run(&image(r#"["-20000%",2000000]"#));
     let paths: Vec<_> = errs.iter().map(|e| (e.code, e.path.as_str())).collect();
     assert_eq!(
         paths,
@@ -2418,7 +2418,7 @@ fn background_images_are_checked_like_images() {
             format!("{p}.repeat"),
         ),
         (
-            r#"{"src":"logo","objectPosition":[20000,"center"]}"#,
+            r#"{"src":"logo","objectPosition":[2000000,"center"]}"#,
             C::OutOfRange,
             format!("{p}.objectPosition[0]"),
         ),
@@ -2746,9 +2746,9 @@ fn image_runs_are_checked() {
     let p = "pages[0].children[0].runs[0]";
     for ok in [
         r#","image":{"src":"logo"}"#,
-        r#","image":{"src":"logo","width":14400,"height":0.5,"objectFit":"cover","alt":"A logo"}"#,
+        r#","image":{"src":"logo","width":1000000,"height":0.5,"objectFit":"cover","alt":"A logo"}"#,
         r#","image":{"src":"logo"},"verticalAlign":"middle""#,
-        r#","image":{"src":"logo"},"verticalAlign":-14400"#,
+        r#","image":{"src":"logo"},"verticalAlign":-1000000"#,
         r#","image":{"src":"logo"},"verticalAlign":"super""#,
         r#","text":"x","verticalAlign":"sub""#,
     ] {
@@ -2777,7 +2777,7 @@ fn image_runs_are_checked() {
             format!("{p}.image.width"),
         ),
         (
-            r#","image":{"src":"logo","height":14401}"#.into(),
+            r#","image":{"src":"logo","height":1000001}"#.into(),
             C::OutOfRange,
             format!("{p}.image.height"),
         ),
@@ -2787,7 +2787,7 @@ fn image_runs_are_checked() {
             format!("{p}.image.alt"),
         ),
         (
-            r#","image":{"src":"logo","objectPosition":[20000,"center"]}"#.into(),
+            r#","image":{"src":"logo","objectPosition":[2000000,"center"]}"#.into(),
             C::OutOfRange,
             format!("{p}.image.objectPosition[0]"),
         ),
@@ -2797,7 +2797,7 @@ fn image_runs_are_checked() {
             format!("{p}.verticalAlign"),
         ),
         (
-            r#","image":{"src":"logo"},"verticalAlign":14401"#.into(),
+            r#","image":{"src":"logo"},"verticalAlign":1000001"#.into(),
             C::OutOfRange,
             format!("{p}.verticalAlign"),
         ),
