@@ -305,7 +305,7 @@ impl<T: Default> From<[T; 4]> for Edges<T> {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct PageSpec {
     pub size: Size,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de::edges")]
     pub margin: Edges<f32>,
     #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
@@ -929,6 +929,7 @@ pub struct TextRun {
     pub link: Option<String>,
     /// How far the link's clickable area reaches past the run's part of
     /// each line, in points per side (boxed: rare).
+    #[serde(default, deserialize_with = "de::opt_boxed_edges")]
     pub link_slop: Option<Box<Edges<f32>>>,
     /// Overrides the paragraph's `hyphenate` for this run's words.
     pub hyphenate: Option<bool>,
@@ -1313,8 +1314,9 @@ pub struct GridPlacement {
     pub span: Option<u16>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// A value per side, each optional. A document writes one value for every
+/// side, or an object of `top`, `right`, `bottom` and `left`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct OptEdges<T> {
     pub top: Option<T>,
     pub right: Option<T>,

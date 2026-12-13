@@ -153,6 +153,9 @@ function sameColor(a: SchemaColor | undefined, b: SchemaColor | undefined): bool
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 
+/** A page's margin as the builder writes it: one value per side. */
+type PageMargin = Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
+
 /** An emoji sequence (Unicode's RGI emoji); the `v` flag is built at run time for the ES2023 target. */
 const EMOJI = new RegExp('\\p{RGI_Emoji}', 'gv');
 
@@ -550,14 +553,15 @@ class Builder {
       | Length
       | Partial<Record<'top' | 'right' | 'bottom' | 'left', Length>>
       | undefined;
+    let margin: PageMargin | undefined;
     if (typeof m === 'number' || typeof m === 'string') {
       const v = this.length(inst, 'margin', m, units);
-      spec.margin = { top: v, right: v, bottom: v, left: v };
+      margin = { top: v, right: v, bottom: v, left: v };
     } else if (m) {
-      spec.margin = {};
+      margin = {};
       for (const k of ['top', 'right', 'bottom', 'left'] as const) {
         const v = m[k];
-        if (v !== undefined) spec.margin[k] = this.length(inst, 'margin', v, units);
+        if (v !== undefined) margin[k] = this.length(inst, 'margin', v, units);
       }
     }
     const pad = {
@@ -568,10 +572,11 @@ class Builder {
     };
     for (const k of ['top', 'right', 'bottom', 'left'] as const) {
       const v = pad[k];
-      if (v === undefined || spec.margin?.[k] !== undefined) continue;
+      if (v === undefined || margin?.[k] !== undefined) continue;
       const pt = typeof v === 'number' ? v : round((Number.parseFloat(v) * size.width) / 100);
-      spec.margin = { ...spec.margin, [k]: pt };
+      margin = { ...margin, [k]: pt };
     }
+    if (margin) spec.margin = margin;
     if (own.backgroundColor !== undefined) {
       spec.backgroundColor = onWhite(resolveColor(own.backgroundColor, ctx.color));
     }
@@ -587,7 +592,7 @@ class Builder {
             child,
             ctx,
             child.children,
-            bandDefaults(spec.margin, key, this.styleOf(child, ctx)),
+            bandDefaults(margin, key, this.styleOf(child, ctx)),
           );
         } finally {
           this.band = undefined;
@@ -1744,7 +1749,7 @@ export function buildTree(container: Container, opts: BuildOptions): BuildResult
  * right padding = the page margin) and are centred vertically in their band
  * (the top margin for the header, the bottom one for the footer).
  */
-function bandDefaults(margin: PageSpec['margin'], key: 'header' | 'footer', own: FlatStyle): FlatStyle {
+function bandDefaults(margin: PageMargin | undefined, key: 'header' | 'footer', own: FlatStyle): FlatStyle {
   const out: FlatStyle = {};
   if (margin?.left) out.paddingLeft = margin.left;
   if (margin?.right) out.paddingRight = margin.right;

@@ -12,6 +12,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **One value for every side** in documents: `"padding": 8`, `"borderColor": "#e5e7eb"`, a
+  page's `"margin": 36`.
 - **CSS colours in documents:** every colour of the document format takes a CSS colour string
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
 

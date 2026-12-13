@@ -412,77 +412,108 @@
       }
     },
     "EdgesNumber": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "top": {
+      "description": "One value for every side, or one per side (a missing side is 0).",
+      "oneOf": [
+        {
           "$ref": "#/$defs/NonNegative"
         },
-        "right": {
-          "$ref": "#/$defs/NonNegative"
-        },
-        "bottom": {
-          "$ref": "#/$defs/NonNegative"
-        },
-        "left": {
-          "$ref": "#/$defs/NonNegative"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/NonNegative"
+            },
+            "right": {
+              "$ref": "#/$defs/NonNegative"
+            },
+            "bottom": {
+              "$ref": "#/$defs/NonNegative"
+            },
+            "left": {
+              "$ref": "#/$defs/NonNegative"
+            }
+          }
         }
-      }
+      ]
     },
     "EdgesLengthPercent": {
-      "description": "Padding: a `NonNegativeLengthPercent` per side.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "top": {
+      "description": "Padding: one `NonNegativeLengthPercent` for every side, or one per side.",
+      "oneOf": [
+        {
           "$ref": "#/$defs/NonNegativeLengthPercent"
         },
-        "right": {
-          "$ref": "#/$defs/NonNegativeLengthPercent"
-        },
-        "bottom": {
-          "$ref": "#/$defs/NonNegativeLengthPercent"
-        },
-        "left": {
-          "$ref": "#/$defs/NonNegativeLengthPercent"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/NonNegativeLengthPercent"
+            },
+            "right": {
+              "$ref": "#/$defs/NonNegativeLengthPercent"
+            },
+            "bottom": {
+              "$ref": "#/$defs/NonNegativeLengthPercent"
+            },
+            "left": {
+              "$ref": "#/$defs/NonNegativeLengthPercent"
+            }
+          }
         }
-      }
+      ]
     },
     "EdgesLength": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "top": {
+      "description": "One `Length` for every side, or one per side.",
+      "oneOf": [
+        {
           "$ref": "#/$defs/Length"
         },
-        "right": {
-          "$ref": "#/$defs/Length"
-        },
-        "bottom": {
-          "$ref": "#/$defs/Length"
-        },
-        "left": {
-          "$ref": "#/$defs/Length"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/Length"
+            },
+            "right": {
+              "$ref": "#/$defs/Length"
+            },
+            "bottom": {
+              "$ref": "#/$defs/Length"
+            },
+            "left": {
+              "$ref": "#/$defs/Length"
+            }
+          }
         }
-      }
+      ]
     },
     "EdgesColor": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "top": {
+      "description": "One colour for every side, or one per side.",
+      "oneOf": [
+        {
           "$ref": "#/$defs/Color"
         },
-        "right": {
-          "$ref": "#/$defs/Color"
-        },
-        "bottom": {
-          "$ref": "#/$defs/Color"
-        },
-        "left": {
-          "$ref": "#/$defs/Color"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/Color"
+            },
+            "right": {
+              "$ref": "#/$defs/Color"
+            },
+            "bottom": {
+              "$ref": "#/$defs/Color"
+            },
+            "left": {
+              "$ref": "#/$defs/Color"
+            }
+          }
         }
-      }
+      ]
     },
     "PageSpec": {
       "description": "A page template. Its content flows across as many physical pages as needed.",

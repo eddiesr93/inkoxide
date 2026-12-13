@@ -4,6 +4,20 @@
  */
 export type Id = string;
 /**
+ * One value for every side, or one per side (a missing side is 0).
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "EdgesNumber".
+ */
+export type EdgesNumber =
+  | NonNegative
+  | {
+      top?: NonNegative;
+      right?: NonNegative;
+      bottom?: NonNegative;
+      left?: NonNegative;
+    };
+/**
  * A non-negative number of at most 1000000.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -59,6 +73,34 @@ export type NonNegativePercent = string;
  * via the `definition` "NonNegativeLengthPercent".
  */
 export type NonNegativeLengthPercent = number | NonNegativePercent;
+/**
+ * Padding: one `NonNegativeLengthPercent` for every side, or one per side.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "EdgesLengthPercent".
+ */
+export type EdgesLengthPercent =
+  | NonNegativeLengthPercent
+  | {
+      top?: NonNegativeLengthPercent;
+      right?: NonNegativeLengthPercent;
+      bottom?: NonNegativeLengthPercent;
+      left?: NonNegativeLengthPercent;
+    };
+/**
+ * One `Length` for every side, or one per side.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "EdgesLength".
+ */
+export type EdgesLength =
+  | Length
+  | {
+      top?: Length;
+      right?: Length;
+      bottom?: Length;
+      left?: Length;
+    };
 /**
  * Points (within ±1000000), a percentage of the containing block (within ±10000%), or "auto". A percentage height needs a containing block with a definite height, as in CSS: a child of the page takes it of the page content height; in a header or footer, or in a box whose height is not set, it is `auto`.
  *
@@ -187,6 +229,20 @@ export type ShapeOutside =
  * via the `definition` "LengthPercent".
  */
 export type LengthPercent = number | Percent;
+/**
+ * One colour for every side, or one per side.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "EdgesColor".
+ */
+export type EdgesColor =
+  | Color
+  | {
+      top?: Color;
+      right?: Color;
+      bottom?: Color;
+      left?: Color;
+    };
 /**
  * One radius for every corner, or one per corner (a missing corner is square). Radii that would overlap are scaled down together, as in CSS.
  *
@@ -690,16 +746,6 @@ export interface Size {
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "EdgesNumber".
- */
-export interface EdgesNumber {
-  top?: NonNegative;
-  right?: NonNegative;
-  bottom?: NonNegative;
-  left?: NonNegative;
-}
-/**
- * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "BoxNode".
  */
 export interface BoxNode {
@@ -915,28 +961,6 @@ export interface Style {
   borderSpacing?: NonNegative;
 }
 /**
- * Padding: a `NonNegativeLengthPercent` per side.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "EdgesLengthPercent".
- */
-export interface EdgesLengthPercent {
-  top?: NonNegativeLengthPercent;
-  right?: NonNegativeLengthPercent;
-  bottom?: NonNegativeLengthPercent;
-  left?: NonNegativeLengthPercent;
-}
-/**
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "EdgesLength".
- */
-export interface EdgesLength {
-  top?: Length;
-  right?: Length;
-  bottom?: Length;
-  left?: Length;
-}
-/**
  * 1-based CSS grid line placement. Negative lines count from the end; there is no line 0. Use `span` alone, with `start` or with `end`. With both `start` and `end`, `span` is ignored.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -1004,16 +1028,6 @@ export interface ShapeInset {
    * Points the corners are rounded by; at most half the rectangle's width and height.
    */
   radius?: NonNegative;
-}
-/**
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "EdgesColor".
- */
-export interface EdgesColor {
-  top?: Color;
-  right?: Color;
-  bottom?: Color;
-  left?: Color;
 }
 /**
  * Pagination controls. They apply to flowing content only: on a header or footer, on a node in a table cell, or on any node inside these, a `break` with a value other than the defaults is `INVALID_VALUE`. For fixed overlays, see `fixed`. A box laid out as a row, a grid, wrapping or reversed moves to the next page whole when it fits on one; taller than a page, it splits between its rows (children whose extents overlap), each child continuing from the row's top. Content that cannot split (an image, an absolutely positioned, rotated, transformed or fixed node, table rows tied by a row span) is cut across pages when it is taller than a page.

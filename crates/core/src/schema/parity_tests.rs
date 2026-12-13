@@ -21,12 +21,13 @@ fn schema_props(schema: &serde_json::Value, def: Option<&str>) -> BTreeSet<Strin
         Some(d) => &schema["$defs"][d],
         None => schema,
     };
-    obj["properties"]
-        .as_object()
-        .unwrap()
-        .keys()
-        .cloned()
-        .collect()
+    let props = obj["properties"].as_object().or_else(|| {
+        obj["oneOf"]
+            .as_array()?
+            .iter()
+            .find_map(|o| o["properties"].as_object())
+    });
+    props.unwrap().keys().cloned().collect()
 }
 
 /// Substitutes `"zzUnknown":0,` for `@` in `template` and returns the field

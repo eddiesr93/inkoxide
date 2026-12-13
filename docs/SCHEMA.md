@@ -253,41 +253,27 @@ Page size in points. PDF/A, at any level, takes sides of 3 points or more: a ren
 
 ### EdgesNumber
 
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `top` | [`NonNegative`](#nonnegative) |  |  |
-| `right` | [`NonNegative`](#nonnegative) |  |  |
-| `bottom` | [`NonNegative`](#nonnegative) |  |  |
-| `left` | [`NonNegative`](#nonnegative) |  |  |
+One value for every side, or one per side (a missing side is 0).
+
+Type: [`NonNegative`](#nonnegative) or object with `top`, `right`, `bottom`, `left`
 
 ### EdgesLengthPercent
 
-Padding: a `NonNegativeLengthPercent` per side.
+Padding: one `NonNegativeLengthPercent` for every side, or one per side.
 
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `top` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
-| `right` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
-| `bottom` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
-| `left` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
+Type: [`NonNegativeLengthPercent`](#nonnegativelengthpercent) or object with `top`, `right`, `bottom`, `left`
 
 ### EdgesLength
 
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `top` | [`Length`](#length) |  |  |
-| `right` | [`Length`](#length) |  |  |
-| `bottom` | [`Length`](#length) |  |  |
-| `left` | [`Length`](#length) |  |  |
+One `Length` for every side, or one per side.
+
+Type: [`Length`](#length) or object with `top`, `right`, `bottom`, `left`
 
 ### EdgesColor
 
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `top` | [`Color`](#color) |  |  |
-| `right` | [`Color`](#color) |  |  |
-| `bottom` | [`Color`](#color) |  |  |
-| `left` | [`Color`](#color) |  |  |
+One colour for every side, or one per side.
+
+Type: [`Color`](#color) or object with `top`, `right`, `bottom`, `left`
 
 ### PageSpec
 

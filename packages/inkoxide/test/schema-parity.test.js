@@ -211,6 +211,32 @@ test('colours are arrays or CSS colour strings', () => {
   }
 });
 
+test('edges are one value or one per side', () => {
+  for (const [style, ok] of [
+    [{ padding: 4 }, true],
+    [{ padding: '10%' }, true],
+    [{ padding: -1 }, false],
+    [{ padding: 'auto' }, false],
+    [{ margin: 'auto' }, true],
+    [{ margin: -4 }, true],
+    [{ inset: '50%' }, true],
+    [{ borderWidth: 2 }, true],
+    [{ borderWidth: '2%' }, false],
+    [{ borderColor: '#1e40af' }, true],
+    [{ borderColor: [0, 0, 1, 1] }, true],
+    [{ borderColor: 'blue' }, false],
+    [{ padding: { top: 4, middle: 2 } }, false],
+    [{ padding: [4, 4, 4, 4] }, false],
+    [{ padding: true }, false],
+  ]) {
+    assert.strictEqual(agree({ type: 'box', style }), ok, JSON.stringify(style));
+  }
+  const page = (margin) =>
+    JSON.stringify({ version: 2, pages: [{ size: { width: 100, height: 100 }, margin, children: [] }] });
+  assert.strictEqual(agreeText(page(10)), true);
+  assert.strictEqual(agreeText(page(-1)), false);
+});
+
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',
