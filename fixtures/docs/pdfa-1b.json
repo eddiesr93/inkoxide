@@ -251,12 +251,14 @@
      "headerRows": 1,
      "rows": [
       {
-       "backgroundColor": [
-        0.93,
-        0.95,
-        0.99,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.93,
+         0.95,
+         0.99,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {
@@ -481,12 +483,14 @@
        ]
       },
       {
-       "backgroundColor": [
-        0.97,
-        0.97,
-        0.97,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.97,
+         0.97,
+         0.97,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {

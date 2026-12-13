@@ -30,6 +30,12 @@ has other transform functions. The front ends keep the CSS `rotate` style prop a
 
 A page's `background` is `backgroundColor`, as a box's is.
 
+### A table row styles itself with `style`
+
+A row's `minHeight` and `backgroundColor` move into its `style`:
+`{ "style": { "minHeight": 20, "backgroundColor": "#f3f4f6" }, "cells": […] }`. They are the
+only keys a row's style takes; the rest of a box's style goes on its cells.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

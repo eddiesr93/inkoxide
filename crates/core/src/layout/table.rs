@@ -510,7 +510,7 @@ pub(crate) fn compute(
     let mut row_h: Vec<f32> = table
         .rows
         .iter()
-        .map(|r| r.min_height.unwrap_or(0.0))
+        .map(|r| r.style.min_height.unwrap_or(0.0))
         .collect();
     let span_w = |c: usize, cs: usize| col_w[c..c + cs].iter().sum::<f32>() + sp * (cs - 1) as f32;
     let mut cell_h = Vec::with_capacity(g.cells.len());

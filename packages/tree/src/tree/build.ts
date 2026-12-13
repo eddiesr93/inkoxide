@@ -1354,9 +1354,9 @@ class Builder {
           init,
         );
       }
-      if (minHeight !== undefined) row.minHeight = minHeight;
+      if (minHeight !== undefined) row.style = { minHeight };
       if (rOwn.backgroundColor !== undefined) {
-        row.backgroundColor = resolveColor(rOwn.backgroundColor, rctx.color);
+        row.style = { ...row.style, backgroundColor: resolveColor(rOwn.backgroundColor, rctx.color) };
       }
       for (const c of r.children) {
         if (c.kind !== 'element') continue;

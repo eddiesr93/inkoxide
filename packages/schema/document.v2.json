@@ -1969,17 +1969,29 @@
         "debug": {
           "$ref": "#/$defs/Debug"
         },
-        "minHeight": {
-          "$ref": "#/$defs/NonNegative"
-        },
-        "backgroundColor": {
-          "$ref": "#/$defs/Color"
+        "style": {
+          "$ref": "#/$defs/RowStyle"
         },
         "cells": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/TableCell"
           }
+        }
+      }
+    },
+    "RowStyle": {
+      "description": "What a row's style sets: the rest of a box's style goes on its cells.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minHeight": {
+          "$ref": "#/$defs/NonNegative",
+          "description": "The row's minimum height; the row grows to fit its cells."
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Fills the row, under its cells' own backgrounds."
         }
       }
     },

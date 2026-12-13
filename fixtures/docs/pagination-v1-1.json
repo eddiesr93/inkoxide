@@ -290,12 +290,14 @@
      },
      "rows": [
       {
-       "backgroundColor": [
-        0.16,
-        0.36,
-        0.86,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.16,
+         0.36,
+         0.86,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {

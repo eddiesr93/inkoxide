@@ -458,7 +458,7 @@ fn overlays_are_placed_in_the_content_box_of_every_page() {
 #[test]
 fn a_fixed_table_repeats_whole() {
     let table = r#"{"type":"table","break":{"fixed":true},"columns":[{"width":"1fr"}],"rows":[
-        {"backgroundColor":[1,0,0,1],"cells":[{"children":[{"type":"box","style":{"height":10}}]}]},
+        {"style":{"backgroundColor":[1,0,0,1]},"cells":[{"children":[{"type":"box","style":{"height":10}}]}]},
         {"cells":[{"style":{"backgroundColor":[1,0,0,1]},"children":[{"type":"box","style":{"height":10}}]}]}]}"#;
     let boxes = red_boxes(&with_fixed(3, table));
     assert_eq!(boxes.len(), 4, "{boxes:?}");
@@ -526,7 +526,7 @@ fn a_repeated_header_is_painted_once_per_page() {
     let rows = [row; 12].join(",");
     let table = format!(
         r#"{{"type":"table","headerRows":1,"columns":[{{"width":"1fr"}}],"rows":[
-            {{"backgroundColor":[1,0,0,1],"cells":[{{"children":[{{"type":"box","style":{{"height":10}}}}]}}]}},{rows}]}}"#
+            {{"style":{{"backgroundColor":[1,0,0,1]}},"cells":[{{"children":[{{"type":"box","style":{{"height":10}}}}]}}]}},{rows}]}}"#
     );
     for collapse in ["", r#","style":{"borderCollapse":"separate"}"#] {
         let table = table.replacen(
@@ -549,12 +549,12 @@ fn a_nested_table_repeats_its_header_below_the_outer_one() {
     let rows = vec![format!(r#"{{"cells":[{}]}}"#, cell(10.0)); 20].join(",");
     let inner = format!(
         r#"{{"type":"table","headerRows":1,"columns":[{{"width":"1fr"}}],"rows":[
-            {{"backgroundColor":[1,0,0,1],"cells":[{}]}},{rows}]}}"#,
+            {{"style":{{"backgroundColor":[1,0,0,1]}},"cells":[{}]}},{rows}]}}"#,
         cell(10.0)
     );
     let outer = format!(
         r#"{{"type":"table","headerRows":1,"columns":[{{"width":"1fr"}}],"rows":[
-            {{"backgroundColor":[0,1,0,1],"cells":[{}]}},
+            {{"style":{{"backgroundColor":[0,1,0,1]}},"cells":[{}]}},
             {{"cells":[{{"children":[{inner}]}}]}}]}}"#,
         cell(20.0)
     );

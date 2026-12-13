@@ -53,11 +53,13 @@ impl Checker<'_> {
                     if let Some(id) = &row.id {
                         c.id(Some("id"), id);
                     }
-                    c.non_neg("minHeight", row.min_height);
                     c.debug(row.debug);
-                    if let Some(bg) = &row.background_color {
-                        c.color_as(Some("backgroundColor"), bg, Alpha::Fill);
-                    }
+                    c.at("style", |c| {
+                        c.non_neg("minHeight", row.style.min_height);
+                        if let Some(bg) = &row.style.background_color {
+                            c.color_as(Some("backgroundColor"), bg, Alpha::Fill);
+                        }
+                    });
                     let mut col = 0usize;
                     for (ci, cell) in row.cells.iter().enumerate() {
                         c.at("cells", |c| {
