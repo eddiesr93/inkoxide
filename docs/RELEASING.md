@@ -30,13 +30,14 @@ A run that fails part way can be dispatched again: every step skips what is alre
 
 ## What the workflow does
 
-1. **`ci-passed`** stops the release unless the `ci` workflow passed for the commit. A dry run
-   only warns.
-2. **Builds:** the native bindings on Linux (x64 glibc and musl, arm64), macOS (arm64, x64) and
-   Windows (x64), and the two WebAssembly modules, `inkoxide.wasm` and `inkoxide-threads.wasm`,
-   which must stay under their size budget (`scripts/wasm-size.mjs`). The module with threads is
-   built on the nightly that `scripts/build-wasm.sh --toolchain` prints, with `rust-src`. The platforms come from `napi.targets` in
-   `packages/inkoxide/package.json` (`scripts/platforms.mjs`).
+1. **Builds**, all in parallel, one job per target: the native bindings on Linux (x64 glibc, x64
+   musl, arm64), macOS (arm64, x64) and Windows (x64), and the two WebAssembly modules,
+   `inkoxide.wasm` and `inkoxide-threads.wasm`, which must stay under their size budget
+   (`scripts/wasm-size.mjs`). The module with threads is built on the nightly that
+   `scripts/build-wasm.sh --toolchain` prints, with `rust-src`. The platforms come from
+   `napi.targets` in `packages/inkoxide/package.json` (`scripts/platforms.mjs`).
+2. **`ci-passed`**, alongside the builds, stops the release unless the `ci` workflow passed for the
+   commit. A dry run only warns. Nothing is published before it and every build have passed.
 3. **`publish`**, to npm, in dependency order, skipping every `name@version` already on the
    registry:
    - `scripts/npm-release.mjs` publishes the engine packages: the platform packages, then
@@ -45,8 +46,8 @@ A run that fails part way can be dispatched again: every step skips what is alre
    - `scripts/release/publish.sh` then publishes `@inkoxide/style`, `@inkoxide/tailwind`,
      `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`
      and `@inkoxide/angular`.
-4. **`crates`** publishes `inkoxide` and then `inkoxide-cli` to crates.io, skipping a version
-   already there.
+4. **`crates`**, alongside `publish`, publishes `inkoxide` and then `inkoxide-cli` to crates.io,
+   skipping a version already there.
 5. **`github-release`** tags the commit and creates the GitHub release from the newest
    changelog section: `v0.2.0` for a heading `## 0.2.0 - <date>`, `@inkoxide/render@0.1.1` for
    `## @inkoxide/render 0.1.1 - <date>`.

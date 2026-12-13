@@ -5,7 +5,8 @@ const BUDGET = 1_660_000;
 
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 let failed = false;
-for (const name of ['inkoxide.wasm', 'inkoxide-threads.wasm']) {
+const names = process.argv.length > 2 ? process.argv.slice(2) : ['inkoxide.wasm', 'inkoxide-threads.wasm'];
+for (const name of names) {
   const path = new URL(`../packages/wasm/${name}`, import.meta.url);
   if (name !== 'inkoxide.wasm' && !existsSync(path)) {
     if (process.env.CI) {
