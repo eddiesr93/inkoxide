@@ -355,6 +355,7 @@
       {
        "cells": [
         {
+         "verticalAlign": "middle",
          "style": {
           "padding": {
            "top": 5,
@@ -362,7 +363,6 @@
            "bottom": 5,
            "left": 7
           },
-          "verticalAlign": "middle",
           "borderWidth": {
            "top": 0.75,
            "right": 0.75,
@@ -622,6 +622,7 @@
          ]
         },
         {
+         "verticalAlign": "bottom",
          "style": {
           "padding": {
            "top": 5,
@@ -629,7 +630,6 @@
            "bottom": 5,
            "left": 7
           },
-          "verticalAlign": "bottom",
           "borderWidth": {
            "top": 0.75,
            "right": 0.75,

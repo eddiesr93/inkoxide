@@ -23,6 +23,7 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
 - **A page's `background` is `backgroundColor`,** as a box's is.
 - **A table row's `minHeight` and `backgroundColor`** are in its `style` (`RowStyle`).
+- **A table cell's `verticalAlign`** is the cell's own, out of `Style`.
 
 ### Removed
 

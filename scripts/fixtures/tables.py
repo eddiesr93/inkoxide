@@ -15,10 +15,11 @@ def label(t, font="Inter-Regular", size=9, color=INK, **style):
     return text(run(t, font, size, color), **style)
 
 
-def cell(content, align="left", bold=False, color=INK, **style):
+def cell(content, align="left", bold=False, color=INK, verticalAlign=None, **style):
     st = {"padding": {"top": 5, "right": 7, "bottom": 5, "left": 7}}
     st.update(style)
-    return {"style": st, "children": [label(content, "Inter-Bold" if bold else "Inter-Regular", 9, color, textAlign=align)]}
+    c = {"verticalAlign": verticalAlign} if verticalAlign else {}
+    return c | {"style": st, "children": [label(content, "Inter-Bold" if bold else "Inter-Regular", 9, color, textAlign=align)]}
 
 
 def grid_style(w=0.75, c=LINE):

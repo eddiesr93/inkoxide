@@ -122,13 +122,6 @@ impl Checker<'_> {
                 );
             }
         }
-        if !is_cell && s.vertical_align.is_some() {
-            self.err(
-                Code::StyleNotApplicable,
-                Some("verticalAlign"),
-                "`verticalAlign` only applies to table cells",
-            );
-        }
         self.non_neg("flexGrow", s.flex_grow);
         self.non_neg("flexShrink", s.flex_shrink);
         match s.border_radius {

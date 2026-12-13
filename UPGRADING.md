@@ -36,6 +36,12 @@ A row's `minHeight` and `backgroundColor` move into its `style`:
 `{ "style": { "minHeight": 20, "backgroundColor": "#f3f4f6" }, "cells": […] }`. They are the
 only keys a row's style takes; the rest of a box's style goes on its cells.
 
+### A table cell aligns its content with its own `verticalAlign`
+
+A cell's `verticalAlign` moves out of its `style` onto the cell, beside `colSpan`:
+`{ "verticalAlign": "middle", "style": { … }, "children": […] }`. `Style` no longer has a
+`verticalAlign`; a text run keeps its own. The front ends' `<Cell>` takes it as before.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

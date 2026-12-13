@@ -37,7 +37,7 @@ fn valid_document_has_no_errors() {
               {"type":"pageBreak"},
               {"type":"table","columns":[{"width":100},{"width":"1fr"},{"width":"auto"}],"headerRows":0,"rows":[
                  {"cells":[{"colSpan":2},{"rowSpan":2}]},
-                 {"cells":[{},{"style":{"verticalAlign":"middle"}}]}]}
+                 {"cells":[{},{"verticalAlign":"middle"}]}]}
             ]}"#,
     );
     assert_eq!(run(&d), vec![]);
@@ -284,6 +284,33 @@ fn font_weight_and_width_ranges_are_checked() {
 }
 
 #[test]
+fn a_cell_aligns_its_content_with_its_own_vertical_align() {
+    let table = |cell: &str| {
+        doc(&format!(
+            r#"{{"type":"table","columns":[{{"width":10}}],"rows":[{{"cells":[{cell}]}}]}}"#
+        ))
+    };
+    assert_eq!(
+        one(&table(r#"{"style":{"verticalAlign":"middle"}}"#)),
+        (
+            C::UnknownField,
+            "pages[0].children[0].rows[0].cells[0].style.verticalAlign".into()
+        )
+    );
+    assert_eq!(
+        one(&table(r#"{"verticalAlign":"super"}"#)).1,
+        "pages[0].children[0].rows[0].cells[0].verticalAlign"
+    );
+    for v in ["top", "middle", "bottom"] {
+        assert_eq!(
+            run(&table(&format!(r#"{{"verticalAlign":"{v}"}}"#))),
+            vec![],
+            "{v}"
+        );
+    }
+}
+
+#[test]
 fn a_row_styles_itself_with_style() {
     let table = |row: &str| {
         doc(&format!(
@@ -405,7 +432,7 @@ fn style_applicability() {
         )
     );
     let (code, _) = one(&doc(r#"{"type":"box","style":{"verticalAlign":"top"}}"#));
-    assert_eq!(code, C::StyleNotApplicable);
+    assert_eq!(code, C::UnknownField);
 }
 
 #[test]
@@ -1247,7 +1274,7 @@ fn box_placement_and_effects_do_not_apply_to_cells() {
         ))
     };
     let ok = cell(
-        r#""height":10,"minHeight":5,"padding":{"top":2},"backgroundColor":[1,0,0,1],"borderWidth":{"top":1},"borderStyle":"dashed","verticalAlign":"middle","alignItems":"center""#,
+        r#""height":10,"minHeight":5,"padding":{"top":2},"backgroundColor":[1,0,0,1],"borderWidth":{"top":1},"borderStyle":"dashed","alignItems":"center""#,
     );
     assert_eq!(run(&ok), vec![]);
     for (prop, value) in [

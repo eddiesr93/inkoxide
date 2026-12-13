@@ -167,6 +167,14 @@ impl<'a> LNode<'a> {
         }
     }
 
+    /// A cell's `verticalAlign`; `None` for anything else.
+    pub fn cell_align(&self) -> Option<VerticalAlign> {
+        match self.part {
+            Part::Cell(c) => c.vertical_align,
+            _ => None,
+        }
+    }
+
     pub fn style(&self) -> &'a Style {
         static DEFAULT: std::sync::OnceLock<Style> = std::sync::OnceLock::new();
         match self.part {
@@ -801,7 +809,7 @@ fn root_style(ln: &LNode<'_>, mode: RootMode) -> taffy::Style {
                 s.max_size.height = LengthPercentageAuto::length(h);
             }
             if ln.style().column() {
-                s.justify_content = Some(match ln.style().vertical_align {
+                s.justify_content = Some(match ln.cell_align() {
                     Some(VerticalAlign::Middle) => JustifyContent::CENTER,
                     Some(VerticalAlign::Bottom) => JustifyContent::FLEX_END,
                     _ => JustifyContent::FLEX_START,
@@ -916,8 +924,9 @@ fn lay_out_tree(
             }
             for cell in &layout.cells {
                 let width = AvailableSpace::Definite(cell.w);
-                let s = tree.nodes[cell.idx as usize].style();
-                let at = match s.vertical_align {
+                let n = &tree.nodes[cell.idx as usize];
+                let s = n.style();
+                let at = match n.cell_align() {
                     Some(VerticalAlign::Middle) if !s.column() => 0.5,
                     Some(VerticalAlign::Bottom) if !s.column() => 1.0,
                     _ => 0.0,
