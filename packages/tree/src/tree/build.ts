@@ -62,7 +62,7 @@ import { classStyle, defaultFamily, isUnsupportedClass } from '../tailwind.ts';
 import { textFieldFormat } from './formats.ts';
 import { ImageTable, type ImageTableOptions, type PendingImage } from './images.ts';
 import {
-  documentConformance,
+  documentPdfA,
   documentEncryption,
   documentPdfUa,
   type OutputOptions,
@@ -129,7 +129,7 @@ export type { EncryptionOptions, OutputOptions, PdfALevel, PdfUaPart } from './o
 
 export interface BuildResult {
   document: Document;
-  /** Render options the `<Document>` sets (`conformance`); not part of `document`. */
+  /** Render options the `<Document>` sets (`pdfA`); not part of `document`. */
   output: OutputOptions;
   /** Image bytes referenced by generated `src` ids; pass them as the render option `images`. */
   images: Record<string, Uint8Array>;
@@ -485,7 +485,8 @@ class Builder {
       if (typeof v === 'string') meta[k] = v;
     }
     const fail: Fail = (message, init) => this.fail(root, message, { kind: 'props', ...init });
-    if (p.conformance !== undefined) this.output.pdfA = documentConformance(p.conformance, fail);
+    const pdfA = documentPdfA(p.pdfA, fail);
+    if (pdfA !== undefined) this.output.pdfA = pdfA;
     if (p.tagged === true) this.output.tagged = true;
     const pdfUA = documentPdfUa(p.pdfUA, fail);
     if (pdfUA !== undefined) this.output.pdfUA = pdfUA;
@@ -788,11 +789,12 @@ class Builder {
     }
   }
 
-  /** A `<Link>`'s target: `href`, or its alias `src`. */
+  /** A `<Link>`'s target, `href`. */
   private target(inst: Instance): string {
-    const href = inst.props.href ?? inst.props.src;
+    const href = inst.props.href;
     if (typeof href !== 'string' || href === '') {
-      this.fail(inst, '<Link> needs an href: https://…, mailto:… or #id.', { kind: 'props' });
+      const was = inst.props.src === undefined ? '' : ' (src was its other name before 2.0)';
+      this.fail(inst, `<Link> needs an href: https://…, mailto:… or #id${was}.`, { kind: 'props' });
     }
     return href;
   }
@@ -957,12 +959,23 @@ class Builder {
         return this.mark(n, inst);
       }
       case HOST.Spacer: {
+        for (const [was, is] of [
+          ['h', 'height'],
+          ['w', 'width'],
+        ] as const) {
+          if (inst.props[was] !== undefined) {
+            this.fail(inst, `<Spacer ${was}> is <Spacer ${is}> since 2.0.`, { kind: 'props' });
+          }
+        }
         const own = this.styleOf(inst, ctx);
         this.noTextOnly(inst, own);
         const s: Style = { ...boxStyle(own, ctx.color) };
         const units = this.units(own, ctx);
-        if (inst.props.h !== undefined) s.height = this.length(inst, 'h', inst.props.h as Length, units);
-        if (inst.props.w !== undefined) s.width = this.length(inst, 'w', inst.props.w as Length, units);
+        if (inst.props.height !== undefined) {
+          s.height = this.length(inst, 'height', inst.props.height as Length, units);
+        }
+        if (inst.props.width !== undefined)
+          s.width = this.length(inst, 'width', inst.props.width as Length, units);
         const n: SchemaNode = { type: 'spacer' };
         if (Object.keys(s).length > 0) n.style = s;
         this.flowProps(n, inst);

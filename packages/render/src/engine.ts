@@ -264,7 +264,7 @@ export async function refusedEmoji(
 
 /**
  * Renders a document tree to PDF bytes, off the calling thread. `output` holds the render options its
- * `<Document>` set (`conformance`, the passwords and permissions); `opts` wins over them.
+ * `<Document>` set (`pdfA`, the passwords and permissions); `opts` wins over them.
  */
 export async function renderPdf(
   doc: Document,

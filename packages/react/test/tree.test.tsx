@@ -153,7 +153,7 @@ describe('text inheritance and runs', () => {
     const r = render(
       <Text className="text-[#ff0000]">
         See <Link href="https://example.com">the website</Link> or{' '}
-        <Link src="#totals" className="underline">
+        <Link href="#totals" className="underline">
           the <Text className="font-bold">totals</Text>
         </Link>
         .
@@ -172,7 +172,7 @@ describe('text inheritance and runs', () => {
 
   it('makes a Link outside Text a box with a link, like a View with href', () => {
     const r = render(
-      <Link src="https://example.com" className="p-2" bookmark="Website">
+      <Link href="https://example.com" className="p-2" bookmark="Website">
         Example
         <Text>More</Text>
       </Link>,
@@ -970,38 +970,44 @@ describe('pages, images and structure', () => {
     });
   });
 
-  it('moves conformance out of the document, into the output options', () => {
-    const output = (conformance?: unknown) =>
+  it('moves pdfA out of the document, into the output options', () => {
+    const output = (pdfA?: unknown) =>
       renderTemplate(
-        <Document title="A" conformance={conformance as 'PDF/A-2b'}>
+        <Document title="A" pdfA={pdfA as '2b'}>
           <Page />
         </Document>,
         { fonts },
       );
     expect(output().output).toEqual({});
-    for (const [conformance, pdfA] of [
-      ['PDF/A-1', '1b'],
-      ['PDF/A-1b', '1b'],
-      ['PDF/A-2', '2b'],
-      ['PDF/A-2b', '2b'],
-      ['PDF/A-3', '3b'],
-      ['PDF/A-3b', '3b'],
-      ['PDF/A-2a', '2a'],
-      ['PDF/A-3a', '3a'],
+    expect(output(false).output).toEqual({});
+    for (const [prop, pdfA] of [
+      [true, '2b'],
+      ['1b', '1b'],
+      ['2b', '2b'],
+      ['3b', '3b'],
+      ['2a', '2a'],
+      ['3a', '3a'],
     ]) {
-      const r = output(conformance);
+      const r = output(prop);
       expect(r.output).toEqual({ pdfA });
       expect(r.document.meta).toEqual({ title: 'A' });
       expect(r.rebuild(2).output).toEqual({ pdfA });
     }
-    for (const level of ['PDF/A-3u', 'PDF/A-1a']) {
-      expect(() => output(level)).toThrow(/the u levels and PDF\/A-1a are not supported; use 'PDF\/A-\db'/);
+    for (const bad of ['PDF/A-2b', '3u', '1a', '4', 2]) {
+      expect(() => output(bad)).toThrow(/must be true, false, '1b', '2b', '2a', '3b' or '3a'/);
     }
-    for (const bad of ['PDF/A-4', 'pdf/a-2b', 'PDF/UA-1', '2b', true]) {
-      expect(() => output(bad)).toThrow(
-        /is not a PDF\/A level: use 'PDF\/A-1b', 'PDF\/A-2b', 'PDF\/A-2a', 'PDF\/A-3b' or 'PDF\/A-3a'/,
-      );
-    }
+  });
+
+  it('names the props that replaced the ones before 2.0', () => {
+    expect(() => render(<Spacer {...({ h: 10 } as object)} />)).toThrow(
+      '<Spacer h> is <Spacer height> since 2.0.',
+    );
+    expect(() => render(<Spacer {...({ w: 10 } as object)} />)).toThrow(
+      '<Spacer w> is <Spacer width> since 2.0.',
+    );
+    expect(() => render(<Link {...({ src: '#a' } as unknown as { href: string })}>a</Link>)).toThrow(
+      '(src was its other name before 2.0)',
+    );
   });
 
   it('moves the passwords and permissions into output options that never show them', () => {
@@ -1077,7 +1083,7 @@ describe('pages, images and structure', () => {
           <Footer>
             <Text>f</Text>
           </Footer>
-          <Spacer h={10} />
+          <Spacer height={10} />
         </Page>
       </Document>,
       { fonts },
@@ -1096,7 +1102,7 @@ describe('pages, images and structure', () => {
       renderTemplate(
         <Document>
           <Page className={className}>
-            <Spacer h={10} />
+            <Spacer height={10} />
           </Page>
         </Document>,
         { fonts },

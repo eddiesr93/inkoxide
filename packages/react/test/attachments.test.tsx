@@ -20,10 +20,10 @@ import { renderDocument } from '../src/templates.ts';
 const XML = '<?xml version="1.0"?><Invoice><Total>9.70</Total></Invoice>';
 const latin1 = (pdf: Uint8Array) => Buffer.from(pdf).toString('latin1');
 
-const Invoice = ({ conformance }: { conformance?: 'PDF/A-3b' | 'PDF/A-2b' }) => (
+const Invoice = ({ pdfA }: { pdfA?: '3b' | '2b' }) => (
   <Document
     title="Invoice"
-    conformance={conformance}
+    pdfA={pdfA}
     attachments={[
       {
         name: 'factur-x.xml',
@@ -33,7 +33,7 @@ const Invoice = ({ conformance }: { conformance?: 'PDF/A-3b' | 'PDF/A-2b' }) => 
         description: 'Invoice data',
       },
     ]}
-    xmpExtensions={conformance ? [facturX({ profile: 'EN 16931' })] : undefined}
+    xmpExtensions={pdfA ? [facturX({ profile: 'EN 16931' })] : undefined}
   >
     <Page>
       <Attachment file="factur-x.xml" icon="paperclip" />
@@ -44,7 +44,7 @@ const Invoice = ({ conformance }: { conformance?: 'PDF/A-3b' | 'PDF/A-2b' }) => 
 
 describe('attachments', () => {
   it('make a PDF/A-3b e-invoice with its XML and metadata', async () => {
-    const pdf = latin1(await renderToBuffer(<Invoice conformance="PDF/A-3b" />, { compress: false }));
+    const pdf = latin1(await renderToBuffer(<Invoice pdfA="3b" />, { compress: false }));
     expect(pdf).toContain('/EmbeddedFiles');
     expect(pdf).toContain('/AFRelationship /Alternative');
     expect(pdf).toContain('<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>');
@@ -52,7 +52,7 @@ describe('attachments', () => {
   });
 
   it('are refused at PDF/A-2b', async () => {
-    const e = await renderToBuffer(<Invoice conformance="PDF/A-2b" />).catch((x: unknown) => x);
+    const e = await renderToBuffer(<Invoice pdfA="2b" />).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(RenderError);
     expect((e as RenderError).path).toBe('attachments[0]');
   });

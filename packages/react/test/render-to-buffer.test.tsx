@@ -148,7 +148,7 @@ describe('renderToBuffer', () => {
           <Text id="top">
             See <Link href="https://example.com/inline">the website</Link>
           </Text>
-          <Link src="#top">Back to the top</Link>
+          <Link href="#top">Back to the top</Link>
         </Page>
       </Document>,
     );
@@ -624,10 +624,10 @@ describe('renderToBuffer', () => {
     expect(await part('1b')).toBe('1');
   });
 
-  it('writes the PDF/A level of <Document conformance>, unless the pdfA option says otherwise', async () => {
-    const part = async (conformance: DocumentProps['conformance'], opts: RenderToBufferOptions = {}) => {
+  it('writes the PDF/A level of <Document pdfA>, unless the pdfA option says otherwise', async () => {
+    const part = async (pdfA: DocumentProps['pdfA'], opts: RenderToBufferOptions = {}) => {
       const doc = (
-        <Document conformance={conformance}>
+        <Document pdfA={pdfA}>
           <Page>
             <Text>Archived</Text>
           </Page>
@@ -636,10 +636,11 @@ describe('renderToBuffer', () => {
       const pdf = Buffer.from(await renderToBuffer(doc, opts)).toString('latin1');
       return /<pdfaid:part>(\d)<\/pdfaid:part>/.exec(pdf)?.[1];
     };
-    expect(await part('PDF/A-1b')).toBe('1');
-    expect(await part('PDF/A-3')).toBe('3');
-    expect(await part('PDF/A-1b', { pdfA: '2b' })).toBe('2');
-    expect(await part('PDF/A-1b', { pdfA: false })).toBeUndefined();
+    expect(await part('1b')).toBe('1');
+    expect(await part('3b')).toBe('3');
+    expect(await part(true)).toBe('2');
+    expect(await part('1b', { pdfA: '2b' })).toBe('2');
+    expect(await part('1b', { pdfA: false })).toBeUndefined();
     expect(await part(undefined, { pdfA: true })).toBe('2');
   });
 
@@ -735,7 +736,7 @@ describe('renderToBuffer', () => {
   it('draws partial alpha on white at PDF/A-1b with <Document flattenAlpha> or the option', async () => {
     const logo = readFileSync(new URL('../../../fixtures/images/logo.png', import.meta.url));
     const doc = (flattenAlpha?: boolean) => (
-      <Document conformance="PDF/A-1b" flattenAlpha={flattenAlpha}>
+      <Document pdfA="1b" flattenAlpha={flattenAlpha}>
         <Page>
           <Image src="logo" style={{ width: 20 }} />
         </Page>

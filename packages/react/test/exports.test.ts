@@ -128,7 +128,6 @@ const MAIN_TYPES = [
   'CheckboxProps',
   'CircleProps',
   'ClipPathProps',
-  'Conformance',
   'DataIssue',
   'DefsProps',
   'DocumentProps',
