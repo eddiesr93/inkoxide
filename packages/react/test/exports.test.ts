@@ -12,41 +12,7 @@ import * as main from '../src/index.ts';
 import * as templates from '../src/templates.ts';
 
 /** What @inkoxide/react exported before 1.0, kept for the code that uses it (compat.ts). */
-const COMPAT_VALUES = [
-  'FontRegistry',
-  'HOST',
-  'HOST_NAME',
-  'assertValidTree',
-  'familyKey',
-  'fontStretchValue',
-  'fontVariationsValue',
-  'fontWeightValue',
-  'fonts',
-  'imageSource',
-  'innermostComponent',
-  'isImagePath',
-  'loadTailwind',
-  'parsePath',
-  'remoteAllowed',
-  'remoteRefused',
-  'validateTree',
-];
-const COMPAT_TYPES = [
-  'EncryptionOptions',
-  'FontFace',
-  'HostType',
-  'ImageSource',
-  'OutputOptions',
-  'PdfALevel',
-  'PdfUaPart',
-  'PendingImage',
-  'RemoteImagePolicy',
-  'ResolvedFont',
-  'SchemaProblem',
-];
-
 const MAIN_VALUES = [
-  ...COMPAT_VALUES,
   'Attachment',
   'BookmarkTitle',
   'Canvas',
@@ -114,7 +80,8 @@ const MAIN_VALUES = [
 ];
 
 const MAIN_TYPES = [
-  ...COMPAT_TYPES,
+  'PdfALevel',
+  'PdfUaPart',
   'Renderable',
   'AbsoluteLength',
   'AttachmentFile',
@@ -264,7 +231,6 @@ describe('exports', () => {
   it('@inkoxide/react exports exactly the documented names', () => {
     expect(sorted(Object.keys(main))).toEqual(sorted(MAIN_VALUES));
     expect(declaredIn('index.ts')).toEqual(sorted([...MAIN_VALUES, ...MAIN_TYPES]));
-    expect(declaredIn('compat.ts')).toEqual(sorted([...COMPAT_VALUES, ...COMPAT_TYPES]));
   });
 
   it('@inkoxide/react/templates exports exactly the template pipeline', () => {
@@ -288,8 +254,6 @@ describe('exports', () => {
 
   it('has each name in its docs, or in those of the package it comes from', () => {
     const names = [
-      ...COMPAT_VALUES,
-      ...COMPAT_TYPES,
       ...MAIN_VALUES,
       ...MAIN_TYPES,
       ...TEMPLATES_VALUES,

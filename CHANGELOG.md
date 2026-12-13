@@ -27,6 +27,12 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Changed
 
+- **React's `usePdf` follows its element**, as the components and the other front ends' hooks
+  do: it renders again when the element is another document.
+- **`@inkoxide/react` exports what the other front ends export:** the low-level names it
+  re-exported from `@inkoxide/tree` (`assertValidTree`, `HOST`, `FontRegistry`, `loadTailwind`,
+  `parsePath` and the others) are imported from `@inkoxide/tree`. Every front end exports
+  `PdfALevel` and `PdfUaPart`.
 - **Angular's directives take their 2.0 names:** `InkPdfDownloadLink` (`a[inkPdfDownloadLink]`,
   `inkPdfDownloadLinkFileName`, `inkPdfDownloadLinkOptions`) replaces `InkPdfDownload`,
   `inkPdfViewerShowToolbar` replaces `inkPdfViewerToolbar`, and `UsePdfResult` replaces

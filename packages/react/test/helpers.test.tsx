@@ -98,6 +98,16 @@ describe('usePdf', () => {
     expect(last()).toMatchObject({ blob, url, loading: false, error });
   });
 
+  it('renders again when its element is another document, and not for an equal one', async () => {
+    await act(async () => root.render(<Probe element={<Invoice total={1} />} />));
+    expect(renders).toHaveLength(1);
+    await act(async () => root.render(<Probe element={<Invoice total={1} />} />));
+    expect(renders).toHaveLength(1);
+    await act(async () => root.render(<Probe element={<Invoice total={2} />} />));
+    expect(renders).toHaveLength(2);
+    expect(started(0).opts.signal?.aborted).toBe(true);
+  });
+
   it('renders nothing without an element, until update(element)', async () => {
     await act(async () => root.render(<Probe />));
     expect(renders).toHaveLength(0);

@@ -112,6 +112,20 @@ pattern is written out (`'h:MM tt'`), not a style index.
 | `[inkPdfViewerToolbar]="false"`                  | `[inkPdfViewerShowToolbar]="false"`                 |
 | `InjectPdfResult`                                | `UsePdfResult`, as in React and Vue                 |
 
+### React's `usePdf` follows its element
+
+`usePdf(<Invoice invoice={invoice} />)` renders again when the element is another document,
+as `<PdfViewer>`, `<PdfDownloadLink>` and the other front ends' hooks do. An element made again
+with equal props is the same document and does not render again. Code that called `update()`
+after changing the element can drop the call.
+
+### `@inkoxide/react` exports what the other front ends export
+
+The low-level names it re-exported from `@inkoxide/tree` before 1.0 are gone from it: import
+`assertValidTree`, `validateTree`, `HOST`, `HOST_NAME`, `FontRegistry`, `fonts`, `loadTailwind`,
+`imageSource`, `parsePath` and the rest from `@inkoxide/tree`. `PdfALevel` and `PdfUaPart` stay,
+in every front end, as the types of `<Document pdfA pdfUA>`.
+
 ### Node.js 24
 
 The packages need Node.js 24 or later.

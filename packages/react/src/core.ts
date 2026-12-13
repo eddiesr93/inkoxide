@@ -53,4 +53,3 @@ export type * from '@inkoxide/tree/props';
 export { usePage } from './page.ts';
 export * from '@inkoxide/tree/common';
 export { type Renderable, renderTemplate, renderToTree } from './template.ts';
-export * from './compat.ts';
