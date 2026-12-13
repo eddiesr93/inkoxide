@@ -10,7 +10,7 @@ npm install inkoxide
 npm installs the prebuilt binary for the current platform, as an optional
 dependency (`@inkoxide/linux-x64-gnu`, `@inkoxide/darwin-arm64`, …);
 [Platforms](https://github.com/eddiesr93/inkoxide#platforms) lists them.
-Node.js 22 or newer; ES modules only. On another platform, build the addon from
+Node.js 24 or newer; ES modules only. On another platform, build the addon from
 source with `scripts/build-node.sh`, which puts `inkoxide.<platform>.node` next
 to the loader.
 

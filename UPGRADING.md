@@ -85,6 +85,22 @@ A text run needs no `kind`. A note's or an attachment's `color` is the run's `co
 longer needs its own `font` and `size`: a text node takes `font`, `size` and `color`, and its runs
 that set none take them from it. The front ends write the new shapes.
 
+### Node.js 24
+
+The packages need Node.js 24 or later.
+
+### What 1.x deprecated is gone
+
+| Removed                                                              | Use                                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------------- |
+| `timings.reactMs`                                                    | `timings.templateMs`                                 |
+| `FontRegistry.loadDirectory(dir, faces)` and a face's `file`         | read each file and pass its bytes to `register`      |
+| `FontRegistry.families()`                                            | nothing: no part of Inkoxide used it                 |
+| `TwStyle`, `TwKey`                                                   | `FlatStyle`, `FlatStyleKey`                          |
+| `ENUMS`, `Reader`, `evalDim`, `substituteVars`, `parseFontFamily` from `@inkoxide/style` | nothing: they are internal              |
+| `TailwindCompiler`, `SUPPORTED`, `UNSUPPORTED` from `@inkoxide/tailwind` | `initTailwind({ css })` for a theme; docs/TAILWIND_SUPPORT.md for the list |
+| `bg-brand`, `text-ink` and the other colours of the default Tailwind theme | your own theme: `initTailwind({ css })` with `--color-brand` and the others |
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

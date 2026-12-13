@@ -19,7 +19,7 @@ To make PDFs, install the package of your framework instead; each brings this on
 Install this package on its own to render documents you already have as JSON (a stored
 `result.document`, or one another program wrote), or to write a front end of your own.
 
-Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 22 or later; ES
+Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 24 or later; ES
 modules only.
 
 ```sh

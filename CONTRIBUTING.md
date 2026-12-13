@@ -9,7 +9,7 @@ before you spend time on it.
 You need:
 
 - Rust: rustup installs the pinned version from `rust-toolchain.toml`;
-- Node.js 22 or later, and pnpm (`corepack enable` installs the pinned version);
+- Node.js 24 or later, and pnpm (`corepack enable` installs the pinned version);
 - Python 3 with `jsonschema`, for the schema checks.
 
 ```sh

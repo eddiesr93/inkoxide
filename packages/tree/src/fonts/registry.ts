@@ -42,11 +42,6 @@ export interface FontFace {
   stretchRange?: Widths;
   /** Axis values every use of the face draws with (`{ ital: 1 }`), as CSS `@font-face` takes them. */
   variations?: Readonly<Record<string, number>>;
-  /**
-   * File name, for `loadDirectory`.
-   * @deprecated `loadDirectory` is deprecated: read the file and pass its bytes to `register`.
-   */
-  file?: string;
 }
 
 export interface ResolvedFont {
@@ -127,34 +122,6 @@ export class FontRegistry {
     return this;
   }
 
-  /**
-   * Registers every face whose `file` is in `dir`, skipping ids already registered, and returns
-   * the ids it registered (`loaded`) and the ids whose file it could not read (`missing`). Node
-   * only.
-   * @deprecated Read the files and pass their bytes to `register`.
-   */
-  loadDirectory(dir: string, faces: readonly FontFace[]): { loaded: string[]; missing: string[] } {
-    const process = (globalThis as { process?: { getBuiltinModule?(id: string): unknown } }).process;
-    const fs = process?.getBuiltinModule?.('node:fs') as typeof import('node:fs') | undefined;
-    const path = process?.getBuiltinModule?.('node:path') as typeof import('node:path') | undefined;
-    if (!fs || !path) throw new Error('fonts.loadDirectory reads files, which only Node can do here.');
-    const loaded: string[] = [];
-    const missing: string[] = [];
-    for (const face of faces) {
-      if (!face.file || this.byId.has(face.id)) continue;
-      let bytes: Uint8Array;
-      try {
-        bytes = fs.readFileSync(path.join(dir, face.file));
-      } catch {
-        missing.push(face.id);
-        continue;
-      }
-      this.register(face, bytes);
-      loaded.push(face.id);
-    }
-    return { loaded, missing };
-  }
-
   has(id: string): boolean {
     return this.byId.has(id) || this.instances.has(id);
   }
@@ -170,11 +137,6 @@ export class FontRegistry {
 
   ids(): string[] {
     return this.faces.map((f) => f.id);
-  }
-
-  /** @deprecated Nothing uses it; it will be removed. */
-  families(): string[] {
-    return [...new Set(this.faces.map((f) => f.family))];
   }
 
   /** The `fonts[]` declaration of a registered id, or of an instance. */

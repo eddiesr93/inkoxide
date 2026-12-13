@@ -26,7 +26,7 @@ npm install inkoxide @inkoxide/schema
   `scripts/build-node.sh`, which writes
   `packages/inkoxide/inkoxide.<platform>.node`.
 - **ES modules only.** Import it with `import { render } from 'inkoxide'`;
-  it needs Node.js 22 or later.
+  it needs Node.js 24 or later.
 
 Log `version()` once at startup. It returns
 `{ engine, schema, gitSha }`, so a bug report can name the exact build.

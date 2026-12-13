@@ -1031,7 +1031,7 @@ times, on the server and in the browser, and how they were measured.
 
 ## Requirements
 
-- **Node.js 22 or later**, ES modules.
+- **Node.js 24 or later**, ES modules.
 - **Platforms:** npm installs the prebuilt engine for the current platform; see
   [Platforms](https://github.com/eddiesr93/inkoxide#platforms).
 - **Browsers:** `@inkoxide/react/browser`, with `@inkoxide/wasm` installed, renders in a Web

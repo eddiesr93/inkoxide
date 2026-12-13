@@ -12,7 +12,7 @@ To make PDFs, install the package of your framework instead
 [guide](https://github.com/eddiesr93/inkoxide/blob/main/packages/react/GUIDE.md#styling)
 describes the styles.
 
-Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 22 or later; ES
+Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 24 or later; ES
 modules only.
 
 ```sh

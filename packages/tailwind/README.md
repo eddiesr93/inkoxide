@@ -13,7 +13,7 @@ covers styling with classes, and
 [TAILWIND_SUPPORT.md](https://github.com/eddiesr93/inkoxide/blob/main/docs/TAILWIND_SUPPORT.md)
 lists every supported utility.
 
-Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 22 or later; ES
+Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 24 or later; ES
 modules only.
 
 ```sh
@@ -136,8 +136,7 @@ sources); a file named in `sources` is read at any size. A Vite dev server reads
 is created or changes, if the scan would read it; the
 watch modes of Rollup, esbuild, webpack and Rspack scan again on each build, but watch only the
 files there were at the last scan. In a plain Rollup config, put the plugin before `@rollup/plugin-node-resolve`, so that it
-sees `@inkoxide/tailwind` first. `@inkoxide/tailwind/precompiled` has the entry's documented
-API; the deprecated `TailwindCompiler`, `SUPPORTED` and `UNSUPPORTED` are not in it.
+sees `@inkoxide/tailwind` first. `@inkoxide/tailwind/precompiled` has the entry's API.
 
 The plugin needs nothing beyond this package. In this repository's workspace, where packages are
 TypeScript sources, Vite loads a config that imports it with `--configLoader runner`.
