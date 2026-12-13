@@ -238,9 +238,9 @@ Type: `number` (≥ 0, ≤ 1000000) or [`NonNegativePercent`](#nonnegativepercen
 
 ### Color
 
-[r, g, b, a], each in [0, 1].
+A colour: `[r, g, b, a]`, each in [0, 1], or a CSS colour string: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, or `rgb()` / `rgba()` with three channels (numbers 0 to 255 or percentages) and an optional alpha (a number 0 to 1 or a percentage), separated by commas, or by spaces with the alpha after `/`. A value past its range is clamped, as in CSS.
 
-Type: array of `number` (each ≥ 0, ≤ 1) (exactly 4 items)
+Type: array of `number` (each ≥ 0, ≤ 1) (exactly 4 items) or `string` matching `^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*,\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*,\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*(,\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*)?\)|rgba?\(\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s+[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s+[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*(/\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?\s*)?\))$`
 
 ### Size
 

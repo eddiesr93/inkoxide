@@ -1,4 +1,4 @@
-import type { Color, EdgesNumber, Style, TransformOp } from '@inkoxide/schema';
+import type { EdgesNumber, Style, TransformOp } from '@inkoxide/schema';
 import {
   BORDER_STYLES,
   type FontStretch,
@@ -22,6 +22,7 @@ import {
   splitTopLevel,
   TEXT_INHERITED,
   TEXT_ONLY,
+  type Color,
   type TextDecoration,
   type FlatStyle,
   type Units,

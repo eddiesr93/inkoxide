@@ -10,6 +10,11 @@ version.
 Document schema version 2 ([ADR 5](../../docs/adr/0005-schema-v2.md)). The engine reads version 2
 only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
+### Added
+
+- **CSS colours:** every colour also takes a CSS colour string: `#rgb`, `#rgba`, `#rrggbb`,
+  `#rrggbbaa`, `rgb()` or `rgba()`, with channels past their range clamped, as in CSS.
+
 ### Changed
 
 - **`version` is `2`.** The schema is `document.v2.json`.
