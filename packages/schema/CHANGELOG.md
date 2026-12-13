@@ -12,6 +12,9 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
 ### Added
 
+- **`borderSpacing: [x, y]`:** a separated table's spacing between columns and between rows
+  apart, as CSS `border-spacing` takes two lengths. One number still sets both.
+- **`textIndent` takes a percentage** of the paragraph's width (`"5%"`).
 - **Text defaults:** a text node takes `font`, `size` and `color`, which its runs that set none
   take; a run's `font` and `size` are no longer required.
 - **One value for every side:** `padding`, `margin`, `inset`, `borderWidth`, `borderColor` and a

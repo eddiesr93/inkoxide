@@ -507,6 +507,18 @@ function lengthOf<T>(kind: 'len' | 'lenPercent' | 'points', prop: string, v: T, 
   return typeof v === 'string' ? new Reader(prop, units)[kind](v) : v;
 }
 
+/**
+ * A `borderSpacing` prop in points: one length (`'4pt'`), two in a string (`'4pt 8pt'`) or a pair.
+ */
+function spacingOf(v: unknown, units?: Units): number | [number, number] {
+  const both = Array.isArray(v) ? v : typeof v === 'string' ? v.trim().split(/\s+/) : [v];
+  if (both.length < 1 || both.length > 2) {
+    throw new Error(`borderSpacing: ${String(v)} (one or two lengths)`);
+  }
+  const [x, y] = both.map((l) => toPt('borderSpacing', l as number | string, units));
+  return y === undefined || y === x ? (x as number) : [x as number, y];
+}
+
 /** Points from a length prop (`12`, `'20mm'`); `em`, `vw` and `vh` need `units`. */
 export function toPt(prop: string, v: number | string, units?: Units): number {
   return typeof v === 'number' ? v : new Reader(prop, units).points(v);
@@ -523,8 +535,7 @@ const LENGTH_KEYS = [
   ['flexBasis', 'len'],
   ['rowGap', 'lenPercent'],
   ['columnGap', 'lenPercent'],
-  ['borderSpacing', 'points'],
-  ['textIndent', 'points'],
+  ['textIndent', 'lenPercent'],
   ['decorationThickness', 'points'],
 ] as const;
 
@@ -822,6 +833,7 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   }
   if (out.fontSize !== undefined) out.fontSize = lengthOf('points', 'fontSize', out.fontSize, fontUnits);
   for (const [k, kind] of LENGTH_KEYS) if (out[k] !== undefined) out[k] = lengthOf(kind, k, out[k], units);
+  if (out.borderSpacing !== undefined) out.borderSpacing = spacingOf(out.borderSpacing, units);
   if (gap !== undefined) out.rowGap = out.columnGap = lengthOf('lenPercent', 'gap', gap, units);
   if (color !== undefined) {
     const c = toColor(color);

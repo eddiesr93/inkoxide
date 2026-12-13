@@ -440,7 +440,7 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       s.decorationStyle = r.oneOf('decorationStyle', v);
       return;
     case 'text-indent':
-      s.textIndent = r.points(v);
+      s.textIndent = r.lenPercent(v);
       return;
     case 'direction':
       s.direction = r.oneOf('direction', v);
@@ -456,11 +456,11 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       s.borderCollapse = v;
       return;
     case 'border-spacing': {
-      const [x, y = x] = splitTopLevel(v, ' ');
-      if (x === undefined || (y !== undefined && y !== x && r.points(y) !== r.points(x))) {
-        throw r.error(`border-spacing: ${v} (one value for both axes)`);
-      }
-      s.borderSpacing = unsigned(r, v, r.points(x));
+      const parts = splitTopLevel(v, ' ');
+      const [x, y = x] = parts;
+      if (x === undefined || parts.length > 2) throw r.error(`border-spacing: ${v} (one or two lengths)`);
+      const [px, py] = [unsigned(r, v, r.points(x)), unsigned(r, v, r.points(y ?? x))];
+      s.borderSpacing = px === py ? px : [px, py];
       return;
     }
     case 'vertical-align': {

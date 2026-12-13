@@ -627,6 +627,20 @@ fn indent_and_ellipsis_use_the_line_box() {
     assert_eq!((l.boxes[0].left, l.boxes[0].width), (50.0, 120.0));
 }
 
+#[test]
+fn a_percentage_indent_is_a_share_of_the_paragraph_s_width() {
+    let s = store();
+    let (_, l) = lines(&doc(&para(LOREM, r#""textIndent":"10%""#)), &s, 200.0);
+    assert_eq!(l.lines[0].indent, 20.0);
+    assert_eq!(l.lines[1].indent, 0.0);
+    let (_, hanging) = lines(&doc(&para(LOREM, r#""textIndent":"-5%""#)), &s, 300.0);
+    assert_eq!(hanging.lines[0].indent, -15.0);
+    let (texts, l) = lines(&doc(&para(LOREM, r#""textIndent":"10%""#)), &s, 200.0);
+    let (same, _) = lines(&doc(&para(LOREM, r#""textIndent":20"#)), &s, 200.0);
+    assert_eq!(texts, same);
+    assert!(l.lines[0].width + 20.0 <= 200.0 + 1e-3);
+}
+
 /// `node`, with `textWrap: pretty`.
 fn pretty(mut d: Document) -> Document {
     let node = &mut d.pages[0].children[0];

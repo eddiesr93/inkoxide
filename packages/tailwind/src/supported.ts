@@ -557,12 +557,15 @@ export const SUPPORTED: readonly SupportedFamily[] = [
   },
   {
     group: 'Border',
-    utilities: '`border-collapse`, `border-separate`, `border-spacing-*`',
+    utilities:
+      '`border-collapse`, `border-separate`, `border-spacing-*`, `border-spacing-x-*`, `border-spacing-y-*`',
     maps: '`borderCollapse`, `borderSpacing` (on `Table`)',
     examples: {
       'border-collapse': { borderCollapse: 'collapse' },
       'border-separate': { borderCollapse: 'separate' },
       'border-spacing-2': { borderSpacing: 6 },
+      'border-spacing-x-2': { borderSpacing: [6, 0] },
+      'border-spacing-x-2 border-spacing-y-4': { borderSpacing: [6, 12] },
     },
   },
   {
@@ -768,6 +771,7 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'indent-4': { textIndent: 12 },
       '-indent-4': { textIndent: -12 },
       'indent-[1cm]': { textIndent: 28.346457 },
+      'indent-[5%]': { textIndent: '5%' },
     },
   },
   {
