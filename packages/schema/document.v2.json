@@ -1368,7 +1368,7 @@
           "enum": [
             "none",
             "underline",
-            "lineThrough"
+            "line-through"
           ]
         },
         "decorationColor": {
@@ -1434,8 +1434,8 @@
                 "super",
                 "sub",
                 "middle",
-                "textTop",
-                "textBottom",
+                "text-top",
+                "text-bottom",
                 "top",
                 "bottom"
               ]
@@ -1447,7 +1447,7 @@
             }
           ],
           "default": "baseline",
-          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `textTop` and `textBottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
         },
         "fontFeatures": {
           "type": "object",

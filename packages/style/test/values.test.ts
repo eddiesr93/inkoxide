@@ -136,7 +136,7 @@ describe('Reader.decorationLine', () => {
     const r = new Reader('text-decoration-line');
     expect(
       ['none', 'underline', 'line-through', 'underline line-through'].map((v) => r.decorationLine(v)),
-    ).toEqual(['none', 'underline', 'lineThrough', 'lineThrough']);
+    ).toEqual(['none', 'underline', 'line-through', 'line-through']);
     for (const bad of ['overline', 'none underline', 'lineThrough']) {
       expect(() => r.decorationLine(bad), bad).toThrow(/^text-decoration-line: /);
     }
@@ -474,10 +474,10 @@ describe('parseFontVariantNumeric', () => {
 
 describe('verticalAlignKeyword', () => {
   it("reads the keywords, and CSS's text-top and text-bottom", () => {
-    for (const v of ['top', 'middle', 'bottom', 'baseline', 'super', 'sub', 'textTop', 'textBottom'])
+    for (const v of ['top', 'middle', 'bottom', 'baseline', 'super', 'sub', 'text-top', 'text-bottom'])
       expect(verticalAlignKeyword(v)).toBe(v);
-    expect(verticalAlignKeyword('text-top')).toBe('textTop');
-    expect(verticalAlignKeyword('text-bottom')).toBe('textBottom');
+    expect(verticalAlignKeyword('textTop')).toBeUndefined();
+    expect(verticalAlignKeyword('textBottom')).toBeUndefined();
     for (const v of ['center', 'Top', 'length', '']) expect(verticalAlignKeyword(v)).toBeUndefined();
   });
 });

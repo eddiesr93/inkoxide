@@ -92,12 +92,11 @@ export type LengthAuto = LengthPercent | 'auto';
 
 type BorderLineStyle = BorderStyle;
 
-/** CSS `text-decoration-line` values. `lineThrough` is the Tailwind builder's spelling. */
+/** CSS `text-decoration-line` values. */
 type TextDecorationLine =
   | 'none'
   | 'underline'
   | 'line-through'
-  | 'lineThrough'
   | 'underline line-through'
   | 'line-through underline';
 

@@ -144,7 +144,7 @@ export interface FlatStyle {
   borderSpacing?: number;
   /**
    * A cell's content (`top`, `middle`, `bottom`), a run on its line (`super`, `sub`), or an image
-   * in a line (`textTop`, `textBottom`, a number of points, and the others).
+   * in a line (`text-top`, `text-bottom`, a number of points, and the others).
    */
   verticalAlign?: Style['verticalAlign'] | RunAlign;
   /** How an `Image` or `ImageBackground` fills its box: the image's `fit`. */

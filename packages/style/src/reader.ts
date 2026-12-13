@@ -327,7 +327,7 @@ export class Reader {
     if ([...lines].some((l) => !known.includes(l)) || (lines.has('none') && lines.size > 1)) {
       throw this.error(`${this.prop}: ${value} (supported: none, underline, line-through, or both lines)`);
     }
-    return lines.has('line-through') ? 'lineThrough' : lines.has('underline') ? 'underline' : 'none';
+    return lines.has('line-through') ? 'line-through' : lines.has('underline') ? 'underline' : 'none';
   }
 
   radius(v: string): number {

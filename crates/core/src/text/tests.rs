@@ -1013,12 +1013,12 @@ fn inline_images_take_the_size_asked_and_grow_their_line() {
     }
     let (a, ..) = line(r#","height":30"#, r#","verticalAlign":"middle""#);
     assert!(a > 15.0 && a < 20.0, "{a}");
-    let (a, ..) = line(r#","height":30"#, r#","verticalAlign":"textTop""#);
+    let (a, ..) = line(r#","height":30"#, r#","verticalAlign":"text-top""#);
     assert!(
         (a - 9.6875).abs() < 1e-3 && a > text_ascent,
         "{a} {text_ascent}"
     );
-    let (a, h, ..) = line(r#","height":30"#, r#","verticalAlign":"textBottom""#);
+    let (a, h, ..) = line(r#","height":30"#, r#","verticalAlign":"text-bottom""#);
     assert!((h - 30.0).abs() < 1e-3, "{a} {h}");
     assert!(h - a > descent && h - a < 2.5, "{a} {h} {descent}");
     let (sup, sup_h, ..) = line(r#","height":30"#, r#","verticalAlign":"super""#);

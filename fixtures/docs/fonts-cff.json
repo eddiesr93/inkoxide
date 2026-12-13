@@ -195,7 +195,7 @@
        "text": "struck",
        "font": "InterDisplay-Bold",
        "size": 13,
-       "decoration": "lineThrough"
+       "decoration": "line-through"
       },
       {
        "text": "  •  letter spacing",

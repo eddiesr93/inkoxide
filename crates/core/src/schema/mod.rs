@@ -884,6 +884,7 @@ impl Default for ObjectPosition {
 pub enum Decoration {
     None,
     Underline,
+    #[serde(rename = "line-through")]
     LineThrough,
 }
 

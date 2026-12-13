@@ -20,6 +20,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **Documents are schema version 2** ([ADR 5](docs/adr/0005-schema-v2.md)): the engine reads
   `"version": 2` only, and a version 1 document is `UNSUPPORTED_VERSION`, whose message points to
   the [upgrade guide](UPGRADING.md#from-1x-to-20). The front ends write version 2.
+- **Keywords as in CSS**, in documents and in the front ends' style props: `line-through`,
+  `text-top` and `text-bottom` replace `lineThrough`, `textTop` and `textBottom`.
 
 ## 1.2.0 - 2026-12-13
 

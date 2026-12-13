@@ -541,7 +541,7 @@
          "text": "struck-through text",
          "font": "Inter-Regular",
          "size": 10,
-         "decoration": "lineThrough",
+         "decoration": "line-through",
          "color": [
           0.8,
           0.2,

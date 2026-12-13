@@ -1678,7 +1678,7 @@ fn run(s: &mut Src) -> Value {
     if s.chance(40) {
         m.insert(
             "decoration".into(),
-            json!(s.pick(&["none", "underline", "lineThrough"])),
+            json!(s.pick(&["none", "underline", "line-through"])),
         );
         if s.chance(80) {
             m.insert(
@@ -1759,7 +1759,7 @@ fn run(s: &mut Src) -> Value {
                 match s.below(8) {
                     0 => json!(-14_400),
                     1 => json!(num(s)),
-                    _ => json!(s.pick(&["middle", "textTop", "textBottom", "top", "bottom"])),
+                    _ => json!(s.pick(&["middle", "text-top", "text-bottom", "top", "bottom"])),
                 }
             } else if s.chaos && s.chance(4) {
                 json!(s.pick(&["middle", "top", ""]))
@@ -3052,7 +3052,7 @@ mod tests {
             r#""leader":""#,
             r#""emojiImages":{"❤"#,
             r#""😀":"logo""#,
-            r#""verticalAlign":"textTop""#,
+            r#""verticalAlign":"text-top""#,
             "👩\u{200D}💻",
             r#""src":"svgtext""#,
             r#""src":"photo-cmyk""#,

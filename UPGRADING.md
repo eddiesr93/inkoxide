@@ -8,6 +8,18 @@ The engine reads `"version": 2` only. A version 1 document fails with `UNSUPPORT
 `version` to `2` and rewrite the shapes that changed, listed below. Templates written with React,
 Vue, Svelte or Angular need no change for the schema: the front ends write version 2.
 
+### Keywords are spelt as in CSS
+
+| Version 1                       | Version 2                         |
+| ------------------------------- | --------------------------------- |
+| `"decoration": "lineThrough"`   | `"decoration": "line-through"`    |
+| `"verticalAlign": "textTop"`    | `"verticalAlign": "text-top"`     |
+| `"verticalAlign": "textBottom"` | `"verticalAlign": "text-bottom"`  |
+
+The front ends' style props follow: `textDecoration: 'lineThrough'` is now
+`textDecoration: 'line-through'`, and `verticalAlign: 'textTop'` / `'textBottom'` are
+`'text-top'` / `'text-bottom'`.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,
