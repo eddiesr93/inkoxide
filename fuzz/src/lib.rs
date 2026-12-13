@@ -2391,11 +2391,15 @@ fn table(s: &mut Src, depth: usize, budget: &mut usize) -> Map<String, Value> {
     let mut rows = Vec::new();
     for _ in 0..nrows {
         let mut r = Map::new();
+        let mut style = Map::new();
         if s.chance(30) {
-            r.insert("minHeight".into(), nonneg(s));
+            style.insert("minHeight".into(), nonneg(s));
         }
         if s.chance(30) {
-            r.insert("backgroundColor".into(), color(s));
+            style.insert("backgroundColor".into(), color(s));
+        }
+        if !style.is_empty() {
+            r.insert("style".into(), Value::Object(style));
         }
         let n = if s.chance(200) {
             ncols

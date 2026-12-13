@@ -82,7 +82,7 @@ def money(v):
 
 def line_items(k):
     cols = [("Code", "left"), ("Description", "left"), ("Units", "right"), ("Price", "right"), ("Amount", "right")]
-    rows = [{"backgroundColor": HEAD_BG, "cells": [cell(h, a, B) for h, a in cols]}]
+    rows = [{"style": {"backgroundColor": HEAD_BG}, "cells": [cell(h, a, B) for h, a in cols]}]
     total = 0.0
     for i in range(rng.randint(15, 35)):
         u = rng.randint(1, 500)
@@ -96,14 +96,14 @@ def line_items(k):
 
 
 def kpis():
-    rows = [{"backgroundColor": HEAD_BG,
+    rows = [{"style": {"backgroundColor": HEAD_BG},
              "cells": [cell(h, a, B) for h, a in [("Indicator", "left"), ("Target", "right"),
                                                    ("Actual", "right"), ("Status", "center")]]}]
     for i in range(rng.randint(6, 12)):
         target = rng.uniform(50, 100)
         actual = target * rng.uniform(0.8, 1.2)
         ok = actual >= target
-        rows.append({"backgroundColor": STRIPE if i % 2 else [1, 1, 1, 1],
+        rows.append({"style": {"backgroundColor": STRIPE if i % 2 else [1, 1, 1, 1]},
                      "cells": [cell(words(2, 4).capitalize()), cell(f"{target:.1f}%", "right"),
                                cell(f"{actual:.1f}%", "right"),
                                cell("On track" if ok else "Behind", "center", B)]})
@@ -112,7 +112,7 @@ def kpis():
 
 
 def wide_grid():
-    rows = [{"backgroundColor": HEAD_BG,
+    rows = [{"style": {"backgroundColor": HEAD_BG},
              "cells": [cell("Region", "left", B, 7.5)] + [cell(m, "right", B, 7.5) for m in MONTHS]
              + [cell("H1", "right", B, 7.5)]}]
     for reg in REGIONS:

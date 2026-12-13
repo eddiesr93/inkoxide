@@ -89,12 +89,14 @@
      "headerRows": 1,
      "rows": [
       {
-       "backgroundColor": [
-        0.93,
-        0.95,
-        0.99,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.93,
+         0.95,
+         0.99,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {
@@ -547,12 +549,14 @@
        ]
       },
       {
-       "backgroundColor": [
-        0.975,
-        0.98,
-        0.99,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.975,
+         0.98,
+         0.99,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {
@@ -1003,13 +1007,15 @@
        ]
       },
       {
-       "minHeight": 40,
-       "backgroundColor": [
-        0.975,
-        0.98,
-        0.99,
-        1
-       ],
+       "style": {
+        "minHeight": 40,
+        "backgroundColor": [
+         0.975,
+         0.98,
+         0.99,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {
@@ -1921,12 +1927,14 @@
      "headerRows": 1,
      "rows": [
       {
-       "backgroundColor": [
-        0.93,
-        0.95,
-        0.99,
-        1
-       ],
+       "style": {
+        "backgroundColor": [
+         0.93,
+         0.95,
+         0.99,
+         1
+        ]
+       },
        "cells": [
         {
          "style": {
@@ -2123,12 +2131,14 @@
          ]
         }
        ],
-       "backgroundColor": [
-        0.975,
-        0.98,
-        0.99,
-        1
-       ]
+       "style": {
+        "backgroundColor": [
+         0.975,
+         0.98,
+         0.99,
+         1
+        ]
+       }
       },
       {
        "cells": [
@@ -2261,12 +2271,14 @@
          ]
         }
        ],
-       "backgroundColor": [
-        0.975,
-        0.98,
-        0.99,
-        1
-       ]
+       "style": {
+        "backgroundColor": [
+         0.975,
+         0.98,
+         0.99,
+         1
+        ]
+       }
       }
      ]
     }

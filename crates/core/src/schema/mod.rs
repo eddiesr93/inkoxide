@@ -1071,11 +1071,19 @@ pub struct TableRow {
     /// Draws the row's box over the page.
     #[serde(default)]
     pub debug: bool,
+    #[serde(default)]
+    pub style: RowStyle,
+    #[serde(deserialize_with = "de::shrunk")]
+    pub cells: Vec<TableCell>,
+}
+
+/// What a row's style sets: the rest of a box's style goes on its cells.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RowStyle {
     pub min_height: Option<f32>,
     #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
-    #[serde(deserialize_with = "de::shrunk")]
-    pub cells: Vec<TableCell>,
 }
 
 #[derive(Debug, Clone)]

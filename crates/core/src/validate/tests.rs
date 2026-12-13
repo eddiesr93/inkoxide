@@ -284,6 +284,42 @@ fn font_weight_and_width_ranges_are_checked() {
 }
 
 #[test]
+fn a_row_styles_itself_with_style() {
+    let table = |row: &str| {
+        doc(&format!(
+            r#"{{"type":"table","columns":[{{"width":10}}],"rows":[{{{row},"cells":[{{}}]}}]}}"#
+        ))
+    };
+    assert_eq!(
+        one(&table(r#""minHeight":20"#)),
+        (
+            C::UnknownField,
+            "pages[0].children[0].rows[0].minHeight".into()
+        )
+    );
+    assert_eq!(
+        one(&table(r#""style":{"minHeight":20,"padding":{"top":1}}"#)),
+        (
+            C::UnknownField,
+            "pages[0].children[0].rows[0].style.padding".into()
+        )
+    );
+    assert_eq!(
+        one(&table(r#""style":{"minHeight":-1}"#)),
+        (
+            C::OutOfRange,
+            "pages[0].children[0].rows[0].style.minHeight".into()
+        )
+    );
+    assert_eq!(
+        run(&table(
+            r##""style":{"minHeight":20,"backgroundColor":"#eee"}"##
+        )),
+        vec![]
+    );
+}
+
+#[test]
 fn a_page_fills_with_background_color() {
     let page = |key: &str| {
         format!(
@@ -1899,7 +1935,7 @@ fn lengths_and_numbers_at_their_bounds_are_valid() {
         box_(r#""display":"grid","gridTemplateColumns":[1000000,"10000%","1000000fr",{"min":"10000%","max":1000000},{"fitContent":"10000%"}],"gridAutoRows":[{"fitContent":1000000}]"#),
         box_(r#""transformOrigin":["-10000%",1000000],"transform":[{"rotate":-1000000},{"translate":["10000%",-1000000]},{"scale":[1000000,-1000000]},{"rotate":1000000},{"skew":[89.9,-89.9]},{"matrix":[1000000,-1000000,1000000,-1000000,1000000,-1000000]}]"#),
         r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":1000000},"columns":[{"width":1000000},{"width":"1000000fr"}],
-            "rows":[{"minHeight":1000000,"cells":[{},{}]}]}"#
+            "rows":[{"style":{"minHeight":1000000},"cells":[{},{}]}]}"#
             .into(),
         r#"{"type":"box","break":{"minPresenceAhead":1000000}}"#.into(),
     ];
@@ -1946,7 +1982,7 @@ fn lengths_and_numbers_are_bounded() {
         (r#"{"type":"box","style":{"transform":[{"matrix":[1,0,0,1,0,-1e30]}]}}"#.into(), "style.transform[0].matrix[5]"),
         (r#"{"type":"table","columns":[{"width":1e39}],"rows":[]}"#.into(), "columns[0].width"),
         (r#"{"type":"table","columns":[{"width":10},{"width":"2000000fr"}],"rows":[]}"#.into(), "columns[1].width"),
-        (r#"{"type":"table","columns":[{"width":10}],"rows":[{"minHeight":1e39,"cells":[{}]}]}"#.into(), "rows[0].minHeight"),
+        (r#"{"type":"table","columns":[{"width":10}],"rows":[{"style":{"minHeight":1e39},"cells":[{}]}]}"#.into(), "rows[0].style.minHeight"),
         (r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":1e39},"columns":[{"width":10}],"rows":[]}"#.into(), "style.borderSpacing"),
         (r#"{"type":"table","columns":[{"width":10}],"rows":[{"cells":[{"style":{"padding":{"left":"10001%"}}}]}]}"#.into(), "rows[0].cells[0].style.padding.left"),
         (r#"{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":10,"letterSpacing":1e39}]}"#.into(), "runs[0].letterSpacing"),
@@ -2055,8 +2091,8 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
             "a colour with alpha",
         ),
         (
-            r#"{"type":"table","columns":[{"width":10}],"rows":[{"backgroundColor":[0,0,0,0.5],"cells":[{}]}]}"#.into(),
-            "children[0].rows[0].backgroundColor",
+            r#"{"type":"table","columns":[{"width":10}],"rows":[{"style":{"backgroundColor":[0,0,0,0.5]},"cells":[{}]}]}"#.into(),
+            "children[0].rows[0].style.backgroundColor",
             "a colour with alpha",
         ),
         (

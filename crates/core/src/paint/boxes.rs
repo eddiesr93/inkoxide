@@ -576,7 +576,7 @@ impl BoxPainter<'_, '_, '_, '_> {
                 continue;
             }
             if let Part::Row(row) = self.tree.nodes[row_idx as usize].part {
-                if let Some(bg) = row.background_color.filter(|c| c[3] > 0.0) {
+                if let Some(bg) = row.style.background_color.filter(|c| c[3] > 0.0) {
                     let y = oy + t.row_y[r] + shift(r);
                     let rect = Rect::new(ox, y, t.width, t.row_h[r] + extra(r));
                     fills.push((rect, bg, BorderStyle::Solid, true));
@@ -694,7 +694,7 @@ impl BoxPainter<'_, '_, '_, '_> {
             let rect = Rect::new(ox + cell.x, oy + cell.y + shift, cell.w, cell.h + extra);
             let radii = radii(style, rect.w, rect.h);
             let row_bg = match self.tree.nodes[rows[cell.row] as usize].part {
-                Part::Row(row) => row.background_color,
+                Part::Row(row) => row.style.background_color,
                 _ => None,
             };
             for bg in [row_bg, style.background_color].into_iter().flatten() {

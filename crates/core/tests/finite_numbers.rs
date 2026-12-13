@@ -195,7 +195,7 @@ fn every_property_at_its_bounds_renders_finite_numbers() {
         r#"{"type":"field","style":{"width":"10000%","height":20,"transform":[{"translate":[-1000000,0]}]},"field":{"name":"t","kind":"text","font":"Inter-Regular","value":"x"}}"#.into(),
         r#"{"type":"field","style":{"width":1000000,"height":20},"field":{"name":"c","kind":"checkbox","checked":true}}"#.into(),
         r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":1000000},"columns":[{"width":1000000},{"width":"1000000fr"},{"width":"auto"}],
-            "rows":[{"minHeight":20,"cells":[{"style":{"padding":{"left":"10000%"},"backgroundColor":[0,1,0,1]},"children":[]},{"children":[]},{"children":[]}]}]}"#.into(),
+            "rows":[{"style":{"minHeight":20},"cells":[{"style":{"padding":{"left":"10000%"},"backgroundColor":[0,1,0,1]},"children":[]},{"children":[]},{"children":[]}]}]}"#.into(),
         r#"{"type":"box","break":{"minPresenceAhead":1000000},"style":{"height":10}}"#.into(),
     ];
     let pdf = render(&doc(r#"{"width":14400,"height":14400}"#, &children));

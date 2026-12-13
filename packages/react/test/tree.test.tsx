@@ -920,11 +920,11 @@ describe('tables', () => {
     expect(t.columns).toEqual([{ width: '2fr' }, { width: '1fr' }, { width: 60 }]);
     expect(t.headerRows).toBe(1);
     expect(t.style).toEqual({ width: '100%' });
-    expect(t.rows[0]?.backgroundColor).toEqual([0.960587, 0.960587, 0.960587, 1]);
+    expect(t.rows[0]?.style?.backgroundColor).toEqual([0.960587, 0.960587, 0.960587, 1]);
     expect(t.rows[0]?.cells[1]?.children?.[0]).toMatchObject({ type: 'text', style: { textAlign: 'right' } });
     expect(((t.rows[0]?.cells[0]?.children ?? [])[0] as TextNode).runs[0]?.font).toBe('Inter-Bold');
     expect(t.rows[0]?.cells[2]?.style).toEqual({ verticalAlign: 'middle' });
-    expect(t.rows[1]).toMatchObject({ minHeight: 20 });
+    expect(t.rows[1]).toMatchObject({ style: { minHeight: 20 } });
     expect(t.rows[1]?.cells[0]?.colSpan).toBe(2);
     expect(t.rows[1]?.cells[1]?.style).toEqual({ verticalAlign: 'bottom' });
   });
@@ -1150,7 +1150,7 @@ describe('pages, images and structure', () => {
       '<Row>: a minimum height of 10% (from its style) has no table height to be a percentage of; use a length.',
     ]);
     const ok = (props: { className?: string; style?: object }) =>
-      (body(table(props)() as ReturnType<typeof render>)[0] as TableNode).rows[0]?.minHeight;
+      (body(table(props)() as ReturnType<typeof render>)[0] as TableNode).rows[0]?.style?.minHeight;
     expect(ok({ style: { minHeight: '1cm' } })).toBe(28.346457);
     expect(ok({ style: { minHeight: 'auto' } })).toBeUndefined();
   });
