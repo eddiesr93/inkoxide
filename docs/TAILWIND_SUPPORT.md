@@ -100,7 +100,7 @@ that are supported and tested; each example is a unit test.
 | `border-{colour}`, `border-{t,r,b,l,x,y}-{colour}` | `borderColor` | `border-neutral-300` → `{"borderTopColor":[0.831444,0.831444,0.831444,1],"borderRightColor":[0.831444,0.831444,0.831444,1],"borderBottomColor":[0.831444,0.831444,0.831444,1],"borderLeftColor":[0.831444,0.831444,0.831444,1]}` |  |
 | `border-solid`, `border-dashed`, `border-dotted`, `[border-top-style:…]` | `borderStyle` | `border-solid` → `{"borderStyle":"solid"}` | Tailwind has no per-side style utilities; use an arbitrary property (or the `style` prop) for one side. |
 | `rounded`, `rounded-*`, `rounded-{t,r,b,l,s,e}-*`, `rounded-{tl,tr,br,bl,ss,se,es,ee}-*` | `borderRadius` | `rounded` → `{"borderRadius":3}` | Logical corners (`s`, `e`) assume left-to-right. Elliptical corners are not supported. |
-| `border-collapse`, `border-separate`, `border-spacing-*` | `borderCollapse`, `borderSpacing` (on `Table`) | `border-collapse` → `{"borderCollapse":"collapse"}` |  |
+| `border-collapse`, `border-separate`, `border-spacing-*`, `border-spacing-x-*`, `border-spacing-y-*` | `borderCollapse`, `borderSpacing` (on `Table`) | `border-collapse` → `{"borderCollapse":"collapse"}` |  |
 
 ## Text
 
