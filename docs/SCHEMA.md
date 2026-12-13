@@ -452,7 +452,6 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `direction` | `"ltr"` \| `"rtl"` \| `"auto"` |  | default `"ltr"`; text nodes only; base direction of the paragraph (`auto`: from its first strong character). Right-to-left runs are reordered with the Unicode bidi algorithm in any direction. |
 | `orphans` | `integer` |  | ≥ 1, ≤ 100, default `1`; text nodes only; minimum number of lines left at the bottom of a page when the paragraph breaks |
 | `widows` | `integer` |  | ≥ 1, ≤ 100, default `1`; text nodes only; minimum number of lines carried to the top of the next page when the paragraph breaks |
-| `verticalAlign` | `"top"` \| `"middle"` \| `"bottom"` |  | table cells only. Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. |
 | `borderCollapse` | `"collapse"` \| `"separate"` |  | default `"collapse"`; Tables only. `collapse`: adjacent cell borders merge into one, drawn in the winner's style and colour: the wider wins, and at equal widths solid wins over dashed and dashed over dotted. `separate`: every cell draws its own borders, background and `borderRadius`, `borderSpacing` apart. |
 | `borderSpacing` | [`NonNegative`](#nonnegative) |  | Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0. |
 
@@ -510,6 +509,7 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 | `debug` | [`Debug`](#debug) |  |  |
 | `colSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `rowSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
+| `verticalAlign` | `"top"` \| `"middle"` \| `"bottom"` |  | Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. Default `top`. |
 | `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
 | `children` | array of [`Node`](#node) |  |  |
 | `header` | `boolean` |  | default `false`; In tagged output, a header of its row (`TH`, scope row); the cells of the header rows are headers of their columns. |

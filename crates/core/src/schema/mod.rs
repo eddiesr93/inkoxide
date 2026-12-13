@@ -1049,6 +1049,8 @@ pub struct TableCell {
     pub col_span: u32,
     #[serde(default = "one", deserialize_with = "de::int")]
     pub row_span: u32,
+    /// Where the cell's content sits down its row; default the top.
+    pub vertical_align: Option<VerticalAlign>,
     #[serde(default)]
     pub style: NodeStyle,
     #[serde(default, deserialize_with = "de::shrunk")]
@@ -1504,8 +1506,6 @@ pub struct Style {
     /// Minimum lines carried after a page break inside the paragraph.
     #[serde(default, deserialize_with = "de::opt_int")]
     pub widows: Option<u32>,
-
-    pub vertical_align: Option<VerticalAlign>,
 
     pub border_collapse: Option<BorderCollapse>,
     pub border_spacing: Option<f32>,

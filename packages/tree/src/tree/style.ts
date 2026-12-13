@@ -293,7 +293,6 @@ interface BoxPlan {
 const MAX_CACHED_COLORS = 16;
 
 const plans = new WeakMap<FlatStyle, BoxPlan>();
-const cellPlans = new WeakMap<FlatStyle, BoxPlan>();
 
 function usesCurrentColor(s: FlatStyle): boolean {
   if (s.backgroundColor === 'currentColor') return true;
@@ -311,25 +310,24 @@ function usesCurrentColor(s: FlatStyle): boolean {
  * Returns undefined when nothing is set. Results are cached per (immutable) style object, so
  * callers must copy before modifying the returned object.
  */
-export function boxStyle(s: FlatStyle, currentColor: Color, cell = false): Style | undefined {
-  const cache = cell ? cellPlans : plans;
-  let plan = cache.get(s);
+export function boxStyle(s: FlatStyle, currentColor: Color): Style | undefined {
+  let plan = plans.get(s);
   if (!plan) {
     const usesCurrent = usesCurrentColor(s);
-    plan = { fixed: usesCurrent ? undefined : computeBox(s, currentColor, cell), usesCurrent };
-    cache.set(s, plan);
+    plan = { fixed: usesCurrent ? undefined : computeBox(s, currentColor), usesCurrent };
+    plans.set(s, plan);
   }
   if (!plan.usesCurrent) return plan.fixed;
   const key = currentColor.join(',');
   plan.byColor ??= new Map();
   if (plan.byColor.has(key)) return plan.byColor.get(key);
-  const out = computeBox(s, currentColor, cell);
+  const out = computeBox(s, currentColor);
   if (plan.byColor.size >= MAX_CACHED_COLORS) plan.byColor.clear();
   plan.byColor.set(key, out);
   return out;
 }
 
-function computeBox(s: FlatStyle, currentColor: Color, cell: boolean): Style | undefined {
+function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
   const out: Style = {};
   const w = out as Record<string, unknown>;
   let any = false;
@@ -432,10 +430,6 @@ function computeBox(s: FlatStyle, currentColor: Color, cell: boolean): Style | u
   }
   if (s.borderSpacing !== undefined) {
     out.borderSpacing = s.borderSpacing;
-    any = true;
-  }
-  if (cell && s.verticalAlign !== undefined && runAlignOf(s) === undefined) {
-    out.verticalAlign = s.verticalAlign as Style['verticalAlign'];
     any = true;
   }
   return any ? out : undefined;
@@ -599,7 +593,7 @@ function assertFinite(s: FlatStyle): void {
  * are checked as they are read.
  */
 function boxProblem(s: FlatStyle): string | undefined {
-  const style = computeBox(s, [0, 0, 0, 1], false);
+  const style = computeBox(s, [0, 0, 0, 1]);
   if (!style) return undefined;
   const at = 'pages[0].children[0].style';
   const page = { size: { width: 1, height: 1 }, children: [{ type: 'box', style }] };

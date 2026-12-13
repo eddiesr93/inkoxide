@@ -906,10 +906,6 @@ export interface Style {
    */
   widows?: number;
   /**
-   * table cells only. Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height.
-   */
-  verticalAlign?: 'top' | 'middle' | 'bottom';
-  /**
    * Tables only. `collapse`: adjacent cell borders merge into one, drawn in the winner's style and colour: the wider wins, and at equal widths solid wins over dashed and dashed over dotted. `separate`: every cell draws its own borders, background and `borderRadius`, `borderSpacing` apart.
    */
   borderCollapse?: 'collapse' | 'separate';
@@ -1369,6 +1365,10 @@ export interface TableCell {
   debug?: Debug;
   colSpan?: number;
   rowSpan?: number;
+  /**
+   * Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. Default `top`.
+   */
+  verticalAlign?: 'top' | 'middle' | 'bottom';
   /**
    * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
    */

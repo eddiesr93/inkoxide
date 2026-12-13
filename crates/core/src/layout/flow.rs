@@ -807,7 +807,7 @@ fn layout_in(
         let free = h - placement.bottom;
         let ln = &tree.nodes[idx as usize];
         let justify = match ln.part {
-            Part::Cell(c) => Some(match c.style.vertical_align {
+            Part::Cell(c) => Some(match c.vertical_align {
                 Some(VerticalAlign::Middle) => JustifyContent::Center,
                 Some(VerticalAlign::Bottom) => JustifyContent::FlexEnd,
                 _ => JustifyContent::FlexStart,

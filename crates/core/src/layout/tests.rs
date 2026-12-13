@@ -212,9 +212,10 @@ fn a_cell_spanning_auto_columns_widens_them() {
 #[test]
 fn vertical_align_places_a_cell_s_content_whatever_its_layout() {
     let case = |style: &str, align: &str| {
+        let style = style.trim_start_matches(',');
         let d = doc(&format!(
             r#"{{"type":"table","columns":[{{"width":150}},{{"width":50}}],"rows":[{{"cells":[
-                {{"style":{{"verticalAlign":"{align}"{style}}},"children":[{{"type":"box","style":{{"width":10,"height":10}}}}]}},
+                {{"verticalAlign":"{align}","style":{{{style}}},"children":[{{"type":"box","style":{{"width":10,"height":10}}}}]}},
                 {{"children":[{{"type":"box","style":{{"height":100}}}}]}}]}}]}}"#
         ));
         let g = layout(&d, 200.0);
@@ -238,7 +239,7 @@ fn vertical_align_places_a_cell_s_content_whatever_its_layout() {
 #[test]
 fn a_cell_with_floats_takes_its_vertical_align() {
     let children = r#"{"type":"table","columns":[{"width":150},{"width":50}],"rows":[{"cells":[
-        {"style":{"verticalAlign":"bottom"},"children":[
+        {"verticalAlign":"bottom","children":[
             {"type":"box","style":{"float":"left","width":10,"height":10}},
             {"type":"box","style":{"height":10}}]},
         {"children":[{"type":"box","style":{"height":100}}]}]}]}"#;
@@ -258,9 +259,14 @@ fn simple_cell_fast_path_matches_taffy() {
         "NotoSans-Regular",
         "RobotoMono-Regular",
     ]);
-    let cell = |style: &str, text: &str| {
+    let cell = |align: &str, style: &str, text: &str| {
+        let align = if align.is_empty() {
+            String::new()
+        } else {
+            format!(r#""verticalAlign":"{align}","#)
+        };
         format!(
-            r#"{{"style":{{{style}}},"children":[{{"type":"text","style":{{"maxLines":2,"ellipsis":true}},"runs":[{{"text":"{text}","font":"Inter-Regular","size":9}}]}}]}}"#
+            r#"{{{align}"style":{{{style}}},"children":[{{"type":"text","style":{{"maxLines":2,"ellipsis":true}},"runs":[{{"text":"{text}","font":"Inter-Regular","size":9}}]}}]}}"#
         )
     };
     let synthetic = format!(
@@ -269,23 +275,27 @@ fn simple_cell_fast_path_matches_taffy() {
               {{"style":{{"minHeight":40}},"cells":[{a},{b},{c}]}},
               {{"cells":[{d},{e},{f}]}}]}}]}}]}}"#,
         a = cell(
-            r#""padding":{"top":2,"left":4},"verticalAlign":"middle","borderWidth":{"bottom":2}"#,
+            "middle",
+            r#""padding":{"top":2,"left":4},"borderWidth":{"bottom":2}"#,
             "Short"
         ),
         b = cell(
-            r#""verticalAlign":"bottom","padding":{"right":6}"#,
+            "bottom",
+            r#""padding":{"right":6}"#,
             "A longer cell that wraps over more than two lines so that the ellipsis cuts it"
         ),
-        c = cell("", "Fixed-width column"),
+        c = cell("", "", "Fixed-width column"),
         d = cell(
+            "",
             r#""padding":{"top":1,"right":1,"bottom":1,"left":1},"borderWidth":{"top":1,"right":3,"bottom":1,"left":1}"#,
             "x"
         ),
         e = cell(
+            "",
             r#""backgroundColor":[1,0,0,1]"#,
             "Hyphenation-less wordsthatareverylongindeed"
         ),
-        f = cell(r#""verticalAlign":"middle""#, ""),
+        f = cell("middle", "", ""),
     );
     let mut docs = vec![synthetic.into_bytes()];
     for f in ["table-basic", "table-split-header-repeat", "invoice"] {

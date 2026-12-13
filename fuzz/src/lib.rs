@@ -1375,7 +1375,6 @@ const BOX_PROPS: &[&str] = &[
     "borderStyle",
     "transform",
     "transformOrigin",
-    "verticalAlign",
     "zIndex",
 ];
 
@@ -1474,7 +1473,6 @@ fn prop(s: &mut Src, name: &str) -> Value {
             _ => json!(1 + s.below(5)),
         },
         "direction" => e(s, &["ltr", "rtl", "auto"]),
-        "verticalAlign" => e(s, &["top", "middle", "bottom"]),
         "zIndex" => match s.below(8) {
             0 => json!(s.pick(&[i64::from(i32::MIN), i64::from(i32::MAX)])),
             1 if s.chaos => json!(s.pick(&[i64::from(i32::MAX) + 1, -1i64 << 40])),
@@ -2347,6 +2345,12 @@ fn cell(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
     }
     if s.chance(30) {
         m.insert("rowSpan".into(), json!(1 + s.below(3)));
+    }
+    if s.chance(40) {
+        m.insert(
+            "verticalAlign".into(),
+            json!(s.pick(&["top", "middle", "bottom"])),
+        );
     }
     if s.chance(100) {
         let mut st = style(s, false);

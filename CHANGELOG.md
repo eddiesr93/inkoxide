@@ -24,6 +24,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   `text-top` and `text-bottom` replace `lineThrough`, `textTop` and `textBottom`.
 - **A page's `background` is `backgroundColor`** in documents, as a box's is.
 - **A table row's `minHeight` and `backgroundColor`** are in its `style` in documents.
+- **A table cell's `verticalAlign`** is the cell's own in documents, out of its `style`.
 
 ### Removed
 

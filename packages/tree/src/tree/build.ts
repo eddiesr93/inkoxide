@@ -1386,9 +1386,9 @@ class Builder {
         init,
       );
     }
-    let style: Style | undefined = boxStyle(own, ctx.color, true);
-    if (typeof p.verticalAlign === 'string')
-      style = { ...style, verticalAlign: p.verticalAlign as Style['verticalAlign'] };
+    const align = typeof p.verticalAlign === 'string' ? p.verticalAlign : own.verticalAlign;
+    if (align !== undefined) cell.verticalAlign = align as TableCell['verticalAlign'];
+    const style = boxStyle(own, ctx.color);
     if (style) cell.style = style;
     this.inCell++;
     let children: SchemaNode[];

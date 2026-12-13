@@ -1308,14 +1308,6 @@
           "default": 1,
           "description": "text nodes only; minimum number of lines carried to the top of the next page when the paragraph breaks"
         },
-        "verticalAlign": {
-          "enum": [
-            "top",
-            "middle",
-            "bottom"
-          ],
-          "description": "table cells only. Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height."
-        },
         "borderCollapse": {
           "enum": [
             "collapse",
@@ -1938,6 +1930,14 @@
           "minimum": 1,
           "maximum": 4294967295,
           "default": 1
+        },
+        "verticalAlign": {
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "description": "Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. Default `top`."
         },
         "style": {
           "$ref": "#/$defs/Style",

@@ -133,9 +133,8 @@ pub(super) fn cell(
     };
     let mut geos = Vec::new();
     if collect {
-        let s = tree.nodes[idx as usize].style();
         let free = h - natural;
-        let dy = match s.vertical_align {
+        let dy = match tree.nodes[idx as usize].cell_align() {
             Some(VerticalAlign::Middle) => free / 2.0,
             Some(VerticalAlign::Bottom) => free,
             _ => 0.0,

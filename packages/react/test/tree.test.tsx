@@ -300,7 +300,8 @@ describe('superscript, subscript and font features', () => {
       </Table>,
     );
     const cell = first<TableNode>(r).rows[0]?.cells[0];
-    expect(cell?.style?.verticalAlign).toBe('middle');
+    expect(cell?.verticalAlign).toBe('middle');
+    expect(cell?.style).toBeUndefined();
     const text = cell?.children?.[0] as TextNode | undefined;
     expect(text?.runs[0]).toEqual({ text: 'x', font: 'Inter-Regular', size: 10, color: [0, 0, 0, 1] });
     const e = thrown(() =>
@@ -923,10 +924,10 @@ describe('tables', () => {
     expect(t.rows[0]?.style?.backgroundColor).toEqual([0.960587, 0.960587, 0.960587, 1]);
     expect(t.rows[0]?.cells[1]?.children?.[0]).toMatchObject({ type: 'text', style: { textAlign: 'right' } });
     expect(((t.rows[0]?.cells[0]?.children ?? [])[0] as TextNode).runs[0]?.font).toBe('Inter-Bold');
-    expect(t.rows[0]?.cells[2]?.style).toEqual({ verticalAlign: 'middle' });
+    expect(t.rows[0]?.cells[2]).toMatchObject({ verticalAlign: 'middle' });
     expect(t.rows[1]).toMatchObject({ style: { minHeight: 20 } });
     expect(t.rows[1]?.cells[0]?.colSpan).toBe(2);
-    expect(t.rows[1]?.cells[1]?.style).toEqual({ verticalAlign: 'bottom' });
+    expect(t.rows[1]?.cells[1]).toMatchObject({ verticalAlign: 'bottom' });
   });
 
   it('rejects strings and foreign elements in a Table', () => {
