@@ -1114,3 +1114,145 @@ num_or_str_visitor!(
         )),
     }
 );
+
+/// A colour as the schema takes it: `[r, g, b, a]` in [0, 1], or a CSS
+/// colour string ([`css_color`]).
+pub(crate) struct CssColor(pub(crate) super::Color);
+
+impl<'de> Deserialize<'de> for CssColor {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = CssColor;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str(
+                    "[r, g, b, a] or a CSS colour such as \"#1e40af\" or \"rgb(30 64 175)\"",
+                )
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(self, seq: A) -> Result<CssColor, A::Error> {
+                <[f32; 4]>::deserialize(de::value::SeqAccessDeserializer::new(seq)).map(CssColor)
+            }
+            fn visit_str<E: de::Error>(self, s: &str) -> Result<CssColor, E> {
+                css_color(s).map(CssColor).ok_or_else(|| {
+                    E::custom(format!(
+                        "[INVALID_VALUE] expected a CSS colour (#rgb, #rgba, #rrggbb, #rrggbbaa, \
+                         rgb() or rgba()), found \"{s}\""
+                    ))
+                })
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+/// An optional [`CssColor`].
+pub(crate) fn opt_color<'de, D: Deserializer<'de>>(d: D) -> Result<Option<super::Color>, D::Error> {
+    Ok(Option::<CssColor>::deserialize(d)?.map(|c| c.0))
+}
+
+/// Optional per-side [`CssColor`]s.
+pub(crate) fn opt_edges_color<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Option<OptEdges<super::Color>>, D::Error> {
+    Ok(
+        Option::<OptEdges<CssColor>>::deserialize(d)?.map(|e| OptEdges {
+            top: e.top.map(|c| c.0),
+            right: e.right.map(|c| c.0),
+            bottom: e.bottom.map(|c| c.0),
+            left: e.left.map(|c| c.0),
+        }),
+    )
+}
+
+/// A CSS colour: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, or `rgb()` /
+/// `rgba()` with three channels (numbers 0–255 or percentages) and an
+/// optional alpha (a number 0–1 or a percentage), separated by commas or by
+/// spaces with the alpha after `/`. A value past its range is clamped, as
+/// in CSS. The schema's pattern for colour strings accepts the same strings.
+pub(crate) fn css_color(s: &str) -> Option<super::Color> {
+    if let Some(hex) = s.strip_prefix('#') {
+        let d = hex
+            .chars()
+            .map(|c| c.to_digit(16).map(|v| v as u8))
+            .collect::<Option<Vec<u8>>>()?;
+        let v: Vec<f32> = match d.len() {
+            3 | 4 => d.iter().map(|&x| f32::from(x * 17) / 255.0).collect(),
+            6 | 8 => d
+                .chunks(2)
+                .map(|p| f32::from(p[0] * 16 + p[1]) / 255.0)
+                .collect(),
+            _ => return None,
+        };
+        return Some([v[0], v[1], v[2], v.get(3).copied().unwrap_or(1.0)]);
+    }
+    let inner = s
+        .strip_prefix("rgba(")
+        .or_else(|| s.strip_prefix("rgb("))?
+        .strip_suffix(')')?;
+    let (channels, alpha): (Vec<&str>, Option<&str>) = if inner.contains(',') {
+        let p: Vec<&str> = inner.split(',').map(str::trim).collect();
+        match p.len() {
+            3 => (p, None),
+            4 => (p[..3].to_vec(), Some(p[3])),
+            _ => return None,
+        }
+    } else {
+        let (c, a) = match inner.split_once('/') {
+            Some((c, a)) => (c, Some(a.trim())),
+            None => (inner, None),
+        };
+        (c.split_whitespace().collect(), a)
+    };
+    if channels.len() != 3 {
+        return None;
+    }
+    let unit = |x: &str, whole: f32| -> Option<f32> {
+        let v = match x.strip_suffix('%') {
+            Some(p) => css_number(p)? / 100.0,
+            None => css_number(x)? / whole,
+        };
+        Some(v.clamp(0.0, 1.0))
+    };
+    Some([
+        unit(channels[0], 255.0)?,
+        unit(channels[1], 255.0)?,
+        unit(channels[2], 255.0)?,
+        alpha.map_or(Some(1.0), |a| unit(a, 1.0))?,
+    ])
+}
+
+/// A CSS number: `[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?`, finite.
+fn css_number(s: &str) -> Option<f32> {
+    let b = s.as_bytes();
+    let mut i = usize::from(matches!(b.first(), Some(b'+' | b'-')));
+    let digits = |i: &mut usize| {
+        let start = *i;
+        while b.get(*i).is_some_and(u8::is_ascii_digit) {
+            *i += 1;
+        }
+        *i - start
+    };
+    let int = digits(&mut i);
+    let frac = if b.get(i) == Some(&b'.') {
+        i += 1;
+        digits(&mut i)
+    } else {
+        0
+    };
+    if int == 0 && frac == 0 {
+        return None;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        i += 1;
+        if matches!(b.get(i), Some(b'+' | b'-')) {
+            i += 1;
+        }
+        if digits(&mut i) == 0 {
+            return None;
+        }
+    }
+    if i != b.len() {
+        return None;
+    }
+    s.parse::<f32>().ok().filter(|v| v.is_finite())
+}

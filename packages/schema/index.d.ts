@@ -11,15 +11,12 @@ export type Id = string;
  */
 export type NonNegative = number;
 /**
- * [r, g, b, a], each in [0, 1].
- *
- * @minItems 4
- * @maxItems 4
+ * A colour: `[r, g, b, a]`, each in [0, 1], or a CSS colour string: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, or `rgb()` / `rgba()` with three channels (numbers 0 to 255 or percentages) and an optional alpha (a number 0 to 1 or a percentage), separated by commas, or by spaces with the alpha after `/`. A value past its range is clamped, as in CSS.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "Color".
  */
-export type Color = [number, number, number, number];
+export type Color = [number, number, number, number] | string;
 /**
  * A development aid: draws the element's boxes on top of the page, its margin (orange), border (yellow) and padding (green) as light fills and its content box as a blue outline, with its border-box size in points as a small label. On a text node it also outlines each line: its line box (dashed), its baseline, and the glyphs of each run on it, from the run font's ascender to its descender. The label is drawn with lines, so no text is added to the document. A box split across pages is drawn on each page it crosses. It changes the output: leave it off in production.
  *

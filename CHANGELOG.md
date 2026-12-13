@@ -10,6 +10,11 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ## Unreleased
 
+### Added
+
+- **CSS colours in documents:** every colour of the document format takes a CSS colour string
+  (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
+
 ### Changed
 
 - **Documents are schema version 2** ([ADR 5](docs/adr/0005-schema-v2.md)): the engine reads

@@ -4,7 +4,7 @@ import type {
   AttachmentNode,
   BackgroundImage,
   BoxNode,
-  Color,
+  Color as SchemaColor,
   ColumnSpec,
   Document,
   FieldNode,
@@ -147,9 +147,9 @@ function sameFeatures(a: TextRun['fontFeatures'], b: TextRun['fontFeatures']): b
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 }
 
-function sameColor(a: Color | undefined, b: Color | undefined): boolean {
+function sameColor(a: SchemaColor | undefined, b: SchemaColor | undefined): boolean {
   if (a === b) return true;
-  if (!a || !b) return false;
+  if (!a || !b || typeof a === 'string' || typeof b === 'string') return false;
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 
@@ -1200,7 +1200,7 @@ class Builder {
    * The colour of an icon in a line (`what`, a `<Note>` or an `<Attachment>`): its
    * `backgroundColor`, the only style that applies to it.
    */
-  private inlineIconColor(n: Instance, ctx: TextCtx, what: string): Color | undefined {
+  private inlineIconColor(n: Instance, ctx: TextCtx, what: string): SchemaColor | undefined {
     const prop =
       BLOCK_ONLY.find((k) => blockOnly(n.props, k)) ??
       (['fixed', 'href'] as const).find((k) => n.props[k] !== undefined);
@@ -1566,7 +1566,7 @@ class Builder {
   private iconNode<N extends NoteNode | AttachmentNode>(
     inst: Instance,
     ctx: TextCtx,
-    make: (color: Color | undefined) => N,
+    make: (color: SchemaColor | undefined) => N,
   ): N {
     const own = this.styleOf(inst, ctx);
     this.noTextOnly(inst, own);
@@ -1603,7 +1603,7 @@ class Builder {
   }
 
   /** What an `<Attachment>` holds: `file`, `icon`, its text children and `color`. */
-  private attachmentOf(inst: Instance, color: Color | undefined): AttachmentNode['attachment'] {
+  private attachmentOf(inst: Instance, color: SchemaColor | undefined): AttachmentNode['attachment'] {
     const p = inst.props;
     if (typeof p.file !== 'string' || p.file === '') {
       this.fail(inst, '<Attachment> needs file: the name of a file in <Document attachments>.', {
@@ -1619,7 +1619,7 @@ class Builder {
   }
 
   /** What a `<Note>` holds: its text children, `author`, `open`, and `color`. */
-  private noteOf(inst: Instance, color: Color | undefined): NoteNode['note'] {
+  private noteOf(inst: Instance, color: SchemaColor | undefined): NoteNode['note'] {
     const contents = inst.children.map((c) => (c.kind === 'text' ? c.text : '')).join('');
     if (contents === '') {
       this.fail(inst, '<Note> needs text: <Note>Check the totals</Note>.', { kind: 'props' });

@@ -1,6 +1,5 @@
 import type {
   BorderStyles,
-  Color as SchemaColor,
   GridPlacement,
   ImageNode,
   ObjectPosition,
@@ -15,7 +14,7 @@ import type {
 import type { FontFeatures, FontVariations } from './features.ts';
 
 /** RGBA floats in [0, 1], the engine's colour format. */
-export type Color = SchemaColor;
+export type Color = [number, number, number, number];
 /** A colour, or CSS `currentColor` (resolved against the inherited text colour by the tree builder). */
 export type ColorValue = Color | 'currentColor';
 /** Points, a percentage string (`"50%"`) or `"auto"`. */

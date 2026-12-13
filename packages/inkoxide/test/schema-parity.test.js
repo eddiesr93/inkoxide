@@ -179,6 +179,38 @@ test('integers may be written with a zero fraction', () => {
   }
 });
 
+test('colours are arrays or CSS colour strings', () => {
+  for (const [color, ok] of [
+    [[1, 0, 0, 1], true],
+    [[1, 0, 0], false],
+    [[1.5, 0, 0, 1], false],
+    ['#ffc', true],
+    ['#FFCC00', true],
+    ['#0000ff80', true],
+    ['#ff', false],
+    ['#fffff', false],
+    ['#gggggg', false],
+    ['rgb(0 127.5 0)', true],
+    ['rgba(51, 102, 153, 1)', true],
+    ['rgb(255 0 0 / 100%)', true],
+    ['rgb( 1 2 3 )', true],
+    ['rgb(400, -20, -1e5, 2)', true],
+    ['rgb(.5 +1. 2e2)', true],
+    ['rgb(1, 2)', false],
+    ['rgb(1 2 3 4)', false],
+    ['rgb(1, 2 3)', false],
+    ['rgb(1, 2, 3, 4, 5)', false],
+    ['RGB(1, 2, 3)', false],
+    ['rgb (1, 2, 3)', false],
+    ['rgb(inf, 0, 0)', false],
+    ['rgb(1e, 0, 0)', false],
+    ['red', false],
+    ['', false],
+  ]) {
+    assert.strictEqual(agree({ type: 'box', style: { backgroundColor: color } }), ok, JSON.stringify(color));
+  }
+});
+
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',

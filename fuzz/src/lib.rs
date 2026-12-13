@@ -1163,11 +1163,44 @@ fn length_pct(s: &mut Src) -> Value {
 }
 
 fn color(s: &mut Src) -> Value {
+    if s.chance(48) {
+        return css_color(s);
+    }
     let mut c: Vec<Value> = (0..4).map(|_| json!(s.below(5) as f64 / 4.0)).collect();
     if s.chaos && s.chance(8) {
         c.pop();
     }
     Value::Array(c)
+}
+
+fn css_color(s: &mut Src) -> Value {
+    let channel = |s: &mut Src| match s.below(4) {
+        0 => format!("{}%", s.below(120)),
+        1 => format!("{}.5", s.below(300)),
+        2 => format!("-{}", s.below(40)),
+        _ => s.below(256).to_string(),
+    };
+    let text = match s.below(if s.chaos { 7 } else { 6 }) {
+        0 => format!("#{:06x}", s.below(1 << 16) * 256 + s.below(256)),
+        1 => format!("#{:03x}", s.below(4096)),
+        2 => format!("#{:08x}", (s.below(1 << 16) << 16) | s.below(1 << 16)),
+        3 => {
+            let (r, g, b) = (channel(s), channel(s), channel(s));
+            format!("rgb({r} {g} {b})")
+        }
+        4 => {
+            let (r, g, b) = (channel(s), channel(s), channel(s));
+            format!("rgba({r}, {g}, {b}, {}%)", s.below(101))
+        }
+        5 => {
+            let (r, g, b) = (channel(s), channel(s), channel(s));
+            format!("rgb({r} {g} {b} / 0.{})", s.below(10))
+        }
+        _ => s
+            .pick(&["red", "#ff", "rgb(1, 2)", "rgb(1 2 3 4)", "RGB(1,2,3)"])
+            .to_string(),
+    };
+    json!(text)
 }
 
 fn edges(s: &mut Src, f: fn(&mut Src) -> Value) -> Value {

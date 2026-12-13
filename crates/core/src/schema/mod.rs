@@ -92,6 +92,7 @@ pub struct Attachment {
     pub icon: FileIcon,
     /// The icon's colour (its alpha is not used); default
     /// [`ATTACHMENT_BLUE`].
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub color: Option<Color>,
     /// The text shown with the icon; default the file's description or
     /// name.
@@ -306,6 +307,7 @@ pub struct PageSpec {
     pub size: Size,
     #[serde(default)]
     pub margin: Edges<f32>,
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub background: Option<Color>,
     /// Draws the boxes of the page and of every element on it.
     #[serde(default)]
@@ -591,6 +593,7 @@ pub struct Note {
     pub contents: String,
     pub author: Option<String>,
     /// The icon's colour (its alpha is not used); default [`NOTE_YELLOW`].
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub color: Option<Color>,
     /// Shown open when the document opens.
     #[serde(default)]
@@ -653,6 +656,7 @@ pub struct Field {
     pub font: Option<String>,
     #[serde(default = "default_field_size")]
     pub size: f32,
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub color: Option<Color>,
     /// Text: how the value shows and is typed (boxed: rare).
     pub format: Option<Box<FieldFormat>>,
@@ -900,10 +904,12 @@ pub struct TextRun {
     #[serde(skip)]
     pub(crate) font_key: Option<u16>,
     pub size: f32,
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub color: Option<Color>,
     pub letter_spacing: Option<f32>,
     pub decoration: Option<Decoration>,
     /// Decoration colour; default the run colour.
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub decoration_color: Option<Color>,
     /// Decoration thickness in points; default from the font.
     pub decoration_thickness: Option<f32>,
@@ -1065,6 +1071,7 @@ pub struct TableRow {
     #[serde(default)]
     pub debug: bool,
     pub min_height: Option<f32>,
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
     #[serde(deserialize_with = "de::shrunk")]
     pub cells: Vec<TableCell>,
@@ -1447,9 +1454,11 @@ pub struct Style {
     /// points.
     pub shape_margin: Option<f32>,
 
+    #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
     pub opacity: Option<f32>,
     pub border_width: Option<OptEdges<f32>>,
+    #[serde(default, deserialize_with = "de::opt_edges_color")]
     pub border_color: Option<OptEdges<Color>>,
     pub border_radius: Option<BorderRadius>,
     pub border_style: Option<BorderStyles>,
