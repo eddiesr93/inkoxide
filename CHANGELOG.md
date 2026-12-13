@@ -8,7 +8,11 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 `@inkoxide/tree`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular`. The document
 schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
-## Unreleased
+## 1.2.0 - 2026-12-13
+
+Tables of contents: page references, leaders and running titles, in every front end. A page that
+renders in the browser imports each front end as a server does, and a Vite plugin sets what it
+needs.
 
 ### Added
 
@@ -68,6 +72,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- A document whose content needs more pages than a 32-bit count holds (a box about 10¹² points
+  tall on short pages) is a `LAYOUT_ERROR`, over the page limit. The page count wrapped to zero,
+  and the render panicked writing the outline when the document had a bookmark.
 - Under PDF/A-1b, text whose glyphs sit far apart for its size (a font with stray advances, or
   wide letter spacing on small text) no longer fails the render with `a real number past
   ±32767`: such a glyph is placed with a text matrix of its own, not with an adjustment. The
@@ -104,6 +111,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   the longest bookmark title a `BookmarkTitle` may show, and the leaders of a document draw at
   most 5000000 characters in all (`LAYOUT_ERROR`): a document of 50 KB took more than a
   gigabyte.
+- serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 
 ## 1.1.0 - 2026-11-08
 
