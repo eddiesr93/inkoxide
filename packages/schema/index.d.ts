@@ -370,6 +370,40 @@ export type Role =
   | 'tocItem'
   | 'artifact';
 /**
+ * Key into the render option `images`.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ImageSrc".
+ */
+export type ImageSrc = Id;
+/**
+ * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ImageBytes".
+ */
+export type ImageBytes = string;
+/**
+ * How an image fills its box (CSS `object-fit`): stretched to it (`fill`), whole inside it (`contain`), covering it (`cover`) or at its natural size (`none`).
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ObjectFit".
+ */
+export type ObjectFit = 'fill' | 'contain' | 'cover' | 'none';
+/**
+ * Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
+ *
+ * @minItems 2
+ * @maxItems 2
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ObjectPosition".
+ */
+export type ObjectPosition = [
+  ('left' | 'center' | 'right') | number | Percent,
+  ('top' | 'center' | 'bottom') | number | Percent
+];
+/**
  * A flexible size, a share of the free space, of at most 1000000fr, like `"1fr"`.
  */
 export type Fr1 = string;
@@ -1076,35 +1110,19 @@ export interface Bookmark {
   zoom?: number | ('page' | 'width');
 }
 /**
- * An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `fit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.
+ * An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `objectFit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "BackgroundImage".
  */
 export interface BackgroundImage {
+  src?: ImageSrc;
+  data?: ImageBytes;
+  objectFit?: ObjectFit;
   /**
-   * Key into the render option `images`.
-   */
-  src?: Id;
-  /**
-   * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
-   */
-  data?: string;
-  fit?: 'fill' | 'contain' | 'cover' | 'none';
-  /**
-   * Where the image sits in the padding box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
+   * Where the image sits in the padding box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
    */
   objectPosition?: ObjectPosition;
-}
-/**
- * Position of a fitted image in its box, per axis: a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "ObjectPosition".
- */
-export interface ObjectPosition {
-  x?: ('left' | 'center' | 'right') | number | Percent;
-  y?: ('top' | 'center' | 'bottom') | number | Percent;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema
@@ -1206,19 +1224,13 @@ export interface TextRun {
  * via the `definition` "InlineImage".
  */
 export interface InlineImage {
-  /**
-   * Key into the render option `images`.
-   */
-  src?: Id;
-  /**
-   * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
-   */
-  data?: string;
+  src?: ImageSrc;
+  data?: ImageBytes;
   width?: number;
   height?: number;
-  fit?: 'fill' | 'contain' | 'cover' | 'none';
+  objectFit?: ObjectFit;
   /**
-   * Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
+   * Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
    */
   objectPosition?: ObjectPosition;
   /**
@@ -1292,17 +1304,11 @@ export interface ImageNode {
   pages?: PageFilter;
   debug?: Debug;
   role?: Role;
+  src?: ImageSrc;
+  data?: ImageBytes;
+  objectFit?: ObjectFit;
   /**
-   * Key into the render option `images`.
-   */
-  src?: Id;
-  /**
-   * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
-   */
-  data?: string;
-  fit?: 'fill' | 'contain' | 'cover' | 'none';
-  /**
-   * Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
+   * Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
    */
   objectPosition?: ObjectPosition;
   /**
@@ -1593,7 +1599,7 @@ export interface AttachmentNode {
 }
 
 /** The document `version` this schema describes. */
-export declare const SCHEMA_VERSION: 1;
+export declare const SCHEMA_VERSION: 2;
 /** The JSON Schema (draft 2020-12), for client-side validation with e.g. ajv. */
 export declare const schema: Record<string, unknown>;
 /**

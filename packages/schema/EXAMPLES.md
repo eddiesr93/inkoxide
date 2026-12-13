@@ -950,7 +950,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
   each child takes one with `gridArea`: the banner spans both columns, the
   sidebar and the article share the second row.
 - **Background image.** The banner draws the image `photo` behind its text
-  with `fit: "cover"`, clipped to its rounded corners.
+  with `objectFit: "cover"`, clipped to its rounded corners.
 - **Float.** The chart floats right inside the article, and the text after
   it wraps beside it. `clear: "both"` puts the last box below it.
 - **Even lines.** `textWrap: "pretty"` chooses the line breaks of each
@@ -991,7 +991,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                 "padding": {"right": 16, "bottom": 14, "left": 16},
                 "borderRadius": 8
               },
-              "backgroundImage": {"src": "photo", "fit": "cover", "objectPosition": {"x": "center", "y": "30%"}},
+              "backgroundImage": {"src": "photo", "objectFit": "cover", "objectPosition": ["center", "30%"]},
               "children": [
                 {
                   "type": "text",

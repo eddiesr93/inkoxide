@@ -84,7 +84,7 @@
         "src": "palette",
         "width": 30,
         "height": 10,
-        "fit": "fill"
+        "objectFit": "fill"
        }
       },
       {
@@ -257,11 +257,11 @@
         "src": "photo",
         "height": 24,
         "width": 48,
-        "fit": "contain",
-        "objectPosition": {
-         "x": "left",
-         "y": "center"
-        }
+        "objectFit": "contain",
+        "objectPosition": [
+         "left",
+         "center"
+        ]
        }
       },
       {

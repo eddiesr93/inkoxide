@@ -27,6 +27,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **A page's `background` is `backgroundColor`** in documents, as a box's is.
 - **A table row's `minHeight` and `backgroundColor`** are in its `style` in documents.
 - **A table cell's `verticalAlign`** is the cell's own in documents, out of its `style`.
+- **An image's `fit` is `objectFit`, and `objectPosition` is an `[x, y]` pair,** in documents.
 
 ### Removed
 

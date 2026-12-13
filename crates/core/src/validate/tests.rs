@@ -32,7 +32,7 @@ fn valid_document_has_no_errors() {
               {"type":"text","style":{"textAlign":"justify","lineHeight":1.4},"runs":[
                  {"text":"Hello","font":"Inter-Regular","size":11},
                  {"placeholder":"pageNumber","font":"Inter-Regular","size":11}]},
-              {"type":"image","src":"logo","fit":"contain"},
+              {"type":"image","src":"logo","objectFit":"contain"},
               {"type":"spacer","style":{"height":10}},
               {"type":"pageBreak"},
               {"type":"table","columns":[{"width":100},{"width":"1fr"},{"width":"auto"}],"headerRows":0,"rows":[
@@ -1839,42 +1839,48 @@ fn image_object_position_is_checked() {
         ))
     };
     for ok in [
-        "{}",
-        r#"{"x":"left","y":"top"}"#,
-        r#"{"x":"center","y":"center"}"#,
-        r#"{"x":"right","y":"bottom"}"#,
-        r#"{"x":"25%","y":"-10.5%"}"#,
-        r#"{"x":10,"y":-4.5}"#,
-        r#"{"y":"bottom"}"#,
+        r#"["left","top"]"#,
+        r#"["center","center"]"#,
+        r#"["right","bottom"]"#,
+        r#"["25%","-10.5%"]"#,
+        r"[10,-4.5]",
+        r#"["center","bottom"]"#,
     ] {
         assert_eq!(run(&image(ok)), vec![], "{ok}");
     }
     for (bad, field) in [
-        (r#"{"x":"top"}"#, "x"),
-        (r#"{"y":"left"}"#, "y"),
-        (r#"{"x":"middle"}"#, "x"),
-        (r#"{"x":"10pt"}"#, "x"),
-        (r#"{"y":"+5%"}"#, "y"),
+        (r#"["top","center"]"#, "[0]"),
+        (r#"["center","left"]"#, "[1]"),
+        (r#"["middle","center"]"#, "[0]"),
+        (r#"["10pt","center"]"#, "[0]"),
+        (r#"["center","+5%"]"#, "[1]"),
     ] {
         let (code, path) = one(&image(bad));
-        let want = format!("pages[0].children[0].objectPosition.{field}");
+        let want = format!("pages[0].children[0].objectPosition{field}");
         assert_eq!(
             (code, path.as_str()),
             (C::InvalidValue, want.as_str()),
             "{bad}"
         );
     }
-    let (code, path) = one(&image(r#"{"x":"left","z":0}"#));
+    for (bad, want) in [
+        (r#"["left"]"#, C::InvalidValue),
+        (r#"["left","top","center"]"#, C::InvalidValue),
+        (r#"{"x":"left"}"#, C::InvalidType),
+    ] {
+        let (code, path) = one(&image(bad));
+        assert_eq!(
+            (code, path.as_str()),
+            (want, "pages[0].children[0].objectPosition"),
+            "{bad}"
+        );
+    }
+    let (code, path) = one(&image(r#"[true,"center"]"#));
     assert_eq!(
         (code, path.as_str()),
-        (C::UnknownField, "pages[0].children[0].objectPosition.z")
+        (C::InvalidType, "pages[0].children[0].objectPosition[0]")
     );
-    let (code, path) = one(&image(r#"{"x":true}"#));
-    assert_eq!(
-        (code, path.as_str()),
-        (C::InvalidType, "pages[0].children[0].objectPosition.x")
-    );
-    let (code, path) = one(&doc(r#"{"type":"box","objectPosition":{"x":"left"}}"#));
+    let (code, path) = one(&doc(r#"{"type":"box","objectPosition":["left","center"]}"#));
     assert_eq!(
         (code, path.as_str()),
         (C::UnknownField, "pages[0].children[0].objectPosition")
@@ -1889,38 +1895,44 @@ fn image_object_position_is_bounded() {
         ))
     };
     for ok in [
-        r#"{"x":14400,"y":-14400}"#,
-        r#"{"x":-14400,"y":14400}"#,
-        r#"{"x":"10000%","y":"-10000%"}"#,
-        r#"{"x":"-10000%","y":"10000%"}"#,
-        r#"{"x":"9999.99%","y":0}"#,
+        r"[14400,-14400]",
+        r"[-14400,14400]",
+        r#"["10000%","-10000%"]"#,
+        r#"["-10000%","10000%"]"#,
+        r#"["9999.99%",0]"#,
     ] {
         assert_eq!(run(&image(ok)), vec![], "{ok}");
     }
     for (bad, field) in [
-        (r#"{"x":14400.5}"#, "x"),
-        (r#"{"y":-20000}"#, "y"),
-        (r#"{"x":1e30}"#, "x"),
-        (r#"{"x":"10000.5%"}"#, "x"),
-        (r#"{"y":"-99999%"}"#, "y"),
-        (r#"{"x":"9999999999999999999999999999999999999%"}"#, "x"),
-        (r#"{"y":"9999999999999999999999999999999999999%"}"#, "y"),
+        (r#"[14400.5,"center"]"#, "[0]"),
+        (r#"["center",-20000]"#, "[1]"),
+        (r#"[1e30,"center"]"#, "[0]"),
+        (r#"["10000.5%","center"]"#, "[0]"),
+        (r#"["center","-99999%"]"#, "[1]"),
+        (
+            r#"["9999999999999999999999999999999999999%","center"]"#,
+            "[0]",
+        ),
+        (
+            r#"["center","9999999999999999999999999999999999999%"]"#,
+            "[1]",
+        ),
     ] {
         let (code, path) = one(&image(bad));
-        let want = format!("pages[0].children[0].objectPosition.{field}");
+        let want = format!("pages[0].children[0].objectPosition{field}");
         assert_eq!(
             (code, path.as_str()),
             (C::OutOfRange, want.as_str()),
             "{bad}"
         );
     }
-    let errs = run(&image(r#"{"x":"-20000%","y":20000}"#));
+    let errs = run(&image(r#"["-20000%",20000]"#));
     let paths: Vec<_> = errs.iter().map(|e| (e.code, e.path.as_str())).collect();
     assert_eq!(
         paths,
         [
-            (C::OutOfRange, "pages[0].children[0].objectPosition.x"),
-            (C::OutOfRange, "pages[0].children[0].objectPosition.y"),
+            (C::OutOfRange, "pages[0].children[0].objectPosition[0]"),
+            (C::OutOfRange, "pages[0].children[0].objectPosition[1]"),
         ]
     );
 }
@@ -2379,8 +2391,8 @@ fn background_images_are_checked_like_images() {
     let data = "PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0JyBoZWlnaHQ9JzQnPjxyZWN0IHdpZHRoPSc0JyBoZWlnaHQ9JzQnIGZpbGw9J3JlZCcvPjwvc3ZnPg==";
     for ok in [
         r#"{"src":"logo"}"#.to_string(),
-        r#"{"src":"logo","fit":"cover","objectPosition":{"x":"left","y":"25%"}}"#.to_string(),
-        format!(r#"{{"data":"{data}","fit":"contain"}}"#),
+        r#"{"src":"logo","objectFit":"cover","objectPosition":["left","25%"]}"#.to_string(),
+        format!(r#"{{"data":"{data}","objectFit":"contain"}}"#),
     ] {
         assert_eq!(run(&bg(&ok)), vec![], "{ok}");
     }
@@ -2396,9 +2408,9 @@ fn background_images_are_checked_like_images() {
         ),
         (r"{}", C::MissingField, p.to_string()),
         (
-            r#"{"src":"logo","fit":"tile"}"#,
+            r#"{"src":"logo","objectFit":"tile"}"#,
             C::InvalidValue,
-            format!("{p}.fit"),
+            format!("{p}.objectFit"),
         ),
         (
             r#"{"src":"logo","repeat":true}"#,
@@ -2406,14 +2418,14 @@ fn background_images_are_checked_like_images() {
             format!("{p}.repeat"),
         ),
         (
-            r#"{"src":"logo","objectPosition":{"x":20000}}"#,
+            r#"{"src":"logo","objectPosition":[20000,"center"]}"#,
             C::OutOfRange,
-            format!("{p}.objectPosition.x"),
+            format!("{p}.objectPosition[0]"),
         ),
         (
-            r#"{"src":"logo","objectPosition":{"y":"-10001%"}}"#,
+            r#"{"src":"logo","objectPosition":["center","-10001%"]}"#,
             C::OutOfRange,
-            format!("{p}.objectPosition.y"),
+            format!("{p}.objectPosition[1]"),
         ),
     ] {
         let (c, got) = one(&bg(bad));
@@ -2734,7 +2746,7 @@ fn image_runs_are_checked() {
     let p = "pages[0].children[0].runs[0]";
     for ok in [
         r#","image":{"src":"logo"}"#,
-        r#","image":{"src":"logo","width":14400,"height":0.5,"fit":"cover","alt":"A logo"}"#,
+        r#","image":{"src":"logo","width":14400,"height":0.5,"objectFit":"cover","alt":"A logo"}"#,
         r#","image":{"src":"logo"},"verticalAlign":"middle""#,
         r#","image":{"src":"logo"},"verticalAlign":-14400"#,
         r#","image":{"src":"logo"},"verticalAlign":"super""#,
@@ -2775,9 +2787,9 @@ fn image_runs_are_checked() {
             format!("{p}.image.alt"),
         ),
         (
-            r#","image":{"src":"logo","objectPosition":{"x":20000}}"#.into(),
+            r#","image":{"src":"logo","objectPosition":[20000,"center"]}"#.into(),
             C::OutOfRange,
-            format!("{p}.image.objectPosition.x"),
+            format!("{p}.image.objectPosition[0]"),
         ),
         (
             r#","text":"x","verticalAlign":"middle""#.into(),

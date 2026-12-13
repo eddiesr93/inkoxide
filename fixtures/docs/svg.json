@@ -76,7 +76,7 @@
       {
        "type": "image",
        "src": "chart",
-       "fit": "contain",
+       "objectFit": "contain",
        "style": {
         "width": 120,
         "height": 120,
@@ -91,7 +91,7 @@
       {
        "type": "image",
        "src": "chart",
-       "fit": "cover",
+       "objectFit": "cover",
        "style": {
         "width": 120,
         "height": 120,
@@ -106,7 +106,7 @@
       {
        "type": "image",
        "src": "chart",
-       "fit": "none",
+       "objectFit": "none",
        "style": {
         "width": 120,
         "height": 120,

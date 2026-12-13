@@ -849,20 +849,13 @@ pub enum ImageFit {
     None,
 }
 
-/// Where a fitted image sits in its box (CSS `object-position`), per axis:
-/// points from the left or top edge, or a fraction of the free space (the
-/// keywords are 0, ½ and 1).
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// Where a fitted image sits in its box (CSS `object-position`), written
+/// `[x, y]`: per axis, points from the left or top edge, or a fraction of
+/// the free space (the keywords are 0, ½ and 1).
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ObjectPosition {
-    #[serde(default = "centre", deserialize_with = "de::position_x")]
     pub x: LengthPercent,
-    #[serde(default = "centre", deserialize_with = "de::position_y")]
     pub y: LengthPercent,
-}
-
-fn centre() -> LengthPercent {
-    LengthPercent::Percent(0.5)
 }
 
 impl ObjectPosition {

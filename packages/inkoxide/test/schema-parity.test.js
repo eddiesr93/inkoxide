@@ -237,6 +237,28 @@ test('edges are one value or one per side', () => {
   assert.strictEqual(agreeText(page(-1)), false);
 });
 
+test('images take objectFit and an [x, y] objectPosition', () => {
+  for (const [props, ok] of [
+    [{ objectFit: 'cover' }, true],
+    [{ objectFit: 'scale-down' }, false],
+    [{ fit: 'cover' }, false],
+    [{ objectPosition: ['left', 'top'] }, true],
+    [{ objectPosition: [10, '25%'] }, true],
+    [{ objectPosition: ['top', 'left'] }, false],
+    [{ objectPosition: ['left'] }, false],
+    [{ objectPosition: ['left', 'top', 'center'] }, false],
+    [{ objectPosition: { x: 'left', y: 'top' } }, false],
+    [{ objectPosition: [14401, 0] }, false],
+  ]) {
+    assert.strictEqual(agree({ type: 'image', src: 'logo', ...props }), ok, JSON.stringify(props));
+    assert.strictEqual(
+      agree({ type: 'box', backgroundImage: { src: 'logo', ...props } }),
+      ok,
+      JSON.stringify(props),
+    );
+  }
+});
+
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',

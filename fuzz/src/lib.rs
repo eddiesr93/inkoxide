@@ -443,7 +443,7 @@ pub fn check_image(bytes: &[u8]) -> Result<(), InkoxideError> {
         "fonts": fixture_fonts(),
         "pages": [{"size": {"width": 300, "height": 400}, "children": [
             {"type": "image", "src": "fz"},
-            {"type": "image", "src": "fz", "fit": "cover", "style": {"width": 40, "height": 90}}
+            {"type": "image", "src": "fz", "objectFit": "cover", "style": {"width": 40, "height": 90}}
         ]}]
     })
     .to_string();
@@ -2626,7 +2626,7 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
 }
 
 /// The image properties shared by `image` nodes and `backgroundImage`:
-/// `src` or `data`, `fit` and `objectPosition`.
+/// `src` or `data`, `objectFit` and `objectPosition`.
 fn image_props(s: &mut Src, m: &mut Map<String, Value>) {
     if s.chaos && s.chance(30) {
         m.insert(
@@ -2665,7 +2665,7 @@ fn image_props(s: &mut Src, m: &mut Map<String, Value>) {
     }
     if s.chance(128) {
         m.insert(
-            "fit".into(),
+            "objectFit".into(),
             json!(s.pick(&["fill", "contain", "cover", "none"])),
         );
     }
@@ -2687,7 +2687,7 @@ fn image_props(s: &mut Src, m: &mut Map<String, Value>) {
         };
         let x = axis(["left", "center", "right"]);
         let y = axis(["top", "center", "bottom"]);
-        m.insert("objectPosition".into(), json!({ "x": x, "y": y }));
+        m.insert("objectPosition".into(), json!([x, y]));
     }
 }
 

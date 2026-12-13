@@ -83,7 +83,7 @@
          "type": "image",
          "src": "photo",
          "alt": "Harbour photo",
-         "fit": "fill",
+         "objectFit": "fill",
          "style": {
           "width": 150,
           "height": 90,
@@ -124,7 +124,7 @@
         {
          "type": "image",
          "src": "photo",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 150,
           "height": 90,
@@ -165,7 +165,7 @@
         {
          "type": "image",
          "src": "photo",
-         "fit": "cover",
+         "objectFit": "cover",
          "style": {
           "width": 150,
           "height": 90,
@@ -218,7 +218,7 @@
         {
          "type": "image",
          "src": "photo",
-         "fit": "none",
+         "objectFit": "none",
          "style": {
           "width": 150,
           "height": 90,
@@ -259,7 +259,7 @@
         {
          "type": "image",
          "src": "photo-rot6",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 150,
           "height": 90,
@@ -300,7 +300,7 @@
         {
          "type": "image",
          "src": "photo-cmyk",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 150,
           "height": 90,
@@ -353,7 +353,7 @@
         {
          "type": "image",
          "src": "photo-gray",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 150,
           "height": 90,
@@ -394,7 +394,7 @@
         {
          "type": "image",
          "src": "logo",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 150,
           "height": 90,
@@ -530,7 +530,7 @@
         {
          "type": "image",
          "src": "photo",
-         "fit": "cover",
+         "objectFit": "cover",
          "style": {
           "width": 150,
           "height": 90,
@@ -573,7 +573,7 @@
         },
         {
          "type": "image",
-         "fit": "fill",
+         "objectFit": "fill",
          "style": {
           "width": 40,
           "height": 40,

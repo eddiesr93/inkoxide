@@ -22,10 +22,11 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 - **`version` is `2`.** The schema is `document.v2.json`.
 - **Keywords as in CSS:** a run's `decoration` is `line-through` (was `lineThrough`), and its
   `verticalAlign` is `text-top` or `text-bottom` (was `textTop`, `textBottom`).
-
 - **A page's `background` is `backgroundColor`,** as a box's is.
 - **A table row's `minHeight` and `backgroundColor`** are in its `style` (`RowStyle`).
 - **A table cell's `verticalAlign`** is the cell's own, out of `Style`.
+- **An image's `fit` is `objectFit`,** on an `image` node, a `backgroundImage` and an `InlineImage`,
+  and **`objectPosition` is an `[x, y]` pair** (was `{x, y}`), as `transformOrigin` is.
 
 ### Removed
 

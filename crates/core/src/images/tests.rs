@@ -94,34 +94,23 @@ fn pos(json: &str) -> ObjectPosition {
 fn object_position_keywords_are_fractions_of_the_free_space() {
     use crate::schema::LengthPercent::{Percent, Points};
     let p = |x, y| ObjectPosition { x, y };
-    assert_eq!(pos("{}"), ObjectPosition::default());
-    assert_eq!(pos("{}"), p(Percent(0.5), Percent(0.5)));
-    assert_eq!(
-        pos(r#"{"x":"left","y":"top"}"#),
-        p(Percent(0.0), Percent(0.0))
-    );
-    assert_eq!(
-        pos(r#"{"x":"center","y":"center"}"#),
-        p(Percent(0.5), Percent(0.5))
-    );
-    assert_eq!(
-        pos(r#"{"x":"right","y":"bottom"}"#),
-        p(Percent(1.0), Percent(1.0))
-    );
-    assert_eq!(
-        pos(r#"{"x":"25%","y":"-50%"}"#),
-        p(Percent(0.25), Percent(-0.5))
-    );
-    assert_eq!(pos(r#"{"x":10,"y":-2.5}"#), p(Points(10.0), Points(-2.5)));
-    assert_eq!(pos(r#"{"y":"bottom"}"#), p(Percent(0.5), Percent(1.0)));
+    assert_eq!(ObjectPosition::default(), p(Percent(0.5), Percent(0.5)));
+    assert_eq!(pos(r#"["left","top"]"#), p(Percent(0.0), Percent(0.0)));
+    assert_eq!(pos(r#"["center","center"]"#), p(Percent(0.5), Percent(0.5)));
+    assert_eq!(pos(r#"["right","bottom"]"#), p(Percent(1.0), Percent(1.0)));
+    assert_eq!(pos(r#"["25%","-50%"]"#), p(Percent(0.25), Percent(-0.5)));
+    assert_eq!(pos(r"[10,-2.5]"), p(Points(10.0), Points(-2.5)));
+    assert_eq!(pos(r#"["center","bottom"]"#), p(Percent(0.5), Percent(1.0)));
     for bad in [
-        r#"{"x":"top"}"#,
-        r#"{"x":"bottom"}"#,
-        r#"{"y":"left"}"#,
-        r#"{"y":"right"}"#,
-        r#"{"x":"start"}"#,
-        r#"{"x":"10pt"}"#,
-        r#"{"z":0}"#,
+        r#"["top","center"]"#,
+        r#"["bottom","center"]"#,
+        r#"["center","left"]"#,
+        r#"["center","right"]"#,
+        r#"["start","center"]"#,
+        r#"["10pt","center"]"#,
+        r#"["left"]"#,
+        r#"["left","top","center"]"#,
+        r#"{"x":"left","y":"top"}"#,
     ] {
         assert!(
             serde_json::from_str::<ObjectPosition>(bad).is_err(),
@@ -137,89 +126,89 @@ fn object_position_places_contain_cover_and_none() {
 
     let contain = |json| at(ImageFit::Contain, json);
     assert_eq!(
-        contain(r#"{"x":"left"}"#),
+        contain(r#"["left","center"]"#),
         (Rect::new(10.0, 20.0, 50.0, 50.0), false)
     );
     assert_eq!(
-        contain(r#"{"x":"center"}"#),
+        contain(r#"["center","center"]"#),
         (Rect::new(35.0, 20.0, 50.0, 50.0), false)
     );
     assert_eq!(
-        contain(r#"{"x":"right"}"#),
+        contain(r#"["right","center"]"#),
         (Rect::new(60.0, 20.0, 50.0, 50.0), false)
     );
     assert_eq!(
-        contain(r#"{"x":"20%"}"#),
+        contain(r#"["20%","center"]"#),
         (Rect::new(20.0, 20.0, 50.0, 50.0), false)
     );
     assert_eq!(
-        contain(r#"{"x":5}"#),
+        contain(r#"[5,"center"]"#),
         (Rect::new(15.0, 20.0, 50.0, 50.0), false)
     );
     assert_eq!(
-        contain(r#"{"y":"top"}"#),
-        contain(r#"{"y":"bottom"}"#),
+        contain(r#"["center","top"]"#),
+        contain(r#"["center","bottom"]"#),
         "no free space down"
     );
 
     let cover = |json| at(ImageFit::Cover, json);
     assert_eq!(
-        cover(r#"{"y":"top"}"#),
+        cover(r#"["center","top"]"#),
         (Rect::new(10.0, 20.0, 100.0, 100.0), true)
     );
     assert_eq!(
-        cover(r#"{"y":"center"}"#),
+        cover(r#"["center","center"]"#),
         (Rect::new(10.0, -5.0, 100.0, 100.0), true)
     );
     assert_eq!(
-        cover(r#"{"y":"bottom"}"#),
+        cover(r#"["center","bottom"]"#),
         (Rect::new(10.0, -30.0, 100.0, 100.0), true)
     );
     assert_eq!(
-        cover(r#"{"y":"10%"}"#),
+        cover(r#"["center","10%"]"#),
         (Rect::new(10.0, 15.0, 100.0, 100.0), true)
     );
     assert_eq!(
-        cover(r#"{"y":-10}"#),
+        cover(r#"["center",-10]"#),
         (Rect::new(10.0, 10.0, 100.0, 100.0), true)
     );
     assert_eq!(
-        cover(r#"{"x":"left"}"#),
-        cover(r#"{"x":"right"}"#),
+        cover(r#"["left","center"]"#),
+        cover(r#"["right","center"]"#),
         "no spare width"
     );
 
     let none = |json| at(ImageFit::None, json);
     assert_eq!(
-        none(r#"{"x":"left","y":"top"}"#),
+        none(r#"["left","top"]"#),
         (Rect::new(10.0, 20.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":"right","y":"top"}"#),
+        none(r#"["right","top"]"#),
         (Rect::new(100.0, 20.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":"left","y":"bottom"}"#),
+        none(r#"["left","bottom"]"#),
         (Rect::new(10.0, 60.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":"right","y":"bottom"}"#),
+        none(r#"["right","bottom"]"#),
         (Rect::new(100.0, 60.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":"center","y":"center"}"#),
+        none(r#"["center","center"]"#),
         (Rect::new(55.0, 40.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":"25%","y":"75%"}"#),
+        none(r#"["25%","75%"]"#),
         (Rect::new(32.5, 50.0, 10.0, 10.0), false)
     );
     assert_eq!(
-        none(r#"{"x":12,"y":4}"#),
+        none(r"[12,4]"),
         (Rect::new(22.0, 24.0, 10.0, 10.0), false)
     );
 
-    for json in [r#"{"x":"right","y":"bottom"}"#, r#"{"x":-30,"y":"200%"}"#] {
+    for json in [r#"["right","bottom"]"#, r#"[-30,"200%"]"#] {
         assert_eq!(at(ImageFit::Fill, json), (b, false));
     }
 }
@@ -229,26 +218,26 @@ fn an_image_placed_past_its_box_is_clipped() {
     let b = Rect::new(0.0, 0.0, 100.0, 50.0);
     let none = |json: &str| fit_rect(ImageFit::None, pos(json), b, (10.0, 10.0)).1;
     for json in [
-        "{}",
-        r#"{"x":0,"y":0}"#,
-        r#"{"x":90,"y":40}"#,
-        r#"{"x":"0%","y":"100%"}"#,
+        r#"["center","center"]"#,
+        r"[0,0]",
+        r"[90,40]",
+        r#"["0%","100%"]"#,
     ] {
         assert!(!none(json), "{json}");
     }
     for json in [
-        r#"{"x":-1}"#,
-        r#"{"x":91}"#,
-        r#"{"y":-0.5}"#,
-        r#"{"y":45}"#,
-        r#"{"x":"110%"}"#,
-        r#"{"y":"-10%"}"#,
+        r#"[-1,"center"]"#,
+        r#"[91,"center"]"#,
+        r#"["center",-0.5]"#,
+        r#"["center",45]"#,
+        r#"["110%","center"]"#,
+        r#"["center","-10%"]"#,
     ] {
         assert!(none(json), "{json}");
     }
-    let contain = fit_rect(ImageFit::Contain, pos(r#"{"y":5}"#), b, (10.0, 10.0));
+    let contain = fit_rect(ImageFit::Contain, pos(r#"["center",5]"#), b, (10.0, 10.0));
     assert_eq!(contain, (Rect::new(25.0, 5.0, 50.0, 50.0), true));
-    for json in [r#"{"x":"left","y":"top"}"#, r#"{"x":"right","y":"bottom"}"#] {
+    for json in [r#"["left","top"]"#, r#"["right","bottom"]"#] {
         assert!(
             fit_rect(ImageFit::None, pos(json), b, (200.0, 10.0)).1,
             "{json}"
@@ -317,7 +306,7 @@ fn border_radius_rounds_an_image_without_overflow_hidden() {
     use crate::paint::{Op, PathSeg};
     let clip = |style: &str| {
         let ops = painted_ops(&format!(
-            r#"{{"type":"image","src":"photo","fit":"cover","style":{{{style}}}}}"#
+            r#"{{"type":"image","src":"photo","objectFit":"cover","style":{{{style}}}}}"#
         ));
         assert!(!ops.iter().any(|op| matches!(op, Op::ClipRect(_))));
         ops.into_iter().find_map(|op| match op {
@@ -328,7 +317,7 @@ fn border_radius_rounds_an_image_without_overflow_hidden() {
     let round = clip(r#""borderRadius":50"#).expect("a rounded clip");
     assert_eq!(round[0], PathSeg::MoveTo(60.0, 20.0));
     assert!(round.iter().any(|s| matches!(s, PathSeg::CubicTo(..))));
-    let (_, square) = painted(r#"{"type":"image","src":"photo","fit":"cover"}"#);
+    let (_, square) = painted(r#"{"type":"image","src":"photo","objectFit":"cover"}"#);
     assert!(square.is_some());
 }
 
@@ -342,86 +331,92 @@ fn raster_and_svg_images_follow_their_object_position() {
     const BOX: Xywh = (10.0, 20.0, 100.0, 100.0);
     let image = |src: &str, fit: &str, position: &str| {
         painted(&format!(
-            r#"{{"type":"image","src":"{src}","fit":"{fit}","objectPosition":{position}}}"#
+            r#"{{"type":"image","src":"{src}","objectFit":"{fit}","objectPosition":{position}}}"#
         ))
     };
     for (src, fit, position, rect, clipped) in [
-        ("photo", "contain", "{}", (10.0, 38.75, 100.0, 62.5), false),
         (
             "photo",
             "contain",
-            r#"{"y":"top"}"#,
+            r#"["center","center"]"#,
+            (10.0, 38.75, 100.0, 62.5),
+            false,
+        ),
+        (
+            "photo",
+            "contain",
+            r#"["center","top"]"#,
             (10.0, 20.0, 100.0, 62.5),
             false,
         ),
         (
             "photo",
             "contain",
-            r#"{"y":"bottom"}"#,
+            r#"["center","bottom"]"#,
             (10.0, 57.5, 100.0, 62.5),
             false,
         ),
         (
             "photo",
             "cover",
-            r#"{"x":"left"}"#,
+            r#"["left","center"]"#,
             (10.0, 20.0, 160.0, 100.0),
             true,
         ),
         (
             "photo",
             "cover",
-            r#"{"x":"right"}"#,
+            r#"["right","center"]"#,
             (-50.0, 20.0, 160.0, 100.0),
             true,
         ),
         (
             "photo",
             "cover",
-            r#"{"x":"25%"}"#,
+            r#"["25%","center"]"#,
             (-5.0, 20.0, 160.0, 100.0),
             true,
         ),
         (
             "photo",
             "none",
-            r#"{"x":10,"y":"bottom"}"#,
+            r#"[10,"bottom"]"#,
             (20.0, -30.0, 240.0, 150.0),
             true,
         ),
         (
             "chart",
             "contain",
-            r#"{"x":"right","y":"bottom"}"#,
+            r#"["right","bottom"]"#,
             (10.0, 60.0, 100.0, 60.0),
             false,
         ),
         (
             "chart",
             "contain",
-            r#"{"y":"25%"}"#,
+            r#"["center","25%"]"#,
             (10.0, 30.0, 100.0, 60.0),
             false,
         ),
         (
             "chart",
             "cover",
-            r#"{"x":"right"}"#,
+            r#"["right","center"]"#,
             (-56.666_67, 20.0, 166.666_67, 100.0),
             true,
         ),
         (
             "chart",
             "none",
-            r#"{"x":"left","y":"top"}"#,
+            r#"["left","top"]"#,
             (10.0, 20.0, 300.0, 180.0),
             true,
         ),
-        ("photo", "fill", r#"{"x":"right","y":"bottom"}"#, BOX, false),
+        ("photo", "fill", r#"["right","bottom"]"#, BOX, false),
         (
             "chart",
             "fill",
-            r#"{"x":"right","y":"bottom"}"#,
+            r#"["right","bottom"]"#,
             (10.0, 40.0, 100.0, 60.0),
             false,
         ),
@@ -438,8 +433,8 @@ fn raster_and_svg_images_follow_their_object_position() {
         }
     }
     assert_eq!(
-        painted(r#"{"type":"image","src":"photo","fit":"cover"}"#),
-        image("photo", "cover", r#"{"x":"center","y":"center"}"#)
+        painted(r#"{"type":"image","src":"photo","objectFit":"cover"}"#),
+        image("photo", "cover", r#"["center","center"]"#)
     );
 }
 
@@ -491,7 +486,7 @@ fn object_positions_at_the_bounds_render_finite_numbers() {
                 ("-14400", "14400"),
             ] {
                 nodes.push(format!(
-                    r#"{{"type":"image","src":"{src}","fit":"{fit}","style":{{"width":100,"height":60}},"objectPosition":{{"x":{x},"y":{y}}}}}"#
+                    r#"{{"type":"image","src":"{src}","objectFit":"{fit}","style":{{"width":100,"height":60}},"objectPosition":[{x},{y}]}}"#
                 ));
             }
         }

@@ -680,8 +680,8 @@ describe('CSS names and shorthands in the style prop', () => {
       </>,
     );
     const [a, b] = body(r) as ImageNode[];
-    expect(a?.fit).toBe('cover');
-    expect(b?.fit).toBe('contain');
+    expect(a?.objectFit).toBe('cover');
+    expect(b?.objectFit).toBe('contain');
     expect(thrown(() => tree(<View style={{ objectFit: 'cover' }} />)).message).toContain(
       'objectFit applies to <Image> and <ImageBackground>, not <View>',
     );
@@ -707,18 +707,18 @@ describe('CSS names and shorthands in the style prop', () => {
     );
     const nodes = body(r) as ImageNode[];
     expect(nodes.map((n) => n.objectPosition)).toEqual([
-      { x: 'left', y: 'top' },
-      { x: 'center', y: 'bottom' },
-      { x: '25%', y: '75%' },
-      { x: 10, y: 15 },
-      { x: 'right', y: 'top' },
-      { x: 14.173228, y: 'center' },
-      { x: 'right', y: 'bottom' },
-      { x: 'center', y: 'top' },
+      ['left', 'top'],
+      ['center', 'bottom'],
+      ['25%', '75%'],
+      [10, 15],
+      ['right', 'top'],
+      [14.173228, 'center'],
+      ['right', 'bottom'],
+      ['center', 'top'],
       undefined,
-      { x: 20, y: 0 },
+      [20, 0],
     ]);
-    expect(nodes[6]?.fit).toBe('cover');
+    expect(nodes[6]?.objectFit).toBe('cover');
     expect(nodes.every((n) => n.style === undefined || !('objectPosition' in n.style))).toBe(true);
   });
 
@@ -761,10 +761,10 @@ describe('ImageBackground', () => {
     expect((a?.children?.[0] as TextNode | undefined)?.runs[0]?.text).toBe('over the image');
     expect(b?.backgroundImage).toEqual({
       src: 'logo',
-      fit: 'contain',
-      objectPosition: { x: 'left', y: 'top' },
+      objectFit: 'contain',
+      objectPosition: ['left', 'top'],
     });
-    expect(c?.backgroundImage).toEqual({ src: 'logo', fit: 'none', objectPosition: { x: '25%', y: '75%' } });
+    expect(c?.backgroundImage).toEqual({ src: 'logo', objectFit: 'none', objectPosition: ['25%', '75%'] });
     expect(c?.children).toHaveLength(1);
     for (const n of [a, b, c]) expect(n?.style ?? {}).not.toHaveProperty('objectFit');
     expect(d?.backgroundImage).toEqual({ data: 'data:image/png;base64,AAAA' });
@@ -2596,7 +2596,7 @@ describe('Image inside Text', () => {
       [{ src: 'logo' }, undefined, 12],
       [{ src: 'logo', height: 24, alt: 'Logo' }, 'middle', 12],
       [
-        { src: 'logo', width: 30, height: 10, fit: 'cover', objectPosition: { x: 'left', y: 'center' } },
+        { src: 'logo', width: 30, height: 10, objectFit: 'cover', objectPosition: ['left', 'center'] },
         undefined,
         12,
       ],

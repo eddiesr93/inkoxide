@@ -1852,13 +1852,10 @@
       "additionalProperties": false,
       "properties": {
         "src": {
-          "$ref": "#/$defs/Id",
-          "description": "Key into the render option `images`."
+          "$ref": "#/$defs/ImageSrc"
         },
         "data": {
-          "type": "string",
-          "contentEncoding": "base64",
-          "description": "Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
+          "$ref": "#/$defs/ImageBytes"
         },
         "width": {
           "type": "number",
@@ -1870,18 +1867,12 @@
           "exclusiveMinimum": 0,
           "maximum": 14400
         },
-        "fit": {
-          "enum": [
-            "fill",
-            "contain",
-            "cover",
-            "none"
-          ],
-          "default": "fill"
+        "objectFit": {
+          "$ref": "#/$defs/ObjectFit"
         },
         "objectPosition": {
           "$ref": "#/$defs/ObjectPosition",
-          "description": "Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
+          "description": "Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
         },
         "alt": {
           "type": "string",
@@ -2219,26 +2210,17 @@
           "$ref": "#/$defs/Role"
         },
         "src": {
-          "$ref": "#/$defs/Id",
-          "description": "Key into the render option `images`."
+          "$ref": "#/$defs/ImageSrc"
         },
         "data": {
-          "type": "string",
-          "contentEncoding": "base64",
-          "description": "Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
+          "$ref": "#/$defs/ImageBytes"
         },
-        "fit": {
-          "enum": [
-            "fill",
-            "contain",
-            "cover",
-            "none"
-          ],
-          "default": "fill"
+        "objectFit": {
+          "$ref": "#/$defs/ObjectFit"
         },
         "objectPosition": {
           "$ref": "#/$defs/ObjectPosition",
-          "description": "Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
+          "description": "Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
         },
         "alt": {
           "type": "string",
@@ -2269,12 +2251,30 @@
         }
       ]
     },
+    "ImageSrc": {
+      "$ref": "#/$defs/Id",
+      "description": "Key into the render option `images`."
+    },
+    "ImageBytes": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "description": "Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
+    },
+    "ObjectFit": {
+      "description": "How an image fills its box (CSS `object-fit`): stretched to it (`fill`), whole inside it (`contain`), covering it (`cover`) or at its natural size (`none`).",
+      "enum": [
+        "fill",
+        "contain",
+        "cover",
+        "none"
+      ],
+      "default": "fill"
+    },
     "ObjectPosition": {
-      "description": "Position of a fitted image in its box, per axis: a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `\"0%\"` is the start edge, `\"100%\"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "x": {
+      "description": "Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `\"0%\"` is the start edge, `\"100%\"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `[\"center\", \"center\"]`.",
+      "type": "array",
+      "prefixItems": [
+        {
           "oneOf": [
             {
               "enum": [
@@ -2291,10 +2291,9 @@
             {
               "$ref": "#/$defs/Percent"
             }
-          ],
-          "default": "center"
+          ]
         },
-        "y": {
+        {
           "oneOf": [
             {
               "enum": [
@@ -2311,37 +2310,30 @@
             {
               "$ref": "#/$defs/Percent"
             }
-          ],
-          "default": "center"
+          ]
         }
-      }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
     },
     "BackgroundImage": {
-      "description": "An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `fit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.",
+      "description": "An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `objectFit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "src": {
-          "$ref": "#/$defs/Id",
-          "description": "Key into the render option `images`."
+          "$ref": "#/$defs/ImageSrc"
         },
         "data": {
-          "type": "string",
-          "contentEncoding": "base64",
-          "description": "Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
+          "$ref": "#/$defs/ImageBytes"
         },
-        "fit": {
-          "enum": [
-            "fill",
-            "contain",
-            "cover",
-            "none"
-          ],
-          "default": "fill"
+        "objectFit": {
+          "$ref": "#/$defs/ObjectFit"
         },
         "objectPosition": {
           "$ref": "#/$defs/ObjectPosition",
-          "description": "Where the image sits in the padding box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
+          "description": "Where the image sits in the padding box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred."
         }
       },
       "oneOf": [

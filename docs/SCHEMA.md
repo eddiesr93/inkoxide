@@ -70,7 +70,7 @@
 - **Images.** Intrinsic size is the pixel size at 96 dpi (1 px = 0.75 pt),
   like CSS. An image with no `width` and no `height` that is wider than
   the room it has is scaled down to fit it, keeping its aspect ratio
-  (CSS would let it overflow). `fit` defaults to `fill`, like CSS `object-fit`, and
+  (CSS would let it overflow). `objectFit` defaults to `fill`, like CSS `object-fit`, and
   `objectPosition` places a fitted image in its box like `object-position`
   (centred by default; what falls outside the box is clipped).
 
@@ -473,12 +473,12 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `src` | [`Id`](#id) |  | Key into the render option `images`. |
-| `data` | `string` |  | Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted. |
+| `src` | [`ImageSrc`](#imagesrc) |  |  |
+| `data` | [`ImageBytes`](#imagebytes) |  |  |
 | `width` | `number` |  | > 0, ≤ 14400 |
 | `height` | `number` |  | > 0, ≤ 14400 |
-| `fit` | `"fill"` \| `"contain"` \| `"cover"` \| `"none"` |  | default `"fill"` |
-| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
+| `objectFit` | [`ObjectFit`](#objectfit) |  |  |
+| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
 
 ### ColumnSpec
@@ -572,31 +572,44 @@ What a row's style sets: the rest of a box's style goes on its cells.
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
 | `role` | [`Role`](#role) |  |  |
-| `src` | [`Id`](#id) |  | Key into the render option `images`. |
-| `data` | `string` |  | Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted. |
-| `fit` | `"fill"` \| `"contain"` \| `"cover"` \| `"none"` |  | default `"fill"` |
-| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
+| `src` | [`ImageSrc`](#imagesrc) |  |  |
+| `data` | [`ImageBytes`](#imagebytes) |  |  |
+| `objectFit` | [`ObjectFit`](#objectfit) |  |  |
+| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
+
+### ImageSrc
+
+Key into the render option `images`.
+
+### ImageBytes
+
+Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+
+Type: `string`
+
+### ObjectFit
+
+How an image fills its box (CSS `object-fit`): stretched to it (`fill`), whole inside it (`contain`), covering it (`cover`) or at its natural size (`none`).
+
+Type: `"fill"` \| `"contain"` \| `"cover"` \| `"none"` (default `"fill"`)
 
 ### ObjectPosition
 
-Position of a fitted image in its box, per axis: a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped.
+Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
 
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `x` | `"left"` \| `"center"` \| `"right"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent) |  | default `"center"` |
-| `y` | `"top"` \| `"center"` \| `"bottom"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent) |  | default `"center"` |
+Type: `[` `"left"` \| `"center"` \| `"right"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent), `"top"` \| `"center"` \| `"bottom"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent) `]` (exactly 2 items)
 
 ### BackgroundImage
 
-An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `fit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.
+An image painted behind the box's children and over its `backgroundColor`, under its borders. It fills the padding box (inside the borders), placed by `objectFit` and `objectPosition`, and is clipped to that box, rounded by `borderRadius`. A box split across pages is sliced, like its background colour.
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `src` | [`Id`](#id) |  | Key into the render option `images`. |
-| `data` | `string` |  | Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted. |
-| `fit` | `"fill"` \| `"contain"` \| `"cover"` \| `"none"` |  | default `"fill"` |
-| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in the padding box with `fit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
+| `src` | [`ImageSrc`](#imagesrc) |  |  |
+| `data` | [`ImageBytes`](#imagebytes) |  |  |
+| `objectFit` | [`ObjectFit`](#objectfit) |  |  |
+| `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in the padding box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 
 ### TableNode
 

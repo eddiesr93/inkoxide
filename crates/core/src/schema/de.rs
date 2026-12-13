@@ -245,14 +245,32 @@ num_or_str_visitor!(
     |s| position_axis(s, "top", "bottom").map(PositionY)
 );
 
-/// `deserialize_with` for [`ObjectPosition::x`].
-pub(super) fn position_x<'de, D: Deserializer<'de>>(d: D) -> Result<LengthPercent, D::Error> {
-    PositionX::deserialize(d).map(|p| p.0)
-}
-
-/// `deserialize_with` for [`ObjectPosition::y`].
-pub(super) fn position_y<'de, D: Deserializer<'de>>(d: D) -> Result<LengthPercent, D::Error> {
-    PositionY::deserialize(d).map(|p| p.0)
+impl<'de> Deserialize<'de> for ObjectPosition {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = ObjectPosition;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("an [x, y] pair")
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(
+                self,
+                mut seq: A,
+            ) -> Result<ObjectPosition, A::Error> {
+                let PositionX(x) = seq
+                    .next_element()?
+                    .ok_or_else(|| de::Error::invalid_length(0, &self))?;
+                let PositionY(y) = seq
+                    .next_element()?
+                    .ok_or_else(|| de::Error::invalid_length(1, &self))?;
+                if seq.next_element::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::invalid_length(3, &self));
+                }
+                Ok(ObjectPosition { x, y })
+            }
+        }
+        d.deserialize_seq(V)
+    }
 }
 
 impl<'de> Deserialize<'de> for BorderRadius {
@@ -813,7 +831,7 @@ impl NodeType {
             Self::Text => (COMMON, &["runs", "role"]),
             Self::Image => (
                 COMMON,
-                &["src", "data", "fit", "objectPosition", "alt", "role"],
+                &["src", "data", "objectFit", "objectPosition", "alt", "role"],
             ),
             Self::Table => (COMMON, &["columns", "headerRows", "rows"]),
             Self::PageBreak => (&[], &[]),
@@ -849,7 +867,7 @@ pub struct RawNode {
     runs: Option<Vec<TextRun>>,
     src: Option<String>,
     data: Option<String>,
-    fit: Option<ImageFit>,
+    object_fit: Option<ImageFit>,
     object_position: Option<ObjectPosition>,
     alt: Option<String>,
     columns: Option<Vec<ColumnSpec>>,
@@ -897,7 +915,7 @@ impl TryFrom<RawNode> for Node {
             ("runs", r.runs.is_some()),
             ("src", r.src.is_some()),
             ("data", r.data.is_some()),
-            ("fit", r.fit.is_some()),
+            ("objectFit", r.object_fit.is_some()),
             ("objectPosition", r.object_position.is_some()),
             ("alt", r.alt.is_some()),
             ("columns", r.columns.is_some()),
@@ -932,7 +950,7 @@ impl TryFrom<RawNode> for Node {
                 let source = image_source(r.src, r.data, "an `image` node")?;
                 NodeKind::Image {
                     source,
-                    fit: r.fit.unwrap_or_default(),
+                    fit: r.object_fit.unwrap_or_default(),
                     object_position: r.object_position.unwrap_or_default(),
                     alt: r.alt,
                 }
@@ -1006,7 +1024,7 @@ fn src_or_data<T>(
 pub struct RawBackgroundImage {
     src: Option<String>,
     data: Option<String>,
-    fit: Option<ImageFit>,
+    object_fit: Option<ImageFit>,
     object_position: Option<ObjectPosition>,
 }
 
@@ -1016,7 +1034,7 @@ impl TryFrom<RawBackgroundImage> for BackgroundImage {
     fn try_from(r: RawBackgroundImage) -> Result<Self, String> {
         Ok(Self {
             source: image_source(r.src, r.data, "`backgroundImage`")?,
-            fit: r.fit.unwrap_or_default(),
+            fit: r.object_fit.unwrap_or_default(),
             object_position: r.object_position.unwrap_or_default(),
         })
     }
@@ -1064,7 +1082,7 @@ pub struct RawRunImage {
     data: Option<String>,
     width: Option<f32>,
     height: Option<f32>,
-    fit: Option<ImageFit>,
+    object_fit: Option<ImageFit>,
     object_position: Option<ObjectPosition>,
     alt: Option<String>,
 }
@@ -1077,7 +1095,7 @@ impl TryFrom<RawRunImage> for RunImage {
             source: image_source(r.src, r.data, "a run's `image`")?,
             width: r.width,
             height: r.height,
-            fit: r.fit.unwrap_or_default(),
+            fit: r.object_fit.unwrap_or_default(),
             object_position: r.object_position.unwrap_or_default(),
             alt: r.alt,
         })

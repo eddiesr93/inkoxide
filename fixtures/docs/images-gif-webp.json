@@ -59,7 +59,7 @@
         {
          "type": "image",
          "src": "anim",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 64,
           "height": 64,
@@ -100,7 +100,7 @@
         {
          "type": "image",
          "src": "photo-lossy",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 160,
           "height": 100,
@@ -141,7 +141,7 @@
         {
          "type": "image",
          "src": "badge-lossless",
-         "fit": "contain",
+         "objectFit": "contain",
          "style": {
           "width": 96,
           "height": 96,

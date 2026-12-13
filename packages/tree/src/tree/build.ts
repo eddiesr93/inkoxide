@@ -1406,7 +1406,7 @@ class Builder {
     return this.mark(cell, inst);
   }
 
-  /** An `<ImageBackground>`'s image: its `src`, with `fit` and `objectPosition` from its props and style. */
+  /** An `<ImageBackground>`'s image: its `src`, with `objectFit` and `objectPosition` from its props and style. */
   private backgroundImage(inst: Instance, own: FlatStyle): BackgroundImage {
     const fail = (msg: string): never => this.fail(inst, msg, { kind: 'props' });
     for (const key of ['source', 'imageStyle', 'srcSet']) {
@@ -1421,13 +1421,13 @@ class Builder {
 
   /**
    * An image's source and placement, as an image node, an image run and a background image take
-   * them: its `src` prop (resolved), and `fit` and `objectPosition` from its props and style.
+   * them: its `src` prop (resolved), and `objectFit` and `objectPosition` from its props and style.
    */
   private placedImage(inst: Instance, own: FlatStyle, fail: Fail, component?: string): BackgroundImage {
     const src = this.imageTable.resolve(inst.props.src, fail, component);
     const image: BackgroundImage = 'data' in src ? { data: src.data } : { src: src.src };
-    const fit = (inst.props.fit as BackgroundImage['fit']) ?? own.objectFit;
-    if (fit) image.fit = fit;
+    const fit = (inst.props.fit as BackgroundImage['objectFit']) ?? own.objectFit;
+    if (fit) image.objectFit = fit;
     if (own.objectPosition) image.objectPosition = own.objectPosition;
     return image;
   }

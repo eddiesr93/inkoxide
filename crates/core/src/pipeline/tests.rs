@@ -1263,7 +1263,7 @@ fn a_background_image_fills_the_padding_box_under_the_borders() {
               "backgroundColor":[0,1,0,1],"borderWidth":{{"top":2,"right":2,"bottom":2,"left":2}},
               "borderColor":{{"top":[0,0,1,1],"right":[0,0,1,1],"bottom":[0,0,1,1],"left":[0,0,1,1]}},
               "borderRadius":10}},
-             "backgroundImage":{{"src":"logo","fit":"cover"}},
+             "backgroundImage":{{"src":"logo","objectFit":"cover"}},
              "children":[{{"type":"box","style":{{"height":10,"backgroundColor":[1,0,0,1]}}}}]}}]}}]}}"#
     );
     let pages = ops_with_logo(&json);

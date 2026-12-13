@@ -173,7 +173,7 @@
         "width": 60,
         "height": 45
        },
-       "fit": "cover"
+       "objectFit": "cover"
       },
       {
        "type": "image",
@@ -182,7 +182,7 @@
         "width": 60,
         "height": 45
        },
-       "fit": "cover"
+       "objectFit": "cover"
       },
       {
        "type": "image",
@@ -191,7 +191,7 @@
         "width": 60,
         "height": 45
        },
-       "fit": "cover"
+       "objectFit": "cover"
       },
       {
        "type": "image",
@@ -200,7 +200,7 @@
         "width": 60,
         "height": 45
        },
-       "fit": "cover"
+       "objectFit": "cover"
       },
       {
        "type": "image",
@@ -209,7 +209,7 @@
         "width": 60,
         "height": 45
        },
-       "fit": "cover"
+       "objectFit": "cover"
       }
      ]
     },

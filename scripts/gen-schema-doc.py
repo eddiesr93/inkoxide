@@ -87,7 +87,7 @@ INTRO = """# Document schema v1
 - **Images.** Intrinsic size is the pixel size at 96 dpi (1 px = 0.75 pt),
   like CSS. An image with no `width` and no `height` that is wider than
   the room it has is scaled down to fit it, keeping its aspect ratio
-  (CSS would let it overflow). `fit` defaults to `fill`, like CSS `object-fit`, and
+  (CSS would let it overflow). `objectFit` defaults to `fill`, like CSS `object-fit`, and
   `objectPosition` places a fitted image in its box like `object-position`
   (centred by default; what falls outside the box is clipped).
 

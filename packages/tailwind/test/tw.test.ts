@@ -148,31 +148,31 @@ describe('parseObjectPosition', () => {
   const p = (v: string) => parseObjectPosition('objectPosition', v);
 
   it('reads one value as x, or as y for top and bottom; the other axis is centred', () => {
-    expect(p('left')).toEqual({ x: 'left', y: 'center' });
-    expect(p('right')).toEqual({ x: 'right', y: 'center' });
-    expect(p('top')).toEqual({ x: 'center', y: 'top' });
-    expect(p('bottom')).toEqual({ x: 'center', y: 'bottom' });
-    expect(p('center')).toEqual({ x: 'center', y: 'center' });
-    expect(p('30%')).toEqual({ x: '30%', y: 'center' });
-    expect(p('6pt')).toEqual({ x: 6, y: 'center' });
+    expect(p('left')).toEqual(['left', 'center']);
+    expect(p('right')).toEqual(['right', 'center']);
+    expect(p('top')).toEqual(['center', 'top']);
+    expect(p('bottom')).toEqual(['center', 'bottom']);
+    expect(p('center')).toEqual(['center', 'center']);
+    expect(p('30%')).toEqual(['30%', 'center']);
+    expect(p('6pt')).toEqual([6, 'center']);
   });
 
   it('takes two keywords in either order', () => {
-    expect(p('left top')).toEqual({ x: 'left', y: 'top' });
-    expect(p('top left')).toEqual({ x: 'left', y: 'top' });
-    expect(p('bottom right')).toEqual({ x: 'right', y: 'bottom' });
-    expect(p('center left')).toEqual({ x: 'left', y: 'center' });
-    expect(p('top center')).toEqual({ x: 'center', y: 'top' });
-    expect(p('center bottom')).toEqual({ x: 'center', y: 'bottom' });
+    expect(p('left top')).toEqual(['left', 'top']);
+    expect(p('top left')).toEqual(['left', 'top']);
+    expect(p('bottom right')).toEqual(['right', 'bottom']);
+    expect(p('center left')).toEqual(['left', 'center']);
+    expect(p('top center')).toEqual(['center', 'top']);
+    expect(p('center bottom')).toEqual(['center', 'bottom']);
   });
 
   it('reads lengths and percentages as x then y, mixed with keywords', () => {
-    expect(p('25% 75%')).toEqual({ x: '25%', y: '75%' });
-    expect(p('10pt 20px')).toEqual({ x: 10, y: 15 });
-    expect(p('0 -2pt')).toEqual({ x: 0, y: -2 });
-    expect(p('left 40%')).toEqual({ x: 'left', y: '40%' });
-    expect(p('1rem bottom')).toEqual({ x: 12, y: 'bottom' });
-    expect(p('-10% center')).toEqual({ x: '-10%', y: 'center' });
+    expect(p('25% 75%')).toEqual(['25%', '75%']);
+    expect(p('10pt 20px')).toEqual([10, 15]);
+    expect(p('0 -2pt')).toEqual([0, -2]);
+    expect(p('left 40%')).toEqual(['left', '40%']);
+    expect(p('1rem bottom')).toEqual([12, 'bottom']);
+    expect(p('-10% center')).toEqual(['-10%', 'center']);
   });
 
   it('rejects swapped axes, edge offsets and non-lengths', () => {

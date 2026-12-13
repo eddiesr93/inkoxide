@@ -148,11 +148,6 @@ fn structs_match_schema() {
     );
     check(
         &s,
-        Some("ObjectPosition"),
-        &node(r#"{"type":"image","src":"i","objectPosition":{@"x":1}}"#),
-    );
-    check(
-        &s,
         Some("BackgroundImage"),
         &node(r#"{"type":"box","backgroundImage":{@"src":"i"}}"#),
     );
