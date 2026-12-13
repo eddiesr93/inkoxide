@@ -66,11 +66,23 @@ jobs:
           fi
 
   linux:
-    name: build linux (x64 gnu, x64 musl, arm64 gnu)
-    needs: ci-passed
+    name: build linux (${{ matrix.platform }})
     # Older glibc (2.35) than the latest image, for wider compatibility.
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            platform: linux-x64-gnu
+          - target: x86_64-unknown-linux-musl
+            platform: linux-x64-musl
+            apt: musl-tools
+          - target: aarch64-unknown-linux-gnu
+            platform: linux-arm64-gnu
+            # libc6-dev-arm64-cross (crti.o, libdl) is only a recommendation of
+            # gcc-aarch64-linux-gnu, so --no-install-recommends needs it named.
+            apt: gcc-aarch64-linux-gnu libc6-dev-arm64-cross
     env:
       # musl: a cdylib needs a dynamic C runtime. musl-gcc links against
       # musl's libc; its specs hide the host library directory, so
@@ -85,81 +97,89 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install cross toolchains
+      - name: Install the cross toolchain
+        if: ${{ matrix.apt }}
+        env:
+          APT: ${{ matrix.apt }}
         run: |
           sudo apt-get update -q
-          # libc6-dev-arm64-cross (crti.o, libdl) is only a recommendation of
-          # gcc-aarch64-linux-gnu, so --no-install-recommends needs it named.
-          sudo apt-get install -y -q --no-install-recommends musl-tools gcc-aarch64-linux-gnu \
-            libc6-dev-arm64-cross
+          read -ra apt <<<"$APT"
+          sudo apt-get install -y -q --no-install-recommends "${apt[@]}"
+      - name: Expose libgcc_s to musl-gcc
+        if: ${{ matrix.platform == 'linux-x64-musl' }}
+        run: |
           mkdir -p "$RUNNER_TEMP/musl-libgcc"
           ln -sf "$(gcc -print-file-name=libgcc_s.so.1)" "$RUNNER_TEMP/musl-libgcc/libgcc_s.so.1"
           echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS=-C target-feature=-crt-static -C link-arg=-L$RUNNER_TEMP/musl-libgcc" >> "$GITHUB_ENV"
-      - name: Install Rust toolchain and targets
+      - name: Install Rust toolchain and target
         # Version and components come from rust-toolchain.toml (rustup would
         # add the listed components anyway; they are not run).
         uses: ./.github/actions/install-rust
         with:
           components: rustfmt,clippy
-          targets: x86_64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-gnu
+          targets: ${{ matrix.target }}
       - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           mkdir -p out
-          build() {
-            cargo build -p inkoxide-node --release --locked --target "$1"
-            cp "target/$1/release/libinkoxide_node.so" "out/inkoxide.$2.node"
-          }
-          build x86_64-unknown-linux-gnu linux-x64-gnu
-          build x86_64-unknown-linux-musl linux-x64-musl
-          build aarch64-unknown-linux-gnu linux-arm64-gnu
-          # The musl binary must not depend on glibc.
+          cargo build -p inkoxide-node --release --locked --target "$TARGET"
+          cp "target/$TARGET/release/libinkoxide_node.so" "out/inkoxide.$PLATFORM.node"
+          file out/*.node
+      - name: Check that the musl binary does not depend on glibc
+        if: ${{ matrix.platform == 'linux-x64-musl' }}
+        run: |
           if readelf -d out/inkoxide.linux-x64-musl.node | grep -q 'libc\.so\.6'; then
             echo "musl binary links glibc" >&2; exit 1
           fi
-          file out/*.node
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bindings-linux
+          name: bindings-${{ matrix.platform }}
           path: out/*.node
           if-no-files-found: error
           retention-days: 3
 
   macos:
-    name: build macos (arm64, x64)
-    needs: ci-passed
+    name: build macos (${{ matrix.platform }})
     runs-on: macos-15
     timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            platform: darwin-arm64
+          - target: x86_64-apple-darwin
+            platform: darwin-x64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Rust toolchain and targets
+      - name: Install Rust toolchain and target
         # Version and components come from rust-toolchain.toml (rustup would
         # add the listed components anyway; they are not run).
         uses: ./.github/actions/install-rust
         with:
           components: rustfmt,clippy
-          targets: aarch64-apple-darwin x86_64-apple-darwin
+          targets: ${{ matrix.target }}
       - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           mkdir -p out
-          build() {
-            cargo build -p inkoxide-node --release --locked --target "$1"
-            cp "target/$1/release/libinkoxide_node.dylib" "out/inkoxide.$2.node"
-          }
-          build aarch64-apple-darwin darwin-arm64
-          build x86_64-apple-darwin darwin-x64
+          cargo build -p inkoxide-node --release --locked --target "$TARGET"
+          cp "target/$TARGET/release/libinkoxide_node.dylib" "out/inkoxide.$PLATFORM.node"
           file out/*.node
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bindings-macos
+          name: bindings-${{ matrix.platform }}
           path: out/*.node
           if-no-files-found: error
           retention-days: 3
 
   windows:
     name: build windows (x64 msvc)
-    needs: ci-passed
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -188,7 +208,6 @@ jobs:
 
   wasm:
     name: build wasm
-    needs: ci-passed
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -221,7 +240,7 @@ jobs:
 
   publish:
     name: publish to npm
-    needs: [linux, macos, windows, wasm]
+    needs: [ci-passed, linux, macos, windows, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # A real release runs in the `release` environment: its deployment branch rule admits only
@@ -278,7 +297,7 @@ jobs:
 
   crates:
     name: publish to crates.io
-    needs: publish
+    needs: [ci-passed, linux, macos, windows, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # As for npm: crates.io's trusted publisher for each crate names the `release` environment.
