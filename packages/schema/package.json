@@ -2,7 +2,7 @@
   "name": "@inkoxide/schema",
   "version": "2.8.0",
   "private": false,
-  "description": "TypeScript types and JSON Schema for Inkoxide documents (schema version 1).",
+  "description": "TypeScript types and JSON Schema for Inkoxide documents (schema version 2).",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,14 +15,14 @@
   "files": [
     "index.js",
     "index.d.ts",
-    "document.v1.json"
+    "document.v2.json"
   ],
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
     },
-    "./document.v1.json": "./document.v1.json",
+    "./document.v2.json": "./document.v2.json",
     "./package.json": "./package.json"
   },
   "engines": {

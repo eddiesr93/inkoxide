@@ -8,7 +8,7 @@ const { Ajv2020 } = require('ajv/dist/2020.js');
 const standalone = require('ajv/dist/standalone').default;
 const addFormats = require('ajv-formats');
 
-const schema = JSON.parse(readFileSync(`${root}packages/schema/document.v1.json`, 'utf8'));
+const schema = JSON.parse(readFileSync(`${root}packages/schema/document.v2.json`, 'utf8'));
 const ajv = new Ajv2020({
   discriminator: true,
   strict: false,

@@ -162,7 +162,7 @@ footer = {"type": "box", "style": {"flexDirection": "row", "justifyContent": "sp
                   {"placeholder": "pageNumber", "font": R, "size": 8, "color": MUTED},
                   run(" of ", size=8, color=MUTED),
                   {"placeholder": "totalPages", "font": R, "size": 8, "color": MUTED}]}]}
-doc = {"version": 1,
+doc = {"version": 2,
        "meta": {"title": "Annual Operations Report 2026", "author": "Inkoxide Holdings", "lang": "en"},
        "fonts": FONTS,
        "pages": [{"size": A4,

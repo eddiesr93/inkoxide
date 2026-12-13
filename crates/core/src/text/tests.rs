@@ -8,7 +8,7 @@ fn store() -> FontStore {
 
 fn doc(text_node: &str) -> Document {
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"Inter-Bold","family":"Inter","weight":700}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"Inter-Bold","family":"Inter","weight":700}},
             {{"id":"NotoSans-Regular","family":"Noto Sans"}}],"fallbackFonts":["NotoSans-Regular"],
             "pages":[{{"size":{{"width":600,"height":800}},"children":[{text_node}]}}]}}"#
     );
@@ -383,7 +383,7 @@ fn segments(text: &str, fallbacks: &[&str]) -> Vec<(String, String, usize)> {
         .collect::<Vec<_>>()
         .join(",");
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},
             {{"id":"EmojiTest-COLR","family":"Emoji"}},{{"id":"EmojiTest-CBDT","family":"Emoji Bitmap"}}],
             "fallbackFonts":[{fallbacks}],
             "pages":[{{"size":{{"width":600,"height":800}},"children":[
@@ -1224,7 +1224,7 @@ fn an_instance_shapes_with_the_layout_at_its_axes() {
     .unwrap();
     let shaped = |variations: &str| {
         let json = format!(
-            r#"{{"version":1,"fonts":[{{"id":"v","family":"V","source":"VarTest-layout"{variations}}}],
+            r#"{{"version":2,"fonts":[{{"id":"v","family":"V","source":"VarTest-layout"{variations}}}],
                 "pages":[{{"size":{{"width":600,"height":800}},"children":[
                 {{"type":"text","runs":[{{"text":"TOI","font":"v","size":1000}}]}}]}}]}}"#
         );
@@ -1256,7 +1256,7 @@ fn an_instance_shapes_with_the_layout_at_its_axes() {
 #[test]
 fn vertical_text_shapes_top_to_bottom_with_vertical_forms() {
     let store = crate::test_fixtures::fonts(&["VertTest"]);
-    let json = r#"{"version":1,"fonts":[{"id":"VertTest","family":"Vert"}],
+    let json = r#"{"version":2,"fonts":[{"id":"VertTest","family":"Vert"}],
         "pages":[{"size":{"width":10,"height":10}}]}"#;
     let d = crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap();
     let set = crate::fonts::FontSet::load(&d, &store).unwrap();
@@ -1342,7 +1342,7 @@ fn hidden_text_asks_no_font_size() {
     };
     let hidden = r#""display":"none""#;
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"o","family":"O","source":"opsz"}}],
+        r#"{{"version":2,"fonts":[{{"id":"o","family":"O","source":"opsz"}}],
             "pages":[{{"size":{{"width":600,"height":800}},"children":[{},{},
             {{"type":"box","children":[{}]}},
             {{"type":"table","columns":[{{"width":"auto"}},{{"width":"auto"}}],"rows":[{{"cells":[

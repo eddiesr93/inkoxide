@@ -25,7 +25,7 @@ fn store(ids: &[&str]) -> FontStore {
 /// `@inkoxide/render` writes documents.
 fn doc(text: &str, run_font: &str) -> String {
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"NotoSans-Regular","family":"Noto Sans"}},
             {{"id":"RobotoMono-Regular","family":"Roboto Mono"}}],"fallbackFonts":["NotoSans-Regular"],
           "pages":[{{"size":{{"width":300,"height":300}},"children":[
             {{"type":"text","runs":[{{"text":"{text}","font":"{run_font}","size":12}}]}},

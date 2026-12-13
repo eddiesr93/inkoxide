@@ -304,7 +304,7 @@ fn encrypted_scripts_groups_lists_and_notes_decrypt_to_the_plain_render() {
         return;
     }
     let (fonts, images) = stores();
-    let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
           {"type":"field","style":{"height":20},"field":{"name":"order.date","kind":"text","font":"Inter-Regular",
            "value":"2026-10-14","format":{"type":"date","pattern":"dd mmm yyyy"}}},
@@ -423,7 +423,7 @@ fn qpdf_reads_revision_6_permissions_and_passwords() {
 #[test]
 fn encrypted_text_is_not_in_plain_sight() {
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"meta":{"title":"CANARY-TITLE","lang":"en"},
+    let doc = br#"{"version":2,"meta":{"title":"CANARY-TITLE","lang":"en"},
         "fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":200,"height":200},"children":[
           {"type":"text","link":"https://canary-link.example","bookmark":{"title":"CANARY-BOOKMARK"},
@@ -480,7 +480,7 @@ fn encrypted_text_is_not_in_plain_sight() {
 #[test]
 fn encrypted_field_values_are_strings_and_states_are_names() {
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let doc = br#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
           {"type":"field","field":{"name":"agree","kind":"checkbox","checked":true}},
           {"type":"field","style":{"height":20},"field":{"name":"pick","kind":"select","font":"Inter-Regular",
@@ -553,7 +553,7 @@ fn encrypted_font_widths_do_not_depend_on_the_text() {
     let (fonts, images) = stores();
     let doc = |text: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},
             {{"id":"InterDisplay-Bold","family":"Inter Display","weight":700}}],
             "pages":[{{"size":{{"width":300,"height":300}},"children":[
               {{"type":"text","runs":[{{"text":"{text}","font":"Inter-Regular","size":10}},
@@ -598,7 +598,7 @@ fn encrypted_font_widths_do_not_depend_on_the_text() {
 #[test]
 fn bad_encryption_options_name_the_option_and_never_the_password() {
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"pages":[{"size":{"width":10,"height":10}}]}"#;
+    let doc = br#"{"version":2,"pages":[{"size":{"width":10,"height":10}}]}"#;
     let secret = "s3cret-marker";
     let render = |options: RenderOptions| match inkoxide::render(
         doc,
@@ -659,7 +659,7 @@ fn every_part_of_the_document_changes_the_key() {
     let (fonts, _) = stores();
     let doc = |link: &str, value: &str, note: &str, bookmark: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":300,"height":300}},"children":[
               {{"type":"text","link":"{link}","bookmark":{{"title":"{bookmark}"}},
                "runs":[{{"text":"Same text","font":"Inter-Regular","size":10}}]}},
@@ -858,7 +858,7 @@ fn encrypted_radio_values_are_strings() {
         return;
     }
     let (fonts, images) = stores();
-    let doc = br#"{"version":1,"pages":[{"size":{"width":200,"height":200},"children":[
+    let doc = br#"{"version":2,"pages":[{"size":{"width":200,"height":200},"children":[
           {"type":"field","field":{"name":"size","kind":"radio","value":"small"}},
           {"type":"field","field":{"name":"size","kind":"radio","value":"Grande (L)","checked":true}}]}]}"#;
     let out_dir = root().join("target/fixtures-encrypted");

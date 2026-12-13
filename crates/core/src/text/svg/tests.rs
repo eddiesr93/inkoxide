@@ -14,7 +14,7 @@ fn store() -> FontStore {
 
 fn document(fonts: &str) -> crate::schema::Document {
     let json = format!(
-        r#"{{"version":1,"fonts":{fonts},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+        r#"{{"version":2,"fonts":{fonts},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
     );
     crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap()
 }

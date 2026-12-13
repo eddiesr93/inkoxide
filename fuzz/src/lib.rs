@@ -438,7 +438,7 @@ pub fn check_image(bytes: &[u8]) -> Result<(), InkoxideError> {
     let mut images = ImageStore::new();
     images.insert("fz", bytes.to_vec());
     let doc = json!({
-        "version": 1,
+        "version": 2,
         "meta": {"title": "Fuzz-Image"},
         "fonts": fixture_fonts(),
         "pages": [{"size": {"width": 300, "height": 400}, "children": [
@@ -469,7 +469,7 @@ pub fn check_font(bytes: &[u8]) -> usize {
             variants.push([&signature[..], rest].concat());
         }
     }
-    let doc = r#"{"version":1,"meta":{"title":"Fuzz-Font"},"fonts":[{"id":"fz","family":"Fz"},{"id":"Inter-Regular","family":"Inter"},
+    let doc = r#"{"version":2,"meta":{"title":"Fuzz-Font"},"fonts":[{"id":"fz","family":"Fz"},{"id":"Inter-Regular","family":"Inter"},
         {"id":"fzv","family":"Fz","weight":900,"source":"fz","variations":{"wght":900,"wdth":50,"opsz":72,"slnt":-90}},
         {"id":"fzr","family":"Fzr","source":"fz","weightRange":[1,1000],"stretchRange":[1,1000]},
         {"id":"fzo","family":"Fzo","source":"fz","opticalSizing":"none"}],
@@ -2778,7 +2778,7 @@ pub fn document(data: &[u8]) -> Vec<u8> {
         _ => json!({}),
     };
     let mut doc = json!({
-        "version": 1,
+        "version": 2,
         "meta": meta,
         "fonts": fonts,
         "fallbackFonts": fallbacks,
@@ -2806,9 +2806,9 @@ mod tests {
 
     #[test]
     fn encrypted_renders_follow_plain_ones() {
-        let valid = br#"{"version":1,"meta":{"title":"Canary-Title"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+        let valid = br#"{"version":2,"meta":{"title":"Canary-Title"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
             "pages":[{"size":{"width":100,"height":100},"children":[{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]}]}]}"#;
-        let invalid = br#"{"version":1,"pages":[{"size":{"width":-1,"height":100}}]}"#;
+        let invalid = br#"{"version":2,"pages":[{"size":{"width":-1,"height":100}}]}"#;
         for doc in [&valid[..], &invalid[..], b"not json"] {
             let plain = render(doc, InputFormat::Json, None);
             let value = serde_json::from_slice::<Value>(doc).ok();
@@ -2878,7 +2878,7 @@ mod tests {
             check_scripts(decoy, true);
         }
         for title in ["/JS (x)", "/AA << /JS (app.alert(1);) >>"] {
-            let doc = json!({"version": 1, "meta": {"title": title}, "pages": [{"size": {"width": 100, "height": 100}}]});
+            let doc = json!({"version": 2, "meta": {"title": title}, "pages": [{"size": {"width": 100, "height": 100}}]});
             let doc = doc.to_string();
             for pdf_a in [None, Some(PdfALevel::A2b)] {
                 render(doc.as_bytes(), InputFormat::Json, pdf_a).unwrap();
@@ -2899,7 +2899,7 @@ mod tests {
             }
         }
         assert_eq!(modes.len(), 4 * 3, "{modes:?}");
-        let doc = br#"{"version":1,"meta":{"title":"Tagged","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+        let doc = br#"{"version":2,"meta":{"title":"Tagged","lang":"en"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
             "pages":[{"size":{"width":100,"height":100},"children":[{"type":"text","runs":[{"text":"x","font":"Inter-Regular","size":9}]}]}]}"#;
         for (pdf_a, tagged) in modes {
             render_with(doc, InputFormat::Json, &FONTS, &IMAGES, pdf_a, tagged).unwrap();

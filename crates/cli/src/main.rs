@@ -451,7 +451,7 @@ mod tests {
     #[test]
     fn errors_print_their_code_once() {
         let e = inkoxide::render(
-            br#"{"version":1,"pages":[{"size":{"width":10,"height":10}}],"zz":1}"#,
+            br#"{"version":2,"pages":[{"size":{"width":10,"height":10}}],"zz":1}"#,
             InputFormat::Json,
             &RenderOptions::default(),
             &FontStore::new(),
@@ -498,7 +498,7 @@ mod tests {
         let doc = dir.join("d.json");
         fs::write(
             &doc,
-            r#"{"version":1,"pages":[{"size":{"width":10,"height":10},"children":[{"type":"image","src":"logo"}]}]}"#,
+            r#"{"version":2,"pages":[{"size":{"width":10,"height":10},"children":[{"type":"image","src":"logo"}]}]}"#,
         )
         .unwrap();
         let images = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/images");

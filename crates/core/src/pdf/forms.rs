@@ -648,7 +648,7 @@ mod tests {
 
     fn render_with(children: &str, fonts: &str, store: &crate::FontStore, pdf_a: bool) -> String {
         let doc = format!(
-            r#"{{"version":1,{fonts}"pages":[{{"size":{{"width":200,"height":200}},"children":[{children}]}}]}}"#
+            r#"{{"version":2,{fonts}"pages":[{{"size":{{"width":200,"height":200}},"children":[{children}]}}]}}"#
         );
         let options = crate::RenderOptions::default()
             .with_compress(false)
@@ -875,7 +875,7 @@ mod tests {
             "{pdf}"
         );
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},"children":[{field}]}}]}}"#
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":200}},"children":[{field}]}}]}}"#
         );
         let options = crate::RenderOptions::default()
             .with_compress(false)

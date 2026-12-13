@@ -665,7 +665,7 @@ mod tests {
             text(r#","id":"inner""#)
         );
         let json = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":200,"height":200}},"children":[{},{hidden_box},{},{}]}}]}}"#,
             text(r#","id":"dup","style":{"display":"none"}"#),
             text(r#","id":"dup","role":"h1""#),

@@ -1939,7 +1939,7 @@ mod tests {
     /// A document showing `svg` (with Inter Regular and Bold declared,
     /// and a line of text in Regular), rendered and inflated.
     fn rendered(svg: &str, pdf_a: bool) -> String {
-        let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"},
+        let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"},
               {"id":"Inter-Bold","family":"Inter","weight":700}],
             "pages":[{"size":{"width":200,"height":200},"children":[
               {"type":"text","runs":[{"text":"Page","font":"Inter-Regular","size":10}]},
@@ -1989,7 +1989,7 @@ mod tests {
     /// rendered uncompressed and inflated (`encrypted`: with a password,
     /// as it is).
     fn rendered_pdf(svg: &str, encrypted: bool) -> String {
-        let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"},
+        let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"},
               {"id":"VertTest","family":"VertTest"}],
             "pages":[{"size":{"width":200,"height":200},"children":[
               {"type":"image","src":"svg"}]}]}"#;
@@ -2201,7 +2201,7 @@ mod tests {
             ),
         };
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}{font}{emoji},
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}{font}{emoji},
                 "pages":[{{"size":{{"width":200,"height":200}},"children":[
                   {{"type":"text","runs":[{{"text":"Page","font":"Inter-Regular","size":10}}]}},
                   {{"type":"image","src":"svg"}}]}}]}}"#

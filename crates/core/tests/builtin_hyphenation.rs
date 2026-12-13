@@ -21,7 +21,7 @@ fn fonts() -> FontStore {
 /// German text in a narrow box, so that long words hyphenate, and an
 /// English paragraph without hyphenation. Its own producer keeps the engine
 /// version, and so the digest, out of the PDF.
-const DOC: &str = r#"{"version":1,"meta":{"lang":"de-AT","producer":"Inkoxide tests"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+const DOC: &str = r#"{"version":2,"meta":{"lang":"de-AT","producer":"Inkoxide tests"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
   "pages":[{"size":{"width":200,"height":400},"children":[
     {"type":"text","style":{"width":80,"hyphenate":true},
      "runs":[{"text":"Donaudampfschifffahrtsgesellschaft Wörterbuch","font":"Inter-Regular","size":10}]},
@@ -66,7 +66,7 @@ fn romanian_needs_no_file() {
     assert_eq!(inkoxide::builtin_hyphenation_file("ro-MD"), None);
     let doc = |hyphenate: bool| {
         format!(
-            r#"{{"version":1,"meta":{{"lang":"ro","producer":"Inkoxide tests"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"meta":{{"lang":"ro","producer":"Inkoxide tests"}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
   "pages":[{{"size":{{"width":200,"height":400}},"children":[
     {{"type":"text","style":{{"width":60,"hyphenate":{hyphenate}}},
      "runs":[{{"text":"Întreprinderea funcționează","font":"Inter-Regular","size":10}}]}}]}}]}}"#

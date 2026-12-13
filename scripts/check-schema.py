@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validates every fixtures/docs/*.json, and every ```json block in
-packages/schema/EXAMPLES.md, against packages/schema/document.v1.json.
+packages/schema/EXAMPLES.md, against packages/schema/document.v2.json.
 
 Together with crates/core/src/schema/parity_tests.rs this keeps the JSON Schema
 (the contract) and the Rust structs in agreement.
@@ -13,7 +13,7 @@ import sys
 from jsonschema import Draft202012Validator
 
 root = pathlib.Path(__file__).resolve().parent.parent
-schema = json.loads((root / "packages/schema/document.v1.json").read_text())
+schema = json.loads((root / "packages/schema/document.v2.json").read_text())
 Draft202012Validator.check_schema(schema)
 validator = Draft202012Validator(schema)
 

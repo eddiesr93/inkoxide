@@ -24,7 +24,7 @@ await init();
 registerFont('Inter-Regular', new Uint8Array(await (await fetch('/fonts/Inter-Regular.ttf')).arrayBuffer()));
 
 const doc = {
-  version: 1,
+  version: 2,
   fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
   pages: [{ size: { width: 595.28, height: 841.89 },
             children: [{ type: 'text', runs: [{ text: 'Hello', font: 'Inter-Regular', size: 24 }] }] }],

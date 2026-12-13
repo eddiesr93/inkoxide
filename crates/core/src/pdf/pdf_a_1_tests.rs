@@ -4,7 +4,7 @@ use crate::{FontStore, ImageStore, InputFormat, PdfALevel, RenderOptions};
 /// `level`.
 fn render(children: &str, meta: &str, level: PdfALevel) -> Result<Vec<u8>, crate::InkoxideError> {
     let doc = format!(
-        r#"{{"version":1,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"meta":{{{meta}}},"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{{"width":300,"height":300}},"children":[{children}]}}]}}"#
     );
     let fonts: FontStore = crate::test_fixtures::inter();
@@ -61,7 +61,7 @@ fn glyphs_far_apart_are_placed_rather_than_adjusted() {
     let spaced = r#"{"type":"text","style":{"whiteSpace":"nowrap"},"runs":[{"text":"xxx","font":"Inter-Regular","size":1,"letterSpacing":40}]}"#;
     for level in [PdfALevel::A1b, PdfALevel::A2b] {
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                "pages":[{{"size":{{"width":300,"height":300}},"children":[{spaced}]}}]}}"#
         );
         let options = RenderOptions::default()
@@ -94,7 +94,7 @@ fn glyphs_far_apart_are_placed_rather_than_adjusted() {
 fn pdf_a_1b_splits_a_long_parent_tree() {
     let page = r#"{"size":{"width":300,"height":300},"children":[]}"#;
     let pages = vec![page; 4200].join(",");
-    let doc = format!(r#"{{"version":1,"pages":[{pages}]}}"#);
+    let doc = format!(r#"{{"version":2,"pages":[{pages}]}}"#);
     let render = |level| {
         let options = RenderOptions::default()
             .with_pdf_a_level(level)

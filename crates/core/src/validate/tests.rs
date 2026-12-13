@@ -11,7 +11,7 @@ fn run(doc: &str) -> Vec<ValidationError> {
 /// Wraps `children` into a minimal valid document.
 fn doc(children: &str) -> String {
     format!(
-        r#"{{"version":1,
+        r#"{{"version":2,
             "fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":595,"height":842}},"children":[{children}]}}]}}"#
     )
@@ -47,19 +47,35 @@ fn valid_document_has_no_errors() {
 fn parse_error() {
     assert_eq!(one("{\"version\":1,"), (C::ParseError, String::new()));
     assert_eq!(
-        one(r#"{"version":1,"pages":[{"size":{"width":1,"height":1}}]} trailing"#),
+        one(r#"{"version":2,"pages":[{"size":{"width":1,"height":1}}]} trailing"#),
         (C::ParseError, String::new())
+    );
+}
+
+#[test]
+fn version_1_points_to_the_upgrade_guide() {
+    let e = run(r#"{"version":1,"pages":[{"size":{"width":1,"height":1}}]}"#);
+    assert_eq!(
+        (e[0].code, e[0].path.as_str()),
+        (C::UnsupportedVersion, "version")
+    );
+    assert!(
+        e[0].message
+            .starts_with("document version 1 needs Inkoxide 1.x")
+            && e[0].message.contains("UPGRADING.md#from-1x-to-20"),
+        "{}",
+        e[0].message
     );
 }
 
 #[test]
 fn unsupported_version_wins_over_structure() {
     assert_eq!(
-        one(r#"{"version":2,"pages":[{"sizes":1}]}"#),
+        one(r#"{"version":3,"pages":[{"sizes":1}]}"#),
         (C::UnsupportedVersion, "version".into())
     );
     assert_eq!(
-        one(r#"{"version":2,"pages":[{"size":{"width":1,"height":1}}]}"#),
+        one(r#"{"version":3,"pages":[{"size":{"width":1,"height":1}}]}"#),
         (C::UnsupportedVersion, "version".into())
     );
     let e = run(r#"{"version":2.5,"pages":[]}"#);
@@ -96,7 +112,7 @@ fn unknown_and_missing_fields_have_paths() {
         (C::MissingField, "pages[0].children[0]")
     );
 
-    let (code, path) = one(r#"{"version":1,"pages":[{}]}"#);
+    let (code, path) = one(r#"{"version":2,"pages":[{}]}"#);
     assert_eq!((code, path.as_str()), (C::MissingField, "pages[0].size"));
 }
 
@@ -149,7 +165,7 @@ fn invalid_values() {
     );
 
     assert_eq!(
-        one(r#"{"version":1,"pages":[]}"#),
+        one(r#"{"version":2,"pages":[]}"#),
         (C::InvalidValue, "pages".into())
     );
 }
@@ -171,7 +187,7 @@ fn semantic_ranges() {
     );
 
     let (code, path) = one(
-        r#"{"version":1,"pages":[{"size":{"width":100,"height":100},"margin":{"left":60,"right":60}}]}"#,
+        r#"{"version":2,"pages":[{"size":{"width":100,"height":100},"margin":{"left":60,"right":60}}]}"#,
     );
     assert_eq!((code, path.as_str()), (C::OutOfRange, "pages[0].margin"));
 }
@@ -186,7 +202,7 @@ fn fonts_must_be_declared_and_registered() {
         (C::UnknownFont, "pages[0].children[0].runs[0].font")
     );
 
-    let d = r#"{"version":1,"fonts":[{"id":"Ghost","family":"G"}],"fallbackFonts":["Missing"],
+    let d = r#"{"version":2,"fonts":[{"id":"Ghost","family":"G"}],"fallbackFonts":["Missing"],
                "pages":[{"size":{"width":10,"height":10}}]}"#;
     let codes: Vec<_> = run(d).into_iter().map(|e| (e.code, e.path)).collect();
     assert_eq!(
@@ -202,7 +218,7 @@ fn fonts_must_be_declared_and_registered() {
 fn font_sources_and_variations_are_checked() {
     let fonts = |decls: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{decls}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+            r#"{{"version":2,"fonts":[{decls}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
         )
     };
     let codes =
@@ -241,7 +257,7 @@ fn font_sources_and_variations_are_checked() {
 fn font_weight_and_width_ranges_are_checked() {
     let codes = |decl: &str| -> Vec<(C, String)> {
         let d = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter",{decl}}}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter",{decl}}}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
         );
         run(&d).into_iter().map(|e| (e.code, e.path)).collect()
     };
@@ -332,7 +348,7 @@ fn table_structure() {
 
 #[test]
 fn page_breaks_only_in_flow() {
-    let d = r#"{"version":1,"pages":[{"size":{"width":100,"height":100},"header":{"type":"pageBreak"}}]}"#;
+    let d = r#"{"version":2,"pages":[{"size":{"width":100,"height":100},"header":{"type":"pageBreak"}}]}"#;
     assert_eq!(one(d), (C::InvalidNode, "pages[0].header".into()));
 }
 
@@ -340,7 +356,7 @@ fn page_breaks_only_in_flow() {
 fn pagination_controls_only_apply_in_the_flow() {
     let page = |fixed: &str, children: &str| {
         format!(
-            r#"{{"version":1,"pages":[{{"size":{{"width":100,"height":100}}{fixed},"children":[{children}]}}]}}"#
+            r#"{{"version":2,"pages":[{{"size":{{"width":100,"height":100}}{fixed},"children":[{children}]}}]}}"#
         )
     };
     let brk = r#""break":{"inside":"avoid"}"#;
@@ -375,7 +391,7 @@ fn pagination_controls_only_apply_in_the_flow() {
 #[test]
 fn headers_and_footers_are_placed_as_page_children() {
     let page = |fixed: &str| {
-        format!(r#"{{"version":1,"pages":[{{"size":{{"width":100,"height":100}},{fixed}}}]}}"#)
+        format!(r#"{{"version":2,"pages":[{{"size":{{"width":100,"height":100}},{fixed}}}]}}"#)
     };
     for (fixed, path) in [
         (
@@ -527,7 +543,7 @@ fn render_refuses_invalid_documents() {
 
 #[test]
 fn rejects_corrupt_and_unknown_images() {
-    let doc = r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},
+    let doc = r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},
       "children":[{"type":"image","src":"nope"},{"type":"image","data":"!!"},
       {"type":"image","data":"R0lGODlh"},
       {"type":"image","data":"PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc5JyBoZWlnaHQ9JzknPjx0ZXh0Png8L3RleHQ+PC9zdmc+"}]}]}"#;
@@ -575,7 +591,7 @@ fn images_over_the_pixel_limit_are_too_large() {
     huge.extend_from_slice(&100_000u32.to_be_bytes());
     let mut images = ImageStore::new();
     images.insert("huge", huge);
-    let doc = r#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},
+    let doc = r#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},
       "children":[{"type":"image","src":"huge"},{"type":"image","data":"iVBORw0KGgoAAAANSUhEUgABhqAAAYag"}]}]}"#;
     let e = validate(
         doc.as_bytes(),
@@ -620,7 +636,7 @@ fn images_that_do_not_decode_are_invalid() {
     images.insert("lossless", lossless);
     images.insert("photo", photo);
     let doc = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":100,"height":100}},"children":[
+        r#"{{"version":2,"pages":[{{"size":{{"width":100,"height":100}},"children":[
           {{"type":"image","src":"corrupt"}},{{"type":"image","data":"{CORRUPT_PNG}"}},
           {{"type":"image","src":"cut-png"}},{{"type":"image","src":"cut-jpeg"}},
           {{"type":"image","src":"lossless"}},{{"type":"image","src":"photo"}}]}}]}}"#
@@ -701,7 +717,7 @@ fn validation_returns_at_most_max_errors() {
         .map(|i| format!(r#"{{"id":"f{i}","family":"","source":"Inter-Regular"}}"#))
         .collect();
     let d = format!(
-        r#"{{"version":1,"meta":{{"xmpExtensions":[{{"schema":"S","namespace":"urn:x#","prefix":"fx","properties":[]}}]}},
+        r#"{{"version":2,"meta":{{"xmpExtensions":[{{"schema":"S","namespace":"urn:x#","prefix":"fx","properties":[]}}]}},
             "fonts":[{}],"pages":[{{"size":{{"width":100,"height":100}}}}]}}"#,
         decls.join(",")
     );
@@ -823,7 +839,7 @@ fn links_and_bookmarks() {
         assert_eq!(one(&d), (code, path.to_string()), "{child}");
     }
 
-    let d = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let d = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":100,"height":100},
         "header":{"type":"text","runs":[{"pageOf":"b","font":"Inter-Regular","size":9}]},
         "children":[{"type":"box","id":"b"}]}]}"#;
@@ -831,7 +847,7 @@ fn links_and_bookmarks() {
 
     let titled = |header: &str, child: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":100,"height":100}},
             "header":{{"type":"box","children":[{{"type":"text","runs":[{header}]}}]}},
             "footer":{{"type":"text","runs":[{{"bookmarkTitle":2,"font":"Inter-Regular","size":9}}]}},
@@ -910,7 +926,7 @@ fn links_and_bookmarks() {
         );
     }
 
-    let d = r##"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},
+    let d = r##"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},
         "header":{"type":"box","id":"h","bookmark":{"title":"H"}},
         "children":[{"type":"box","link":"#h"}]}]}"##;
     let errs: Vec<_> = run(d).into_iter().map(|e| (e.code, e.path)).collect();
@@ -2042,7 +2058,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         );
         assert!(e.message.contains(what), "{}", e.message);
     }
-    let e = render_1b(r#"{"version":1,"pages":[{"size":{"width":10,"height":10},"debug":true}]}"#)
+    let e = render_1b(r#"{"version":2,"pages":[{"size":{"width":10,"height":10},"debug":true}]}"#)
         .unwrap_err();
     assert_eq!(
         (e.code(), e.to_string().contains("pages[0].debug")),
@@ -2062,7 +2078,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
     }
     let emoji = |id: &str| {
         format!(
-            r#"{{"version":1,"emojiImages":{{"😀":"{id}"}},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+            r#"{{"version":2,"emojiImages":{{"😀":"{id}"}},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
         )
     };
     let e = render_1b(&emoji("logo")).unwrap_err();
@@ -2073,7 +2089,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
     );
     render_1b(&emoji("photo")).unwrap();
     render_1b(
-        r#"{"version":1,"pages":[{"size":{"width":10,"height":10},"background":[1,0,0,0.5]}]}"#,
+        r#"{"version":2,"pages":[{"size":{"width":10,"height":10},"background":[1,0,0,0.5]}]}"#,
     )
     .unwrap();
     let e = render_1b(&doc(r#"{"type":"box","debug":true,"style":{"width":-1}}"#)).unwrap_err();
@@ -2153,7 +2169,7 @@ fn validation_with_options_reports_what_the_render_would() {
     let errors = check(&bad, &dated);
     assert_eq!(errors.len(), 2);
     assert_eq!(errors[1].path, "options.creationDate");
-    let later = r#"{"version":1,"fonts":[{"id":"Later","family":"L"}],"pages":[{"size":{"width":10,"height":10}}]}"#;
+    let later = r#"{"version":2,"fonts":[{"id":"Later","family":"L"}],"pages":[{"size":{"width":10,"height":10}}]}"#;
     assert_eq!(check(later, &plain)[0].code, C::FontNotRegistered);
     assert_eq!(
         check(later, &plain.clone().with_deferred_fonts(["Later"])),
@@ -2170,7 +2186,7 @@ fn pdf_a_rejects_pages_under_3_points() {
             .iter()
             .map(|(w, h)| format!(r#"{{"size":{{"width":{w},"height":{h}}}}}"#))
             .collect();
-        format!(r#"{{"version":1,"pages":[{}]}}"#, pages.join(","))
+        format!(r#"{{"version":2,"pages":[{}]}}"#, pages.join(","))
     };
     let render = |d: &str, level: Option<crate::PdfALevel>| {
         let mut options = crate::RenderOptions::default();
@@ -2354,7 +2370,7 @@ fn form_fields_need_a_font_with_outlines() {
     fonts
         .register("Emoji", fixture("fonts/EmojiTest-CBDT.ttf"))
         .unwrap();
-    let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"},{"id":"Emoji","family":"Emoji"}],
+    let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"},{"id":"Emoji","family":"Emoji"}],
         "pages":[{"size":{"width":100,"height":100},"children":[
           {"type":"text","runs":[{"text":"😀","font":"Emoji","size":10}]},
           {"type":"field","field":{"name":"a","kind":"text","font":"Emoji"}}]}]}"#;
@@ -2415,7 +2431,7 @@ fn form_field_fonts_are_checked_through_their_source() {
     fonts
         .register("Emoji", fixture("fonts/EmojiTest-CBDT.ttf"))
         .unwrap();
-    let doc = r#"{"version":1,"fonts":[{"id":"ui","family":"UI","source":"Inter-Regular"},{"id":"pic","family":"Pic","source":"Emoji"}],
+    let doc = r#"{"version":2,"fonts":[{"id":"ui","family":"UI","source":"Inter-Regular"},{"id":"pic","family":"Pic","source":"Emoji"}],
         "pages":[{"size":{"width":100,"height":100},"children":[
           {"type":"field","field":{"name":"a","kind":"text","font":"ui","value":"日本"}},
           {"type":"field","field":{"name":"b","kind":"text","font":"pic"}}]}]}"#;
@@ -2662,7 +2678,7 @@ fn fallback_fonts_are_limited() {
     let with = |n: usize| {
         let ids = vec![r#""Inter-Regular""#; n].join(",");
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"fallbackFonts":[{ids}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"fallbackFonts":[{ids}],
                 "pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
         )
     };
@@ -2681,7 +2697,7 @@ fn font_declarations_are_limited() {
             .map(|i| format!(r#"{{"id":"f{i}","family":"Inter","source":"Inter-Regular"}}"#))
             .collect();
         format!(
-            r#"{{"version":1,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
+            r#"{{"version":2,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
             fonts.join(",")
         )
     };
@@ -2696,7 +2712,7 @@ fn font_declarations_are_limited() {
 fn emoji_images_are_checked() {
     let with = |map: &str| {
         format!(
-            r#"{{"version":1,"emojiImages":{{{map}}},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+            r#"{{"version":2,"emojiImages":{{{map}}},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
         )
     };
     for ok in [
@@ -2780,7 +2796,7 @@ fn pdf_a_1b_rejects_colour_glyphs_that_need_transparency() {
     }
     let render = |font: &str, text: &str| {
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{font}","family":"E"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{font}","family":"E"}}],
                 "fallbackFonts":["{font}"],
                 "pages":[{{"size":{{"width":200,"height":100}},
                 "header":{{"type":"text","runs":[{{"text":"head","font":"Inter-Regular","size":10}}]}},
@@ -2838,7 +2854,7 @@ fn pdf_a_1b_names_the_source_of_an_svg_with_colour_glyphs() {
     images.insert("svg", crate::images::base64::decode(SVG).unwrap());
     let render = |image: &str| {
         let d = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"EmojiTest-COLR","family":"E"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"EmojiTest-COLR","family":"E"}}],
                 "pages":[{{"size":{{"width":100,"height":100}},"children":[{image}]}}]}}"#
         );
         let options = crate::RenderOptions::default().with_pdf_a_level(crate::PdfALevel::A1b);
@@ -3105,7 +3121,7 @@ fn integers_may_be_written_as_floats() {
     ] {
         assert_eq!(run(&doc(&child)), [], "{child}");
     }
-    let d = doc(&format!("{text}}}")).replace(r#""version":1"#, r#""version":1.0"#);
+    let d = doc(&format!("{text}}}")).replace(r#""version":2"#, r#""version":2.0"#);
     assert_eq!(run(&d), [], "{d}");
     for (child, code, path) in [
         (

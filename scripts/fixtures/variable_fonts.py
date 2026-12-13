@@ -498,7 +498,7 @@ def document():
     lines.append({"type": "image", "data": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(),
                   "style": {"width": 400, "height": 100}})
     return {
-        "version": 1,
+        "version": 2,
         "meta": {"title": "Variable fonts", "lang": "en"},
         "fonts": fonts,
         "pages": [{"size": common.A4, "margin": common.edges(40), "children": lines}],

@@ -1,7 +1,7 @@
 # @inkoxide/schema
 
 TypeScript types and the JSON Schema for Inkoxide documents, schema
-version 1. The types are generated from `document.v1.json` by
+version 1. The types are generated from `document.v2.json` by
 `scripts/gen-schema-types.mjs`; do not edit `index.d.ts` by hand.
 
 ```sh
@@ -9,7 +9,7 @@ npm install @inkoxide/schema
 ```
 
 The package is an ES module and needs Node.js 22 or later. Its version is independent of the
-document schema version: `@inkoxide/schema` 2.x describes schema version 1.
+document schema version: `@inkoxide/schema` 3.x describes schema version 2, and 2.x version 1.
 
 - [Field reference](https://github.com/eddiesr93/inkoxide/blob/main/docs/SCHEMA.md): every
   property, its bounds and the validation error codes.
@@ -24,7 +24,7 @@ document schema version: `@inkoxide/schema` 2.x describes schema version 1.
 import type { Document, Node, TextRun } from '@inkoxide/schema';
 
 const doc: Document = {
-  version: 1,
+  version: 2,
   fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
   pages: [{ size: { width: 595.28, height: 841.89 },
             children: [{ type: 'text', runs: [{ text: 'Hello', font: 'Inter-Regular', size: 24 }] }] }],
@@ -86,5 +86,5 @@ word.
 
 - `SCHEMA_VERSION`: `1`.
 - `schema`: the JSON Schema object. It is also available as
-  `@inkoxide/schema/document.v1.json`.
+  `@inkoxide/schema/document.v2.json`.
 - `enginePath(error)`: see above.

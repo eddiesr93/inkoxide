@@ -12,7 +12,7 @@ use crate::test_fixtures::fixture;
 use crate::{validate, FontStore, ImageStore, InputFormat};
 
 fn schema() -> serde_json::Value {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/schema/document.v1.json");
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/schema/document.v2.json");
     serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap()
 }
 
@@ -74,24 +74,24 @@ fn structs_match_schema() {
     check(
         &s,
         None,
-        &format!(r#"{{@"version":1,"pages":[{{{PAGE}}}]}}"#),
+        &format!(r#"{{@"version":2,"pages":[{{{PAGE}}}]}}"#),
     );
     check(
         &s,
         Some("Meta"),
-        &format!(r#"{{"version":1,"meta":{{@"title":"x"}},"pages":[{{{PAGE}}}]}}"#),
+        &format!(r#"{{"version":2,"meta":{{@"title":"x"}},"pages":[{{{PAGE}}}]}}"#),
     );
     check(
         &s,
         Some("FontDecl"),
-        &format!(r#"{{"version":1,"fonts":[{{@"id":"a","family":"b"}}],"pages":[{{{PAGE}}}]}}"#),
+        &format!(r#"{{"version":2,"fonts":[{{@"id":"a","family":"b"}}],"pages":[{{{PAGE}}}]}}"#),
     );
     check(
         &s,
         Some("PageSpec"),
-        &format!(r#"{{"version":1,"pages":[{{@{PAGE}}}]}}"#),
+        &format!(r#"{{"version":2,"pages":[{{@{PAGE}}}]}}"#),
     );
-    let node = |n: &str| format!(r#"{{"version":1,"pages":[{{{PAGE},"children":[{n}]}}]}}"#);
+    let node = |n: &str| format!(r#"{{"version":2,"pages":[{{{PAGE},"children":[{n}]}}]}}"#);
     check(
         &s,
         Some("Style"),
@@ -184,21 +184,21 @@ fn structs_match_schema() {
         &s,
         Some("AttachmentDecl"),
         &format!(
-            r#"{{"version":1,"attachments":[{{@"name":"a","data":""}}],"pages":[{{{PAGE}}}]}}"#
+            r#"{{"version":2,"attachments":[{{@"name":"a","data":""}}],"pages":[{{{PAGE}}}]}}"#
         ),
     );
     check(
         &s,
         Some("XmpSchema"),
         &format!(
-            r#"{{"version":1,"meta":{{"xmpExtensions":[{{@"schema":"s","namespace":"n","prefix":"p","properties":[]}}]}},"pages":[{{{PAGE}}}]}}"#
+            r#"{{"version":2,"meta":{{"xmpExtensions":[{{@"schema":"s","namespace":"n","prefix":"p","properties":[]}}]}},"pages":[{{{PAGE}}}]}}"#
         ),
     );
     check(
         &s,
         Some("XmpProperty"),
         &format!(
-            r#"{{"version":1,"meta":{{"xmpExtensions":[{{"schema":"s","namespace":"n","prefix":"p","properties":[{{@"name":"a","value":"v","description":"d"}}]}}]}},"pages":[{{{PAGE}}}]}}"#
+            r#"{{"version":2,"meta":{{"xmpExtensions":[{{"schema":"s","namespace":"n","prefix":"p","properties":[{{@"name":"a","value":"v","description":"d"}}]}}]}},"pages":[{{{PAGE}}}]}}"#
         ),
     );
 
@@ -273,7 +273,7 @@ fn one(code: &str, path: &str) -> [(String, String); 1] {
 fn bounds_match_schema() {
     let s = schema();
     let doc = |fonts: &str, children: &str| {
-        format!(r#"{{"version":1,"fonts":[{fonts}],"pages":[{{{PAGE},"children":[{children}]}}]}}"#)
+        format!(r#"{{"version":2,"fonts":[{fonts}],"pages":[{{{PAGE},"children":[{children}]}}]}}"#)
     };
 
     assert_eq!(bound(&s, "/$defs/Id/minLength"), 1);
@@ -338,7 +338,7 @@ fn bounds_match_schema() {
 
     assert_eq!(bound(&s, "/properties/pages/minItems"), 1);
     assert_eq!(
-        errors(r#"{"version":1,"pages":[]}"#, &[]),
+        errors(r#"{"version":2,"pages":[]}"#, &[]),
         one("INVALID_VALUE", "pages")
     );
 
@@ -401,7 +401,7 @@ fn named_bounds_match_schema() {
     };
     let s = schema();
     let doc = |fonts: &str, child: &str| {
-        format!(r#"{{"version":1,"fonts":[{fonts}],"pages":[{{{PAGE},"children":[{child}]}}]}}"#)
+        format!(r#"{{"version":2,"fonts":[{fonts}],"pages":[{{{PAGE},"children":[{child}]}}]}}"#)
     };
     let font = r#"{"id":"f","family":"F"}"#;
     let text = |style: &str, run: &str| {
@@ -834,7 +834,7 @@ fn named_bounds_match_schema() {
     let mut cases = cases;
     let page = |width: f64, height: f64| {
         format!(
-            r#"{{"version":1,"pages":[{{"size":{{"width":{width},"height":{height}}},"children":[]}}]}}"#
+            r#"{{"version":2,"pages":[{{"size":{{"width":{width},"height":{height}}},"children":[]}}]}}"#
         )
     };
     let boxed = |b: &str| doc("", &format!(r#"{{"type":"box",{b}}}"#));
@@ -967,7 +967,7 @@ fn percent_bounds_match_schema() {
     }
     let doc = |style: &str| {
         format!(
-            r#"{{"version":1,"pages":[{{{PAGE},"children":[{{"type":"box","style":{{{style}}}}}]}}]}}"#
+            r#"{{"version":2,"pages":[{{{PAGE},"children":[{{"type":"box","style":{{{style}}}}}]}}]}}"#
         )
     };
     let path = "pages[0].children[0].style";
@@ -1011,7 +1011,7 @@ fn field_name_parts_match_schema() {
     );
     let doc = |name: &str| {
         format!(
-            r#"{{"version":1,"pages":[{{{PAGE},"children":[{{"type":"field","field":{{"name":"{name}","kind":"checkbox"}}}}]}}]}}"#
+            r#"{{"version":2,"pages":[{{{PAGE},"children":[{{"type":"field","field":{{"name":"{name}","kind":"checkbox"}}}}]}}]}}"#
         )
     };
     let path = "pages[0].children[0].field.name";
@@ -1059,7 +1059,7 @@ fn integer_bounds_match_schema() {
 
     let doc = |child: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"f","family":"F"}}],"pages":[{{{PAGE},"children":[{child}]}}]}}"#
+            r#"{{"version":2,"fonts":[{{"id":"f","family":"F"}}],"pages":[{{{PAGE},"children":[{child}]}}]}}"#
         )
     };
     let past = u32_max + 1;
@@ -1120,7 +1120,7 @@ fn integer_bounds_match_schema() {
     }
     let font = |w: i64| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"f","family":"F","weight":{w}}}],"pages":[{{{PAGE}}}]}}"#
+            r#"{{"version":2,"fonts":[{{"id":"f","family":"F","weight":{w}}}],"pages":[{{{PAGE}}}]}}"#
         )
     };
     for w in [-1, 70_000] {
@@ -1178,7 +1178,7 @@ fn attachment_bounds_match_schema() {
     let s = schema();
     let doc = move |attachments: &str, meta: &str| {
         format!(
-            r#"{{"version":1,"meta":{{{meta}}},"attachments":[{attachments}],"pages":[{{{PAGE}}}]}}"#
+            r#"{{"version":2,"meta":{{{meta}}},"attachments":[{attachments}],"pages":[{{{PAGE}}}]}}"#
         )
     };
     let file = move |name: &str, extra: &str| format!(r#"{{"name":"{name}","data":""{extra}}}"#);
@@ -1216,7 +1216,7 @@ fn attachment_bounds_match_schema() {
     };
     let icon = move |name: &str, contents: &str| {
         format!(
-            r#"{{"version":1,"attachments":[{}],"pages":[{{{PAGE},"children":[{{"type":"attachment","attachment":{{"file":"{name}"{contents}}}}}]}}]}}"#,
+            r#"{{"version":2,"attachments":[{}],"pages":[{{{PAGE},"children":[{{"type":"attachment","attachment":{{"file":"{name}"{contents}}}}}]}}]}}"#,
             file(name, "")
         )
     };

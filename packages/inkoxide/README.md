@@ -22,7 +22,7 @@ import { registerFont, render, validate, InkoxideError } from 'inkoxide';
 registerFont('Inter-Regular', readFileSync('fonts/Inter-Regular.ttf'));
 
 const doc = {
-  version: 1,
+  version: 2,
   fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
   pages: [{ size: { width: 595.28, height: 841.89 }, margin: { top: 48, right: 48, bottom: 48, left: 48 },
             children: [

@@ -80,7 +80,7 @@ def party(label, lines):
 
 
 doc = {
-    "version": 1,
+    "version": 2,
     "meta": {"title": "Invoice INV-2026-0142", "author": "Inkoxide Ltd", "lang": "en"},
     "fonts": FONTS,
     "pages": [{

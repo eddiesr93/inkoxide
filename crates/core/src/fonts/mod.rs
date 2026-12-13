@@ -1401,7 +1401,7 @@ mod tests {
     #[test]
     fn fallback_fonts_are_tried_once_each_in_listed_order() {
         let store = crate::test_fixtures::fonts(&["Inter-Regular", "NotoSans-Regular"]);
-        let json = r#"{"version":1,
+        let json = r#"{"version":2,
             "fonts":[{"id":"Inter-Regular","family":"Inter"},{"id":"NotoSans-Regular","family":"Noto Sans"}],
             "fallbackFonts":["NotoSans-Regular","Inter-Regular","NotoSans-Regular","Inter-Regular"],
             "pages":[{"size":{"width":10,"height":10}}]}"#;
@@ -1427,7 +1427,7 @@ mod tests {
         });
         s.register("short", short).unwrap();
         s.register("whole", colr).unwrap();
-        let json = r#"{"version":1,"fonts":[{"id":"short","family":"a"},{"id":"whole","family":"b"}],"pages":[]}"#;
+        let json = r#"{"version":2,"fonts":[{"id":"short","family":"a"},{"id":"whole","family":"b"}],"pages":[]}"#;
         let doc: Document = serde_json::from_str(json).unwrap();
         let set = FontSet::load(&doc, &s).unwrap();
         let smile = |key: FontKey| {
@@ -1541,7 +1541,7 @@ mod tests {
         let mut store = FontStore::new();
         store.register("opsz", fixture("VarTest-opsz.ttf")).unwrap();
         store.register("glyf", fixture("VarTest-glyf.ttf")).unwrap();
-        let json = r#"{"version":1,"fonts":[
+        let json = r#"{"version":2,"fonts":[
             {"id":"o","family":"O","source":"opsz"},
             {"id":"fixed","family":"O","source":"opsz","opticalSizing":"none"},
             {"id":"set","family":"O","source":"opsz","variations":{"opsz":20}},
@@ -1597,7 +1597,7 @@ mod tests {
     fn a_declaration_has_at_most_64_variants() {
         let mut store = FontStore::new();
         store.register("opsz", fixture("VarTest-opsz.ttf")).unwrap();
-        let json = r#"{"version":1,"fonts":[{"id":"o","family":"O","source":"opsz"}],
+        let json = r#"{"version":2,"fonts":[{"id":"o","family":"O","source":"opsz"}],
             "pages":[{"size":{"width":10,"height":10}}]}"#;
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
         let mut set = FontSet::load(&doc, &store).unwrap();
@@ -1621,7 +1621,7 @@ mod tests {
             .map(|i| format!(r#"{{"id":"o{i}","family":"O","source":"opsz"}}"#))
             .collect();
         let json = format!(
-            r#"{{"version":1,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
+            r#"{{"version":2,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
             decls.join(",")
         );
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
@@ -1639,7 +1639,7 @@ mod tests {
 
     #[test]
     fn a_missing_deferred_font_moves_no_variant() {
-        let json = r#"{"version":1,"fonts":[
+        let json = r#"{"version":2,"fonts":[
             {"id":"d","family":"D","source":"D"},{"id":"v","family":"V","source":"V"}],
             "pages":[{"size":{"width":10,"height":10}}]}"#;
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
@@ -1758,7 +1758,7 @@ mod tests {
             }
         }
         let json = format!(
-            r#"{{"version":1,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
+            r#"{{"version":2,"fonts":[{}],"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#,
             decls.join(",")
         );
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
@@ -1920,7 +1920,7 @@ mod tests {
         fonts
             .register("Mono", fixture("woff/RobotoMono-Regular.woff2"))
             .unwrap();
-        let doc = br#"{"version":1,"fonts":[{"id":"Mono","family":"Roboto Mono"}],
+        let doc = br#"{"version":2,"fonts":[{"id":"Mono","family":"Roboto Mono"}],
             "pages":[{"size":{"width":300,"height":200},"children":[
               {"type":"text","runs":[{"text":"WOFF2 fonts, decoded.","font":"Mono","size":14}]}]}]}"#;
         let images = crate::ImageStore::new();
@@ -1939,7 +1939,7 @@ mod tests {
         bytes[1354..1358].copy_from_slice(&[0xff, 0xff, 0xff, 0x1f]);
         let mut fonts = FontStore::new();
         fonts.register("Var", bytes).unwrap();
-        let doc = br#"{"version":1,"fonts":[{"id":"Var","family":"Var","weight":900,"variations":{"wght":900}}],
+        let doc = br#"{"version":2,"fonts":[{"id":"Var","family":"Var","weight":900,"variations":{"wght":900}}],
             "pages":[{"size":{"width":300,"height":200},"children":[
               {"type":"text","runs":[{"text":"Hello","font":"Var","size":12}]}]}]}"#;
         let images = crate::ImageStore::new();
@@ -2044,7 +2044,7 @@ mod tests {
         }
         let para = r#"{"type":"text","runs":[{"text":"i\u00ad \u05e9\u05dc\u05d5\u05dd","font":"bad","size":12}]}"#;
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"bad","family":"Bad"}}],
+            r#"{{"version":2,"fonts":[{{"id":"bad","family":"Bad"}}],
               "pages":[{{"size":{{"width":300,"height":200}},"children":[{}]}}]}}"#,
             [para; 200].join(",")
         );
@@ -2102,7 +2102,7 @@ mod tests {
             let name = case["name"].as_str().unwrap();
             let faces = &table["faces"][case["faces"].as_str().unwrap()];
             let json = format!(
-                r#"{{"version":1,"fonts":{faces},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
+                r#"{{"version":2,"fonts":{faces},"pages":[{{"size":{{"width":10,"height":10}}}}]}}"#
             );
             let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
             let set = FontSet::load(&doc, &store).unwrap();
@@ -2123,7 +2123,7 @@ mod tests {
         }
 
         let doc = crate::validate::parse(
-            br#"{"version":1,"pages":[{"size":{"width":10,"height":10}}]}"#,
+            br#"{"version":2,"pages":[{"size":{"width":10,"height":10}}]}"#,
             crate::InputFormat::Json,
         )
         .unwrap();
@@ -2225,7 +2225,7 @@ mod tests {
         s.register("Bold", fixture("InterDisplay-Bold.otf"))
             .unwrap();
         let doc = crate::validate::parse(
-            br#"{"version":1,"fonts":[{"id":"Inter","family":"Inter"},{"id":"Bold","family":"Inter Display","weight":700}],
+            br#"{"version":2,"fonts":[{"id":"Inter","family":"Inter"},{"id":"Bold","family":"Inter Display","weight":700}],
                 "pages":[{"size":{"width":10,"height":10}}]}"#,
             crate::InputFormat::Json,
         )

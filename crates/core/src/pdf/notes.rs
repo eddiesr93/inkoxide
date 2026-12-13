@@ -316,7 +316,7 @@ mod tests {
         let page =
             format!(r#"{{"size":{{"width":200,"height":200}},{header}"children":[{children}]}}"#);
         let doc = format!(
-            r#"{{"version":1,"pages":[{}]}}"#,
+            r#"{{"version":2,"pages":[{}]}}"#,
             vec![page; pages].join(",")
         );
         let options = crate::RenderOptions::default()
@@ -504,7 +504,7 @@ mod tests {
         let page =
             format!(r#"{{"size":{{"width":200,"height":200}},{header}"children":[{children}]}}"#);
         let doc = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{}]}}"#,
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{}]}}"#,
             vec![page; pages].join(",")
         );
         let options = crate::RenderOptions::default().with_compress(false);
@@ -589,7 +589,7 @@ mod tests {
     fn an_attachment_icon_opens_its_file() {
         let icon = |a: &str| format!(r#"{{"type":"attachment","attachment":{a}}}"#);
         let doc = format!(
-            r#"{{"version":1,"attachments":[
+            r#"{{"version":2,"attachments":[
                  {{"name":"a.txt","data":"aGk=","description":"Data (raw)"}},
                  {{"name":"b.txt","data":"aGk="}}],
                "pages":[{{"size":{{"width":200,"height":200}},"children":[{},{},{}]}}]}}"#,

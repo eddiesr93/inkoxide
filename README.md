@@ -142,7 +142,7 @@ import { registerFont, render } from 'inkoxide';
 registerFont('Inter-Bold', readFileSync('Inter-Bold.ttf'));
 
 const doc = {
-  version: 1,
+  version: 2,
   fonts: [{ id: 'Inter-Bold', family: 'Inter', weight: 700 }],
   pages: [
     {

@@ -118,7 +118,7 @@ fn fonts() -> FontStore {
 
 fn doc(children: &str) -> String {
     format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{{"width":595,"height":842}},"children":[{children}]}}]}}"#
     )
 }
@@ -149,7 +149,7 @@ fn runaway_page_count_is_an_error() {
 
 #[test]
 fn page_count_past_u32_is_an_error() {
-    let d = r#"{"version":1,"pages":[{"size":{"width":98,"height":15},"children":[
+    let d = r#"{"version":2,"pages":[{"size":{"width":98,"height":15},"children":[
         {"type":"box","bookmark":{"title":"B"},
          "style":{"width":1000000,"aspectRatio":1e-6}}]}]}"#;
     let err = render(d, Some(1)).unwrap_err();
@@ -220,7 +220,7 @@ fn bookmark_titles_repeated_on_every_page_are_counted() {
     };
     let doc = |header: &str, title: &str, tall: usize| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                "pages":[{{"size":{{"width":595,"height":842}},"header":{header},"children":[
                {{"type":"box","bookmark":{{"title":"{title}"}},"style":{{"height":10}}}}{}]}}]}}"#,
             format!(",{TALL}").repeat(tall)
@@ -249,7 +249,7 @@ fn runaway_leaders_are_an_error() {
             r#"{{"type":"text","runs":[{{"leader":"........","font":"Inter-Regular","size":{size}}}]}}"#
         );
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                "pages":[{{"size":{{"width":{width},"height":14400}},"children":[{}]}}]}}"#,
             vec![line.as_str(); n].join(",")
         )
@@ -372,7 +372,7 @@ fn image_text_repeated_on_every_page_is_counted() {
     let fonts = r#"{"id":"Inter-Regular","family":"Inter"},{"id":"EmojiTest-COLR","family":"E"}"#;
     let doc = |children: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{fonts}],
+            r#"{{"version":2,"fonts":[{fonts}],
                "pages":[{{"size":{{"width":595,"height":842}},"children":[{children}]}}]}}"#
         )
     };
@@ -426,7 +426,7 @@ fn colour_glyphs_carry_their_own_text() {
         ("SVG text", image.to_string()),
     ] {
         let page = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"EmojiTest-COLR","family":"E"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"EmojiTest-COLR","family":"E"}}],
                "fallbackFonts":["EmojiTest-COLR"],"pages":[{{"size":{{"width":595,"height":842}},"children":[{children}]}}]}}"#
         );
         let options = RenderOptions::default()
@@ -521,7 +521,7 @@ fn doubling(text: &str) -> String {
 fn runaway_glyphs_from_shaping_are_an_error() {
     let doc = |paras: &str| {
         format!(
-            r#"{{"version":1,"fonts":[{{"id":"Doubling","family":"Doubling"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Doubling","family":"Doubling"}}],
                "pages":[{{"size":{{"width":595,"height":842}},"children":[{paras}]}}]}}"#
         )
     };
@@ -547,7 +547,7 @@ fn svg_doc(declared: &str, svg: &str) -> (String, ImageStore) {
     let mut images = ImageStore::new();
     images.insert("svg", svg.as_bytes().to_vec());
     let doc = format!(
-        r#"{{"version":1,"fonts":[{declared}],
+        r#"{{"version":2,"fonts":[{declared}],
            "pages":[{{"size":{{"width":595,"height":842}},"children":[
              {{"type":"image","src":"svg","style":{{"width":100,"height":100}}}}]}}]}}"#
     );
@@ -584,7 +584,7 @@ fn svgs_share_the_bound_on_feature_sets() {
         let mut images = ImageStore::new();
         images.insert("a", a.as_bytes().to_vec());
         images.insert("b", b.as_bytes().to_vec());
-        let doc = r#"{"version":1,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+        let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
            "pages":[{"size":{"width":595,"height":842},"children":[
              {"type":"image","src":"a","style":{"width":100,"height":100}},
              {"type":"image","src":"b","style":{"width":100,"height":100}}]}]}"#;
@@ -666,7 +666,7 @@ fn runaway_glyphs_repeated_on_every_page_are_an_error() {
     assert_bounded("glyphs", 2, |n| {
         let tall = vec![TALL; n].join(",");
         let d = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Doubling","family":"Doubling"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Doubling","family":"Doubling"}}],
                "pages":[{{"size":{{"width":595,"height":842}},"header":{},"children":[{tall}]}}]}}"#,
             doubling("A")
         );
@@ -800,7 +800,7 @@ fn deepest_accepted_nesting_renders_on_a_small_stack() {
 fn colour_glyphs_that_fan_out_draw_without_colour() {
     let fallback = |font: &str, threads: usize| {
         let d = format!(
-            r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{font}","family":"F"}}],
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}},{{"id":"{font}","family":"F"}}],
             "fallbackFonts":["{font}"],
             "pages":[{{"size":{{"width":595,"height":842}},"children":[
               {{"type":"text","runs":[{{"text":"a 😀 b 😀","font":"Inter-Regular","size":10}}]}}]}}]}}"#
@@ -1019,7 +1019,7 @@ fn instances(n: usize) -> String {
         .map(|i| format!(r#"{{"type":"text","runs":[{{"text":"HELLO HOTEL FILE TOE","font":"v{i}","size":10}}]}}"#))
         .collect();
     format!(
-        r#"{{"version":1,"fonts":[{}],"pages":[{{"size":{{"width":595,"height":842}},"children":[{}]}}]}}"#,
+        r#"{{"version":2,"fonts":[{}],"pages":[{{"size":{{"width":595,"height":842}},"children":[{}]}}]}}"#,
         fonts.join(","),
         lines.join(",")
     )
@@ -1151,7 +1151,7 @@ fn captions_under_pdf_ua_2_are_tagged_in_linear_time() {
     let caption = r#"{"type":"text","role":"caption","runs":[{"text":"Caption.","font":"Inter-Regular","size":10}]}"#;
     assert_linear("captions", 5_000, |n| {
         let d = format!(
-            r#"{{"version":1,"meta":{{"title":"Captions","lang":"en"}},
+            r#"{{"version":2,"meta":{{"title":"Captions","lang":"en"}},
                "fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
                "pages":[{{"size":{{"width":14400,"height":14400}},
                "children":[{{"type":"box","role":"section","children":[{}]}}]}}]}}"#,

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { compile } from 'json-schema-to-typescript';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const raw = readFileSync(`${root}packages/schema/document.v1.json`, 'utf8');
+const raw = readFileSync(`${root}packages/schema/document.v2.json`, 'utf8');
 const schema = JSON.parse(raw);
 
 const input = structuredClone(schema);

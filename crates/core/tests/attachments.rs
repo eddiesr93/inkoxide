@@ -38,7 +38,7 @@ fn store() -> AttachmentStore {
 fn doc(meta: &str) -> String {
     let inline = "aGVsbG8gd29ybGQ=";
     format!(
-        r#"{{"version":1,"meta":{{"title":"Attachments","lang":"en"{meta}}},
+        r#"{{"version":2,"meta":{{"title":"Attachments","lang":"en"{meta}}},
         "fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
         "attachments":[
           {{"name":"factur-x.xml","src":"invoice-xml","mimeType":"text/xml","relationship":"data",
@@ -216,7 +216,7 @@ fn encrypted_files_decrypt_to_the_same_bytes() {
 
 /// Notes, a link, a field and a header, and no file: what attachments
 /// share their code with.
-const NO_FILES: &str = r#"{"version":1,"meta":{"title":"No files","lang":"en"},
+const NO_FILES: &str = r#"{"version":2,"meta":{"title":"No files","lang":"en"},
     "fonts":[{"id":"Inter-Regular","family":"Inter"}],
     "pages":[{"size":{"width":300,"height":300},
       "header":{"type":"text","runs":[{"text":"Header","font":"Inter-Regular","size":9}]},
@@ -341,7 +341,7 @@ fn levels_and_documents_that_cannot_carry_them_are_refused() {
 fn bad_declarations_and_icons_are_reported_at_their_paths() {
     let codes = |attachments: &str, child: &str| -> Vec<(String, String)> {
         let doc = format!(
-            r#"{{"version":1,"attachments":[{attachments}],
+            r#"{{"version":2,"attachments":[{attachments}],
                "pages":[{{"size":{{"width":100,"height":100}},"children":[{child}]}}]}}"#
         );
         inkoxide::validate(
@@ -409,7 +409,7 @@ fn bad_declarations_and_icons_are_reported_at_their_paths() {
 fn bad_xmp_extensions_are_reported_at_their_paths() {
     let codes = |schemas: &str| -> Vec<(String, String)> {
         let doc = format!(
-            r#"{{"version":1,"meta":{{"xmpExtensions":[{schemas}]}},
+            r#"{{"version":2,"meta":{{"xmpExtensions":[{schemas}]}},
                "pages":[{{"size":{{"width":100,"height":100}}}}]}}"#
         );
         inkoxide::validate(

@@ -95,7 +95,7 @@ fn errors_are_json() {
 
 /// A valid document of one empty page.
 const EMPTY: &[u8] =
-    br#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#;
+    br#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[]}]}"#;
 
 #[test]
 fn options_are_checked_at_their_path() {
@@ -175,7 +175,7 @@ fn msgpack_is_a_parse_error() {
 fn images_come_in_one_buffer() {
     let png = fixture("images/logo.png");
     let store = images::parse(&images_buffer(&[("logo", &png), ("é", b"x")])).unwrap();
-    let doc = br#"{"version":1,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[
+    let doc = br#"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},"children":[
         {"type":"image","src":"logo","style":{"width":10,"height":10}}]}]}"#;
     let fonts = FontStore::new();
     assert!(inkoxide::validate(doc, inkoxide::InputFormat::Json, &fonts, &store).is_empty());
@@ -195,7 +195,7 @@ fn images_come_in_one_buffer() {
 fn validates_with_a_renders_options() {
     let png = fixture("images/logo.png");
     let images = images_buffer(&[("logo", &png)]);
-    let doc = br#"{"version":1,"pages":[{"size":{"width":100,"height":100},"children":[
+    let doc = br#"{"version":2,"pages":[{"size":{"width":100,"height":100},"children":[
         {"type":"image","src":"logo","style":{"width":10,"height":10}}]}]}"#;
     let codes = |options: Option<&[u8]>| {
         let json = validate(doc, b"", Some(&images), options.map(|o| (o, &b""[..]))).unwrap();
@@ -235,7 +235,7 @@ fn validates_with_a_renders_options() {
 #[test]
 fn version_is_json() {
     let v: serde_json::Value = serde_json::from_str(&version()).unwrap();
-    assert_eq!(v["schema"], 1);
+    assert_eq!(v["schema"], 2);
     assert_eq!(v["engine"], inkoxide::ENGINE_VERSION);
 }
 
@@ -245,7 +245,7 @@ fn version_is_json() {
 #[test]
 fn hyphenation_patterns_come_when_a_render_needs_them() {
     register_fonts();
-    let doc = br#"{"version":1,"meta":{"lang":"de"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
+    let doc = br#"{"version":2,"meta":{"lang":"de"},"fonts":[{"id":"Inter-Regular","family":"Inter"}],
       "pages":[{"size":{"width":200,"height":400},"children":[{"type":"text","style":{"width":80,"hyphenate":true},
       "runs":[{"text":"Donaudampfschifffahrtsgesellschaft","font":"Inter-Regular","size":10}]}]}]}"#;
     let call_render = || {

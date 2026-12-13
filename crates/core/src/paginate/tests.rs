@@ -10,7 +10,7 @@ const H: f32 = 100.0;
 
 fn doc(children: &str) -> Document {
     let json = format!(
-        r#"{{"version":1,"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
+        r#"{{"version":2,"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
     );
     crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap()
 }
@@ -269,7 +269,7 @@ fn text_splits_between_lines() {
     let store = crate::test_fixtures::inter();
     let para = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(20);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
             {{"type":"box","style":{{"height":30}}}},
             {{"type":"text","style":{{"lineHeight":1.5,"padding":{{"top":4,"bottom":4}}}},"runs":[{{"text":"{para}","font":"Inter-Regular","size":10}}]}},
             {{"type":"box","style":{{"height":20}}}}]}}]}}"#
@@ -315,7 +315,7 @@ fn line_pages(before: f32, text_style: &str, words: usize) -> Vec<u32> {
     let store = crate::test_fixtures::inter();
     let para = "lorem ".repeat(words);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
             {{"type":"box","style":{{"height":{before}}}}},
             {{"type":"text","style":{{"lineHeight":1.5{text_style}}},"runs":[{{"text":"{para}","font":"Inter-Regular","size":10}}]}}]}}]}}"#
     );
@@ -416,7 +416,7 @@ fn horizontal_padding_narrows_measured_text() {
     let store = crate::test_fixtures::inter();
     let para = "lorem ".repeat(60);
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[
             {{"type":"text","style":{{"padding":{{"left":100}},"borderWidth":{{"right":4}}}},"runs":[{{"text":"{para}","font":"Inter-Regular","size":10}}]}}]}}]}}"#
     );
     let d = crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap();
@@ -629,7 +629,7 @@ fn check_lines(children: &str) -> u32 {
     use crate::text::{HarfRustShaper, TextCache};
     let store = crate::test_fixtures::inter();
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
     );
     let d = crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap();
     let fonts = FontSet::load(&d, &store).unwrap();
@@ -767,7 +767,7 @@ fn run_text<R>(
     use crate::text::{HarfRustShaper, TextCache};
     let store = crate::test_fixtures::inter();
     let json = format!(
-        r#"{{"version":1,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":200,"height":{H}}},"children":[{children}]}}]}}"#
     );
     let d = crate::validate::parse(json.as_bytes(), InputFormat::Json).unwrap();
     let fonts = FontSet::load(&d, &store).unwrap();

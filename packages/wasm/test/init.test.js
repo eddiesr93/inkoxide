@@ -26,7 +26,7 @@ test('a module that cannot be loaded rejects init with NOT_LOADED, and init can 
   });
   await assert.rejects(ink.init(new Uint8Array([0, 1, 2, 3])), { name: 'InkoxideError', code: 'NOT_LOADED' });
   await ink.init();
-  assert.equal(ink.version().schema, 1);
+  assert.equal(ink.version().schema, 2);
 });
 
 test('later init calls ignore their options, hyphenation too', async () => {

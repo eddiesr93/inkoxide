@@ -5,7 +5,7 @@
 //! ```
 //!
 //! The input is a fully resolved document tree (see
-//! `packages/schema/document.v1.json`); the engine knows nothing about HTML, CSS or
+//! `packages/schema/document.v2.json`); the engine knows nothing about HTML, CSS or
 //! React. This crate does no I/O: bytes in, bytes out.
 
 #![forbid(unsafe_code)]

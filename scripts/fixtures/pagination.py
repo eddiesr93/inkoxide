@@ -37,7 +37,7 @@ for section in range(1, 9):
             margin={"bottom": 8},
         ))
 write("multi-page-text", {
-    "version": 1, "meta": {"title": "Multi-page text", "lang": "en"}, "fonts": FONTS,
+    "version": 2, "meta": {"title": "Multi-page text", "lang": "en"}, "fonts": FONTS,
     "pages": [{"size": A4, "margin": edges(56), "children": children}],
 })
 
@@ -61,7 +61,7 @@ kt.append(box(
     padding=edges(12), borderWidth=edges(1), borderColor=edges(LINE), borderRadius=6,
 ))
 write("keep-together", {
-    "version": 1, "meta": {"title": "Keep together", "lang": "en"}, "fonts": FONTS,
+    "version": 2, "meta": {"title": "Keep together", "lang": "en"}, "fonts": FONTS,
     "pages": [{"size": A4, "margin": edges(56), "children": kt}],
 })
 
@@ -93,7 +93,7 @@ appendix = [heading("Appendix (landscape template)", 18)]
 for k in range(6):
     appendix.append(para(PARAS[(k + 2) % 4]))
 write("header-footer-pagenumbers", {
-    "version": 1, "meta": {"title": "Headers, footers, page numbers", "lang": "en"}, "fonts": FONTS,
+    "version": 2, "meta": {"title": "Headers, footers, page numbers", "lang": "en"}, "fonts": FONTS,
     "pages": [
         {"size": A4, "margin": {"top": 80, "right": 56, "bottom": 70, "left": 56},
          "header": header("Report — main body"), "footer": footer, "children": body},

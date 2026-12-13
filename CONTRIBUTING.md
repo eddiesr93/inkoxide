@@ -42,14 +42,14 @@ pnpm test                  # the TypeScript packages
 - **Output changes** show up in the visual regression test. Check `target/visual/*-diff.png`,
   and when the new output is right, regenerate the references with
   `scripts/update-expected.sh` (on Linux) and commit them with the change.
-- **Schema changes** start in `packages/schema/document.v1.json`. Then update the serde structs
+- **Schema changes** start in `packages/schema/document.v2.json`. Then update the serde structs
   in `crates/core/src/schema/`, and regenerate the files made from the schema:
   `node scripts/gen-schema-types.mjs` (`packages/schema/index.d.ts`),
   `node scripts/gen-schema-validator.mjs` (`packages/tree/src/tree/schema-validator.ts`),
   `python3 scripts/gen-schema-doc.py` (`docs/SCHEMA.md`) and
   `python3 scripts/gen-fuzz-dict.py` (`fuzz/render_json.dict`). Teach the fuzz generator
   (`fuzz/src/lib.rs`) the new properties, and add an entry to `packages/schema/CHANGELOG.md`.
-  Changes must be backwards compatible within schema version 1.
+  Changes must be backwards compatible within schema version 2.
 - **Generated files** are committed. `scripts/check-generated.sh` runs every generator and fails
   when one of their files changed: besides the schema files above, the fixtures that
   `scripts/fixtures/` generates, the version `@inkoxide/react` reports

@@ -29,7 +29,7 @@ regions = ["North", "South", "East", "West", "Central"]
 rows = [head] + [{"cells": [cell(str(i), "right"), cell(f"Customer {i:05d}"), cell(regions[i % 5]),
                             cell(str(i * 7 % 1000), "right"), cell(f"{i * 13.37 % 10000:.2f}", "right")]}
                  for i in range(1, ROWS + 1)]
-doc = {"version": 1, "meta": {"title": "Table dump"},
+doc = {"version": 2, "meta": {"title": "Table dump"},
        "fonts": FONTS,
        "pages": [{"size": A4, "margin": edges(36),
                   "children": [{"type": "table", "headerRows": 1, "rows": rows,

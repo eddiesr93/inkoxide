@@ -325,7 +325,7 @@ export type Fr1 = string;
  * A fully resolved, declarative document tree rendered to PDF by the Inkoxide engine. All lengths are PDF points (1/72 in); all colours are RGBA floats in [0, 1]. Unknown properties are errors.
  */
 export interface Document {
-  version: 1;
+  version: 2;
   meta?: Meta;
   /**
    * Fonts the document references. Bytes are registered through the API (registerFont / options); this list lets validation fail early.

@@ -1,5 +1,13 @@
 # Upgrading
 
+## From 1.x to 2.0
+
+### Documents are schema version 2
+
+The engine reads `"version": 2` only. A version 1 document fails with `UNSUPPORTED_VERSION`; set
+`version` to `2` and rewrite the shapes that changed, listed below. Templates written with React,
+Vue, Svelte or Angular need no change for the schema: the front ends write version 2.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

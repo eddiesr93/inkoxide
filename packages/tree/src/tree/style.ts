@@ -604,7 +604,7 @@ function boxProblem(s: FlatStyle): string | undefined {
   if (!style) return undefined;
   const at = 'pages[0].children[0].style';
   const page = { size: { width: 1, height: 1 }, children: [{ type: 'box', style }] };
-  const [first] = validateTree({ version: 1, pages: [page] });
+  const [first] = validateTree({ version: 2, pages: [page] });
   return (
     first &&
     `${first.path.startsWith(`${at}.`) ? first.path.slice(at.length + 1) : first.path}: ${first.message}`
