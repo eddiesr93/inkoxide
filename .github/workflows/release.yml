@@ -207,9 +207,16 @@ jobs:
           retention-days: 3
 
   wasm:
-    name: build wasm
+    name: build wasm (${{ matrix.module }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - module: inkoxide.wasm
+            flags: ''
+          - module: inkoxide-threads.wasm
+            flags: --threads
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -219,21 +226,24 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - name: Install the nightly toolchain of the module with threads
+        if: ${{ matrix.flags == '--threads' }}
         run: >-
           rustup toolchain install "$(scripts/build-wasm.sh --toolchain)"
           --profile minimal --component rust-src --no-self-update
       - name: Build
         # As the ci workflow builds the modules it tests: no wasm-opt, which made them no smaller
         # with brotli and no faster.
+        env:
+          MODULE: ${{ matrix.module }}
+          FLAGS: ${{ matrix.flags }}
         run: |
-          scripts/build-wasm.sh
-          scripts/build-wasm.sh --threads
-          node scripts/wasm-size.mjs
+          scripts/build-wasm.sh $FLAGS
+          node scripts/wasm-size.mjs "$MODULE"
           mkdir -p out
-          cp packages/wasm/inkoxide.wasm packages/wasm/inkoxide-threads.wasm out/
+          cp "packages/wasm/$MODULE" out/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bindings-wasm
+          name: bindings-${{ matrix.module }}
           path: out/*.wasm
           if-no-files-found: error
           retention-days: 3
