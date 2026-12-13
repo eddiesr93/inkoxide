@@ -184,9 +184,8 @@ fn falls_back_for_missing_glyphs() {
 #[test]
 fn placeholder_reserves_width_of_999() {
     let s = store();
-    let d = doc(
-        r#"{"type":"text","runs":[{"placeholder":"totalPages","font":"Inter-Regular","size":10}]}"#,
-    );
+    let d =
+        doc(r#"{"type":"text","runs":[{"kind":"totalPages","font":"Inter-Regular","size":10}]}"#);
     let (_, l) = lines(&d, &s, 500.0);
     let d2 = doc(&para("999", ""));
     let (_, l2) = lines(&d2, &s, 500.0);
@@ -200,9 +199,9 @@ fn fill_numbers_puts_the_digits_in_place_of_the_stand_ins() {
     let d = doc(&format!(
         r#"{{"type":"text","runs":[{},{},{},{}]}}"#,
         run(r#""text":"Page ""#),
-        run(r#""placeholder":"pageNumber""#),
+        run(r#""kind":"pageNumber""#),
         run(r#""text":" of ""#),
-        run(r#""placeholder":"totalPages""#),
+        run(r#""kind":"totalPages""#),
     ));
     let fonts = FontSet::load(&d, &s).unwrap();
     let mut cache = TextCache::new(HarfRustShaper::new(&fonts), None);
@@ -332,7 +331,7 @@ fn tabs_advance_to_stops_eight_spaces_apart() {
 fn tabs_after_page_numbers_keep_their_stop() {
     let s = store();
     let d = doc(r#"{"type":"text","style":{"whiteSpace":"pre"},"runs":[
-            {"placeholder":"pageNumber","font":"Inter-Regular","size":10},
+            {"kind":"pageNumber","font":"Inter-Regular","size":10},
             {"text":"\tx","font":"Inter-Regular","size":10}]}"#);
     let fonts = FontSet::load(&d, &s).unwrap();
     let mut cache = TextCache::new(HarfRustShaper::new(&fonts), None);
@@ -952,7 +951,7 @@ fn objects_layout(
 }
 
 fn image_run(extra: &str) -> String {
-    format!(r#"{{"font":"Inter-Regular","size":10,"image":{{"src":"logo"{extra}}}}}"#)
+    format!(r#"{{"font":"Inter-Regular","size":10,"kind":"image","src":"logo"{extra}}}"#)
 }
 
 fn text_run(text: &str) -> String {
@@ -983,11 +982,7 @@ fn an_inline_image_is_one_cluster_lines_break_around() {
 #[test]
 fn inline_images_take_the_size_asked_and_grow_their_line() {
     let line = |extra: &str, align: &str| {
-        let runs = [
-            text_run("x"),
-            image_run(extra).replace("}}", &format!("}}{align}}}")),
-        ]
-        .join(",");
+        let runs = [text_run("x"), image_run(&format!("{extra}{align}"))].join(",");
         let (_, l, objects) = objects_layout(&runs, r#""lineHeight":1"#, 600.0);
         let o = &objects[0];
         (l.lines[0].ascent, l.lines[0].height, o.width, o.height)
@@ -1032,7 +1027,7 @@ fn inline_images_take_the_size_asked_and_grow_their_line() {
 fn placeholders_keep_the_objects() {
     let runs = [
         image_run(""),
-        r#"{"placeholder":"pageNumber","font":"Inter-Regular","size":10}"#.to_string(),
+        r#"{"kind":"pageNumber","font":"Inter-Regular","size":10}"#.to_string(),
     ]
     .join(",");
     let d = doc(&format!(r#"{{"type":"text","runs":[{runs}]}}"#));

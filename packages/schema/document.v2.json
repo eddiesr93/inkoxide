@@ -1360,27 +1360,59 @@
       }
     },
     "TextRun": {
+      "description": "A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextRunText"
+        },
+        {
+          "$ref": "#/$defs/TextRunPageNumber"
+        },
+        {
+          "$ref": "#/$defs/TextRunTotalPages"
+        },
+        {
+          "$ref": "#/$defs/TextRunBookmarkTitle"
+        },
+        {
+          "$ref": "#/$defs/TextRunLeader"
+        },
+        {
+          "$ref": "#/$defs/TextRunImage"
+        },
+        {
+          "$ref": "#/$defs/TextRunNote"
+        },
+        {
+          "$ref": "#/$defs/TextRunAttachment"
+        }
+      ]
+    },
+    "TextRunText": {
+      "description": "Text: a run with `kind` `\"text\"`, or without a `kind`.",
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "font",
-        "size"
-      ],
       "properties": {
+        "kind": {
+          "const": "text"
+        },
         "text": {
           "type": "string",
-          "description": "Required unless `placeholder`, `pageOf`, `bookmarkTitle`, `leader`, `image`, `note` or `attachment` is set; forbidden when one is."
+          "description": "The run's text."
         },
         "font": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
         },
         "size": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 1000
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
         },
         "color": {
-          "$ref": "#/$defs/Color"
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
         },
         "letterSpacing": {
           "$ref": "#/$defs/Points"
@@ -1411,29 +1443,6 @@
             "wavy"
           ],
           "default": "solid"
-        },
-        "placeholder": {
-          "enum": [
-            "pageNumber",
-            "totalPages"
-          ],
-          "description": "The physical number of the page the run is painted on (`pageNumber`), or the document's page count (`totalPages`), in place of text."
-        },
-        "pageOf": {
-          "$ref": "#/$defs/Id",
-          "description": "The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out like a `placeholder`: as three digits first, then again with the number, a few times at most."
-        },
-        "bookmarkTitle": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 32,
-          "description": "A bookmark level: the run shows the title of the last bookmark of that level that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child."
-        },
-        "leader": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 8,
-          "description": "A pattern, such as `. `: the run fills the room its line has left with the pattern repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed."
         },
         "link": {
           "$ref": "#/$defs/Link",
@@ -1480,379 +1489,450 @@
             "maximum": 65535
           },
           "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
-        },
-        "image": {
-          "$ref": "#/$defs/InlineImage"
-        },
-        "note": {
-          "$ref": "#/$defs/Note",
-          "description": "A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it."
-        },
-        "attachment": {
-          "$ref": "#/$defs/Attachment",
-          "description": "An attachment's icon in the line, in place of text, as a `note` is: it takes no room, and its icon hangs from the top of the line where the run is."
         }
       },
-      "oneOf": [
-        {
-          "required": [
-            "text"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "placeholder"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "pageOf"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "bookmarkTitle"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "leader"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "image"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "note"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "attachment"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "required": [
-            "attachment"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "text"
-                ]
-              },
-              {
-                "required": [
-                  "placeholder"
-                ]
-              },
-              {
-                "required": [
-                  "pageOf"
-                ]
-              },
-              {
-                "required": [
-                  "bookmarkTitle"
-                ]
-              },
-              {
-                "required": [
-                  "leader"
-                ]
-              },
-              {
-                "required": [
-                  "image"
-                ]
-              },
-              {
-                "required": [
-                  "note"
-                ]
-              }
-            ]
-          }
-        }
+      "required": [
+        "text"
       ]
     },
-    "InlineImage": {
+    "TextRunPageNumber": {
+      "description": "A page number in place of text. Without `of`, the physical number of the page the run is painted on; with `of`, the number of the page a node starts on, as a table of contents shows it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pageNumber"
+        },
+        "of": {
+          "$ref": "#/$defs/Id",
+          "description": "The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out as three digits first, then again with the number, a few times at most."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "TextRunTotalPages": {
+      "description": "The document's page count, in place of text.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "totalPages"
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "TextRunBookmarkTitle": {
+      "description": "The run shows the title of the last bookmark of level `level` that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "bookmarkTitle"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "The bookmark level, from 1 to 32."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind",
+        "level"
+      ]
+    },
+    "TextRunLeader": {
+      "description": "The run fills the room its line has left with `pattern` repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "leader"
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "description": "What it repeats, such as `. `: 1 to 8 characters."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind",
+        "pattern"
+      ]
+    },
+    "TextRunImage": {
       "description": "An image in a line of text, as wide as `width` and as high as `height`, in points. With one of them, the other follows the image's aspect ratio; with neither, it is as high as the run's `size` (1em). The run's `font` and `size` still set the line's strut, and its `verticalAlign` places the image.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "kind": {
+          "const": "image"
+        },
         "src": {
           "$ref": "#/$defs/ImageSrc"
         },
@@ -1880,8 +1960,101 @@
           "type": "string",
           "maxLength": 1024,
           "description": "Alternative text: what copying, searching and screen readers get for the image. In tagged output, `\"\"` makes the image decoration; PDF/UA requires `alt` on every image that is not."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The run's text colour. Default the text node's `color`, else black."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
         }
       },
+      "required": [
+        "kind"
+      ],
       "oneOf": [
         {
           "required": [
@@ -1903,6 +2076,265 @@
             ]
           }
         }
+      ]
+    },
+    "TextRunNote": {
+      "description": "A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "note"
+        },
+        "contents": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "The text of the note."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Who wrote it; viewers show it as the note's title."
+        },
+        "open": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether viewers show the text when the document opens."
+        },
+        "icon": {
+          "enum": [
+            "note",
+            "comment",
+            "key",
+            "help",
+            "newParagraph",
+            "paragraph",
+            "insert"
+          ],
+          "default": "note",
+          "description": "The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1]."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind",
+        "contents"
+      ]
+    },
+    "TextRunAttachment": {
+      "description": "An attachment's icon in the line, in place of text, as a note is: it takes no room, and its icon hangs from the top of the line where the run is.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "attachment"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "The `name` of a file in `attachments`."
+        },
+        "icon": {
+          "enum": [
+            "pushPin",
+            "paperclip",
+            "graph",
+            "tag"
+          ],
+          "default": "pushPin",
+          "description": "The icon: a push pin, a paper clip, a bar chart or a tag."
+        },
+        "contents": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "The text viewers show for the icon; default the file's `description`, else its name."
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The run's font: a declared font id. Default the text node's `font`."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The run's font size in points. Default the text node's `size`."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]."
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Points"
+        },
+        "decoration": {
+          "enum": [
+            "none",
+            "underline",
+            "line-through"
+          ]
+        },
+        "decorationColor": {
+          "$ref": "#/$defs/Color",
+          "description": "Default: the run colour."
+        },
+        "decorationThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "Points. Default: from the font."
+        },
+        "decorationStyle": {
+          "enum": [
+            "solid",
+            "double",
+            "dotted",
+            "dashed",
+            "wavy"
+          ],
+          "default": "solid"
+        },
+        "link": {
+          "$ref": "#/$defs/Link",
+          "description": "Makes the run a link; the clickable area covers the run's glyphs on each line."
+        },
+        "linkSlop": {
+          "$ref": "#/$defs/EdgesNumber",
+          "description": "With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`."
+        },
+        "hyphenate": {
+          "type": "boolean",
+          "description": "Overrides the text node's `hyphenate` for this run's words, in the node's language."
+        },
+        "verticalAlign": {
+          "oneOf": [
+            {
+              "enum": [
+                "baseline",
+                "super",
+                "sub",
+                "middle",
+                "text-top",
+                "text-bottom",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "$ref": "#/$defs/Points"
+            }
+          ],
+          "default": "baseline",
+          "description": "Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below)."
+        },
+        "fontFeatures": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[ -~]{4}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "description": "OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{\"tnum\": 1, \"liga\": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features."
+        }
+      },
+      "required": [
+        "kind",
+        "file"
       ]
     },
     "ColumnSpec": {
@@ -2164,6 +2596,20 @@
         },
         "role": {
           "$ref": "#/$defs/Role"
+        },
+        "font": {
+          "$ref": "#/$defs/Id",
+          "description": "The font of the runs that set none: a declared font id."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "description": "The font size, in points, of the runs that set none."
+        },
+        "color": {
+          "$ref": "#/$defs/Color",
+          "description": "The text colour of the runs that set none; a note's or an attachment's icon keeps its own."
         },
         "runs": {
           "type": "array",
@@ -2760,48 +3206,6 @@
         }
       }
     },
-    "Note": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "contents"
-      ],
-      "properties": {
-        "contents": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 8000,
-          "description": "The text of the note."
-        },
-        "author": {
-          "type": "string",
-          "maxLength": 256,
-          "description": "Who wrote it; viewers show it as the note's title."
-        },
-        "color": {
-          "$ref": "#/$defs/Color",
-          "description": "The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1]."
-        },
-        "open": {
-          "type": "boolean",
-          "default": false,
-          "description": "Whether viewers show the text when the document opens."
-        },
-        "icon": {
-          "enum": [
-            "note",
-            "comment",
-            "key",
-            "help",
-            "newParagraph",
-            "paragraph",
-            "insert"
-          ],
-          "default": "note",
-          "description": "The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret."
-        }
-      }
-    },
     "AttachmentNode": {
       "type": "object",
       "additionalProperties": false,
@@ -2829,41 +3233,6 @@
         "debug": {
           "$ref": "#/$defs/Debug"
         },
-        "file": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255,
-          "description": "The `name` of a file in `attachments`."
-        },
-        "icon": {
-          "enum": [
-            "pushPin",
-            "paperclip",
-            "graph",
-            "tag"
-          ],
-          "default": "pushPin",
-          "description": "The icon: a push pin, a paper clip, a bar chart or a tag."
-        },
-        "color": {
-          "$ref": "#/$defs/Color",
-          "description": "The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]."
-        },
-        "contents": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 8000,
-          "description": "The text viewers show for the icon; default the file's `description`, else its name."
-        }
-      }
-    },
-    "Attachment": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "file"
-      ],
-      "properties": {
         "file": {
           "type": "string",
           "minLength": 1,
@@ -3086,7 +3455,7 @@
       ]
     },
     "PageFilter": {
-      "description": "Pages that show the node, by physical page number (as the `pageNumber` placeholder). The node keeps its place in the layout on every page; it is only painted on the matching ones.",
+      "description": "Pages that show the node, by physical page number (as a `pageNumber` run shows it). The node keeps its place in the layout on every page; it is only painted on the matching ones.",
       "oneOf": [
         {
           "enum": [

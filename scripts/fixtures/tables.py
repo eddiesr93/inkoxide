@@ -88,9 +88,9 @@ write("table-split-header-repeat", {
     "pages": [{"size": A4, "margin": edges(48),
                "footer": {"type": "box", "style": {"padding": {"bottom": 20, "right": 48}, "alignItems": "flex-end"},
                           "children": [{"type": "text", "runs": [run("Page ", size=8, color=MUTED),
-                                        {"placeholder": "pageNumber", "font": "Inter-Bold", "size": 8, "color": INK},
+                                        {"kind": "pageNumber", "font": "Inter-Bold", "size": 8, "color": INK},
                                         run(" / ", size=8, color=MUTED),
-                                        {"placeholder": "totalPages", "font": "Inter-Bold", "size": 8, "color": INK}]}]},
+                                        {"kind": "totalPages", "font": "Inter-Bold", "size": 8, "color": INK}]}]},
                "children": [
                    label("Ledger", "Inter-Bold", 20, margin={"bottom": 4}),
                    label("120 rows; the blue header row repeats at the top of every page.", size=10, color=MUTED, margin={"bottom": 12}),

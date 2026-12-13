@@ -445,7 +445,7 @@ describe('placeholders', () => {
       </Text>,
     );
     const runs = first<TextNode>(r).runs;
-    expect(runs.map((x) => x.placeholder ?? x.text)).toEqual(['Page ', 'pageNumber', ' of ', 'totalPages']);
+    expect(runs.map((x) => x.text ?? x.kind)).toEqual(['Page ', 'pageNumber', ' of ', 'totalPages']);
     expect(runs[1]).not.toHaveProperty('text');
   });
 
@@ -456,7 +456,7 @@ describe('placeholders', () => {
       </Text>,
     );
     const runs = first<TextNode>(r).runs;
-    expect(runs.map((x) => x.pageOf ?? x.text)).toEqual(['Totals, page ', 'totals', '.']);
+    expect(runs.map((x) => x.of ?? x.text)).toEqual(['Totals, page ', 'totals', '.']);
     expect(runs[1]).not.toHaveProperty('text');
     expect(runs[1]?.font).toBe(runs[0]?.font);
   });
@@ -486,7 +486,7 @@ describe('placeholders', () => {
       </Text>,
     );
     const runs = first<TextNode>(r).runs;
-    expect(runs.map((x) => x.bookmarkTitle ?? x.text)).toEqual([1, ' / ', 2]);
+    expect(runs.map((x) => x.level ?? x.text)).toEqual([1, ' / ', 2]);
     expect(runs[0]).not.toHaveProperty('text');
   });
 
@@ -518,7 +518,7 @@ describe('placeholders', () => {
       </Text>,
     );
     const runs = first<TextNode>(r).runs;
-    expect(runs.map((x) => x.leader ?? x.pageOf ?? x.text)).toEqual(['Summary', '. ', 'summary', '_']);
+    expect(runs.map((x) => x.pattern ?? x.of ?? x.text)).toEqual(['Summary', '. ', 'summary', '_']);
     expect(runs[1]).not.toHaveProperty('text');
   });
 

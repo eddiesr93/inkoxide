@@ -367,7 +367,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
 - **Explicit break.** A `pageBreak` node starts the appendix on a new
   page.
 - **Footer.** It shows "Page N of M" through the `pageNumber` and
-  `totalPages` placeholders, which are resolved after pagination.
+  `totalPages` runs, which are resolved after pagination.
 - **Hyphenation.** `hyphenate: true` breaks words at language patterns
   for `meta.lang`; soft hyphens are always honoured.
 
@@ -412,7 +412,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                 "color": [0.42, 0.45, 0.52, 1]
               },
               {
-                "placeholder": "pageNumber",
+                "kind": "pageNumber",
                 "font": "Inter-Regular",
                 "size": 8,
                 "color": [0.42, 0.45, 0.52, 1]
@@ -424,7 +424,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                 "color": [0.42, 0.45, 0.52, 1]
               },
               {
-                "placeholder": "totalPages",
+                "kind": "totalPages",
                 "font": "Inter-Regular",
                 "size": 8,
                 "color": [0.42, 0.45, 0.52, 1]
@@ -1139,7 +1139,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
           "type": "text",
           "style": {"margin": {"bottom": 4}},
           "runs": [
-            {"font": "Inter-Bold", "size": 22, "image": {"src": "logo", "alt": "Harbour Café logo"}, "verticalAlign": "middle"},
+            {"font": "Inter-Bold", "size": 22, "kind": "image", "src": "logo", "alt": "Harbour Café logo", "verticalAlign": "middle"},
             {"text": " Harbour Café", "font": "Inter-Bold", "size": 22}
           ]
         },

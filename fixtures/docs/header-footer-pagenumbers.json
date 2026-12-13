@@ -135,7 +135,7 @@
         ]
        },
        {
-        "placeholder": "pageNumber",
+        "kind": "pageNumber",
         "font": "Inter-Bold",
         "size": 8,
         "color": [
@@ -157,7 +157,7 @@
         ]
        },
        {
-        "placeholder": "totalPages",
+        "kind": "totalPages",
         "font": "Inter-Bold",
         "size": 8,
         "color": [
@@ -671,7 +671,7 @@
         ]
        },
        {
-        "placeholder": "pageNumber",
+        "kind": "pageNumber",
         "font": "Inter-Bold",
         "size": 8,
         "color": [
@@ -693,7 +693,7 @@
         ]
        },
        {
-        "placeholder": "totalPages",
+        "kind": "totalPages",
         "font": "Inter-Bold",
         "size": 8,
         "color": [

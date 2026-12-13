@@ -381,9 +381,9 @@ fn an_overlay_with_page_numbers_is_outlined_as_laid_out_on_each_page() {
     let numbered = overlay(
         &[
             run(r#""text":"Page ""#),
-            run(r#""placeholder":"pageNumber""#),
+            run(r#""kind":"pageNumber""#),
             run(r#""text":" of ""#),
-            run(r#""placeholder":"totalPages""#),
+            run(r#""kind":"totalPages""#),
         ]
         .join(","),
     );

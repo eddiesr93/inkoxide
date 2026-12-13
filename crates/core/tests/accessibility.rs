@@ -151,7 +151,7 @@ fn a_table_of_contents_is_made_of_its_items() {
         format!(
             r##"{{"type":"box","role":"tocItem","children":[{{"type":"text","runs":[
                 {{"text":"{title} ","font":"Inter-Regular","size":10,"link":"#{id}"}},
-                {{"pageOf":"{id}","font":"Inter-Regular","size":10,"link":"#{id}"}}]}}]}}"##
+                {{"kind":"pageNumber","of":"{id}","font":"Inter-Regular","size":10,"link":"#{id}"}}]}}]}}"##
         )
     };
     let chapter = |title: &str, id: &str| {
@@ -374,7 +374,7 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
         ),
         (
             doc(meta, &run_image("")),
-            "pages[0].children[0].runs[1].image.alt",
+            "pages[0].children[0].runs[1].alt",
         ),
         (doc(meta, &text("h2")), "pages[0].children[0].role"),
         (
@@ -531,7 +531,7 @@ fn run_image(alt: &str, image: &str) -> String {
         .trim_end_matches('}');
     format!(
         r#"{{"type":"text","runs":[{{"text":"Before ","font":"Inter-Regular","size":9}},
-          {{"image":{{"data":{data},"width":9,"height":9{alt}}},"font":"Inter-Regular","size":9}},
+          {{"kind":"image","data":{data},"width":9,"height":9{alt},"font":"Inter-Regular","size":9}},
           {{"text":" after","font":"Inter-Regular","size":9}}]}}"#
     )
 }

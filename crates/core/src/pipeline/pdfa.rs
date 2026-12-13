@@ -98,7 +98,7 @@ pub(super) fn transparent_svg_color_glyph(
         if let NodeKind::Text { runs: r } = &node.kind {
             for (i, run) in r.iter().enumerate() {
                 if let Some(k) = images.run_image_key(run) {
-                    runs.push((k, format!("{path}.runs[{i}].image")));
+                    runs.push((k, format!("{path}.runs[{i}]")));
                 }
             }
         }

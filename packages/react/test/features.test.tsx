@@ -6,6 +6,7 @@ import type {
   NoteNode,
   TableNode,
   TextNode,
+  TextRun,
 } from '@inkoxide/schema';
 import { parseColor } from '@inkoxide/tailwind';
 import { imageSource, isImagePath, remoteAllowed } from '@inkoxide/tree';
@@ -1088,7 +1089,7 @@ describe('fixed', () => {
         <PageNumber /> of <TotalPages />
       </Text>,
     );
-    expect(first<TextNode>(numbers).runs.map((run) => run.placeholder ?? run.text)).toEqual([
+    expect(first<TextNode>(numbers).runs.map((run) => run.text ?? run.kind)).toEqual([
       'pageNumber',
       ' of ',
       'totalPages',
@@ -1606,7 +1607,7 @@ describe('attachments', () => {
       contents: 'The invoice data',
       color: [1, 0, 0, 1],
     });
-    expect(text.runs[1]).toMatchObject({ attachment: { file: 'logo.bin' } });
+    expect(text.runs[1]).toMatchObject({ kind: 'attachment', file: 'logo.bin' });
   });
 
   it('needs a file, and holds only text', () => {
@@ -1697,16 +1698,16 @@ describe('notes', () => {
       </Text>,
     );
     const runs = first<TextNode>(r).runs;
-    expect(runs.map((x) => x.text ?? x.note?.contents)).toEqual([
+    expect(runs.map((x) => x.text ?? x.contents)).toEqual([
       'Total',
       'Check it (3 rows).',
       ' due',
       ' now',
       'Linked',
     ]);
-    expect(runs[1]).toMatchObject({ note: { contents: 'Check it (3 rows).', author: 'Ana' }, size: 12 });
-    expect(runs[1]?.note?.color).toHaveLength(4);
-    expect(runs[4]).toEqual({ note: { contents: 'Linked' }, font: runs[0]?.font, size: 12 });
+    expect(runs[1]).toMatchObject({ kind: 'note', contents: 'Check it (3 rows).', author: 'Ana', size: 12 });
+    expect(runs[1]?.color).toHaveLength(4);
+    expect(runs[4]).toEqual({ kind: 'note', contents: 'Linked', font: runs[0]?.font, size: 12 });
     expect(r.validate()).toEqual([]);
   });
 
@@ -2592,8 +2593,14 @@ describe('Image inside Text', () => {
     );
     const runs = first<TextNode>(r).runs;
     expect(runs[0]).toMatchObject({ text: 'a ', size: 12 });
-    const images = runs.filter((run) => run.image);
-    expect(images.map((run) => [run.image, run.verticalAlign, run.size])).toEqual([
+    const images = runs.filter((run) => run.kind === 'image');
+    const image = ({ src, data, width, height, objectFit, objectPosition, alt }: TextRun) =>
+      Object.fromEntries(
+        Object.entries({ src, data, width, height, objectFit, objectPosition, alt }).filter(
+          ([, v]) => v !== undefined,
+        ),
+      );
+    expect(images.map((run) => [image(run), run.verticalAlign, run.size])).toEqual([
       [{ src: 'logo' }, undefined, 12],
       [{ src: 'logo', height: 24, alt: 'Logo' }, 'middle', 12],
       [

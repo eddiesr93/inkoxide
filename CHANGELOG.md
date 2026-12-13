@@ -12,6 +12,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **Text defaults** in documents: a text node's `font`, `size` and `color` go to its runs that set
+  none.
 - **One value for every side** in documents: `"padding": 8`, `"borderColor": "#e5e7eb"`, a
   page's `"margin": 36`.
 - **CSS colours in documents:** every colour of the document format takes a CSS colour string
@@ -31,6 +33,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **A table cell's `verticalAlign`** is the cell's own in documents, out of its `style`.
 - **An image's `fit` is `objectFit`, and `objectPosition` is an `[x, y]` pair,** in documents.
 - **Field, note and attachment nodes are flat** in documents: `{ "type": "note", "contents": … }`.
+- **Runs have a `kind`** in documents: `{ "kind": "pageNumber" }`, `{ "kind": "pageNumber", "of":
+  "totals" }`, `{ "kind": "leader", "pattern": ". " }`, `{ "kind": "image", "src": "logo" }`; a
+  text run needs none.
 
 ### Removed
 

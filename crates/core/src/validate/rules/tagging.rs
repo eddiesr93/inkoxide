@@ -98,7 +98,7 @@ impl Checker<'_> {
                     .iter()
                     .position(|r| r.image.as_ref().is_some_and(|im| im.alt.is_none()))
                 {
-                    self.lacks(&format!("runs[{i}].image.alt"), NO_ALT.into());
+                    self.lacks(&format!("runs[{i}].alt"), NO_ALT.into());
                 }
             }
             NodeKind::Box { alt: None, .. } if node.role == Some(Role::Figure) => self.lacks(

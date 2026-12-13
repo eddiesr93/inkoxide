@@ -59,7 +59,7 @@ doc = {
             "size": A4,
             "margin": edges(48),
             "header": box(
-                text(run("Accessible document — page ", size=8), {"placeholder": "pageNumber", "font": R, "size": 8, "color": INK}),
+                text(run("Accessible document — page ", size=8), {"kind": "pageNumber", "font": R, "size": 8, "color": INK}),
                 padding=edges(16),
             ),
             "children": [

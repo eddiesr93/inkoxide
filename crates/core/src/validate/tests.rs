@@ -31,7 +31,7 @@ fn valid_document_has_no_errors() {
             "children":[
               {"type":"text","style":{"textAlign":"justify","lineHeight":1.4},"runs":[
                  {"text":"Hello","font":"Inter-Regular","size":11},
-                 {"placeholder":"pageNumber","font":"Inter-Regular","size":11}]},
+                 {"kind":"pageNumber","font":"Inter-Regular","size":11}]},
               {"type":"image","src":"logo","objectFit":"contain"},
               {"type":"spacer","style":{"height":10}},
               {"type":"pageBreak"},
@@ -382,7 +382,7 @@ fn keywords_are_spelt_as_in_css() {
         r#""verticalAlign":"textBottom""#,
     ] {
         let d = doc(&format!(
-            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"image":{{"src":"logo"}},{prop}}}]}}"#
+            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"kind":"image","src":"logo",{prop}}}]}}"#
         ));
         assert_eq!(
             one(&d).1,
@@ -403,22 +403,131 @@ fn keywords_are_spelt_as_in_css() {
         r#""verticalAlign":"text-bottom""#,
     ] {
         let d = doc(&format!(
-            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"image":{{"src":"logo"}},{prop}}}]}}"#
+            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"kind":"image","src":"logo",{prop}}}]}}"#
         ));
         assert_eq!(run(&d), vec![], "{prop}");
     }
 }
 
 #[test]
-fn runs_need_text_xor_placeholder() {
-    let (code, _) = one(&doc(
-        r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10}]}"#,
+fn runs_take_what_their_kind_takes() {
+    let text = |runs: &str| doc(&format!(r#"{{"type":"text","runs":[{runs}]}}"#));
+    let f = r#""font":"Inter-Regular","size":10"#;
+    let ok = text(&format!(
+        r#"{{"text":"a",{f}}},{{"kind":"text","text":"b",{f}}},{{"kind":"pageNumber",{f}}},
+           {{"kind":"totalPages",{f}}},
+           {{"kind":"leader","pattern":". ",{f}}},{{"kind":"image","src":"logo",{f}}},
+           {{"kind":"note","contents":"n","color":[0,0,1,1],{f}}},
+           {{"kind":"attachment","file":"a.txt",{f}}}"#
     ));
-    assert_eq!(code, C::MissingField);
-    let (code, _) = one(&doc(
-        r#"{"type":"text","runs":[{"text":"1","placeholder":"pageNumber","font":"Inter-Regular","size":10}]}"#,
-    ));
-    assert_eq!(code, C::InvalidValue);
+    assert_eq!(
+        run(&ok),
+        vec![ValidationError {
+            code: C::UnknownAttachment,
+            path: "pages[0].children[0].runs[7].file".into(),
+            message: "attachment `a.txt` is not declared in `attachments`".into(),
+        }]
+    );
+    let r = "pages[0].children[0].runs[0]";
+    for (runs, code, path) in [
+        (format!("{{{f}}}"), C::MissingField, String::new()),
+        (
+            format!(r#"{{"kind":"pageNumber","text":"1",{f}}}"#),
+            C::UnknownField,
+            ".text".into(),
+        ),
+        (
+            format!(r#"{{"text":"a","of":"x",{f}}}"#),
+            C::UnknownField,
+            ".of".into(),
+        ),
+        (
+            format!(r#"{{"text":"a","contents":"x",{f}}}"#),
+            C::UnknownField,
+            ".contents".into(),
+        ),
+        (
+            format!(r#"{{"kind":"note","src":"logo",{f}}}"#),
+            C::UnknownField,
+            ".src".into(),
+        ),
+        (
+            format!(r#"{{"kind":"bookmarkTitle",{f}}}"#),
+            C::MissingField,
+            String::new(),
+        ),
+        (
+            format!(r#"{{"kind":"leader",{f}}}"#),
+            C::MissingField,
+            String::new(),
+        ),
+        (
+            format!(r#"{{"kind":"note",{f}}}"#),
+            C::MissingField,
+            ".contents".into(),
+        ),
+        (
+            format!(r#"{{"kind":"page",{f}}}"#),
+            C::InvalidValue,
+            ".kind".into(),
+        ),
+        (
+            r#"{"text":"a","size":10}"#.into(),
+            C::MissingField,
+            String::new(),
+        ),
+    ] {
+        let (got, at) = one(&text(&runs));
+        assert_eq!((got, at), (code, format!("{r}{path}")), "{runs}");
+    }
+}
+
+#[test]
+fn runs_take_their_font_size_and_colour_from_their_text_node() {
+    let node = |own: &str, runs: &str| doc(&format!(r#"{{"type":"text"{own},"runs":[{runs}]}}"#));
+    let d = node(
+        r##","font":"Inter-Regular","size":12,"color":"#1e40af""##,
+        r#"{"text":"a"},{"text":"b","size":8,"color":[1,0,0,1]},{"kind":"note","contents":"n"}"#,
+    );
+    assert_eq!(run(&d), vec![]);
+    let doc = crate::validate::parse(d.as_bytes(), InputFormat::Json).unwrap();
+    let crate::schema::NodeKind::Text { runs } = &doc.pages[0].children[0].kind else {
+        panic!("a text node")
+    };
+    let blue = Some([30.0 / 255.0, 64.0 / 255.0, 175.0 / 255.0, 1.0]);
+    assert_eq!(
+        runs.iter()
+            .map(|r| (r.font.as_str(), r.size, r.color))
+            .collect::<Vec<_>>(),
+        [
+            ("Inter-Regular", 12.0, blue),
+            ("Inter-Regular", 8.0, Some([1.0, 0.0, 0.0, 1.0])),
+            ("Inter-Regular", 12.0, None),
+        ]
+    );
+    assert_eq!(runs[2].note.as_ref().unwrap().color, None);
+    for (own, runs, code, path) in [
+        (
+            r#","size":12"#,
+            r#"{"text":"a"}"#,
+            C::MissingField,
+            "pages[0].children[0].runs[0]",
+        ),
+        (
+            r#","font":"Inter-Regular","size":0"#,
+            r#"{"text":"a"}"#,
+            C::OutOfRange,
+            "pages[0].children[0].size",
+        ),
+        (
+            r#","font":"Inter-Regular","size":10,"name":"x""#,
+            r#"{"text":"a"}"#,
+            C::UnknownField,
+            "pages[0].children[0].name",
+        ),
+    ] {
+        assert_eq!(one(&node(own, runs)), (code, path.into()), "{own} {runs}");
+    }
 }
 
 #[test]
@@ -871,7 +980,7 @@ fn links_and_bookmarks() {
             {"type":"box","link":"#a","linkSlop":{"top":4,"left":4},"bookmark":{"title":"B","level":3}},
             {"type":"text","runs":[{"text":"y","font":"Inter-Regular","size":9,"link":"mailto:x@example.com"}]},
             {"type":"image","src":"logo","link":"https://example.com/ä b"},
-            {"type":"text","runs":[{"pageOf":"a","font":"Inter-Regular","size":9,"link":"#a"}]}"##,
+            {"type":"text","runs":[{"kind":"pageNumber","of":"a","font":"Inter-Regular","size":9,"link":"#a"}]}"##,
     );
     assert_eq!(run(&ok), vec![]);
 
@@ -938,24 +1047,24 @@ fn links_and_bookmarks() {
             "pages[0].children[1].link",
         ),
         (
-            r#"{"type":"text","runs":[{"pageOf":"nope","font":"Inter-Regular","size":9}]}"#,
+            r#"{"type":"text","runs":[{"kind":"pageNumber","of":"nope","font":"Inter-Regular","size":9}]}"#,
             C::UnknownAnchor,
-            "pages[0].children[1].runs[0].pageOf",
+            "pages[0].children[1].runs[0].of",
         ),
         (
-            r#"{"type":"text","runs":[{"pageOf":"t","text":"1","font":"Inter-Regular","size":9}]}"#,
-            C::InvalidValue,
-            "pages[0].children[1].runs[0].pageOf",
+            r#"{"type":"text","runs":[{"kind":"pageNumber","of":"t","text":"1","font":"Inter-Regular","size":9}]}"#,
+            C::UnknownField,
+            "pages[0].children[1].runs[0].text",
         ),
         (
-            r#"{"type":"text","runs":[{"pageOf":"t","placeholder":"pageNumber","font":"Inter-Regular","size":9}]}"#,
-            C::InvalidValue,
-            "pages[0].children[1].runs[0].pageOf",
+            r#"{"type":"text","runs":[{"kind":"totalPages","of":"t","font":"Inter-Regular","size":9}]}"#,
+            C::UnknownField,
+            "pages[0].children[1].runs[0].of",
         ),
         (
-            r#"{"type":"text","runs":[{"pageOf":"t","note":{"contents":"x"},"font":"Inter-Regular","size":9}]}"#,
-            C::InvalidValue,
-            "pages[0].children[1].runs[0].pageOf",
+            r#"{"type":"text","runs":[{"kind":"pageNumber","of":"t","contents":"x","font":"Inter-Regular","size":9}]}"#,
+            C::UnknownField,
+            "pages[0].children[1].runs[0].contents",
         ),
         (
             r##"{"type":"box","style":{"display":"none"},"children":[{"type":"box","id":"h"}]},{"type":"box","link":"#h"}"##,
@@ -969,7 +1078,7 @@ fn links_and_bookmarks() {
 
     let d = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":100,"height":100},
-        "header":{"type":"text","runs":[{"pageOf":"b","font":"Inter-Regular","size":9}]},
+        "header":{"type":"text","runs":[{"kind":"pageNumber","of":"b","font":"Inter-Regular","size":9}]},
         "children":[{"type":"box","id":"b"}]}]}"#;
     assert_eq!(run(d), vec![]);
 
@@ -978,11 +1087,11 @@ fn links_and_bookmarks() {
             r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
             "pages":[{{"size":{{"width":100,"height":100}},
             "header":{{"type":"box","children":[{{"type":"text","runs":[{header}]}}]}},
-            "footer":{{"type":"text","runs":[{{"bookmarkTitle":2,"font":"Inter-Regular","size":9}}]}},
+            "footer":{{"type":"text","runs":[{{"kind":"bookmarkTitle","level":2,"font":"Inter-Regular","size":9}}]}},
             "children":[{{"type":"box","bookmark":{{"title":"B"}}}},{child}]}}]}}"#
         )
     };
-    let title = r#"{"bookmarkTitle":1,"font":"Inter-Regular","size":9}"#;
+    let title = r#"{"kind":"bookmarkTitle","level":1,"font":"Inter-Regular","size":9}"#;
     let overlay = format!(
         r#"{{"type":"box","break":{{"fixed":true}},"style":{{"position":"absolute"}},
             "children":[{{"type":"text","runs":[{title}]}}]}}"#
@@ -993,37 +1102,37 @@ fn links_and_bookmarks() {
             title,
             format!(r#"{{"type":"text","runs":[{title}]}}"#),
             C::InvalidValue,
-            "pages[0].children[1].runs[0].bookmarkTitle",
+            "pages[0].children[1].runs[0].kind",
         ),
         (
             title,
             format!(r#"{{"type":"text","break":{{"fixed":true}},"runs":[{title}]}}"#),
             C::InvalidValue,
-            "pages[0].children[1].runs[0].bookmarkTitle",
+            "pages[0].children[1].runs[0].kind",
         ),
         (
-            r#"{"bookmarkTitle":1,"text":"x","font":"Inter-Regular","size":9}"#,
+            r#"{"kind":"bookmarkTitle","level":1,"text":"x","font":"Inter-Regular","size":9}"#,
             r#"{"type":"box"}"#.to_string(),
-            C::InvalidValue,
-            "pages[0].header.children[0].runs[0].bookmarkTitle",
+            C::UnknownField,
+            "pages[0].header.children[0].runs[0].text",
         ),
         (
-            r#"{"bookmarkTitle":1,"pageOf":"b","font":"Inter-Regular","size":9}"#,
+            r#"{"kind":"bookmarkTitle","level":1,"of":"b","font":"Inter-Regular","size":9}"#,
             r#"{"type":"box","id":"b"}"#.to_string(),
-            C::InvalidValue,
-            "pages[0].header.children[0].runs[0].bookmarkTitle",
+            C::UnknownField,
+            "pages[0].header.children[0].runs[0].of",
         ),
         (
-            r#"{"bookmarkTitle":0,"font":"Inter-Regular","size":9}"#,
+            r#"{"kind":"bookmarkTitle","level":0,"font":"Inter-Regular","size":9}"#,
             r#"{"type":"box"}"#.to_string(),
             C::OutOfRange,
-            "pages[0].header.children[0].runs[0].bookmarkTitle",
+            "pages[0].header.children[0].runs[0].level",
         ),
         (
-            r#"{"bookmarkTitle":33,"font":"Inter-Regular","size":9}"#,
+            r#"{"kind":"bookmarkTitle","level":33,"font":"Inter-Regular","size":9}"#,
             r#"{"type":"box"}"#.to_string(),
             C::OutOfRange,
-            "pages[0].header.children[0].runs[0].bookmarkTitle",
+            "pages[0].header.children[0].runs[0].level",
         ),
     ] {
         let d = titled(header, &child);
@@ -1033,26 +1142,33 @@ fn links_and_bookmarks() {
     let led = |run: &str| doc(&format!(r#"{{"type":"text","runs":[{run}]}}"#));
     assert_eq!(
         run(&led(
-            r#"{"text":"A","font":"Inter-Regular","size":9},{"leader":". ","font":"Inter-Regular","size":9}"#
+            r#"{"text":"A","font":"Inter-Regular","size":9},{"kind":"leader","pattern":". ","font":"Inter-Regular","size":9}"#
         )),
         vec![]
     );
     for bad in [
-        r#"{"leader":"","font":"Inter-Regular","size":9}"#,
-        r#"{"leader":".........","font":"Inter-Regular","size":9}"#,
-        r#"{"leader":".\n","font":"Inter-Regular","size":9}"#,
-        r#"{"leader":".","text":"x","font":"Inter-Regular","size":9}"#,
-        r#"{"leader":".","placeholder":"pageNumber","font":"Inter-Regular","size":9}"#,
+        r#"{"kind":"leader","pattern":"","font":"Inter-Regular","size":9}"#,
+        r#"{"kind":"leader","pattern":".........","font":"Inter-Regular","size":9}"#,
+        r#"{"kind":"leader","pattern":".\n","font":"Inter-Regular","size":9}"#,
     ] {
         assert_eq!(
             one(&led(bad)),
             (
                 C::InvalidValue,
-                "pages[0].children[0].runs[0].leader".to_string()
+                "pages[0].children[0].runs[0].pattern".to_string()
             ),
             "{bad}"
         );
     }
+    assert_eq!(
+        one(&led(
+            r#"{"kind":"leader","pattern":".","text":"x","font":"Inter-Regular","size":9}"#
+        )),
+        (
+            C::UnknownField,
+            "pages[0].children[0].runs[0].text".to_string()
+        )
+    );
 
     let d = r##"{"version":2,"fonts":[],"pages":[{"size":{"width":100,"height":100},
         "header":{"type":"box","id":"h","bookmark":{"title":"H"}},
@@ -1808,41 +1924,41 @@ fn note_runs_are_checked() {
     };
     let p = "pages[0].children[0].runs[1]";
     for ok in [
-        r#","note":{"contents":"x"}"#,
-        r#","note":{"contents":"x","author":"Ana","color":[0,0,1,1],"open":true},"link":"https://x.ro""#,
-        r#","note":{"contents":"x"},"verticalAlign":"super""#,
+        r#","kind":"note","contents":"x""#,
+        r#","kind":"note","contents":"x","author":"Ana","color":[0,0,1,1],"open":true,"link":"https://x.ro""#,
+        r#","kind":"note","contents":"x","verticalAlign":"super""#,
     ] {
         assert_eq!(run(&with_run(ok)), vec![], "{ok}");
     }
     for (bad, code, path) in [
         (
-            r#","text":"x","note":{"contents":"x"}"#,
-            C::InvalidValue,
-            "note",
+            r#","text":"x","kind":"note","contents":"x""#,
+            C::UnknownField,
+            "text",
         ),
         (
-            r#","placeholder":"pageNumber","note":{"contents":"x"}"#,
-            C::InvalidValue,
-            "note",
+            r#","kind":"note","contents":"x","src":"logo""#,
+            C::UnknownField,
+            "src",
         ),
         (
-            r#","image":{"src":"logo"},"note":{"contents":"x"}"#,
-            C::InvalidValue,
-            "note",
+            r#","kind":"note","contents":"x","file":"a.txt""#,
+            C::UnknownField,
+            "file",
         ),
         (
-            r#","note":{"contents":""}"#,
+            r#","kind":"note","contents":"""#,
             C::InvalidValue,
-            "note.contents",
+            "contents",
         ),
-        (r#","note":{}"#, C::MissingField, "note.contents"),
+        (r#","kind":"note""#, C::MissingField, "contents"),
         (
-            r#","note":{"contents":"x","icon":"Key"}"#,
+            r#","kind":"note","contents":"x","icon":"Key""#,
             C::InvalidValue,
-            "note.icon",
+            "icon",
         ),
         (
-            r#","note":{"contents":"x"},"verticalAlign":"middle""#,
+            r#","kind":"note","contents":"x","verticalAlign":"middle""#,
             C::InvalidValue,
             "verticalAlign",
         ),
@@ -2212,9 +2328,9 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
             "image `logo` (partial alpha;",
         ),
         (
-            r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10,"image":{"src":"logo"}}]}"#
+            r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10,"kind":"image","src":"logo"}]}"#
                 .into(),
-            "children[0].runs[0].image.src",
+            "children[0].runs[0].src",
             "image `logo` (partial alpha;",
         ),
         (
@@ -2256,7 +2372,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         r#"{"type":"image","src":"opaque-text"}"#,
         r#"{"type":"box","backgroundImage":{"src":"photo"},"style":{"width":10,"height":10}}"#,
         r#"{"type":"field","name":"a","kind":"checkbox","color":[0,0,0,0.5]}"#,
-        r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10,"image":{"src":"photo"}}]}"#,
+        r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10,"kind":"image","src":"photo"}]}"#,
     ] {
         render_1b(&doc(child)).unwrap_or_else(|e| panic!("{child}: {e}"));
     }
@@ -2782,11 +2898,11 @@ fn image_runs_are_checked() {
     };
     let p = "pages[0].children[0].runs[0]";
     for ok in [
-        r#","image":{"src":"logo"}"#,
-        r#","image":{"src":"logo","width":1000000,"height":0.5,"objectFit":"cover","alt":"A logo"}"#,
-        r#","image":{"src":"logo"},"verticalAlign":"middle""#,
-        r#","image":{"src":"logo"},"verticalAlign":-1000000"#,
-        r#","image":{"src":"logo"},"verticalAlign":"super""#,
+        r#","kind":"image","src":"logo""#,
+        r#","kind":"image","src":"logo","width":1000000,"height":0.5,"objectFit":"cover","alt":"A logo""#,
+        r#","kind":"image","src":"logo","verticalAlign":"middle""#,
+        r#","kind":"image","src":"logo","verticalAlign":-1000000"#,
+        r#","kind":"image","src":"logo","verticalAlign":"super""#,
         r#","text":"x","verticalAlign":"sub""#,
     ] {
         assert_eq!(run(&with_run(ok)), vec![], "{ok}");
@@ -2794,39 +2910,35 @@ fn image_runs_are_checked() {
     let alt = "x".repeat(1025);
     for (bad, code, path) in [
         (
-            r#","text":"x","image":{"src":"logo"}"#.to_string(),
-            C::InvalidValue,
-            format!("{p}.image"),
+            r#","text":"x","kind":"image","src":"logo""#.to_string(),
+            C::UnknownField,
+            format!("{p}.text"),
         ),
+        (r#","kind":"image""#.into(), C::MissingField, p.to_string()),
         (
-            r#","image":{}"#.into(),
-            C::MissingField,
-            format!("{p}.image"),
-        ),
-        (
-            r#","image":{"src":"nope"}"#.into(),
+            r#","kind":"image","src":"nope""#.into(),
             C::UnknownImage,
-            format!("{p}.image.src"),
+            format!("{p}.src"),
         ),
         (
-            r#","image":{"src":"logo","width":0}"#.into(),
+            r#","kind":"image","src":"logo","width":0"#.into(),
             C::OutOfRange,
-            format!("{p}.image.width"),
+            format!("{p}.width"),
         ),
         (
-            r#","image":{"src":"logo","height":1000001}"#.into(),
+            r#","kind":"image","src":"logo","height":1000001"#.into(),
             C::OutOfRange,
-            format!("{p}.image.height"),
+            format!("{p}.height"),
         ),
         (
-            format!(r#","image":{{"src":"logo","alt":"{alt}"}}"#),
+            format!(r#","kind":"image","src":"logo","alt":"{alt}""#),
             C::InvalidValue,
-            format!("{p}.image.alt"),
+            format!("{p}.alt"),
         ),
         (
-            r#","image":{"src":"logo","objectPosition":[2000000,"center"]}"#.into(),
+            r#","kind":"image","src":"logo","objectPosition":[2000000,"center"]"#.into(),
             C::OutOfRange,
-            format!("{p}.image.objectPosition[0]"),
+            format!("{p}.objectPosition[0]"),
         ),
         (
             r#","text":"x","verticalAlign":"middle""#.into(),
@@ -2834,12 +2946,12 @@ fn image_runs_are_checked() {
             format!("{p}.verticalAlign"),
         ),
         (
-            r#","image":{"src":"logo"},"verticalAlign":1000001"#.into(),
+            r#","kind":"image","src":"logo","verticalAlign":1000001"#.into(),
             C::OutOfRange,
             format!("{p}.verticalAlign"),
         ),
         (
-            r#","image":{"src":"logo"},"verticalAlign":"center""#.into(),
+            r#","kind":"image","src":"logo","verticalAlign":"center""#.into(),
             C::InvalidValue,
             format!("{p}.verticalAlign"),
         ),

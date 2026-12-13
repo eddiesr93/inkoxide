@@ -351,7 +351,7 @@ export type Points = number;
  */
 export type Link = string;
 /**
- * Pages that show the node, by physical page number (as the `pageNumber` placeholder). The node keeps its place in the layout on every page; it is only painted on the matching ones.
+ * Pages that show the node, by physical page number (as a `pageNumber` run shows it). The node keeps its place in the layout on every page; it is only painted on the matching ones.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "PageFilter".
@@ -417,6 +417,21 @@ export type ObjectPosition = [
   ('left' | 'center' | 'right') | Points | Percent,
   ('top' | 'center' | 'bottom') | Points | Percent
 ];
+/**
+ * A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "TextRun".
+ */
+export type TextRun =
+  | TextRunText
+  | TextRunPageNumber
+  | TextRunTotalPages
+  | TextRunBookmarkTitle
+  | TextRunLeader
+  | TextRunImage
+  | TextRunNote
+  | TextRunAttachment;
 /**
  * A flexible size, a share of the free space, of at most 1000000fr, like `"1fr"`.
  */
@@ -1156,19 +1171,43 @@ export interface TextNode {
   pages?: PageFilter;
   debug?: Debug;
   role?: Role;
+  /**
+   * The font of the runs that set none: a declared font id.
+   */
+  font?: Id;
+  /**
+   * The font size, in points, of the runs that set none.
+   */
+  size?: number;
+  /**
+   * The text colour of the runs that set none; a note's or an attachment's icon keeps its own.
+   */
+  color?: Color;
   runs: TextRun[];
 }
 /**
+ * Text: a run with `kind` `"text"`, or without a `kind`.
+ *
  * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "TextRun".
+ * via the `definition` "TextRunText".
  */
-export interface TextRun {
+export interface TextRunText {
+  kind?: 'text';
   /**
-   * Required unless `placeholder`, `pageOf`, `bookmarkTitle`, `leader`, `image`, `note` or `attachment` is set; forbidden when one is.
+   * The run's text.
    */
-  text?: string;
-  font: Id;
-  size: number;
+  text: string;
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
   color?: Color;
   letterSpacing?: Points;
   decoration?: 'none' | 'underline' | 'line-through';
@@ -1181,22 +1220,6 @@ export interface TextRun {
    */
   decorationThickness?: number;
   decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
-  /**
-   * The physical number of the page the run is painted on (`pageNumber`), or the document's page count (`totalPages`), in place of text.
-   */
-  placeholder?: 'pageNumber' | 'totalPages';
-  /**
-   * The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out like a `placeholder`: as three digits first, then again with the number, a few times at most.
-   */
-  pageOf?: Id;
-  /**
-   * A bookmark level: the run shows the title of the last bookmark of that level that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child.
-   */
-  bookmarkTitle?: number;
-  /**
-   * A pattern, such as `. `: the run fills the room its line has left with the pattern repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed.
-   */
-  leader?: string;
   /**
    * Makes the run a link; the clickable area covers the run's glyphs on each line.
    */
@@ -1221,23 +1244,327 @@ export interface TextRun {
   fontFeatures?: {
     [k: string]: number | undefined;
   };
-  image?: InlineImage;
+  of?: never;
+  level?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
+}
+/**
+ * A page number in place of text. Without `of`, the physical number of the page the run is painted on; with `of`, the number of the page a node starts on, as a table of contents shows it.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "TextRunPageNumber".
+ */
+export interface TextRunPageNumber {
+  kind: 'pageNumber';
   /**
-   * A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it.
+   * The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out as three digits first, then again with the number, a few times at most.
    */
-  note?: Note;
+  of?: Id;
   /**
-   * An attachment's icon in the line, in place of text, as a `note` is: it takes no room, and its icon hangs from the top of the line where the run is.
+   * The run's font: a declared font id. Default the text node's `font`.
    */
-  attachment?: Attachment;
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  level?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
+}
+/**
+ * The document's page count, in place of text.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "TextRunTotalPages".
+ */
+export interface TextRunTotalPages {
+  kind: 'totalPages';
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  level?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
+}
+/**
+ * The run shows the title of the last bookmark of level `level` that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "TextRunBookmarkTitle".
+ */
+export interface TextRunBookmarkTitle {
+  kind: 'bookmarkTitle';
+  /**
+   * The bookmark level, from 1 to 32.
+   */
+  level: number;
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
+}
+/**
+ * The run fills the room its line has left with `pattern` repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "TextRunLeader".
+ */
+export interface TextRunLeader {
+  kind: 'leader';
+  /**
+   * What it repeats, such as `. `: 1 to 8 characters.
+   */
+  pattern: string;
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  level?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
 }
 /**
  * An image in a line of text, as wide as `width` and as high as `height`, in points. With one of them, the other follows the image's aspect ratio; with neither, it is as high as the run's `size` (1em). The run's `font` and `size` still set the line's strut, and its `verticalAlign` places the image.
  *
  * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "InlineImage".
+ * via the `definition` "TextRunImage".
  */
-export interface InlineImage {
+export interface TextRunImage {
+  kind: 'image';
   src?: ImageSrc;
   data?: ImageBytes;
   width?: number;
@@ -1251,12 +1578,71 @@ export interface InlineImage {
    * Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not.
    */
   alt?: string;
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The run's text colour. Default the text node's `color`, else black.
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  level?: never;
+  pattern?: never;
+  contents?: never;
+  author?: never;
+  open?: never;
+  icon?: never;
+  file?: never;
 }
 /**
+ * A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it.
+ *
  * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Note".
+ * via the `definition` "TextRunNote".
  */
-export interface Note {
+export interface TextRunNote {
+  kind: 'note';
   /**
    * The text of the note.
    */
@@ -1266,10 +1652,6 @@ export interface Note {
    */
   author?: string;
   /**
-   * The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1].
-   */
-  color?: Color;
-  /**
    * Whether viewers show the text when the document opens.
    */
   open?: boolean;
@@ -1277,12 +1659,74 @@ export interface Note {
    * The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret.
    */
   icon?: 'note' | 'comment' | 'key' | 'help' | 'newParagraph' | 'paragraph' | 'insert';
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1].
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  level?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  file?: never;
 }
 /**
+ * An attachment's icon in the line, in place of text, as a note is: it takes no room, and its icon hangs from the top of the line where the run is.
+ *
  * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Attachment".
+ * via the `definition` "TextRunAttachment".
  */
-export interface Attachment {
+export interface TextRunAttachment {
+  kind: 'attachment';
   /**
    * The `name` of a file in `attachments`.
    */
@@ -1292,13 +1736,69 @@ export interface Attachment {
    */
   icon?: 'pushPin' | 'paperclip' | 'graph' | 'tag';
   /**
-   * The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1].
-   */
-  color?: Color;
-  /**
    * The text viewers show for the icon; default the file's `description`, else its name.
    */
   contents?: string;
+  /**
+   * The run's font: a declared font id. Default the text node's `font`.
+   */
+  font?: Id;
+  /**
+   * The run's font size in points. Default the text node's `size`.
+   */
+  size?: number;
+  /**
+   * The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1].
+   */
+  color?: Color;
+  letterSpacing?: Points;
+  decoration?: 'none' | 'underline' | 'line-through';
+  /**
+   * Default: the run colour.
+   */
+  decorationColor?: Color;
+  /**
+   * Points. Default: from the font.
+   */
+  decorationThickness?: number;
+  decorationStyle?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+  /**
+   * Makes the run a link; the clickable area covers the run's glyphs on each line.
+   */
+  link?: Link;
+  /**
+   * With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`.
+   */
+  linkSlop?: EdgesNumber;
+  /**
+   * Overrides the text node's `hyphenate` for this run's words, in the node's language.
+   */
+  hyphenate?: boolean;
+  /**
+   * Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below).
+   */
+  verticalAlign?:
+    | ('baseline' | 'super' | 'sub' | 'middle' | 'text-top' | 'text-bottom' | 'top' | 'bottom')
+    | Points;
+  /**
+   * OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features.
+   */
+  fontFeatures?: {
+    [k: string]: number | undefined;
+  };
+  text?: never;
+  of?: never;
+  level?: never;
+  pattern?: never;
+  src?: never;
+  data?: never;
+  width?: never;
+  height?: never;
+  objectFit?: never;
+  objectPosition?: never;
+  alt?: never;
+  author?: never;
+  open?: never;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema

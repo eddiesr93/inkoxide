@@ -35,15 +35,13 @@ Every `$defs` entry of the schema is exported under its own name:
 `Style`, `TableNode`, `Color`, and so on. `Node` is a union of the node
 types, discriminated by `type`.
 
-Two rules cannot be expressed in TypeScript:
+`TextRun` is a union of the run kinds, discriminated by `kind`: a run
+without one is text.
 
-- A text run has exactly one of `text`, `placeholder`, `image`, `note` and
-  `attachment`.
-- An `image` node, a `backgroundImage`, the `image` of a run and an
-  attachment (`AttachmentDecl`) each have exactly one of `src` or `data`.
-
-All of them are optional in the types. The engine and ajv report a
-document that breaks either rule.
+One rule cannot be expressed in TypeScript: an `image` node, a
+`backgroundImage`, an `image` run and an attachment (`AttachmentDecl`) each
+have exactly one of `src` or `data`. Both are optional in the types; the
+engine and ajv report a document that breaks the rule.
 
 ## Client-side validation (ajv)
 
@@ -75,7 +73,7 @@ alongside `properties`. `validateFormats: false` skips `date-time`; add
 | Missing required field of an object (`size.height`) | `required` | yes |
 | Missing required field of a node (`text` without `runs`) | `required` | no: the engine reports the node's path, ajv the field's |
 | Unsupported `version` | `const` | yes (`version`) |
-| `text` and `placeholder` both set | `not` / `oneOf` on the run | no: the engine reports `….placeholder`, ajv the run |
+| A property another kind of run takes (`text` on a `pageNumber` run) | `oneOf` on the run | no: the engine reports `….text`, ajv the run |
 | Unknown or unregistered font or image, duplicate id, unknown anchor, table structure | (none) | engine only: these need the registered fonts and images, or cross-references |
 
 The schema checks shape only. Always handle errors from the engine as

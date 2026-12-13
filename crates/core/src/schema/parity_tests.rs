@@ -105,11 +105,6 @@ fn structs_match_schema() {
     );
     check(
         &s,
-        Some("TextRun"),
-        &node(r#"{"type":"text","runs":[{@"text":"x","font":"f","size":1}]}"#),
-    );
-    check(
-        &s,
         Some("GridPlacement"),
         &node(r#"{"type":"box","style":{"gridRow":{@"span":1}}}"#),
     );
@@ -153,23 +148,8 @@ fn structs_match_schema() {
     );
     check(
         &s,
-        Some("InlineImage"),
-        &node(r#"{"type":"text","runs":[{"font":"f","size":1,"image":{@"src":"i"}}]}"#),
-    );
-    check(
-        &s,
         Some("FieldFormat"),
         &node(r#"{"type":"field","name":"n","kind":"text","format":{@"type":"zip"}}"#),
-    );
-    check(
-        &s,
-        Some("Note"),
-        &node(r#"{"type":"text","runs":[{"font":"f","size":1,"note":{@"contents":"n"}}]}"#),
-    );
-    check(
-        &s,
-        Some("Attachment"),
-        &node(r#"{"type":"text","runs":[{"font":"f","size":1,"attachment":{@"file":"a"}}]}"#),
     );
     check(
         &s,
@@ -234,6 +214,43 @@ fn node_types_match_schema() {
         let got: BTreeSet<String> = ty.fields().map(str::to_string).collect();
         assert_eq!(got, want, "{def} property mismatch");
     }
+}
+
+/// Each run kind takes exactly the properties of its `TextRun*` definition:
+/// those of every run, and its own.
+#[test]
+fn run_kinds_match_schema() {
+    use super::de::RunKind;
+    let s = schema();
+    let own: BTreeSet<&str> = RunKind::ALL
+        .iter()
+        .flat_map(|k| k.fields().iter().copied())
+        .collect();
+    let every: BTreeSet<String> = struct_fields(&format!(
+        r#"{{"version":2,"pages":[{{{PAGE},"children":[{{"type":"text","runs":[{{@"text":"x","font":"f","size":1}}]}}]}}]}}"#
+    ))
+    .into_iter()
+    .filter(|k| !own.contains(k.as_str()))
+    .collect();
+    let mut branches = BTreeSet::new();
+    for kind in RunKind::ALL {
+        let name = kind.name();
+        let mut def = format!("TextRun{name}");
+        def[7..8].make_ascii_uppercase();
+        branches.insert(format!("#/$defs/{def}"));
+        assert_eq!(s["$defs"][&def]["properties"]["kind"]["const"], name);
+        let want = schema_props(&s, Some(&def));
+        let mut got = every.clone();
+        got.extend(kind.fields().iter().map(|k| (*k).to_string()));
+        assert_eq!(got, want, "{def} property mismatch");
+    }
+    let listed: BTreeSet<String> = s["$defs"]["TextRun"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["$ref"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(listed, branches);
 }
 
 /// `(code, path)` of each error the engine reports for `doc`. A font and an
@@ -605,7 +622,7 @@ fn named_bounds_match_schema() {
             "pages[0].children[0].format.pattern".into(),
         ),
         (
-            "/$defs/Note/properties/contents/maxLength",
+            "/$defs/TextRunNote/properties/contents/maxLength",
             MAX_NOTE as f64,
             Box::new(|n| {
                 doc(
@@ -618,7 +635,7 @@ fn named_bounds_match_schema() {
             "pages[0].children[0].contents".into(),
         ),
         (
-            "/$defs/Note/properties/author/maxLength",
+            "/$defs/TextRunNote/properties/author/maxLength",
             MAX_NOTE_AUTHOR as f64,
             Box::new(|n| {
                 doc(
@@ -634,7 +651,7 @@ fn named_bounds_match_schema() {
             "pages[0].children[0].author".into(),
         ),
         (
-            "/$defs/TextRun/properties/size/maximum",
+            "/$defs/TextRunText/properties/size/maximum",
             f64::from(MAX_FONT_SIZE),
             Box::new(|v| {
                 doc(
@@ -694,7 +711,7 @@ fn named_bounds_match_schema() {
             "pages[0].children[0].bookmark.zoom".into(),
         ),
         (
-            "/$defs/TextRun/properties/decorationThickness/maximum",
+            "/$defs/TextRunText/properties/decorationThickness/maximum",
             f64::from(MAX_DECORATION_THICKNESS),
             Box::new(|v| text("", &format!(r#","decorationThickness":{v}"#))),
             f64::from(MAX_DECORATION_THICKNESS) + 0.5,
@@ -718,7 +735,7 @@ fn named_bounds_match_schema() {
             format!("{run}.letterSpacing"),
         ),
         (
-            "/$defs/TextRun/properties/fontFeatures/maxProperties",
+            "/$defs/TextRunText/properties/fontFeatures/maxProperties",
             MAX_FONT_FEATURES as f64,
             Box::new(|n| text("", &format!(r#","fontFeatures":{{{}}}"#, features(n)))),
             MAX_FONT_FEATURES as f64 + 1.0,
@@ -771,7 +788,7 @@ fn named_bounds_match_schema() {
             "fonts[0].variations".into(),
         ),
         (
-            "/$defs/TextRun/properties/fontFeatures/additionalProperties/maximum",
+            "/$defs/TextRunText/properties/fontFeatures/additionalProperties/maximum",
             f64::from(MAX_FEATURE_VALUE),
             Box::new(|v| text("", &format!(r#","fontFeatures":{{"salt":{v}}}"#))),
             f64::from(MAX_FEATURE_VALUE) + 1.0,
@@ -881,20 +898,20 @@ fn named_bounds_match_schema() {
         ),
     ]);
     cases.push((
-        "/$defs/InlineImage/properties/alt/maxLength",
+        "/$defs/TextRunImage/properties/alt/maxLength",
         MAX_ALT as f64,
         Box::new(move |n| {
             doc(
                 font,
                 &format!(
-                    r#"{{"type":"text","runs":[{{"font":"f","size":9,"image":{{"src":"f","alt":"{}"}}}}]}}"#,
+                    r#"{{"type":"text","runs":[{{"font":"f","size":9,"kind":"image","src":"f","alt":"{}"}}]}}"#,
                     chars(n)
                 ),
             )
         }),
         MAX_ALT as f64 + 1.0,
         "INVALID_VALUE",
-        format!("{run}.image.alt"),
+        format!("{run}.alt"),
     ));
     cases.push((
         "/$defs/ImageNode/properties/alt/maxLength",
@@ -1228,14 +1245,14 @@ fn attachment_bounds_match_schema() {
             "attachments[0].description",
         ),
         (
-            "/$defs/Attachment/properties/contents/maxLength",
+            "/$defs/TextRunAttachment/properties/contents/maxLength",
             MAX_NOTE,
             Box::new(move |n| icon("f", &format!(r#","contents":"{}""#, "c".repeat(n)))),
             "INVALID_VALUE",
             "pages[0].children[0].contents",
         ),
         (
-            "/$defs/Attachment/properties/file/maxLength",
+            "/$defs/TextRunAttachment/properties/file/maxLength",
             MAX_FILE_NAME,
             Box::new(move |n| icon(&"f".repeat(n), "")),
             "INVALID_VALUE",
