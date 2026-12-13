@@ -29,6 +29,15 @@ for (const def of Object.values(input.$defs)) {
     }
   }
 }
+(function tuples(v) {
+  if (Array.isArray(v)) return v.forEach(tuples);
+  if (!v || typeof v !== 'object') return;
+  if (v.prefixItems) {
+    v.items = v.prefixItems;
+    delete v.prefixItems;
+  }
+  Object.values(v).forEach(tuples);
+})(input);
 (function wrapRefs(v) {
   if (Array.isArray(v)) return v.forEach(wrapRefs);
   if (!v || typeof v !== 'object') return;
@@ -51,7 +60,7 @@ const types = await compile(input, 'Document', {
 
 const exports = `
 /** The document \`version\` this schema describes. */
-export declare const SCHEMA_VERSION: 1;
+export declare const SCHEMA_VERSION: 2;
 /** The JSON Schema (draft 2020-12), for client-side validation with e.g. ajv. */
 export declare const schema: Record<string, unknown>;
 /**

@@ -226,11 +226,11 @@ describe('parseObjectPosition', () => {
   const position = (v: string) => parseObjectPosition('object-position', v);
 
   it('takes two keywords in either order, and otherwise x first', () => {
-    expect(position('top left')).toEqual({ x: 'left', y: 'top' });
-    expect(position('center right')).toEqual({ x: 'right', y: 'center' });
-    expect(position('top')).toEqual({ x: 'center', y: 'top' });
-    expect(position('25% 75%')).toEqual({ x: '25%', y: '75%' });
-    expect(position('left 10pt')).toEqual({ x: 'left', y: 10 });
+    expect(position('top left')).toEqual(['left', 'top']);
+    expect(position('center right')).toEqual(['right', 'center']);
+    expect(position('top')).toEqual(['center', 'top']);
+    expect(position('25% 75%')).toEqual(['25%', '75%']);
+    expect(position('left 10pt')).toEqual(['left', 10]);
   });
 
   it('rejects y before x when a value is not a keyword, unlike transform-origin', () => {

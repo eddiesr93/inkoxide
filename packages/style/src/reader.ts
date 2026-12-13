@@ -546,5 +546,5 @@ export function parseObjectPosition(
   }
   const x = POSITION_X.has(a) ? (a as 'left' | 'center' | 'right') : length(a);
   const y = POSITION_Y.has(b) ? (b as 'top' | 'center' | 'bottom') : length(b);
-  return { x, y };
+  return [x, y];
 }

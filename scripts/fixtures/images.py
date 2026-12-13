@@ -78,7 +78,7 @@ def img(src, fit="fill", alt=None, **style):
     """An image node; without `src` (None) for one that takes inline `data`."""
     s = dict(FRAME)
     s.update(style)
-    return {"type": "image", **({"src": src} if src else {}), **({"alt": alt} if alt else {}), "fit": fit, "style": s}
+    return {"type": "image", **({"src": src} if src else {}), **({"alt": alt} if alt else {}), "objectFit": fit, "style": s}
 
 
 row = lambda *c: {"type": "box", "style": {"flexDirection": "row", "gap": 16, "margin": {"bottom": 16}}, "children": list(c)}

@@ -1214,7 +1214,7 @@ describe('pages, images and structure', () => {
       </>,
     );
     expect(body(r)).toEqual([
-      { type: 'image', style: { width: 60 }, src: 'image-0', fit: 'contain' },
+      { type: 'image', style: { width: 60 }, src: 'image-0', objectFit: 'contain' },
       { type: 'image', src: 'image-0' },
       { type: 'image', src: 'logo' },
     ]);

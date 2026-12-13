@@ -126,7 +126,7 @@
          },
          "backgroundImage": {
           "src": "photo",
-          "fit": "cover"
+          "objectFit": "cover"
          },
          "children": []
         }
@@ -208,7 +208,7 @@
          },
          "backgroundImage": {
           "src": "photo",
-          "fit": "contain"
+          "objectFit": "contain"
          },
          "children": []
         }
@@ -262,11 +262,11 @@
          },
          "backgroundImage": {
           "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMCcgaGVpZ2h0PScyMCc+PHJlY3Qgd2lkdGg9JzIwJyBoZWlnaHQ9JzIwJyBmaWxsPScjZjRlM2MxJy8+PGNpcmNsZSBjeD0nMTAnIGN5PScxMCcgcj0nNicgZmlsbD0nI2MwNjAyYScvPjwvc3ZnPg==",
-          "fit": "none",
-          "objectPosition": {
-           "x": "left",
-           "y": "top"
-          }
+          "objectFit": "none",
+          "objectPosition": [
+           "left",
+           "top"
+          ]
          },
          "children": []
         }
@@ -405,11 +405,11 @@
          },
          "backgroundImage": {
           "src": "logo",
-          "fit": "cover",
-          "objectPosition": {
-           "x": "right",
-           "y": "center"
-          }
+          "objectFit": "cover",
+          "objectPosition": [
+           "right",
+           "center"
+          ]
          },
          "children": []
         }
@@ -460,7 +460,7 @@
          },
          "backgroundImage": {
           "src": "palette",
-          "fit": "contain"
+          "objectFit": "contain"
          },
          "children": []
         }
@@ -521,7 +521,7 @@
      },
      "backgroundImage": {
       "src": "chart",
-      "fit": "cover"
+      "objectFit": "cover"
      },
      "children": [
       {

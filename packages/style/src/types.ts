@@ -40,7 +40,7 @@ export type TextWrap = NonNullable<Style['textWrap']>;
 export type BorderStyle = Extract<BorderStyles, string>;
 export const BORDER_STYLES = ['solid', 'dashed', 'dotted'] as const satisfies readonly BorderStyle[];
 export type DecorationStyle = NonNullable<TextRun['decorationStyle']>;
-export type ObjectFit = NonNullable<ImageNode['fit']>;
+export type ObjectFit = NonNullable<ImageNode['objectFit']>;
 export const OBJECT_FITS = ['fill', 'contain', 'cover', 'none'] as const satisfies readonly ObjectFit[];
 export type Direction = NonNullable<Style['direction']>;
 /** Where a run sits on its line: `verticalAlign` on a `Text` (on a `Cell`, it is `top`, `middle` or `bottom`). */

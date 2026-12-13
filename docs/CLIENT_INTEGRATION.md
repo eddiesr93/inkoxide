@@ -84,7 +84,7 @@ for (const id of ['Inter-Regular', 'Inter-Bold']) {
 const pdf = await render(doc, {
   images: { logo: readFileSync('logo.jpg'), chart: readFileSync('chart.svg') },
 });
-// in the document: { "type": "image", "src": "logo", "fit": "contain", ... }
+// in the document: { "type": "image", "src": "logo", "objectFit": "contain", ... }
 ```
 
 - **Ids.** The keys of `options.images` are the `src` ids in the

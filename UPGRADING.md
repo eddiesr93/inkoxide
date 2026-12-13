@@ -48,6 +48,14 @@ A cell's `verticalAlign` moves out of its `style` onto the cell, beside `colSpan
 `{ "verticalAlign": "middle", "style": { … }, "children": […] }`. `Style` no longer has a
 `verticalAlign`; a text run keeps its own. The front ends' `<Cell>` takes it as before.
 
+### Images take `objectFit`, and an `objectPosition` pair
+
+An image's `fit` is `objectFit`, as in CSS, on an `image` node, a `backgroundImage` and a run's
+`image`. `objectPosition` is an `[x, y]` pair, as `transformOrigin` is:
+`{ "x": "left", "y": "25%" }` is `["left", "25%"]`, and an axis left out is `"center"`. The front
+ends' `fit` prop, `objectFit` and `objectPosition` style props and `object-*` classes write the
+new shapes.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

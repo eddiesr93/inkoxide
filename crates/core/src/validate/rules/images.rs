@@ -87,23 +87,23 @@ impl Checker<'_> {
     /// huge percentage times the free space would overflow `f32`).
     pub(super) fn object_position(&mut self, p: &ObjectPosition) {
         self.at("objectPosition", |c| {
-            for (axis, v) in [("x", p.x), ("y", p.y)] {
-                match v {
+            for (i, v) in [p.x, p.y].into_iter().enumerate() {
+                c.at_index(i, |c| match v {
                     LengthPercent::Points(v) if !(v.abs() <= MAX_PAGE_EDGE) => c.err(
                         Code::OutOfRange,
-                        Some(axis),
+                        None,
                         format!("points must be within [-{MAX_PAGE_EDGE}, {MAX_PAGE_EDGE}]"),
                     ),
                     LengthPercent::Percent(f) if !(f.abs() <= MAX_PERCENT) => {
                         let max = MAX_PERCENT * 100.0;
                         c.err(
                             Code::OutOfRange,
-                            Some(axis),
+                            None,
                             format!("percentages must be within [-{max}%, {max}%]"),
                         );
                     }
                     _ => {}
-                }
+                });
             }
         });
     }
