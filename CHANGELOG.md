@@ -22,6 +22,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   the [upgrade guide](UPGRADING.md#from-1x-to-20). The front ends write version 2.
 - **Keywords as in CSS**, in documents and in the front ends' style props: `line-through`,
   `text-top` and `text-bottom` replace `lineThrough`, `textTop` and `textBottom`.
+- **A page's `background` is `backgroundColor`** in documents, as a box's is.
 
 ### Removed
 

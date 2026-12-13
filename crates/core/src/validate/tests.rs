@@ -284,6 +284,20 @@ fn font_weight_and_width_ranges_are_checked() {
 }
 
 #[test]
+fn a_page_fills_with_background_color() {
+    let page = |key: &str| {
+        format!(
+            r##"{{"version":2,"pages":[{{"size":{{"width":10,"height":10}},"{key}":"#336699"}}]}}"##
+        )
+    };
+    assert_eq!(
+        one(&page("background")),
+        (C::UnknownField, "pages[0].background".into())
+    );
+    assert_eq!(run(&page("backgroundColor")), vec![]);
+}
+
+#[test]
 fn a_box_rotates_with_transform_only() {
     assert_eq!(
         one(&doc(r#"{"type":"box","style":{"rotate":90}}"#)),
@@ -2139,7 +2153,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
     );
     render_1b(&emoji("photo")).unwrap();
     render_1b(
-        r#"{"version":2,"pages":[{"size":{"width":10,"height":10},"background":[1,0,0,0.5]}]}"#,
+        r#"{"version":2,"pages":[{"size":{"width":10,"height":10},"backgroundColor":[1,0,0,0.5]}]}"#,
     )
     .unwrap();
     let e = render_1b(&doc(r#"{"type":"box","debug":true,"style":{"width":-1}}"#)).unwrap_err();

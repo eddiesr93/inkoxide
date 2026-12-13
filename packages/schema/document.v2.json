@@ -499,7 +499,7 @@
           "$ref": "#/$defs/EdgesNumber",
           "description": "`left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`."
         },
-        "background": {
+        "backgroundColor": {
           "$ref": "#/$defs/Color",
           "description": "Fills the whole page behind its content. The fill is opaque: the alpha of the colour is ignored, so `[1, 0, 0, 0]` paints solid red."
         },

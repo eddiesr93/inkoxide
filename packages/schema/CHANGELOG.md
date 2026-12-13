@@ -21,6 +21,8 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 - **Keywords as in CSS:** a run's `decoration` is `line-through` (was `lineThrough`), and its
   `verticalAlign` is `text-top` or `text-bottom` (was `textTop`, `textBottom`).
 
+- **A page's `background` is `backgroundColor`,** as a box's is.
+
 ### Removed
 
 - **`Style.rotate`:** a box rotates with `transform: [{ "rotate": … }]`.

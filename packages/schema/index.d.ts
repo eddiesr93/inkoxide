@@ -663,7 +663,7 @@ export interface PageSpec {
   /**
    * Fills the whole page behind its content. The fill is opaque: the alpha of the colour is ignored, so `[1, 0, 0, 0]` paints solid red.
    */
-  background?: Color;
+  backgroundColor?: Color;
   /**
    * Draws the boxes of the page (its margins and content area) and of every element on it, the header and footer included.
    */
