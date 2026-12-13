@@ -68,3 +68,4 @@ export type {
   TspanProps,
   ViewProps,
 } from './components/index.ts';
+export type { PdfALevel, PdfUaPart } from './tree/output.ts';

@@ -7,17 +7,9 @@ import * as vueBrowser from '@inkoxide/vue/browser';
 import * as vueTemplates from '@inkoxide/vue/templates';
 import { describe, expect, it } from 'vitest';
 
-import * as reactCompat from '../../react/src/compat.ts';
-
-/** What only @inkoxide/react exports: what it exported before 1.0, for the code that uses it. */
-const REACT_COMPAT = new Set(Object.keys(reactCompat));
-
 const sorted = (list: string[]) => [...list].sort();
 
-const names = (m: object) =>
-  Object.keys(m)
-    .filter((n) => !REACT_COMPAT.has(n))
-    .sort();
+const names = (m: object) => Object.keys(m).sort();
 
 describe.each([['Vue', vue, vueBrowser, vueTemplates]] as const)('%s', (_, main, browser, templates) => {
   it('exports the names of @inkoxide/react', () => {

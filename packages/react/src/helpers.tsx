@@ -34,16 +34,21 @@ export interface UsePdfResult extends PdfState<ReactElement> {
 }
 
 /**
- * Renders `element` to a PDF in the engine's worker when the component mounts, and again on
- * `update()`. A render that starts stops the one still running; unmounting stops it too.
- * `opts` are read when a render starts.
+ * Renders `element` to a PDF in the engine's worker when the component mounts, again when
+ * `element` is another document (another component or key, or props of other values: an element
+ * made again with equal props is the same document), and on `update()`. A render that starts
+ * stops the one still running; unmounting stops it too. `opts` are read when a render starts.
  *
  * ```tsx
  * const { url, loading, update } = usePdf(<Invoice invoice={invoice} />);
  * ```
  */
-export function usePdf(element?: ReactElement, opts: BrowserRenderOptions = {}): UsePdfResult {
-  return usePdfRun(element, opts)[0];
+export function usePdf(element?: Renderable, opts: BrowserRenderOptions = {}): UsePdfResult {
+  const [pdf, follow] = usePdfRun(element, opts);
+  useEffect(() => {
+    if (element !== undefined) follow(element);
+  }, [element, follow]);
+  return pdf;
 }
 
 /**
@@ -80,17 +85,6 @@ function usePdfRun(
   return [{ ...state, update }, follow];
 }
 
-/**
- * `usePdf` for a component given `document` by its parent: renders again when the parent gives
- * it another one. Not for `usePdf` itself, whose caller makes the element on each of its renders,
- * the ones the hook's own state causes as well.
- */
-function useDocumentPdf(document: ReactElement, options?: BrowserRenderOptions): UsePdfResult {
-  const [pdf, follow] = usePdfRun(document, options);
-  useEffect(() => follow(document), [document, follow]);
-  return pdf;
-}
-
 export interface PdfDownloadLinkProps extends Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
   'href' | 'download' | 'children'
@@ -115,7 +109,7 @@ export function PdfDownloadLink({
   children,
   ...rest
 }: PdfDownloadLinkProps) {
-  const pdf = useDocumentPdf(document, options);
+  const pdf = usePdf(document, options);
   return (
     <a {...rest} href={pdf.url ?? undefined} download={fileName} aria-disabled={pdf.url === null}>
       {typeof children === 'function' ? children(pdf) : children}
@@ -151,7 +145,7 @@ export function PdfViewer({
   showToolbar = true,
   ...rest
 }: PdfViewerProps) {
-  const pdf = useDocumentPdf(document, options);
+  const pdf = usePdf(document, options);
   const { error } = pdf;
   useEffect(() => {
     if (error) console.error(error);
@@ -174,5 +168,5 @@ export interface BlobProviderProps {
  * `document` changes, as `PdfViewer` does.
  */
 export function BlobProvider({ document, options, children }: BlobProviderProps) {
-  return <>{children(useDocumentPdf(document, options))}</>;
+  return <>{children(usePdf(document, options))}</>;
 }

@@ -1677,7 +1677,8 @@ function InvoicePage({ invoice }: { invoice: InvoiceData }) {
 }
 ```
 
-- **`usePdf(element?, options?)`**, of a `Renderable` (a `<Document>` element), renders when the component mounts and returns `{ blob, url,
+- **`usePdf(element?, options?)`**, of a `Renderable` (a `<Document>` element), renders when the component mounts, and again when
+  `element` is another document, as the components below do; it returns `{ blob, url,
   loading, error, update }` (`UsePdfResult`); `update(element?)` renders again. Without an
   element nothing renders until `update(element)`. A render that starts stops the one still
   running, and the object URL is revoked when a new one replaces it and on unmount. `options`
