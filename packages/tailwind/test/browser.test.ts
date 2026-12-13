@@ -13,7 +13,7 @@ const CLASSES = [
   'flex flex-col gap-2 items-center justify-between',
   'bg-red-500 text-white border border-slate-300 rounded-lg',
   'w-1/2 h-[10vh] leading-tight tracking-wide',
-  'font-sans font-mono text-brand bg-head',
+  'font-sans font-mono text-blue-800 bg-slate-100',
   'grid grid-cols-3 col-span-2',
 ];
 const UNITS = { parentFontSize: 12, fontSize: undefined, page: { width: 595, height: 842 } };

@@ -33,8 +33,6 @@ export {
   type TextDecoration,
   type TextTransform,
   type TransformOp,
-  type TwKey,
-  type TwStyle,
   type Units,
   UnsupportedValueError,
   type WhiteSpace,

@@ -126,7 +126,6 @@ const INTERNAL = [
   'nodeLinks',
   'renderWithTrace',
   'textInElement',
-  'withReactMs',
 ];
 
 /** The names every front end exports as they are (`export * from '@inkoxide/tree/common'`). */

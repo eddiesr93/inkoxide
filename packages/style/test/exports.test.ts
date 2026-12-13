@@ -36,9 +36,6 @@ const MAIN_VALUES = [
   'splitTopLevel',
 ];
 
-/** Deprecated in the main entry: they moved to `@inkoxide/style/internal`. */
-const DEPRECATED = ['ENUMS', 'Reader', 'evalDim', 'parseFontFamily', 'substituteVars'];
-
 const INTERNAL_VALUES = [
   'DEFAULT_SANS',
   'ENUMS',
@@ -62,14 +59,8 @@ const INTERNAL_VALUES = [
 const sorted = (names: string[]) => [...names].sort();
 
 describe('exports', () => {
-  it('@inkoxide/style exports exactly its public values, and the deprecated ones', () => {
-    expect(sorted(Object.keys(main))).toEqual(sorted([...MAIN_VALUES, ...DEPRECATED]));
-  });
-
-  it('keeps each deprecated value the same as the internal one', () => {
-    const before: Record<string, unknown> = { ...main };
-    const moved: Record<string, unknown> = { ...internal };
-    for (const name of DEPRECATED) expect(before[name], name).toBe(moved[name]);
+  it('@inkoxide/style exports exactly its public values', () => {
+    expect(sorted(Object.keys(main))).toEqual(sorted(MAIN_VALUES));
   });
 
   it('@inkoxide/style/internal exports what the other packages use', () => {

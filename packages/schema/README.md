@@ -8,7 +8,7 @@ version 1. The types are generated from `document.v2.json` by
 npm install @inkoxide/schema
 ```
 
-The package is an ES module and needs Node.js 22 or later. Its version is independent of the
+The package is an ES module and needs Node.js 24 or later. Its version is independent of the
 document schema version: `@inkoxide/schema` 3.x describes schema version 2, and 2.x version 1.
 
 - [Field reference](https://github.com/eddiesr93/inkoxide/blob/main/docs/SCHEMA.md): every

@@ -203,11 +203,6 @@ export interface FlatStyle {
 
 export type FlatStyleKey = keyof FlatStyle;
 
-/** @deprecated Renamed `FlatStyle`: `style` props build it too, not only Tailwind classes. */
-export type TwStyle = FlatStyle;
-/** @deprecated Renamed `FlatStyleKey`. */
-export type TwKey = FlatStyleKey;
-
 /**
  * Keys that cascade to descendants, like inherited CSS properties. The React tree builder's text
  * context follows this list, so a key added here is inherited without other changes.

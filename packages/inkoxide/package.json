@@ -24,7 +24,7 @@
     "*.node"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "build": "../../scripts/build-node.sh",

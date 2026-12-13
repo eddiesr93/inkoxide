@@ -198,7 +198,7 @@ with the machines and the methodology.
 ## Platforms
 
 Prebuilt binaries; npm installs the one for the current platform. The packages are ES modules.
-The Node packages declare Node.js 22 or later (`engines`), and CI tests them on Node 22.
+The Node packages declare Node.js 24 or later (`engines`), and CI tests them on Node 24.
 
 | OS | Architectures |
 |---|---|

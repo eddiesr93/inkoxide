@@ -1,5 +1,3 @@
-import * as internal from './internal.ts';
-
 export {
   FONT_STRETCHES,
   type FontFeatures,
@@ -32,20 +30,3 @@ export {
   type Units,
   ValueError,
 } from './values.ts';
-
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export const ENUMS = internal.ENUMS;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export type EnumKey = internal.EnumKey;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export const Reader = internal.Reader;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export type Reader = internal.Reader;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export const evalDim = internal.evalDim;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export type Dim = internal.Dim;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export const substituteVars = internal.substituteVars;
-/** @deprecated Internal to Inkoxide's packages, and will be removed from this entry. */
-export const parseFontFamily = internal.parseFontFamily;

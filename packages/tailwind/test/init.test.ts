@@ -5,10 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_THEME_CSS } from '../src/index.ts';
 
 const RED = [1, 0, 0, 1];
-const BRAND = DEFAULT_THEME_CSS.replace(
-  '--color-brand: rgb(12% 29% 60%);',
-  '--color-brand: rgb(100% 0% 0%);',
-);
+const BRAND = DEFAULT_THEME_CSS.replace('@theme {', '@theme {\n  --color-brand: rgb(100% 0% 0%);');
 
 /** A fresh `@inkoxide/tailwind`, with no theme loaded, whose default theme loads last. */
 async function fresh() {
@@ -47,7 +44,7 @@ describe('initTailwind', () => {
       initTailwind({ css: DEFAULT_THEME_CSS }),
       initTailwind(),
     ]);
-    expect(tw('bg-brand').backgroundColor).toEqual([0.12, 0.29, 0.6, 1]);
+    expect(() => tw('bg-brand')).toThrow('bg-brand');
   });
 });
 

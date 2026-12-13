@@ -7,7 +7,7 @@ is the same, byte for byte, as the same document written for `@inkoxide/react`.
 
 The [guide](GUIDE.md) says how Angular writes each part of a document, and the API.
 
-Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 22 or later and
+Part of [Inkoxide](https://github.com/eddiesr93/inkoxide). Requires Node.js 24 or later and
 Angular 21 or 22; ES modules only.
 
 ```sh

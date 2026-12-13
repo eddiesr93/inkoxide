@@ -89,14 +89,6 @@ describe('renderTree', () => {
     await init();
     expect(renderTree(styled, {}).warnings).toEqual([]);
   });
-
-  it('reads the time of the template by its name before 1.0 too, in each rebuild', () => {
-    const tree = renderTree(styled, {});
-    for (const { timings } of [tree, tree.rebuild(2)]) {
-      expect(timings.reactMs).toBe(timings.templateMs);
-      expect(Object.keys(timings)).not.toContain('reactMs');
-    }
-  });
 });
 
 const logo = readFileSync(resolve(import.meta.dirname, '../../../fixtures/images/logo.png'));
@@ -239,7 +231,6 @@ describe('generate', () => {
     expect(timings.treeMs).toBeGreaterThanOrEqual(30);
     const { templateMs, treeMs, validateMs, engineMs, fetchMs, totalMs } = timings;
     expect(templateMs + treeMs + validateMs + engineMs + fetchMs).toBeLessThanOrEqual(totalMs + 0.5);
-    expect(timings.reactMs).toBe(templateMs);
     expect(Object.keys(timings)).not.toContain('reactMs');
   });
 });

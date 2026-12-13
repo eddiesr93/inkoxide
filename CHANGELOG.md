@@ -39,6 +39,17 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Removed
 
+- **Node.js 22:** the packages need Node.js 24 or later, and CI tests them on Node 24.
+- **What 1.x deprecated:**
+  - `timings.reactMs` (read `timings.templateMs`).
+  - `FontRegistry.loadDirectory`, a face's `file` and `FontRegistry.families()`.
+  - `TwStyle` and `TwKey` (`FlatStyle` and `FlatStyleKey`).
+  - `ENUMS`, `Reader`, `evalDim`, `Dim`, `EnumKey`, `substituteVars` and `parseFontFamily` from
+    `@inkoxide/style`'s main entry.
+  - `TailwindCompiler`, `SUPPORTED`, `UNSUPPORTED` and `SupportedFamily` from
+    `@inkoxide/tailwind`.
+  - The default Tailwind theme's `ink`, `ink-muted`, `brand`, `field`, `field-line`, `rule` and
+    `head` colours.
 - **`Style.rotate` in documents:** a box rotates with `transform`. The front ends' `rotate` style
   prop and Tailwind's `rotate-*` stay, and write a transform.
 

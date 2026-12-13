@@ -7,4 +7,3 @@ export {
   renderWithTrace,
   textInElement,
 } from './renderers.ts';
-export { withReactMs } from './document.ts';

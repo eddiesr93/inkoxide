@@ -7,7 +7,6 @@ import {
   type TreeOptions,
   type TreeResult,
 } from '@inkoxide/tree';
-import { withReactMs } from '@inkoxide/tree/internal';
 import type { z } from 'zod';
 
 import {
@@ -280,7 +279,7 @@ export async function generate<S extends z.ZodType, Input, Component>(
     };
     return {
       pdf,
-      timings: withReactMs(timings),
+      timings,
       passes,
       pages,
       bytes: pdf.byteLength,
