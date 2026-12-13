@@ -2,6 +2,7 @@ import * as react from '@inkoxide/react';
 import '@angular/compiler';
 import * as reactBrowser from '@inkoxide/react/browser';
 import * as reactTemplates from '@inkoxide/react/templates';
+import { COMPONENTS } from '@inkoxide/tree';
 import * as vue from '@inkoxide/vue';
 import * as vueBrowser from '@inkoxide/vue/browser';
 import * as vueTemplates from '@inkoxide/vue/templates';
@@ -35,7 +36,7 @@ describe('Angular', () => {
   const components = new Set(
     Object.keys(react).filter(
       (n) =>
-        /^[A-Z]([a-z]|$)/.test(n) &&
+        (COMPONENTS.includes(n) || /^[A-Z]([a-z]|$)/.test(n)) &&
         n !== 'Font' &&
         n !== 'RenderError' &&
         n !== 'StyleSheet' &&

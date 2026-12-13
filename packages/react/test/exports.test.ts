@@ -14,6 +14,7 @@ import * as templates from '../src/templates.ts';
 /** What @inkoxide/react exported before 1.0, kept for the code that uses it (compat.ts). */
 const MAIN_VALUES = [
   'Attachment',
+  'Barcode',
   'BookmarkTitle',
   'Canvas',
   'Cell',
@@ -47,6 +48,7 @@ const MAIN_VALUES = [
   'Polygon',
   'Polyline',
   'RadialGradient',
+  'QRCode',
   'Radio',
   'Rect',
   'RenderError',
@@ -86,6 +88,7 @@ const MAIN_TYPES = [
   'AbsoluteLength',
   'AttachmentFile',
   'AttachmentProps',
+  'BarcodeProps',
   'BookmarkTitleProps',
   'BookmarkProp',
   'BreakProp',
@@ -145,6 +148,7 @@ const MAIN_TYPES = [
   'PathProps',
   'Permissions',
   'PolyProps',
+  'QRCodeProps',
   'RadioProps',
   'ReactProps',
   'RectProps',

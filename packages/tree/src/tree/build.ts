@@ -42,6 +42,15 @@ type Shows =
 
 import { type DrawingFont, Painter } from '../canvas.ts';
 import {
+  aspect,
+  barcodeSymbol,
+  type BarcodeSymbol,
+  type BarcodeType,
+  type QrLevel,
+  qrSymbol,
+  symbolSvg,
+} from '../codes/index.ts';
+import {
   type AbsoluteLength,
   type AttachmentFile,
   type BookmarkProp,
@@ -947,6 +956,9 @@ class Builder {
       case HOST.Svg:
       case HOST.Canvas:
         return this.drawing(inst, ctx);
+      case HOST.QRCode:
+      case HOST.Barcode:
+        return this.barcode(inst, ctx);
       case HOST.Table:
         return this.table(inst, ctx);
       case HOST.Image:
@@ -1726,6 +1738,51 @@ class Builder {
     const style: Style = { width: w, height: h, ...boxStyle(own, around.color) };
     node.style = style;
     this.alt(node, inst);
+    this.role(node, inst);
+    this.flowProps(node, inst);
+    return this.mark(node, inst);
+  }
+
+  /** A `<QRCode>` or a `<Barcode>`: its symbol as an SVG image of paths in the text colour. */
+  private barcode(inst: Instance, ctx: TextCtx): ImageNode {
+    const own = this.styleOf(inst, ctx);
+    this.noTextOnly(inst, own);
+    const around = inherit(ctx, own);
+    const p = inst.props;
+    const name = HOST_NAME[inst.type];
+    const fail = (message: string): never => this.fail(inst, `<${name}> ${message}`, { kind: 'props' });
+    if (typeof p.value !== 'string' || p.value === '') fail('needs a value: the text it holds.');
+    const units = this.units(own, ctx);
+    let symbol: BarcodeSymbol;
+    let w: number;
+    let h: number;
+    try {
+      if (inst.type === HOST.QRCode) {
+        const level = p.level ?? 'M';
+        if (!['L', 'M', 'Q', 'H'].includes(level as string)) {
+          fail(`level must be 'L', 'M', 'Q' or 'H', not ${JSON.stringify(level)}.`);
+        }
+        if (p.size === undefined) fail('needs a size.');
+        symbol = qrSymbol(p.value as string, level as QrLevel);
+        w = h = this.length(inst, 'size', p.size as Length, units);
+      } else {
+        if (p.width === undefined) fail('needs a width.');
+        symbol = barcodeSymbol(p.type as BarcodeType, p.value as string);
+        w = this.length(inst, 'width', p.width as Length, units);
+        h =
+          p.height === undefined
+            ? round(symbol.stretch ? w / 3 : w / aspect(symbol))
+            : this.length(inst, 'height', p.height as Length, units);
+      }
+    } catch (e) {
+      if (e instanceof TemplateError) throw e;
+      return fail(`${(e as Error).message}.`);
+    }
+    const [r, g, b, a] = around.color;
+    const fill = `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
+    const node: ImageNode = { type: 'image', data: svgDataUrl(symbolSvg(symbol, w, h, fill)) };
+    node.style = { width: w, height: h, ...boxStyle(own, around.color) };
+    node.alt = typeof p.alt === 'string' ? p.alt : (p.value as string);
     this.role(node, inst);
     this.flowProps(node, inst);
     return this.mark(node, inst);

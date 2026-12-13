@@ -57,6 +57,7 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `PageBreak`, `Spacer` | A forced page break; empty space. |
 | `Svg`, `Path`, `Rect`, `Circle`, `Ellipse`, `Line`, `Polyline`, `Polygon`, `G`, `Defs`, `ClipPath`, `Marker`, `LinearGradient`, `RadialGradient`, `Stop`, `Tspan`, `TextPath` | Vector drawing in JSX; a `Text` in an `Svg` is SVG text. |
 | `Canvas` | Drawing in code: `paint={(painter, width, height) => …}`. |
+| `QRCode`, `Barcode` | A QR code, and a Code 128, EAN-13, UPC-A, Data Matrix or PDF417 barcode, drawn as vector paths ([Barcodes](#barcodes-and-qr-codes)). |
 | `TextField` (or `TextInput`), `Checkbox`, `Radio`, `Select`, `List`, `Field` | Fillable form fields (AcroForm). |
 | `FieldSet` | A `View` that groups the form fields inside it under its `name`. |
 | `Note` | A text note: an icon that opens its text in the viewer. |
@@ -1142,6 +1143,35 @@ In an SVG, whether in `<Svg>` or an image file:
 - **Huge numbers** elsewhere in the SVG (`transform="scale(1e30)"`, a gradient or a shape at
   1e30) are written as at most ±10¹¹ points, the largest number the PDF writer emits anywhere,
   so PDF readers can parse every number. What is drawn that far out is off the page either way.
+
+## Barcodes and QR codes
+
+`QRCode` and `Barcode` draw a symbol as vector paths, sharp at any zoom, in the text colour
+(`color`, or `className="text-…"`), with the quiet zone readers need around it:
+
+```tsx
+<QRCode value="https://inkoxide.dev/i/2026-0815" size={96} level="M" />
+<Barcode type="code128" value="INV-2026-0815" width={180} height={48} />
+<Barcode type="ean13" value="590123412345" width={140} height={70} />
+<Barcode type="datamatrix" value="SN 0815-4711" width={60} />
+<Barcode type="pdf417" value="Invoice 2026-0815, total 9.70 EUR" width={220} />
+```
+
+| Component | Takes |
+|---|---|
+| `QRCode` | `value`, any text (UTF-8 beyond digits and `A-Z $%*+-./:`); `size`, its width and height; `level`, the error correction: `'L'` (7 %), `'M'` (15 %, the default), `'Q'` (25 %) or `'H'` (30 %). The smallest version that holds the text is chosen. |
+| `Barcode type="code128"` | ASCII text; code set C packs runs of digits. |
+| `Barcode type="ean13"` | 12 digits, or 13 whose last is the check digit. |
+| `Barcode type="upca"` | 11 digits, or 12 whose last is the check digit. |
+| `Barcode type="datamatrix"` | Latin-1 text, in the smallest square symbol (10×10 to 144×144). |
+| `Barcode type="pdf417"` | Latin-1 text; its error correction level is chosen for the length. |
+
+A `Barcode` takes `width`, and `height` or not: bars stretch to the box (by default a third of
+the width high), while a Data Matrix or PDF417 keeps its proportions, centred. Both take the box
+props of a drawing (`className`, `style`, `pages`, `fixed`, `href`…). Their alternative text is
+the `value` unless `alt` says otherwise. The digits under an EAN-13 are not drawn: put a `Text`
+under it. A value the symbology cannot hold (a check digit that does not match, a character
+outside ASCII for Code 128, text too long) fails with `TEMPLATE_ERROR`, naming the component.
 
 ## Forms
 

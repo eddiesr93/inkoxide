@@ -18,6 +18,7 @@
     "packages/tree/src/tree/schema-validator.ts",
     "packages/tailwind/src/tailwind-theme.ts",
     "packages/schema/document.v2.json",
-    "packages/render/assets/**"
+    "packages/render/assets/**",
+    "packages/tree/src/codes/pdf417-table.ts"
   ]
 }

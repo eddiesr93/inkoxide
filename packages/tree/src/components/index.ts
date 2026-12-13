@@ -47,6 +47,8 @@ export const HOST = {
   Note: 'ink-note',
   Attachment: 'ink-attachment',
   Canvas: 'ink-canvas',
+  QRCode: 'ink-qr-code',
+  Barcode: 'ink-barcode',
   Svg: 'ink-svg',
   G: 'ink-svg-g',
   Path: 'ink-svg-path',
@@ -1149,6 +1151,37 @@ export interface CanvasProps extends Omit<
   paint: (painter: import('../canvas.ts').Painter, width: number, height: number) => void;
 }
 
+/** What a `QRCode` and a `Barcode` take besides their own props: those of a drawing's box. */
+type CodeBoxProps = Omit<CanvasProps, 'paint' | 'width' | 'height'>;
+
+/**
+ * A QR code, drawn as vector paths in the text colour (`color`, `className="text-…"`), with its
+ * quiet zone of 4 modules. Its alternative text is `value` unless `alt` says otherwise.
+ */
+export interface QRCodeProps extends CodeBoxProps {
+  /** The text it holds; text other than digits and `A-Z $%*+-./:` is written as UTF-8. */
+  value: string;
+  /** Error correction: `'L'` (7 %), `'M'` (15 %, the default), `'Q'` (25 %) or `'H'` (30 %). */
+  level?: import('../codes/index.ts').QrLevel;
+  /** Its width and height, quiet zone included. */
+  size: Length;
+}
+
+/**
+ * A barcode, drawn as vector paths in the text colour, with its quiet zone: `code128` (ASCII),
+ * `ean13` (12 or 13 digits), `upca` (11 or 12 digits), `datamatrix` and `pdf417` (Latin-1).
+ * Bars stretch to the box; a Data Matrix or PDF417 keeps its proportions, centred in it. Its
+ * alternative text is `value` unless `alt` says otherwise.
+ */
+export interface BarcodeProps extends CodeBoxProps {
+  type: import('../codes/index.ts').BarcodeType;
+  /** The text or digits it holds. */
+  value: string;
+  width: Length;
+  /** Default: a third of `width` for bars, and the symbol's own proportions for the others. */
+  height?: Length;
+}
+
 /** The field components: each is a `Field` of one `kind`. */
 export const FIELD_KINDS = {
   TextField: 'text',
@@ -1241,6 +1274,8 @@ export interface PropsByComponent {
   Note: NoteProps;
   Attachment: AttachmentProps;
   Canvas: CanvasProps;
+  QRCode: QRCodeProps;
+  Barcode: BarcodeProps;
   Svg: SvgProps;
   G: SvgElementProps;
   Path: PathProps;

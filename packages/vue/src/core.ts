@@ -37,6 +37,8 @@ export {
   Row,
   Select,
   Spacer,
+  QRCode,
+  Barcode,
   Stop,
   Svg,
   Table,

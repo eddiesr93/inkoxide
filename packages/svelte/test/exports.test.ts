@@ -16,6 +16,7 @@ const PROPS = declared(new URL('../../tree/src/', import.meta.url), 'props.ts');
 
 const MAIN_VALUES = [
   'Attachment',
+  'Barcode',
   'BookmarkTitle',
   'Canvas',
   'Cell',
@@ -54,6 +55,7 @@ const MAIN_VALUES = [
   'Polygon',
   'Polyline',
   'RadialGradient',
+  'QRCode',
   'Radio',
   'Rect',
   'RenderError',
@@ -107,6 +109,7 @@ const MAIN_TYPES = [
 ];
 const BROWSER_VALUES = [
   'Attachment',
+  'Barcode',
   'BookmarkTitle',
   'BlobProvider',
   'Canvas',
@@ -151,6 +154,7 @@ const BROWSER_VALUES = [
   'Polygon',
   'Polyline',
   'RadialGradient',
+  'QRCode',
   'Radio',
   'Rect',
   'RenderError',

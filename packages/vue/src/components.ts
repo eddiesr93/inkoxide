@@ -91,6 +91,8 @@ export const Leader = host('Leader');
 /** Starts a new page when content follows it. */
 export const PageBreak = host('PageBreak');
 export const Spacer = host('Spacer');
+export const QRCode = host('QRCode');
+export const Barcode = host('Barcode');
 /** An interactive form field (AcroForm). */
 export const Field = host('Field');
 /** A group of form fields, whose `name` goes in front of the name of every field inside it. */

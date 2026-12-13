@@ -18,6 +18,7 @@
     "target/**",
     "tmp/**",
     "packages/render/assets/**",
-    "packages/tree/src/tree/schema-validator.ts"
+    "packages/tree/src/tree/schema-validator.ts",
+    "packages/tree/src/codes/pdf417-table.ts"
   ]
 }

@@ -71,6 +71,8 @@ export const Leader = host('Leader');
  */
 export const PageBreak = host('PageBreak');
 export const Spacer = host('Spacer');
+export const QRCode = host('QRCode');
+export const Barcode = host('Barcode');
 /** An interactive form field (AcroForm). */
 export const Field = host('Field');
 /**

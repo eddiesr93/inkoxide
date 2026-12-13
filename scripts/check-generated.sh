@@ -58,6 +58,7 @@ if [[ $python_only == 0 ]]; then
   node scripts/gen-schema-validator.mjs
   node scripts/gen-react-version.mjs
   node scripts/gen-svelte-components.mjs
+  node scripts/gen-pdf417-table.mjs
   node scripts/gen-tailwind-theme.mjs
   pnpm exec tsx scripts/gen-tailwind-docs.ts >/dev/null
   pnpm exec tsx examples/render.ts --readme >/dev/null
@@ -66,6 +67,7 @@ if [[ $python_only == 0 ]]; then
     packages/tree/src/tree/schema-validator.ts
     packages/react/src/version.ts
     packages/svelte/src/components
+    packages/tree/src/codes/pdf417-table.ts
     packages/tailwind/src/tailwind-theme.ts
     docs/TAILWIND_SUPPORT.md
     packages/react/README.md
