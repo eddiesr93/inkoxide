@@ -827,6 +827,33 @@ describe('text features', () => {
     expect(runs[1]?.decorationColor?.[0]).toBeCloseTo(0.98, 2);
   });
 
+  it('takes a percentage indent and a border spacing per direction', () => {
+    const r = tree(
+      <>
+        <Text style={{ textIndent: '10%' }}>indented</Text>
+        <Table columns={[100]} style={{ borderCollapse: 'separate', borderSpacing: '2pt 4pt' }}>
+          <Row>
+            <Cell>
+              <Text>a</Text>
+            </Cell>
+          </Row>
+        </Table>
+        <Table columns={[100]} style={{ borderCollapse: 'separate', borderSpacing: [3, 3] }}>
+          <Row>
+            <Cell>
+              <Text>b</Text>
+            </Cell>
+          </Row>
+        </Table>
+      </>,
+    );
+    const [text, pair, one] = body(r) as [TextNode, TableNode, TableNode];
+    expect(text.style?.textIndent).toBe('10%');
+    expect(pair.style?.borderSpacing).toEqual([2, 4]);
+    expect(one.style?.borderSpacing).toBe(3);
+    expect(r.validate()).toEqual([]);
+  });
+
   it('maps indent, white space, direction, alignment, orphans and widows', () => {
     const r = tree(
       <>

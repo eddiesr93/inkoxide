@@ -30,6 +30,19 @@ impl Checker<'_> {
     }
 
     /// A non-negative number of at most [`MAX_NUMBER`].
+    /// [`non_neg`](Self::non_neg) at the current path.
+    fn non_neg_here(&mut self, v: f32) {
+        if !(v >= 0.0) {
+            self.err(Code::OutOfRange, None, "must be non-negative");
+        } else if !(v <= MAX_NUMBER) {
+            self.err(
+                Code::OutOfRange,
+                None,
+                format!("must be at most {MAX_NUMBER}"),
+            );
+        }
+    }
+
     pub(super) fn non_neg(&mut self, field: &str, v: Option<f32>) {
         if let Some(v) = v {
             if !(v >= 0.0) {
@@ -210,7 +223,15 @@ impl Checker<'_> {
                 }
             });
         }
-        self.non_neg("borderSpacing", s.border_spacing);
+        match s.border_spacing {
+            Some(sp) if sp.x == sp.y => self.non_neg("borderSpacing", Some(sp.x)),
+            Some(sp) => self.at("borderSpacing", |c| {
+                for (i, v) in [sp.x, sp.y].into_iter().enumerate() {
+                    c.at_index(i, |c| c.non_neg_here(v));
+                }
+            }),
+            None => {}
+        }
         for (name, v) in [
             ("flexBasis", s.flex_basis),
             ("width", s.width),
@@ -282,14 +303,8 @@ impl Checker<'_> {
         if s.max_lines == Some(0) {
             self.err(Code::OutOfRange, Some("maxLines"), "must be at least 1");
         }
-        if s.text_indent
-            .is_some_and(|v| !v.is_finite() || v.abs() > MAX_NUMBER)
-        {
-            self.err(
-                Code::OutOfRange,
-                Some("textIndent"),
-                format!("must be within [-{MAX_NUMBER}, {MAX_NUMBER}]"),
-            );
+        if let Some(v) = s.text_indent {
+            self.len(Some("textIndent"), v, true);
         }
         if s.hyphenation_penalty
             .is_some_and(|v| !(0.0..=MAX_HYPHENATION_PENALTY).contains(&v))
