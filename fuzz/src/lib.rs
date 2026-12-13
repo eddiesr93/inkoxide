@@ -2592,14 +2592,15 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
             let runs: Vec<Value> = (0..s.below(4)).map(|_| run(s)).collect();
             m.insert("runs".into(), Value::Array(runs));
         }
-        "field" => {
-            m.insert("field".into(), field(s));
-        }
-        "note" => {
-            m.insert("note".into(), note(s));
-        }
-        "attachment" => {
-            m.insert("attachment".into(), attachment(s));
+        "field" | "note" | "attachment" => {
+            let payload = match kind {
+                "field" => field(s),
+                "note" => note(s),
+                _ => attachment(s),
+            };
+            if let Value::Object(payload) = payload {
+                m.extend(payload);
+            }
         }
         "image" => {
             image_props(s, &mut m);

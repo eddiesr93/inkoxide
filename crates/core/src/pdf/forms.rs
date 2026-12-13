@@ -728,9 +728,7 @@ mod tests {
     #[test]
     fn a_radio_group_takes_the_flags_and_labels_of_every_button() {
         let radio = |value: &str, extra: &str| {
-            format!(
-                r#"{{"type":"field","field":{{"name":"r","kind":"radio","value":"{value}"{extra}}}}}"#
-            )
+            format!(r#"{{"type":"field","name":"r","kind":"radio","value":"{value}"{extra}}}"#)
         };
         let pdf = render(
             &[
@@ -753,12 +751,10 @@ mod tests {
     #[test]
     fn dotted_names_make_a_field_tree() {
         let field = |name: &str, kind: &str| {
-            format!(r#"{{"type":"field","field":{{"name":"{name}","kind":"{kind}"}}}}"#)
+            format!(r#"{{"type":"field","name":"{name}","kind":"{kind}"}}"#)
         };
         let radio = |value: &str| {
-            format!(
-                r#"{{"type":"field","field":{{"name":"a.d","kind":"radio","value":"{value}"}}}}"#
-            )
+            format!(r#"{{"type":"field","name":"a.d","kind":"radio","value":"{value}"}}"#)
         };
         let pdf = render(
             &[
@@ -797,7 +793,7 @@ mod tests {
     fn list_boxes_are_choice_fields_without_the_combo_flag() {
         let list = |extra: &str| {
             render_inter(&format!(
-                r#"{{"type":"field","style":{{"height":20}},"field":{{"name":"l","kind":"list","font":"Inter-Regular","options":["a","b","c","d"]{extra}}}}}"#
+                r#"{{"type":"field","style":{{"height":20}},"name":"l","kind":"list","font":"Inter-Regular","options":["a","b","c","d"]{extra}}}"#
             ))
         };
         let pdf = list(r#","multiSelect":true,"value":["d","b"]"#);
@@ -820,7 +816,7 @@ mod tests {
     fn choices_sort_take_typed_values_and_align() {
         let field = |kind: &str, extra: &str| {
             render_inter(&format!(
-                r#"{{"type":"field","style":{{"width":100,"height":40}},"field":{{"name":"f","kind":"{kind}","font":"Inter-Regular"{extra}}}}}"#
+                r#"{{"type":"field","style":{{"width":100,"height":40}},"name":"f","kind":"{kind}","font":"Inter-Regular"{extra}}}"#
             ))
         };
         let pdf = field(
@@ -847,7 +843,7 @@ mod tests {
 
     #[test]
     fn formats_add_their_scripts_except_in_pdf_a() {
-        let field = r#"{"type":"field","style":{"height":20},"field":{"name":"d","kind":"text","font":"Inter-Regular","value":"2026-10-14","format":{"type":"date","pattern":"dd mmm yyyy"}}}"#;
+        let field = r#"{"type":"field","style":{"height":20},"name":"d","kind":"text","font":"Inter-Regular","value":"2026-10-14","format":{"type":"date","pattern":"dd mmm yyyy"}}"#;
         let pdf = render_inter(field);
         assert!(pdf.contains("/V (14 Oct 2026)"), "{pdf}");
         assert!(pdf.contains("/AA <<"), "{pdf}");
@@ -895,7 +891,7 @@ mod tests {
             "{pdf}"
         );
         let pdf = render_inter(
-            r#"{"type":"field","field":{"name":"n","kind":"text","font":"Inter-Regular","value":"-1234.5","format":{"type":"number","currency":"$"}}}"#,
+            r#"{"type":"field","name":"n","kind":"text","font":"Inter-Regular","value":"-1234.5","format":{"type":"number","currency":"$"}}"#,
         );
         assert!(pdf.contains("/V (-1234.5)"), "{pdf}");
         assert!(
@@ -926,7 +922,7 @@ mod tests {
     fn checkboxes_and_radio_buttons_keep_their_intrinsic_size() {
         let field = |kind: &str, extra: &str| {
             format!(
-                r#"{{"type":"field",{extra}"field":{{"name":"{kind}","kind":"{kind}","value":"v","size":30}}}}"#
+                r#"{{"type":"field",{extra}"name":"{kind}","kind":"{kind}","value":"v","size":30}}"#
             )
         };
         let pdf = render(&field("radio", ""));
@@ -950,12 +946,12 @@ mod tests {
     fn a_rotated_widget_turns_its_appearance() {
         let pdf = render(
             r#"{"type":"box","style":{"transform":[{"rotate":90}],"width":40,"height":20},"children":[
-                 {"type":"field","style":{"width":40,"height":20},"field":{"name":"c","kind":"checkbox","checked":true}}]}"#,
+                 {"type":"field","style":{"width":40,"height":20},"name":"c","kind":"checkbox","checked":true}]}"#,
         );
         assert_eq!(rects(&pdf), [[10.0, 170.0, 30.0, 210.0]]);
         assert_eq!(pdf.matches("/Matrix [0 -1 1 0 0 0]").count(), 2, "{pdf}");
         let pdf = render(
-            r#"{"type":"field","style":{"width":40,"height":20},"field":{"name":"c","kind":"checkbox"}}"#,
+            r#"{"type":"field","style":{"width":40,"height":20},"name":"c","kind":"checkbox"}"#,
         );
         assert!(!pdf.contains("/Matrix"));
     }
@@ -964,7 +960,7 @@ mod tests {
     fn radio_values_that_cannot_name_a_state_use_positions() {
         let radio = |value: &str, checked: bool| {
             format!(
-                r#"{{"type":"field","field":{{"name":"heating","kind":"radio","value":"{value}","checked":{checked}}}}}"#
+                r#"{{"type":"field","name":"heating","kind":"radio","value":"{value}","checked":{checked}}}"#
             )
         };
         let pdf = render(&format!("{},{}", radio("Off", true), radio("On", false)));
@@ -983,9 +979,8 @@ mod tests {
 
     #[test]
     fn a_checkbox_exports_its_value() {
-        let checkbox = |extra: &str| {
-            format!(r#"{{"type":"field","field":{{"name":"c","kind":"checkbox"{extra}}}}}"#)
-        };
+        let checkbox =
+            |extra: &str| format!(r#"{{"type":"field","name":"c","kind":"checkbox"{extra}}}"#);
         let pdf = render(&checkbox(r#","checked":true"#));
         assert!(pdf.contains("/V /Yes") && pdf.contains("/AS /Yes"), "{pdf}");
         let pdf = render(&checkbox(""));
@@ -1010,7 +1005,7 @@ mod tests {
     fn a_checkbox_mark_is_a_check_or_a_cross() {
         let on = |mark: &str| {
             let pdf = render(&format!(
-                r#"{{"type":"field","field":{{"name":"c","kind":"checkbox","checked":true{mark}}}}}"#
+                r#"{{"type":"field","name":"c","kind":"checkbox","checked":true{mark}}}"#
             ));
             let stream = pdf.split("stream\n").find(|s| s.contains(" m\n")).unwrap();
             stream.split("endstream").next().unwrap().to_string()
@@ -1032,7 +1027,7 @@ mod tests {
     fn radio_buttons_of_one_value_share_a_state() {
         let radio = |value: &str, checked: bool| {
             format!(
-                r#"{{"type":"field","field":{{"name":"heating","kind":"radio","value":"{value}","checked":{checked}}}}}"#
+                r#"{{"type":"field","name":"heating","kind":"radio","value":"{value}","checked":{checked}}}"#
             )
         };
         let pdf = render(&[radio("Off", false), radio("gas", true), radio("gas", false)].join(","));

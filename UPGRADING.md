@@ -56,6 +56,16 @@ An image's `fit` is `objectFit`, as in CSS, on an `image` node, a `backgroundIma
 ends' `fit` prop, `objectFit` and `objectPosition` style props and `object-*` classes write the
 new shapes.
 
+### Fields, notes and attachments sit on their nodes
+
+A `field`, `note` or `attachment` node takes its properties beside `type`, as an `image` node
+does, instead of in an object of its own:
+`{ "type": "note", "note": { "contents": "Check" } }` is
+`{ "type": "note", "contents": "Check" }`, and `{ "type": "field", "field": { "name": "email",
+"kind": "text" } }` is `{ "type": "field", "name": "email", "kind": "text" }`. A note or an
+attachment in a line of text keeps its object: `{ "note": { … }, "font": …, "size": … }`. The
+front ends write the new shape.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

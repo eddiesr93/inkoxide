@@ -85,7 +85,7 @@ test('tagged writes a structure tree, and pdfUA PDF/UA-1 or -2 or the first thin
       pages: [
         {
           size: { width: 200, height: 200 },
-          children: [{ type: 'field', style: { width: 12, height: 12 }, field }],
+          children: [{ type: 'field', style: { width: 12, height: 12 }, ...field }],
         },
       ],
     });
@@ -121,7 +121,7 @@ test('tagged writes a structure tree, and pdfUA PDF/UA-1 or -2 or the first thin
   assert.ok(ink.renderSync(bare).length > 0);
   assert.throws(
     () => ink.renderSync(bare, { pdfUA: true }),
-    (e) => e.code === 'UA_CONFLICT' && e.path === 'pages[0].children[0].field.label',
+    (e) => e.code === 'UA_CONFLICT' && e.path === 'pages[0].children[0].label',
   );
   assert.throws(
     () => ink.renderSync(doc({ lang: 'en' }), { pdfUA: true }),

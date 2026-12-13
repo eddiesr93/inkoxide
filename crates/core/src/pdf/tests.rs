@@ -156,7 +156,7 @@ fn links_and_widgets_cover_their_transformed_area() {
     let moved = annotation_rects(
         r#"{"type":"box","link":"https://a.example","style":{"width":100,"height":40,"transform":[{"translate":[150,100]}]},
            "children":[{"type":"text","runs":[{"text":"Click","font":"Inter-Regular","size":10,"link":"https://b.example"}]},
-             {"type":"field","style":{"width":100,"height":20},"field":{"name":"t","kind":"text","font":"Inter-Regular"}}]}"#,
+             {"type":"field","style":{"width":100,"height":20},"name":"t","kind":"text","font":"Inter-Regular"}]}"#,
     );
     assert_eq!(moved.len(), 3, "{moved:?}");
     assert_eq!(moved[0], [150.0, 160.0, 250.0, 200.0]);

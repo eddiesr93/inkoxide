@@ -94,10 +94,10 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
             text("Linked heading", r#","role":"h3""#),
             text("Linked text", "")
         ),
-        r#"{"type":"field","field":{"name":"choice","kind":"radio","value":"a","label":"Choice A","checked":true}}"#.into(),
-        r#"{"type":"field","field":{"name":"choice","kind":"radio","value":"b","label":"Choice B"}}"#.into(),
-        r#"{"type":"field","field":{"name":"name","kind":"text","label":"Your name","font":"Inter-Regular"}}"#.into(),
-        r#"{"type":"note","note":{"contents":"A note."}}"#.into(),
+        r#"{"type":"field","name":"choice","kind":"radio","value":"a","label":"Choice A","checked":true}"#.into(),
+        r#"{"type":"field","name":"choice","kind":"radio","value":"b","label":"Choice B"}"#.into(),
+        r#"{"type":"field","name":"name","kind":"text","label":"Your name","font":"Inter-Regular"}"#.into(),
+        r#"{"type":"note","contents":"A note."}"#.into(),
         r#"{"type":"pageBreak"}"#.into(),
         text("The end", r#","id":"end","bookmark":{"title":"The end"}"#),
         text("Back", "").replace(r#""size":10}"#, r##""size":10,"link":"#end"}"##),
@@ -353,27 +353,24 @@ fn a_document_without_what_pdf_ua_requires_is_refused() {
             "pages[0].children[0].alt",
         ),
         (
-            doc(
-                meta,
-                r#"{"type":"field","field":{"name":"a","kind":"checkbox"}}"#,
-            ),
-            "pages[0].children[0].field.label",
+            doc(meta, r#"{"type":"field","name":"a","kind":"checkbox"}"#),
+            "pages[0].children[0].label",
         ),
         (
             doc(
                 meta,
                 r#"{"type":"box","role":"artifact","children":[
-                    {"type":"field","field":{"name":"a","kind":"checkbox"}}]}"#,
+                    {"type":"field","name":"a","kind":"checkbox"}]}"#,
             ),
-            "pages[0].children[0].children[0].field.label",
+            "pages[0].children[0].children[0].label",
         ),
         (
             doc(
                 meta,
                 r#"{"type":"box","break":{"fixed":true},"children":[
-                    {"type":"field","field":{"name":"a","kind":"checkbox"}}]}"#,
+                    {"type":"field","name":"a","kind":"checkbox"}]}"#,
             ),
-            "pages[0].children[0].children[0].field.label",
+            "pages[0].children[0].children[0].label",
         ),
         (
             doc(meta, &run_image("")),
@@ -687,7 +684,7 @@ fn annotations_in_headers_come_in_page_order() {
     let page = r#"{"size":{"width":200,"height":200},
         "header":{"type":"box","children":[
           {"type":"box","link":"https://example.com","style":{"width":20,"height":10},"children":[]},
-          {"type":"note","note":{"contents":"A note."}}]},
+          {"type":"note","contents":"A note."}]},
         "children":[]}"#;
     let doc = format!(r#"{{"version":2,"pages":[{page},{page}]}}"#);
     let pdf = render(doc.as_bytes(), &RenderOptions::default().with_tagged(true)).unwrap();

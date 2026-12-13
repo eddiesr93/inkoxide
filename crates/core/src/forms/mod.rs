@@ -303,9 +303,10 @@ mod tests {
     /// The widget op of `field` (a field object) painted in a 100 × 20
     /// box, and Inter's glyphs for `chars`.
     fn painted(field: &str, chars: &str) -> (FieldOp, Vec<u16>) {
+        let field = &field[1..];
         let json = format!(
             r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
-               "pages":[{{"size":{{"width":200,"height":200}},"children":[{{"type":"field","field":{field}}}]}}]}}"#
+               "pages":[{{"size":{{"width":200,"height":200}},"children":[{{"type":"field",{field}]}}]}}"#
         );
         let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
         let store = crate::test_fixtures::inter();

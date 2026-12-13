@@ -65,16 +65,14 @@
       "children": [
        {
         "type": "note",
-        "note": {
-         "contents": "Reviewed on every page.",
-         "author": "Editor",
-         "color": [
-          0.55,
-          0.8,
-          0.45,
-          1
-         ]
-        }
+        "contents": "Reviewed on every page.",
+        "author": "Editor",
+        "color": [
+         0.55,
+         0.8,
+         0.45,
+         1
+        ]
        }
       ]
      }
@@ -105,10 +103,8 @@
      "children": [
       {
        "type": "note",
-       "note": {
-        "contents": "Check the totals against the ledger.",
-        "author": "Ana"
-       }
+       "contents": "Check the totals against the ledger.",
+       "author": "Ana"
       },
       {
        "type": "box",
@@ -148,17 +144,15 @@
      "children": [
       {
        "type": "note",
-       "note": {
-        "contents": "Open when the document opens.",
-        "author": "Ben",
-        "color": [
-         0.35,
-         0.6,
-         1,
-         1
-        ],
-        "open": true
-       }
+       "contents": "Open when the document opens.",
+       "author": "Ben",
+       "color": [
+        0.35,
+        0.6,
+        1,
+        1
+       ],
+       "open": true
       },
       {
        "type": "box",
@@ -192,15 +186,13 @@
        "right": 24
       }
      },
-     "note": {
-      "contents": "Placed with insets.",
-      "color": [
-       1,
-       0.5,
-       0.4,
-       1
-      ]
-     }
+     "contents": "Placed with insets.",
+     "color": [
+      1,
+      0.5,
+      0.4,
+      1
+     ]
     },
     {
      "type": "pageBreak"
@@ -214,9 +206,7 @@
      "children": [
       {
        "type": "note",
-       "note": {
-        "contents": "The first thing on the second page."
-       }
+       "contents": "The first thing on the second page."
       },
       {
        "type": "box",

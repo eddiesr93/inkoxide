@@ -1341,69 +1341,66 @@ fn widows_orphans_and_page_filters() {
 #[test]
 fn form_fields() {
     let ok = doc(
-        r#"{"type":"field","field":{"name":"a","kind":"text","font":"Inter-Regular","value":"x","maxLength":3}},
-           {"type":"field","field":{"name":"r","kind":"radio","value":"1","checked":true}},
-           {"type":"field","field":{"name":"r","kind":"radio","value":"2"}},
-           {"type":"field","field":{"name":"s","kind":"select","font":"Inter-Regular","options":["x","y"],"value":"y"}},
-           {"type":"field","field":{"name":"c","kind":"checkbox","checked":true}}"#,
+        r#"{"type":"field","name":"a","kind":"text","font":"Inter-Regular","value":"x","maxLength":3},
+           {"type":"field","name":"r","kind":"radio","value":"1","checked":true},
+           {"type":"field","name":"r","kind":"radio","value":"2"},
+           {"type":"field","name":"s","kind":"select","font":"Inter-Regular","options":["x","y"],"value":"y"},
+           {"type":"field","name":"c","kind":"checkbox","checked":true}"#,
     );
     assert_eq!(run(&ok), vec![]);
     let two = doc(
-        r#"{"type":"field","field":{"name":"r","kind":"radio","value":"1","checked":true}},
-           {"type":"field","field":{"name":"q","kind":"radio","value":"1","checked":true}},
-           {"type":"field","field":{"name":"r","kind":"radio","value":"2","checked":true}}"#,
+        r#"{"type":"field","name":"r","kind":"radio","value":"1","checked":true},
+           {"type":"field","name":"q","kind":"radio","value":"1","checked":true},
+           {"type":"field","name":"r","kind":"radio","value":"2","checked":true}"#,
     );
     assert_eq!(
         one(&two),
-        (
-            C::InvalidValue,
-            "pages[0].children[2].field.checked".to_string()
-        )
+        (C::InvalidValue, "pages[0].children[2].checked".to_string())
     );
-    let f = "pages[0].children[0].field";
+    let f = "pages[0].children[0]";
     let cases = [
         (
-            r#"{"type":"field","field":{"name":"a..b","kind":"checkbox"}}"#,
+            r#"{"type":"field","name":"a..b","kind":"checkbox"}"#,
             C::InvalidValue,
             "name",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"text"}}"#,
+            r#"{"type":"field","name":"a","kind":"text"}"#,
             C::MissingField,
             "font",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"text","font":"Nope"}}"#,
+            r#"{"type":"field","name":"a","kind":"text","font":"Nope"}"#,
             C::UnknownFont,
             "font",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"radio"}}"#,
+            r#"{"type":"field","name":"a","kind":"radio"}"#,
             C::MissingField,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"select","font":"Inter-Regular","options":["x"],"value":"z"}}"#,
+            r#"{"type":"field","name":"a","kind":"select","font":"Inter-Regular","options":["x"],"value":"z"}"#,
             C::InvalidValue,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"checkbox","multiline":true}}"#,
+            r#"{"type":"field","name":"a","kind":"checkbox","multiline":true}"#,
             C::InvalidValue,
             "multiline",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"checkbox","value":""}}"#,
+            r#"{"type":"field","name":"a","kind":"checkbox","value":""}"#,
             C::InvalidValue,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"radio","value":"x","mark":"cross"}}"#,
+            r#"{"type":"field","name":"a","kind":"radio","value":"x","mark":"cross"}"#,
             C::InvalidValue,
             "mark",
         ),
         (
-            r#"{"type":"field","field":{"name":"a","kind":"text","font":"Inter-Regular","value":"long","maxLength":2}}"#,
+            r#"{"type":"field","name":"a","kind":"text","font":"Inter-Regular","value":"long","maxLength":2}"#,
             C::OutOfRange,
             "value",
         ),
@@ -1413,7 +1410,7 @@ fn form_fields() {
     }
     let list = |extra: &str| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"l","kind":"list","font":"Inter-Regular","options":["x","y","z"]{extra}}}}}"#
+            r#"{{"type":"field","name":"l","kind":"list","font":"Inter-Regular","options":["x","y","z"]{extra}}}"#
         ))
     };
     for ok in [
@@ -1449,37 +1446,37 @@ fn form_fields() {
     }
     for (node, code, path) in [
         (
-            r#"{"type":"field","field":{"name":"l","kind":"list","font":"Inter-Regular"}}"#,
+            r#"{"type":"field","name":"l","kind":"list","font":"Inter-Regular"}"#,
             C::MissingField,
             "options",
         ),
         (
-            r#"{"type":"field","field":{"name":"l","kind":"list","options":["x"]}}"#,
+            r#"{"type":"field","name":"l","kind":"list","options":["x"]}"#,
             C::MissingField,
             "font",
         ),
         (
-            r#"{"type":"field","field":{"name":"s","kind":"select","font":"Inter-Regular","options":["x"],"multiSelect":true}}"#,
+            r#"{"type":"field","name":"s","kind":"select","font":"Inter-Regular","options":["x"],"multiSelect":true}"#,
             C::InvalidValue,
             "multiSelect",
         ),
         (
-            r#"{"type":"field","field":{"name":"s","kind":"select","font":"Inter-Regular","options":["x"],"value":["x"]}}"#,
+            r#"{"type":"field","name":"s","kind":"select","font":"Inter-Regular","options":["x"],"value":["x"]}"#,
             C::InvalidValue,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"t","kind":"text","font":"Inter-Regular","value":["x"]}}"#,
+            r#"{"type":"field","name":"t","kind":"text","font":"Inter-Regular","value":["x"]}"#,
             C::InvalidValue,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"r","kind":"radio","value":["x"]}}"#,
+            r#"{"type":"field","name":"r","kind":"radio","value":["x"]}"#,
             C::InvalidValue,
             "value",
         ),
         (
-            r#"{"type":"field","field":{"name":"t","kind":"text","font":"Inter-Regular","value":[1]}}"#,
+            r#"{"type":"field","name":"t","kind":"text","font":"Inter-Regular","value":[1]}"#,
             C::InvalidType,
             "value[0]",
         ),
@@ -1488,7 +1485,7 @@ fn form_fields() {
     }
     let text = |format: &str, value: &str| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"t","kind":"text","font":"Inter-Regular","format":{format}{value}}}}}"#
+            r#"{{"type":"field","name":"t","kind":"text","font":"Inter-Regular","format":{format}{value}}}"#
         ))
     };
     for (format, value) in [
@@ -1623,13 +1620,13 @@ fn form_fields() {
     }
     assert_eq!(
         one(&doc(
-            r#"{"type":"field","field":{"name":"s","kind":"select","font":"Inter-Regular","options":["1"],"format":{"type":"zip"}}}"#
+            r#"{"type":"field","name":"s","kind":"select","font":"Inter-Regular","options":["1"],"format":{"type":"zip"}}"#
         )),
         (C::InvalidValue, format!("{f}.format"))
     );
     let select = |options: &[String]| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"s","kind":"select","font":"Inter-Regular","options":{}}}}}"#,
+            r#"{{"type":"field","name":"s","kind":"select","font":"Inter-Regular","options":{}}}"#,
             serde_json::to_string(options).unwrap()
         ))
     };
@@ -1643,29 +1640,24 @@ fn form_fields() {
     );
     let text = |n: usize| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"t","kind":"text","font":"Inter-Regular","value":"{}"}}}}"#,
+            r#"{{"type":"field","name":"t","kind":"text","font":"Inter-Regular","value":"{}"}}"#,
             "é".repeat(n)
         ))
     };
     assert_eq!(run(&text(8000)), vec![]);
     assert_eq!(one(&text(8001)), (C::InvalidValue, format!("{f}.value")));
     let dup = doc(
-        r#"{"type":"field","field":{"name":"a","kind":"checkbox"}},{"type":"field","field":{"name":"a","kind":"checkbox"}}"#,
+        r#"{"type":"field","name":"a","kind":"checkbox"},{"type":"field","name":"a","kind":"checkbox"}"#,
     );
     assert_eq!(
         one(&dup),
-        (
-            C::DuplicateId,
-            "pages[0].children[1].field.name".to_string()
-        )
+        (C::DuplicateId, "pages[0].children[1].name".to_string())
     );
-    let ok = doc(
-        r#"{"type":"field","field":{"name":"a.b","kind":"checkbox"}},
-           {"type":"field","field":{"name":"a.c.d","kind":"checkbox"}},
-           {"type":"field","field":{"name":"a.r","kind":"radio","value":"1"}},
-           {"type":"field","field":{"name":"a.r","kind":"radio","value":"2"}},
-           {"type":"field","field":{"name":"b","kind":"checkbox"}}"#,
-    );
+    let ok = doc(r#"{"type":"field","name":"a.b","kind":"checkbox"},
+           {"type":"field","name":"a.c.d","kind":"checkbox"},
+           {"type":"field","name":"a.r","kind":"radio","value":"1"},
+           {"type":"field","name":"a.r","kind":"radio","value":"2"},
+           {"type":"field","name":"b","kind":"checkbox"}"#);
     assert_eq!(run(&ok), vec![]);
     for pair in [
         r#""a","a.b""#,
@@ -1675,32 +1667,29 @@ fn form_fields() {
     ] {
         let (first, second) = pair.split_once(',').unwrap();
         let dup = doc(&format!(
-            r#"{{"type":"field","field":{{"name":{first},"kind":"checkbox"}}}},{{"type":"field","field":{{"name":{second},"kind":"checkbox"}}}}"#
+            r#"{{"type":"field","name":{first},"kind":"checkbox"}},{{"type":"field","name":{second},"kind":"checkbox"}}"#
         ));
         assert_eq!(
             one(&dup),
-            (
-                C::DuplicateId,
-                "pages[0].children[1].field.name".to_string()
-            ),
+            (C::DuplicateId, "pages[0].children[1].name".to_string()),
             "{pair}"
         );
     }
     let bad = format!("a.{}", "b".repeat(129));
     let errs = run(&doc(&format!(
-        r#"{{"type":"field","field":{{"name":"{bad}","kind":"checkbox"}}}},{{"type":"field","field":{{"name":"a","kind":"checkbox"}}}},{{"type":"field","field":{{"name":"{bad}","kind":"checkbox"}}}}"#
+        r#"{{"type":"field","name":"{bad}","kind":"checkbox"}},{{"type":"field","name":"a","kind":"checkbox"}},{{"type":"field","name":"{bad}","kind":"checkbox"}}"#
     )));
     assert_eq!(
         errs.iter()
             .map(|e| (e.code, e.path.as_str()))
             .collect::<Vec<_>>(),
         [
-            (C::InvalidValue, "pages[0].children[0].field.name"),
-            (C::InvalidValue, "pages[0].children[2].field.name"),
+            (C::InvalidValue, "pages[0].children[0].name"),
+            (C::InvalidValue, "pages[0].children[2].name"),
         ]
     );
     let (code, path) = one(&doc(
-        r#"{"type":"field","link":"https://x.ro","field":{"name":"a","kind":"checkbox"}}"#,
+        r#"{"type":"field","link":"https://x.ro","name":"a","kind":"checkbox"}"#,
     ));
     assert_eq!(
         (code, path.as_str()),
@@ -1709,40 +1698,96 @@ fn form_fields() {
 }
 
 #[test]
-fn notes() {
-    let ok = doc(r#"{"type":"note","note":{"contents":"x"}},
-           {"type":"note","id":"n","style":{"position":"absolute"},"pages":"first","debug":true,
-            "note":{"contents":"y","author":"Ana","color":[0,0.5,1,1],"open":true}},
-           {"type":"table","columns":[{"width":"auto"}],"headerRows":0,"rows":[
-              {"cells":[{"children":[{"type":"note","note":{"contents":"z"}}]}]}]}"#);
+fn payloads_sit_on_their_nodes() {
+    let ok = doc(
+        r#"{"type":"note","contents":"x","id":"n","style":{"margin":{"top":4}}},
+           {"type":"field","kind":"checkbox","name":"c","checked":true,"style":{"width":20}},
+           {"type":"note","style":{"width":10},"open":true,"contents":"y"}"#,
+    );
     assert_eq!(run(&ok), vec![]);
     let n = "pages[0].children[0]";
     for (node, code, path) in [
         (
-            r#"{"type":"note","note":{"contents":""}}"#,
+            r#"{"type":"box","contents":"x"}"#,
+            C::UnknownField,
+            "contents",
+        ),
+        (
+            r#"{"type":"text","runs":[],"name":"a"}"#,
+            C::UnknownField,
+            "name",
+        ),
+        (
+            r#"{"type":"note","contents":"x","file":"a.txt"}"#,
+            C::UnknownField,
+            "file",
+        ),
+        (
+            r#"{"type":"note","contents":"x","zz":1}"#,
+            C::UnknownField,
+            "",
+        ),
+        (
+            r#"{"type":"field","name":"c","kind":"checkbox","checked":"yes"}"#,
+            C::InvalidType,
+            "checked",
+        ),
+        (
+            r#"{"type":"field","name":"f","kind":"text","font":"Inter-Regular","format":{"type":"number","decimals":"x"}}"#,
+            C::InvalidType,
+            "format.decimals",
+        ),
+        (r#"{"type":"field","kind":"text"}"#, C::MissingField, "name"),
+        (
+            r#"{"type":"note","field":{"contents":"x"}}"#,
+            C::UnknownField,
+            "",
+        ),
+        (
+            r#"{"type":"note","contents":"x","contents":"y"}"#,
+            C::ParseError,
+            "",
+        ),
+    ] {
+        let (got, at) = one(&doc(node));
+        let want = match path {
+            "" => n.to_string(),
+            _ => format!("{n}.{path}"),
+        };
+        assert_eq!((got, at), (code, want), "{node}");
+    }
+}
+
+#[test]
+fn notes() {
+    let ok = doc(r#"{"type":"note","contents":"x"},
+           {"type":"note","id":"n","style":{"position":"absolute"},"pages":"first","debug":true,
+            "contents":"y","author":"Ana","color":[0,0.5,1,1],"open":true},
+           {"type":"table","columns":[{"width":"auto"}],"headerRows":0,"rows":[
+              {"cells":[{"children":[{"type":"note","contents":"z"}]}]}]}"#);
+    assert_eq!(run(&ok), vec![]);
+    let n = "pages[0].children[0]";
+    for (node, code, path) in [
+        (
+            r#"{"type":"note","contents":""}"#,
             C::InvalidValue,
-            "note.contents",
+            "contents",
         ),
         (
-            r#"{"type":"note","note":{"contents":"x","color":[2,0,0,1]}}"#,
+            r#"{"type":"note","contents":"x","color":[2,0,0,1]}"#,
             C::OutOfRange,
-            "note.color",
+            "color",
         ),
+        (r#"{"type":"note"}"#, C::MissingField, "contents"),
         (
-            r#"{"type":"note","note":{}}"#,
-            C::MissingField,
-            "note.contents",
-        ),
-        (r#"{"type":"note"}"#, C::MissingField, ""),
-        (
-            r#"{"type":"note","link":"https://x.ro","note":{"contents":"x"}}"#,
+            r#"{"type":"note","link":"https://x.ro","contents":"x"}"#,
             C::UnknownField,
             "link",
         ),
         (
-            r#"{"type":"note","note":{"contents":"x","icon":"Key"}}"#,
+            r#"{"type":"note","contents":"x","icon":"Key"}"#,
             C::InvalidValue,
-            "note.icon",
+            "icon",
         ),
     ] {
         let want = if path.is_empty() {
@@ -1943,7 +1988,7 @@ fn debug_is_a_boolean_on_nodes_with_a_box() {
             {"type":"text","debug":true,"runs":[{"text":"x","font":"Inter-Regular","size":10}]},
             {"type":"image","debug":false,"src":"logo"},
             {"type":"spacer","debug":true},
-            {"type":"field","debug":true,"field":{"name":"a","kind":"checkbox"}},
+            {"type":"field","debug":true,"name":"a","kind":"checkbox"},
             {"type":"table","debug":true,"columns":[{"width":10}],
              "rows":[{"debug":true,"cells":[{"debug":true}]}]}]}"#);
     assert_eq!(run(&ok), []);
@@ -2210,7 +2255,7 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
         r#"{"type":"image","src":"photo"}"#,
         r#"{"type":"image","src":"opaque-text"}"#,
         r#"{"type":"box","backgroundImage":{"src":"photo"},"style":{"width":10,"height":10}}"#,
-        r#"{"type":"field","field":{"name":"a","kind":"checkbox","color":[0,0,0,0.5]}}"#,
+        r#"{"type":"field","name":"a","kind":"checkbox","color":[0,0,0,0.5]}"#,
         r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10,"image":{"src":"photo"}}]}"#,
     ] {
         render_1b(&doc(child)).unwrap_or_else(|e| panic!("{child}: {e}"));
@@ -2449,7 +2494,7 @@ fn background_images_are_checked_like_images() {
 fn choice_options_spelling_and_alignment_are_checked_per_kind() {
     let field = |f: &str| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"f","font":"Inter-Regular",{f}}}}}"#
+            r#"{{"type":"field","name":"f","font":"Inter-Regular",{f}}}"#
         ))
     };
     for f in [
@@ -2470,36 +2515,31 @@ fn choice_options_spelling_and_alignment_are_checked_per_kind() {
     ] {
         assert_eq!(
             one(&field(f)),
-            (
-                C::InvalidValue,
-                format!("pages[0].children[0].field.{path}")
-            ),
+            (C::InvalidValue, format!("pages[0].children[0].{path}")),
             "{f}"
         );
     }
     let (code, path) = one(&doc(
-        r#"{"type":"field","field":{"name":"c","kind":"checkbox","align":"center"}}"#,
+        r#"{"type":"field","name":"c","kind":"checkbox","align":"center"}"#,
     ));
     assert_eq!(
         (code, path.as_str()),
-        (C::InvalidValue, "pages[0].children[0].field.align")
+        (C::InvalidValue, "pages[0].children[0].align")
     );
     let (code, path) = one(&field(
         r#""kind":"select","options":["a"],"edit":true,"value":"☃""#,
     ));
     assert_eq!(
         (code, path.as_str()),
-        (C::InvalidValue, "pages[0].children[0].field.value")
+        (C::InvalidValue, "pages[0].children[0].value")
     );
     assert_eq!(
         run(&doc(
-            r#"{"type":"note","note":{"contents":"x","icon":"newParagraph"}}"#
+            r#"{"type":"note","contents":"x","icon":"newParagraph"}"#
         )),
         vec![]
     );
-    let (code, _) = one(&doc(
-        r#"{"type":"note","note":{"contents":"x","icon":"star"}}"#,
-    ));
+    let (code, _) = one(&doc(r#"{"type":"note","contents":"x","icon":"star"}"#));
     assert_eq!(code, C::InvalidValue);
 }
 
@@ -2512,7 +2552,7 @@ fn form_fields_need_a_font_with_outlines() {
     let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"},{"id":"Emoji","family":"Emoji"}],
         "pages":[{"size":{"width":100,"height":100},"children":[
           {"type":"text","runs":[{"text":"😀","font":"Emoji","size":10}]},
-          {"type":"field","field":{"name":"a","kind":"text","font":"Emoji"}}]}]}"#;
+          {"type":"field","name":"a","kind":"text","font":"Emoji"}]}]}"#;
     let errs = validate(
         doc.as_bytes(),
         InputFormat::Json,
@@ -2520,10 +2560,7 @@ fn form_fields_need_a_font_with_outlines() {
         &ImageStore::new(),
     );
     let found: Vec<_> = errs.iter().map(|e| (e.code, e.path.as_str())).collect();
-    assert_eq!(
-        found,
-        [(C::InvalidValue, "pages[0].children[1].field.font")]
-    );
+    assert_eq!(found, [(C::InvalidValue, "pages[0].children[1].font")]);
 }
 
 /// A field is drawn with its own font only: what it shows must have
@@ -2532,10 +2569,10 @@ fn form_fields_need_a_font_with_outlines() {
 fn form_fields_show_only_characters_their_font_has() {
     let field = |extra: &str| {
         doc(&format!(
-            r#"{{"type":"field","field":{{"name":"a","font":"Inter-Regular",{extra}}}}}"#
+            r#"{{"type":"field","name":"a","font":"Inter-Regular",{extra}}}"#
         ))
     };
-    let f = "pages[0].children[0].field";
+    let f = "pages[0].children[0]";
     for (extra, at) in [
         (r#""kind":"text","value":"日本 ok""#, "value"),
         (
@@ -2572,8 +2609,8 @@ fn form_field_fonts_are_checked_through_their_source() {
         .unwrap();
     let doc = r#"{"version":2,"fonts":[{"id":"ui","family":"UI","source":"Inter-Regular"},{"id":"pic","family":"Pic","source":"Emoji"}],
         "pages":[{"size":{"width":100,"height":100},"children":[
-          {"type":"field","field":{"name":"a","kind":"text","font":"ui","value":"日本"}},
-          {"type":"field","field":{"name":"b","kind":"text","font":"pic"}}]}]}"#;
+          {"type":"field","name":"a","kind":"text","font":"ui","value":"日本"},
+          {"type":"field","name":"b","kind":"text","font":"pic"}]}]}"#;
     let errs = validate(
         doc.as_bytes(),
         InputFormat::Json,
@@ -2584,8 +2621,8 @@ fn form_field_fonts_are_checked_through_their_source() {
     assert_eq!(
         found,
         [
-            (C::InvalidValue, "pages[0].children[0].field.value"),
-            (C::InvalidValue, "pages[0].children[1].field.font"),
+            (C::InvalidValue, "pages[0].children[0].value"),
+            (C::InvalidValue, "pages[0].children[1].font"),
         ]
     );
 }
@@ -3292,11 +3329,11 @@ fn integers_may_be_written_as_floats() {
 fn field_options_are_not_empty() {
     for kind in ["text", "checkbox", "select", "list"] {
         let child = format!(
-            r#"{{"type":"field","field":{{"name":"f","kind":"{kind}","font":"Inter-Regular","options":[]}}}}"#
+            r#"{{"type":"field","name":"f","kind":"{kind}","font":"Inter-Regular","options":[]}}"#
         );
         assert_eq!(
             one(&doc(&child)),
-            (C::InvalidValue, "pages[0].children[0].field.options".into()),
+            (C::InvalidValue, "pages[0].children[0].options".into()),
             "{kind}"
         );
     }

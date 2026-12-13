@@ -1,5 +1,6 @@
 import type {
   EdgesNumber,
+  Attachment,
   AttachmentDecl,
   AttachmentNode,
   BackgroundImage,
@@ -12,6 +13,7 @@ import type {
   ImageNode,
   InlineImage,
   Meta,
+  Note,
   NoteNode,
   PageFilter,
   PageSpec,
@@ -1464,44 +1466,44 @@ class Builder {
     if (typeof p.name !== 'string' || p.name === '') {
       this.fail(inst, '<Field> needs a name.', { kind: 'props' });
     }
-    const field: FieldNode['field'] = { name: this.fieldPrefix + p.name, kind: p.kind };
+    const node: FieldNode = { type: 'field', name: this.fieldPrefix + p.name, kind: p.kind };
     switch (p.kind) {
       case 'text':
-        if (p.value !== undefined) field.value = p.value;
-        if (p.multiline) field.multiline = true;
-        if (p.password) field.password = true;
-        if (p.maxLength !== undefined) field.maxLength = p.maxLength;
+        if (p.value !== undefined) node.value = p.value;
+        if (p.multiline) node.multiline = true;
+        if (p.password) node.password = true;
+        if (p.maxLength !== undefined) node.maxLength = p.maxLength;
         if (p.format !== undefined)
-          field.format = textFieldFormat(p.format, (m, init) => this.fail(inst, m, init));
-        if (p.noSpell) field.noSpell = true;
-        if (p.align !== undefined) field.align = p.align;
+          node.format = textFieldFormat(p.format, (m, init) => this.fail(inst, m, init));
+        if (p.noSpell) node.noSpell = true;
+        if (p.align !== undefined) node.align = p.align;
         break;
       case 'checkbox':
-        if (p.checked) field.checked = true;
-        if (p.value !== undefined) field.value = p.value;
-        if (p.mark !== undefined) field.mark = p.mark;
+        if (p.checked) node.checked = true;
+        if (p.value !== undefined) node.value = p.value;
+        if (p.mark !== undefined) node.mark = p.mark;
         break;
       case 'radio':
-        field.value = p.value;
-        if (p.checked) field.checked = true;
+        node.value = p.value;
+        if (p.checked) node.checked = true;
         break;
       case 'select':
       case 'list':
-        field.options = (p.options ?? p.select) as [string, ...string[]];
-        if (p.sort) field.sort = true;
-        if (p.align !== undefined) field.align = p.align;
+        node.options = (p.options ?? p.select) as [string, ...string[]];
+        if (p.sort) node.sort = true;
+        if (p.align !== undefined) node.align = p.align;
         if (p.kind === 'select') {
-          if (p.edit) field.edit = true;
-          if (p.noSpell) field.noSpell = true;
+          if (p.edit) node.edit = true;
+          if (p.noSpell) node.noSpell = true;
         } else {
-          if (p.multiSelect) field.multiSelect = true;
+          if (p.multiSelect) node.multiSelect = true;
           if (Array.isArray(p.value) && !p.multiSelect) {
             this.fail(inst, '<List value={[…]}>: several selected options need multiSelect.', {
               kind: 'props',
             });
           }
         }
-        if (p.value !== undefined) field.value = p.value;
+        if (p.value !== undefined) node.value = p.value;
         break;
       default:
         this.fail(
@@ -1512,13 +1514,12 @@ class Builder {
           },
         );
     }
-    if (p.readOnly) field.readOnly = true;
-    if (p.required) field.required = true;
-    if (typeof p.label === 'string') field.label = p.label;
-    if (p.kind === 'text' || p.kind === 'select' || p.kind === 'list') field.font = this.font(ctx, inst);
-    if (ctx.fontSize !== 10) field.size = ctx.fontSize;
-    if (!sameColor(ctx.color, [0, 0, 0, 1])) field.color = ctx.color;
-    const node: FieldNode = { type: 'field', field };
+    if (p.readOnly) node.readOnly = true;
+    if (p.required) node.required = true;
+    if (typeof p.label === 'string') node.label = p.label;
+    if (p.kind === 'text' || p.kind === 'select' || p.kind === 'list') node.font = this.font(ctx, inst);
+    if (ctx.fontSize !== 10) node.size = ctx.fontSize;
+    if (!sameColor(ctx.color, [0, 0, 0, 1])) node.color = ctx.color;
     const style = boxStyle(own, ctx.color);
     if (style) node.style = style;
     this.flowProps(node, inst);
@@ -1556,15 +1557,12 @@ class Builder {
 
   /** A `<Note>`: its text children are its contents, and its background colour its colour. */
   private note(inst: Instance, ctx: TextCtx): NoteNode {
-    return this.iconNode(inst, ctx, (color) => ({ type: 'note', note: this.noteOf(inst, color) }));
+    return this.iconNode(inst, ctx, (color) => ({ type: 'note', ...this.noteOf(inst, color) }));
   }
 
   /** An `<Attachment>`: an icon that takes no room, at the top-left corner of its box. */
   private attachment(inst: Instance, ctx: TextCtx): AttachmentNode {
-    return this.iconNode(inst, ctx, (color) => ({
-      type: 'attachment',
-      attachment: this.attachmentOf(inst, color),
-    }));
+    return this.iconNode(inst, ctx, (color) => ({ type: 'attachment', ...this.attachmentOf(inst, color) }));
   }
 
   /** The node `make` gives an icon, with its background colour; its box takes the rest of its style. */
@@ -1608,15 +1606,15 @@ class Builder {
   }
 
   /** What an `<Attachment>` holds: `file`, `icon`, its text children and `color`. */
-  private attachmentOf(inst: Instance, color: SchemaColor | undefined): AttachmentNode['attachment'] {
+  private attachmentOf(inst: Instance, color: SchemaColor | undefined): Attachment {
     const p = inst.props;
     if (typeof p.file !== 'string' || p.file === '') {
       this.fail(inst, '<Attachment> needs file: the name of a file in <Document attachments>.', {
         kind: 'props',
       });
     }
-    const out: AttachmentNode['attachment'] = { file: p.file };
-    if (typeof p.icon === 'string') out.icon = p.icon as AttachmentNode['attachment']['icon'];
+    const out: Attachment = { file: p.file };
+    if (typeof p.icon === 'string') out.icon = p.icon as Attachment['icon'];
     const contents = inst.children.map((c) => (c.kind === 'text' ? c.text : '')).join('');
     if (contents !== '') out.contents = contents;
     if (color) out.color = color;
@@ -1624,16 +1622,16 @@ class Builder {
   }
 
   /** What a `<Note>` holds: its text children, `author`, `open`, and `color`. */
-  private noteOf(inst: Instance, color: SchemaColor | undefined): NoteNode['note'] {
+  private noteOf(inst: Instance, color: SchemaColor | undefined): Note {
     const contents = inst.children.map((c) => (c.kind === 'text' ? c.text : '')).join('');
     if (contents === '') {
       this.fail(inst, '<Note> needs text: <Note>Check the totals</Note>.', { kind: 'props' });
     }
     const p = inst.props;
-    const note: NoteNode['note'] = { contents };
+    const note: Note = { contents };
     if (typeof p.author === 'string') note.author = p.author;
     if (p.open) note.open = true;
-    if (typeof p.icon === 'string') note.icon = p.icon as NoteNode['note']['icon'];
+    if (typeof p.icon === 'string') note.icon = p.icon as Note['icon'];
     if (color) note.color = color;
     return note;
   }

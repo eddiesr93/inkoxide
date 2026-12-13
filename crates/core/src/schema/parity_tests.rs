@@ -158,23 +158,18 @@ fn structs_match_schema() {
     );
     check(
         &s,
-        Some("Field"),
-        &node(r#"{"type":"field","field":{@"name":"n","kind":"text"}}"#),
-    );
-    check(
-        &s,
         Some("FieldFormat"),
-        &node(r#"{"type":"field","field":{"name":"n","kind":"text","format":{@"type":"zip"}}}"#),
+        &node(r#"{"type":"field","name":"n","kind":"text","format":{@"type":"zip"}}"#),
     );
     check(
         &s,
         Some("Note"),
-        &node(r#"{"type":"note","note":{@"contents":"n"}}"#),
+        &node(r#"{"type":"text","runs":[{"font":"f","size":1,"note":{@"contents":"n"}}]}"#),
     );
     check(
         &s,
         Some("Attachment"),
-        &node(r#"{"type":"attachment","attachment":{@"file":"a"}}"#),
+        &node(r#"{"type":"text","runs":[{"font":"f","size":1,"attachment":{@"file":"a"}}]}"#),
     );
     check(
         &s,
@@ -212,7 +207,14 @@ fn structs_match_schema() {
     ] {
         want.extend(schema_props(&s, Some(d)));
     }
-    let got = struct_fields(&node(r#"{@"type":"box"}"#));
+    let mut got = struct_fields(&node(r#"{@"type":"box"}"#));
+    for payload in ["FieldNode", "NoteNode", "AttachmentNode"] {
+        got.extend(
+            schema_props(&s, Some(payload))
+                .into_iter()
+                .filter(|k| super::de::is_payload_key(k)),
+        );
+    }
     assert_eq!(got, want, "node property mismatch");
 }
 
@@ -411,23 +413,21 @@ fn named_bounds_match_schema() {
     let field = |f: &str| {
         doc(
             "",
-            &format!(r#"{{"type":"field","field":{{"name":"n","kind":"checkbox"{f}}}}}"#),
+            &format!(r#"{{"type":"field","name":"n","kind":"checkbox"{f}}}"#),
         )
     };
     let chars = |n: f64| "x".repeat(n as usize);
     let format = |f: &str| {
         doc(
             font,
-            &format!(
-                r#"{{"type":"field","field":{{"name":"n","kind":"text","font":"f","format":{{{f}}}}}}}"#
-            ),
+            &format!(r#"{{"type":"field","name":"n","kind":"text","font":"f","format":{{{f}}}}}"#),
         )
     };
     let select = |options: &[String]| {
         doc(
             font,
             &format!(
-                r#"{{"type":"field","field":{{"name":"n","kind":"select","font":"f","options":{}}}}}"#,
+                r#"{{"type":"field","name":"n","kind":"select","font":"f","options":{}}}"#,
                 serde_json::to_string(options).unwrap()
             ),
         )
@@ -505,7 +505,7 @@ fn named_bounds_match_schema() {
             "fonts[0].stretchRange".into(),
         ),
         (
-            "/$defs/Field/properties/name/maxLength",
+            "/$defs/FieldNode/properties/name/maxLength",
             MAX_FIELD_NAME as f64,
             Box::new(|n| {
                 let name: String = (0..n as usize)
@@ -513,47 +513,47 @@ fn named_bounds_match_schema() {
                     .collect();
                 doc(
                     "",
-                    &format!(r#"{{"type":"field","field":{{"name":"{name}","kind":"checkbox"}}}}"#),
+                    &format!(r#"{{"type":"field","name":"{name}","kind":"checkbox"}}"#),
                 )
             }),
             MAX_FIELD_NAME as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.name".into(),
+            "pages[0].children[0].name".into(),
         ),
         (
-            "/$defs/Field/properties/options/maxItems",
+            "/$defs/FieldNode/properties/options/maxItems",
             MAX_FIELD_OPTIONS as f64,
             Box::new(|n| select(&vec!["o".to_string(); n as usize])),
             MAX_FIELD_OPTIONS as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.options".into(),
+            "pages[0].children[0].options".into(),
         ),
         (
-            "/$defs/Field/properties/options/items/maxLength",
+            "/$defs/FieldNode/properties/options/items/maxLength",
             MAX_FIELD_OPTION_LEN as f64,
             Box::new(|n| select(&[chars(n)])),
             MAX_FIELD_OPTION_LEN as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.options[0]".into(),
+            "pages[0].children[0].options[0]".into(),
         ),
         (
-            "/$defs/Field/properties/value/oneOf/0/maxLength",
+            "/$defs/FieldNode/properties/value/oneOf/0/maxLength",
             MAX_FIELD_VALUE as f64,
             Box::new(|n| {
                 doc(
                     font,
                     &format!(
-                        r#"{{"type":"field","field":{{"name":"n","kind":"text","font":"f","value":"{}"}}}}"#,
+                        r#"{{"type":"field","name":"n","kind":"text","font":"f","value":"{}"}}"#,
                         chars(n)
                     ),
                 )
             }),
             MAX_FIELD_VALUE as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.value".into(),
+            "pages[0].children[0].value".into(),
         ),
         (
-            "/$defs/Field/properties/value/oneOf/1/maxItems",
+            "/$defs/FieldNode/properties/value/oneOf/1/maxItems",
             MAX_FIELD_OPTIONS as f64,
             Box::new(|n| {
                 let options: Vec<String> = (0..(n as usize).min(MAX_FIELD_OPTIONS))
@@ -565,7 +565,7 @@ fn named_bounds_match_schema() {
                 doc(
                     font,
                     &format!(
-                        r#"{{"type":"field","field":{{"name":"n","kind":"list","multiSelect":true,"font":"f","options":{},"value":{}}}}}"#,
+                        r#"{{"type":"field","name":"n","kind":"list","multiSelect":true,"font":"f","options":{},"value":{}}}"#,
                         serde_json::to_string(&options).unwrap(),
                         serde_json::to_string(&values).unwrap()
                     ),
@@ -573,7 +573,7 @@ fn named_bounds_match_schema() {
             }),
             MAX_FIELD_OPTIONS as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.value".into(),
+            "pages[0].children[0].value".into(),
         ),
         (
             "/$defs/FieldFormat/properties/decimals/maximum",
@@ -581,7 +581,7 @@ fn named_bounds_match_schema() {
             Box::new(|v| format(&format!(r#""type":"number","decimals":{v}"#))),
             f64::from(MAX_DECIMALS) + 1.0,
             "OUT_OF_RANGE",
-            "pages[0].children[0].field.format.decimals".into(),
+            "pages[0].children[0].format.decimals".into(),
         ),
         (
             "/$defs/FieldFormat/properties/currency/maxLength",
@@ -589,7 +589,7 @@ fn named_bounds_match_schema() {
             Box::new(|n| format(&format!(r#""type":"number","currency":"{}""#, chars(n)))),
             MAX_CURRENCY as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.format.currency".into(),
+            "pages[0].children[0].format.currency".into(),
         ),
         (
             "/$defs/FieldFormat/properties/pattern/maxLength",
@@ -602,7 +602,7 @@ fn named_bounds_match_schema() {
             }),
             MAX_PATTERN as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].field.format.pattern".into(),
+            "pages[0].children[0].format.pattern".into(),
         ),
         (
             "/$defs/Note/properties/contents/maxLength",
@@ -610,12 +610,12 @@ fn named_bounds_match_schema() {
             Box::new(|n| {
                 doc(
                     "",
-                    &format!(r#"{{"type":"note","note":{{"contents":"{}"}}}}"#, chars(n)),
+                    &format!(r#"{{"type":"note","contents":"{}"}}"#, chars(n)),
                 )
             }),
             MAX_NOTE as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].note.contents".into(),
+            "pages[0].children[0].contents".into(),
         ),
         (
             "/$defs/Note/properties/author/maxLength",
@@ -624,14 +624,14 @@ fn named_bounds_match_schema() {
                 doc(
                     "",
                     &format!(
-                        r#"{{"type":"note","note":{{"contents":"c","author":"{}"}}}}"#,
+                        r#"{{"type":"note","contents":"c","author":"{}"}}"#,
                         chars(n)
                     ),
                 )
             }),
             MAX_NOTE_AUTHOR as f64 + 1.0,
             "INVALID_VALUE",
-            "pages[0].children[0].note.author".into(),
+            "pages[0].children[0].author".into(),
         ),
         (
             "/$defs/TextRun/properties/size/maximum",
@@ -647,12 +647,12 @@ fn named_bounds_match_schema() {
             format!("{run}.size"),
         ),
         (
-            "/$defs/Field/properties/size/maximum",
+            "/$defs/FieldNode/properties/size/maximum",
             f64::from(MAX_FONT_SIZE),
             Box::new(|v| field(&format!(r#","size":{v}"#))),
             f64::from(MAX_FONT_SIZE) + 0.5,
             "OUT_OF_RANGE",
-            "pages[0].children[0].field.size".into(),
+            "pages[0].children[0].size".into(),
         ),
         (
             "/$defs/Bookmark/properties/title/maxLength",
@@ -995,7 +995,7 @@ fn field_name_parts_match_schema() {
     use crate::validate::rules::{MAX_FIELD_PARTS, MAX_FIELD_PART_LEN};
     let s = schema();
     let pattern = s
-        .pointer("/$defs/Field/properties/name/pattern")
+        .pointer("/$defs/FieldNode/properties/name/pattern")
         .and_then(serde_json::Value::as_str)
         .unwrap();
     assert_eq!(
@@ -1007,10 +1007,10 @@ fn field_name_parts_match_schema() {
     );
     let doc = |name: &str| {
         format!(
-            r#"{{"version":2,"pages":[{{{PAGE},"children":[{{"type":"field","field":{{"name":"{name}","kind":"checkbox"}}}}]}}]}}"#
+            r#"{{"version":2,"pages":[{{{PAGE},"children":[{{"type":"field","name":"{name}","kind":"checkbox"}}]}}]}}"#
         )
     };
-    let path = "pages[0].children[0].field.name";
+    let path = "pages[0].children[0].name";
     let part = "p".repeat(MAX_FIELD_PART_LEN);
     let parts = |n: usize| vec!["p"; n].join(".");
     for ok in [part.clone(), format!("a.{part}"), parts(MAX_FIELD_PARTS)] {
@@ -1038,7 +1038,7 @@ fn integer_bounds_match_schema() {
     let u32_max = i64::from(u32::MAX);
     for pointer in [
         "/$defs/Style/properties/maxLines/maximum",
-        "/$defs/Field/properties/maxLength/maximum",
+        "/$defs/FieldNode/properties/maxLength/maximum",
         "/$defs/TableCell/properties/colSpan/maximum",
         "/$defs/TableCell/properties/rowSpan/maximum",
         "/$defs/TableNode/properties/headerRows/maximum",
@@ -1078,10 +1078,8 @@ fn integer_bounds_match_schema() {
         (text(r#""orphans":-1"#), format!("{p}.style.orphans")),
         (text(r#""widows":70000"#), format!("{p}.style.widows")),
         (
-            format!(
-                r#"{{"type":"field","field":{{"name":"n","kind":"text","font":"f","maxLength":{past}}}}}"#
-            ),
-            format!("{p}.field.maxLength"),
+            format!(r#"{{"type":"field","name":"n","kind":"text","font":"f","maxLength":{past}}}"#),
+            format!("{p}.maxLength"),
         ),
         (
             table(&format!(r#""colSpan":{past}"#)),
@@ -1212,7 +1210,7 @@ fn attachment_bounds_match_schema() {
     };
     let icon = move |name: &str, contents: &str| {
         format!(
-            r#"{{"version":2,"attachments":[{}],"pages":[{{{PAGE},"children":[{{"type":"attachment","attachment":{{"file":"{name}"{contents}}}}}]}}]}}"#,
+            r#"{{"version":2,"attachments":[{}],"pages":[{{{PAGE},"children":[{{"type":"attachment","file":"{name}"{contents}}}]}}]}}"#,
             file(name, "")
         )
     };
@@ -1234,7 +1232,7 @@ fn attachment_bounds_match_schema() {
             MAX_NOTE,
             Box::new(move |n| icon("f", &format!(r#","contents":"{}""#, "c".repeat(n)))),
             "INVALID_VALUE",
-            "pages[0].children[0].attachment.contents",
+            "pages[0].children[0].contents",
         ),
         (
             "/$defs/Attachment/properties/file/maxLength",

@@ -83,7 +83,7 @@ impl Checker<'_> {
         if let NodeKind::Field(f) = &node.kind {
             if f.label.is_none() {
                 self.lacks(
-                    "field.label",
+                    "label",
                     "PDF/UA requires a label on a form field: what it is for".into(),
                 );
             }

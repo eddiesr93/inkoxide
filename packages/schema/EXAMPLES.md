@@ -702,11 +702,10 @@ One A4 page with a 1-inch margin and one line of text. `version`,
               "children": [
                 {
                   "type": "note",
-                  "note": {
-                    "contents": "Attach a receipt for every item over EUR 50.",
-                    "author": "Finance",
-                    "open": false
-                  }
+                  "contents": "Attach a receipt for every item over EUR 50.",
+                  "author": "Finance",
+                  "open": false
+                
                 }
               ]
             }
@@ -733,14 +732,13 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                       "left": [0.7, 0.72, 0.78, 1]
                     }
                   },
-                  "field": {
-                    "name": "claimant.name",
-                    "kind": "text",
-                    "value": "Aoife Byrne",
-                    "font": "Inter-Regular",
-                    "size": 10,
-                    "required": true
-                  }
+                  "name": "claimant.name",
+                  "kind": "text",
+                  "value": "Aoife Byrne",
+                  "font": "Inter-Regular",
+                  "size": 10,
+                  "required": true
+                
                 }
               ]
             },
@@ -761,14 +759,13 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                       "left": [0.7, 0.72, 0.78, 1]
                     }
                   },
-                  "field": {
-                    "name": "claimant.date",
-                    "kind": "text",
-                    "value": "2026-10-12",
-                    "font": "Inter-Regular",
-                    "size": 10,
-                    "format": {"type": "date", "pattern": "d mmmm yyyy"}
-                  }
+                  "name": "claimant.date",
+                  "kind": "text",
+                  "value": "2026-10-12",
+                  "font": "Inter-Regular",
+                  "size": 10,
+                  "format": {"type": "date", "pattern": "d mmmm yyyy"}
+                
                 }
               ]
             },
@@ -789,14 +786,13 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                       "left": [0.7, 0.72, 0.78, 1]
                     }
                   },
-                  "field": {
-                    "name": "claimant.amount",
-                    "kind": "text",
-                    "value": "1284.5",
-                    "font": "Inter-Regular",
-                    "size": 10,
-                    "format": {"type": "number", "decimals": 2, "currency": "€ ", "negative": "parens"}
-                  }
+                  "name": "claimant.amount",
+                  "kind": "text",
+                  "value": "1284.5",
+                  "font": "Inter-Regular",
+                  "size": 10,
+                  "format": {"type": "number", "decimals": 2, "currency": "€ ", "negative": "parens"}
+                
                 }
               ]
             }
@@ -823,14 +819,13 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                       "left": [0.7, 0.72, 0.78, 1]
                     }
                   },
-                  "field": {
-                    "name": "department",
-                    "kind": "select",
-                    "options": ["Engineering", "Sales", "Operations", "Finance"],
-                    "value": "Sales",
-                    "font": "Inter-Regular",
-                    "size": 10
-                  }
+                  "name": "department",
+                  "kind": "select",
+                  "options": ["Engineering", "Sales", "Operations", "Finance"],
+                  "value": "Sales",
+                  "font": "Inter-Regular",
+                  "size": 10
+                
                 }
               ]
             },
@@ -853,15 +848,14 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                       "left": [0.7, 0.72, 0.78, 1]
                     }
                   },
-                  "field": {
-                    "name": "categories",
-                    "kind": "list",
-                    "options": ["Travel", "Meals", "Lodging", "Equipment"],
-                    "value": ["Travel", "Lodging"],
-                    "multiSelect": true,
-                    "font": "Inter-Regular",
-                    "size": 10
-                  }
+                  "name": "categories",
+                  "kind": "list",
+                  "options": ["Travel", "Meals", "Lodging", "Equipment"],
+                  "value": ["Travel", "Lodging"],
+                  "multiSelect": true,
+                  "font": "Inter-Regular",
+                  "size": 10
+                
                 }
               ]
             }
@@ -883,7 +877,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                   "left": [0.7, 0.72, 0.78, 1]
                 }
               },
-              "field": {"name": "refund", "kind": "radio", "value": "bank", "checked": true, "size": 10}
+              "name": "refund", "kind": "radio", "value": "bank", "checked": true, "size": 10
             },
             {
               "type": "text",
@@ -901,7 +895,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                   "left": [0.7, 0.72, 0.78, 1]
                 }
               },
-              "field": {"name": "refund", "kind": "radio", "value": "card", "size": 10}
+              "name": "refund", "kind": "radio", "value": "card", "size": 10
             },
             {
               "type": "text",
@@ -924,7 +918,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
                   "left": [0.7, 0.72, 0.78, 1]
                 }
               },
-              "field": {"name": "confirm", "kind": "checkbox", "required": true, "size": 10}
+              "name": "confirm", "kind": "checkbox", "required": true, "size": 10
             },
             {
               "type": "text",

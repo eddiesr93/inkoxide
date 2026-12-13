@@ -365,9 +365,10 @@ pub struct Break {
 
 /// A node of the document tree. Built from the flat [`de::RawNode`] so that
 /// field errors keep precise paths (serde's internally tagged enums buffer
-/// their content and lose both the path and some speed).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "de::RawNode")]
+/// their content and lose both the path and some speed); the keys of a
+/// field's, note's or attachment's payload, which sit on the node beside
+/// its own, are read apart.
+#[derive(Debug, Clone)]
 pub struct Node {
     pub id: Option<String>,
     pub style: NodeStyle,

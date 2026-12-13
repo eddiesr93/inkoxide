@@ -465,7 +465,7 @@ fn svg_text_maps_to_unicode() {
 /// their characters too, though layout never shaped them.
 #[test]
 fn form_field_glyphs_map_to_unicode() {
-    let field = |field: &str| format!(r#"{{"type":"field","field":{field}}}"#);
+    let field = |field: &str| format!(r#"{{"type":"field",{}"#, &field[1..]);
     let doc = format!(
         r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
            "pages":[{{"size":{{"width":300,"height":300}},"children":[{},{}]}}]}}"#,

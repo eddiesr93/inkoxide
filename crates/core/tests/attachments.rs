@@ -47,9 +47,9 @@ fn doc(meta: &str) -> String {
           {{"name":"Grüße.txt","data":"{inline}","relationship":"supplement"}}
         ],
         "pages":[{{"size":{{"width":300,"height":300}},
-          "header":{{"type":"attachment","attachment":{{"file":"notes.txt","icon":"paperclip"}}}},
+          "header":{{"type":"attachment","file":"notes.txt","icon":"paperclip"}},
           "children":[
-            {{"type":"attachment","attachment":{{"file":"factur-x.xml","icon":"graph","contents":"The XML"}}}},
+            {{"type":"attachment","file":"factur-x.xml","icon":"graph","contents":"The XML"}},
             {{"type":"text","runs":[{{"text":"See ","font":"Inter-Regular","size":12}},
               {{"attachment":{{"file":"Grüße.txt","icon":"tag","color":[1,0,0,1]}},"font":"Inter-Regular","size":12}}]}},
             {{"type":"pageBreak"}},
@@ -221,10 +221,10 @@ const NO_FILES: &str = r#"{"version":2,"meta":{"title":"No files","lang":"en"},
     "pages":[{"size":{"width":300,"height":300},
       "header":{"type":"text","runs":[{"text":"Header","font":"Inter-Regular","size":9}]},
       "children":[
-        {"type":"note","note":{"contents":"A note"}},
+        {"type":"note","contents":"A note"},
         {"type":"text","runs":[{"text":"A link","font":"Inter-Regular","size":12,"link":"https://example.com"},
           {"note":{"contents":"Inline"},"font":"Inter-Regular","size":12}]},
-        {"type":"field","field":{"name":"f","kind":"text","value":"Zoë","font":"Inter-Regular","size":10},
+        {"type":"field","name":"f","kind":"text","value":"Zoë","font":"Inter-Regular","size":10,
           "style":{"width":100,"height":20}}
       ]}]}"#;
 
@@ -355,10 +355,10 @@ fn bad_declarations_and_icons_are_reported_at_their_paths() {
         .collect()
     };
     let one = |code: &str, path: &str| vec![(code.to_string(), path.to_string())];
-    let icon = r#"{"type":"attachment","attachment":{"file":"missing.txt"}}"#;
+    let icon = r#"{"type":"attachment","file":"missing.txt"}"#;
     assert_eq!(
         codes("", icon),
-        one("UNKNOWN_ATTACHMENT", "pages[0].children[0].attachment.file")
+        one("UNKNOWN_ATTACHMENT", "pages[0].children[0].file")
     );
     for (decl, code, path) in [
         (

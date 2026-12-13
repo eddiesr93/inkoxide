@@ -709,13 +709,11 @@
        1
       ]
      },
-     "field": {
-      "name": "full_name",
-      "kind": "text",
-      "value": "Chloë Dubois-Müller",
-      "font": "Inter-Regular",
-      "size": 11
-     }
+     "name": "full_name",
+     "kind": "text",
+     "value": "Chloë Dubois-Müller",
+     "font": "Inter-Regular",
+     "size": 11
     },
     {
      "type": "text",
@@ -788,18 +786,16 @@
        1
       ]
      },
-     "field": {
-      "name": "country",
-      "kind": "select",
-      "options": [
-       "France",
-       "Germany",
-       "Italy"
-      ],
-      "value": "France",
-      "font": "Inter-Regular",
-      "size": 11
-     }
+     "name": "country",
+     "kind": "select",
+     "options": [
+      "France",
+      "Germany",
+      "Italy"
+     ],
+     "value": "France",
+     "font": "Inter-Regular",
+     "size": 11
     },
     {
      "type": "text",
@@ -882,12 +878,10 @@
         "width": 12,
         "height": 12
        },
-       "field": {
-        "name": "request",
-        "kind": "radio",
-        "value": "new",
-        "checked": true
-       }
+       "name": "request",
+       "kind": "radio",
+       "value": "new",
+       "checked": true
       },
       {
        "type": "text",
@@ -950,11 +944,9 @@
         "width": 12,
         "height": 12
        },
-       "field": {
-        "name": "request",
-        "kind": "radio",
-        "value": "renewal"
-       }
+       "name": "request",
+       "kind": "radio",
+       "value": "renewal"
       },
       {
        "type": "text",
@@ -1017,11 +1009,9 @@
         "width": 12,
         "height": 12
        },
-       "field": {
-        "name": "consent",
-        "kind": "checkbox",
-        "checked": true
-       }
+       "name": "consent",
+       "kind": "checkbox",
+       "checked": true
       },
       {
        "type": "text",
