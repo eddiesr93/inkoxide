@@ -147,7 +147,7 @@ describe('paint styles', () => {
     );
     const [a, b, c, d, e] = (body(r) as BoxNode[]).map((n) => n.style);
     expect(a?.borderStyle).toBe('dashed');
-    expect(a?.borderColor?.top).toEqual(parseColor('red'));
+    expect(a?.borderColor).toMatchObject({ top: parseColor('red') });
     expect(b?.borderStyle).toBe('dashed');
     expect(c?.borderRadius).toBe(8);
     expect(d?.borderRadius).toBe(8);
@@ -861,7 +861,7 @@ describe('page filters, sizes and per-page content', () => {
     });
     expect(first<TextNode>(r).pages).toBe('first');
     expect(r.document.pages[0].size).toEqual({ width: 1190.55, height: 841.89 });
-    expect(r.document.pages[0].margin?.top).toBeCloseTo(42.52, 2);
+    expect((r.document.pages[0].margin as { top: number }).top).toBeCloseTo(42.52, 2);
     const custom = tree(null, { page: { size: { width: '210mm', height: '297mm' } } });
     expect(custom.document.pages[0].size.width).toBeCloseTo(595.28, 2);
   });

@@ -5,8 +5,9 @@
 //! `validate` turns into a structured [`crate::ValidationError`].
 
 use std::fmt;
+use std::marker::PhantomData;
 
-use serde::de::{self, Deserializer, Visitor};
+use serde::de::{self, Deserializer, IntoDeserializer, Visitor};
 use serde::Deserialize;
 
 use super::{
@@ -839,6 +840,7 @@ pub struct RawNode {
     #[serde(rename = "break")]
     brk: Option<Break>,
     link: Option<Box<str>>,
+    #[serde(default, deserialize_with = "opt_boxed_edges")]
     link_slop: Option<Box<Edges<f32>>>,
     bookmark: Option<Box<Bookmark>>,
     pages: Option<Box<PageFilter>>,
@@ -1117,6 +1119,7 @@ num_or_str_visitor!(
 
 /// A colour as the schema takes it: `[r, g, b, a]` in [0, 1], or a CSS
 /// colour string ([`css_color`]).
+#[derive(Clone)]
 pub(crate) struct CssColor(pub(crate) super::Color);
 
 impl<'de> Deserialize<'de> for CssColor {
@@ -1255,4 +1258,94 @@ fn css_number(s: &str) -> Option<f32> {
         return None;
     }
     s.parse::<f32>().ok().filter(|v| v.is_finite())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sides<T> {
+    top: Option<T>,
+    right: Option<T>,
+    bottom: Option<T>,
+    left: Option<T>,
+}
+
+impl<'de, T: Deserialize<'de> + Clone> Deserialize<'de> for OptEdges<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(PhantomData<T>);
+        impl<T: Clone> V<T> {
+            fn all(v: T) -> OptEdges<T> {
+                OptEdges {
+                    top: Some(v.clone()),
+                    right: Some(v.clone()),
+                    bottom: Some(v.clone()),
+                    left: Some(v),
+                }
+            }
+        }
+        impl<'de, T: Deserialize<'de> + Clone> Visitor<'de> for V<T> {
+            type Value = OptEdges<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("one value for every side, or an object of top, right, bottom and left")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<OptEdges<T>, A::Error> {
+                let s = Sides::<T>::deserialize(de::value::MapAccessDeserializer::new(map))?;
+                Ok(OptEdges {
+                    top: s.top,
+                    right: s.right,
+                    bottom: s.bottom,
+                    left: s.left,
+                })
+            }
+            fn visit_f64<E: de::Error>(self, v: f64) -> Result<OptEdges<T>, E> {
+                T::deserialize(v.into_deserializer()).map(Self::all)
+            }
+            fn visit_i64<E: de::Error>(self, v: i64) -> Result<OptEdges<T>, E> {
+                T::deserialize(v.into_deserializer()).map(Self::all)
+            }
+            fn visit_u64<E: de::Error>(self, v: u64) -> Result<OptEdges<T>, E> {
+                T::deserialize(v.into_deserializer()).map(Self::all)
+            }
+            fn visit_bool<E: de::Error>(self, v: bool) -> Result<OptEdges<T>, E> {
+                T::deserialize(v.into_deserializer()).map(Self::all)
+            }
+            fn visit_str<E: de::Error>(self, v: &str) -> Result<OptEdges<T>, E> {
+                T::deserialize(de::value::StrDeserializer::<E>::new(v)).map(Self::all)
+            }
+            fn visit_seq<A: de::SeqAccess<'de>>(self, seq: A) -> Result<OptEdges<T>, A::Error> {
+                T::deserialize(de::value::SeqAccessDeserializer::new(seq)).map(Self::all)
+            }
+        }
+        d.deserialize_any(V(PhantomData))
+    }
+}
+
+/// [`Edges`] read as an [`OptEdges`], an unset side its default.
+pub(crate) fn edges<'de, D, T>(d: D) -> Result<Edges<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Clone + Default,
+{
+    let e = OptEdges::<T>::deserialize(d)?;
+    Ok(Edges {
+        top: e.top.unwrap_or_default(),
+        right: e.right.unwrap_or_default(),
+        bottom: e.bottom.unwrap_or_default(),
+        left: e.left.unwrap_or_default(),
+    })
+}
+
+/// Optional, boxed [`edges`].
+pub(crate) fn opt_boxed_edges<'de, D, T>(d: D) -> Result<Option<Box<Edges<T>>>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Clone + Default,
+{
+    Ok(Option::<OptEdges<T>>::deserialize(d)?.map(|e| {
+        Box::new(Edges {
+            top: e.top.unwrap_or_default(),
+            right: e.right.unwrap_or_default(),
+            bottom: e.bottom.unwrap_or_default(),
+            left: e.left.unwrap_or_default(),
+        })
+    }))
 }

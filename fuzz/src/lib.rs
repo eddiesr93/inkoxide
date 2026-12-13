@@ -1204,6 +1204,9 @@ fn css_color(s: &mut Src) -> Value {
 }
 
 fn edges(s: &mut Src, f: fn(&mut Src) -> Value) -> Value {
+    if s.chance(48) {
+        return f(s);
+    }
     let mut m = Map::new();
     for k in ["top", "right", "bottom", "left"] {
         if s.chance(150) {

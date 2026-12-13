@@ -36,6 +36,12 @@ A row's `minHeight` and `backgroundColor` move into its `style`:
 `{ "style": { "minHeight": 20, "backgroundColor": "#f3f4f6" }, "cells": […] }`. They are the
 only keys a row's style takes; the rest of a box's style goes on its cells.
 
+### Edges take one value for every side
+
+`padding`, `margin`, `inset`, `borderWidth`, `borderColor` and a page's `margin` take one value
+for every side, as `borderStyle` did: `"padding": 8` is `{ "top": 8, "right": 8, "bottom": 8,
+"left": 8 }`. Objects of sides read as before, so documents need no change for this.
+
 ### A table cell aligns its content with its own `verticalAlign`
 
 A cell's `verticalAlign` moves out of its `style` onto the cell, beside `colSpan`:
