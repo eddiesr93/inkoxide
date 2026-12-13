@@ -201,7 +201,7 @@ fn leaders_repeated_on_every_page_are_counted() {
     let fixed = |pages: &str| {
         format!(
             r#"{{"type":"text","break":{{"fixed":true}},{pages}
-                "runs":[{{"leader":"........","font":"Inter-Regular","size":1}}]}}"#
+                "runs":[{{"kind":"leader","pattern":"........","font":"Inter-Regular","size":1}}]}}"#
         )
     };
     repeated_past_the_limit("leaders", &fixed(""), &fixed(r#""pages":"first","#));
@@ -212,7 +212,7 @@ fn leaders_repeated_on_every_page_are_counted() {
 #[test]
 fn bookmark_titles_repeated_on_every_page_are_counted() {
     let header = |runs: usize| {
-        let run = r#"{"bookmarkTitle":1,"font":"Inter-Regular","size":1}"#;
+        let run = r#"{"kind":"bookmarkTitle","level":1,"font":"Inter-Regular","size":1}"#;
         format!(
             r#"{{"type":"text","runs":[{}]}}"#,
             vec![run; runs].join(",")
@@ -246,7 +246,7 @@ fn bookmark_titles_repeated_on_every_page_are_counted() {
 fn runaway_leaders_are_an_error() {
     let lines = |n: usize, size: f32, width: u32| {
         let line = format!(
-            r#"{{"type":"text","runs":[{{"leader":"........","font":"Inter-Regular","size":{size}}}]}}"#
+            r#"{{"type":"text","runs":[{{"kind":"leader","pattern":"........","font":"Inter-Regular","size":{size}}}]}}"#
         );
         format!(
             r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
@@ -354,7 +354,7 @@ fn image_text_repeated_on_every_page_is_counted() {
     };
     let alt = "é".repeat(1000);
     let image =
-        format!(r#"{{"font":"Inter-Regular","size":10,"image":{{"src":"dot","alt":"{alt}"}}}}"#);
+        format!(r#"{{"font":"Inter-Regular","size":10,"kind":"image","src":"dot","alt":"{alt}"}}"#);
     let inline = |pages: &str| {
         let runs = [image.as_str(); 100].join(",");
         format!(r#"{{"type":"text","break":{{"fixed":true}},{pages}"runs":[{runs}]}}"#)

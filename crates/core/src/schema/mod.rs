@@ -889,22 +889,21 @@ pub enum Placeholder {
     TotalPages,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+/// A run of a text node, as layout reads it. Written with a `kind` (see
+/// [`de::RawRun`]); its `font`, `size` and `color` default to its text
+/// node's.
+#[derive(Debug, Clone)]
 pub struct TextRun {
     pub text: Option<String>,
     pub font: String,
     /// The font it draws with when not `font`'s own instance: a variant
     /// (`FontSet::variant`) that SVG text asks for.
-    #[serde(skip)]
     pub(crate) font_key: Option<u16>,
     pub size: f32,
-    #[serde(default, deserialize_with = "de::opt_color")]
     pub color: Option<Color>,
     pub letter_spacing: Option<f32>,
     pub decoration: Option<Decoration>,
     /// Decoration colour; default the run colour.
-    #[serde(default, deserialize_with = "de::opt_color")]
     pub decoration_color: Option<Color>,
     /// Decoration thickness in points; default from the font.
     pub decoration_thickness: Option<f32>,
@@ -914,7 +913,6 @@ pub struct TextRun {
     pub page_of: Option<String>,
     /// The level of the bookmarks whose title it shows, in place of text:
     /// the last one of that level that starts on the page or before it.
-    #[serde(default, deserialize_with = "de::opt_int")]
     pub bookmark_title: Option<u8>,
     /// The characters it fills the free room of its line with, repeated,
     /// in place of text: the dots between an entry and its page number.
@@ -923,14 +921,12 @@ pub struct TextRun {
     pub link: Option<String>,
     /// How far the link's clickable area reaches past the run's part of
     /// each line, in points per side (boxed: rare).
-    #[serde(default, deserialize_with = "de::opt_boxed_edges")]
     pub link_slop: Option<Box<Edges<f32>>>,
     /// Overrides the paragraph's `hyphenate` for this run's words.
     pub hyphenate: Option<bool>,
     /// Where the run sits on its line; default its baseline on the line's.
     pub vertical_align: Option<RunAlign>,
     /// OpenType features to turn on or off, in the order written.
-    #[serde(default, deserialize_with = "de::font_features")]
     pub font_features: Option<Box<[FontFeature]>>,
     /// An image in the line, in place of text (boxed: rare).
     pub image: Option<Box<RunImage>>,

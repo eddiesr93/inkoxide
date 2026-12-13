@@ -66,10 +66,7 @@ fn all_fixtures_render() {
 /// The fixtures PDF/A-1b rejects, because they need transparency, and the
 /// path of the first thing that does.
 const NOT_PDF_A_1B: &[(&str, &str)] = &[
-    (
-        "text-inline-images",
-        "pages[0].children[0].runs[1].image.src",
-    ),
+    ("text-inline-images", "pages[0].children[0].runs[1].src"),
     ("emoji-images", "emojiImages.❤\u{FE0F}"),
     ("emoji-colr", "pages[0].children[3].runs[1].color"),
     (

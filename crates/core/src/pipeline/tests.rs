@@ -46,7 +46,7 @@ fn n_of_m(
     let run = |r: &str| format!(r#"{{{r},"font":"{font}","size":10{extra}}}"#);
     let number = |placeholder: &str, n: Option<u32>| match n {
         Some(n) => run(&format!(r#""text":"{n}""#)),
-        None => run(&format!(r#""placeholder":"{placeholder}""#)),
+        None => run(&format!(r#""kind":"{placeholder}""#)),
     };
     format!(
         r#"{{"type":"text","style":{{{style}}},"runs":[{},{},{},{}]}}"#,
@@ -871,7 +871,7 @@ fn repeated_flow_text_shows_each_page_s_numbers() {
 
 /// A run that shows the page of the node with id `id`.
 fn page_of(id: &str) -> String {
-    format!(r#"{{"pageOf":"{id}","font":"Inter-Regular","size":10}}"#)
+    format!(r#"{{"kind":"pageNumber","of":"{id}","font":"Inter-Regular","size":10}}"#)
 }
 
 /// A text with `runs` and the node properties `extra`.
@@ -959,7 +959,7 @@ fn repeated_text_shows_the_page_of_a_node() {
 /// The ops of each page of a document whose store holds image `logo`.
 /// A run that shows the title of the current bookmark of level `level`.
 fn title_of(level: u8, font: &str) -> String {
-    format!(r#"{{"bookmarkTitle":{level},"font":"{font}","size":10}}"#)
+    format!(r#"{{"kind":"bookmarkTitle","level":{level},"font":"{font}","size":10}}"#)
 }
 
 /// A box that takes a page, with the node properties `extra`.
@@ -1046,7 +1046,7 @@ fn a_bookmark_title_takes_its_own_width_and_fonts() {
     let text = text_node(
         r#","style":{"textAlign":"right"}"#,
         &[
-            r#"{"placeholder":"pageNumber","font":"Inter-Regular","size":10}"#.to_string(),
+            r#"{"kind":"pageNumber","font":"Inter-Regular","size":10}"#.to_string(),
             word(" "),
             title_of(1, "Inter-Regular"),
         ],
@@ -1087,7 +1087,7 @@ fn an_overlay_shows_the_title_of_the_current_bookmark() {
 
 /// A leader run with the pattern `pattern`.
 fn leader(pattern: &str) -> String {
-    format!(r#"{{"leader":"{pattern}","font":"Inter-Regular","size":10}}"#)
+    format!(r#"{{"kind":"leader","pattern":"{pattern}","font":"Inter-Regular","size":10}}"#)
 }
 
 /// A page of the text nodes `texts` in a box `width` wide.
@@ -1620,8 +1620,8 @@ fn inline_images_are_painted_in_their_line_with_their_alternative_text() {
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"text","style":{{"lineHeight":1}},"runs":[
               {{"text":"ab","font":"Inter-Regular","size":10}},
-              {{"font":"Inter-Regular","size":10,"image":{{"src":"logo","height":16,"alt":"Logo"}}}},
-              {{"font":"Inter-Regular","size":10,"image":{{"src":"logo","width":4}},"verticalAlign":"top"}}]}}]}}]}}"#
+              {{"font":"Inter-Regular","size":10,"kind":"image","src":"logo","height":16,"alt":"Logo"}},
+              {{"font":"Inter-Regular","size":10,"kind":"image","src":"logo","width":4,"verticalAlign":"top"}}]}}]}}]}}"#
     );
     let pages = ops_with_logo(&json);
     let ops = &pages[0];
@@ -1666,7 +1666,7 @@ fn inline_images_follow_the_visual_order_of_right_to_left_text() {
                 "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
                 {{"type":"text","style":{{"direction":"{direction}"}},"runs":[
                   {{"text":"{}","font":"Hebrew","size":10}},
-                  {{"font":"Hebrew","size":10,"image":{{"src":"logo","height":8}}}},
+                  {{"font":"Hebrew","size":10,"kind":"image","src":"logo","height":8}},
                   {{"text":"{}","font":"Hebrew","size":10}}]}}]}}]}}"#,
             words[0], words[1]
         );
@@ -1774,8 +1774,8 @@ fn debug_outlines_box_inline_images_where_they_are_drawn() {
             "pages":[{{"size":{{"width":{W},"height":{H}}},"children":[
             {{"type":"text","debug":true,"style":{{"lineHeight":1}},"runs":[
               {{"text":"ab","font":"Inter-Regular","size":10}},
-              {{"font":"Inter-Regular","size":10,"image":{{"src":"logo","height":30}}}},
-              {{"font":"Inter-Regular","size":10,"image":{{"src":"logo","width":4}},"verticalAlign":"top"}}]}}]}}]}}"#
+              {{"font":"Inter-Regular","size":10,"kind":"image","src":"logo","height":30}},
+              {{"font":"Inter-Regular","size":10,"kind":"image","src":"logo","width":4,"verticalAlign":"top"}}]}}]}}]}}"#
     );
     let pages = ops_with_logo(&json);
     let ops = &pages[0];
@@ -1869,7 +1869,7 @@ fn text_beside_a_float_is_painted_beside_it_and_the_float_over_backgrounds() {
 
 #[test]
 fn inline_images_beside_a_float_sit_in_its_line_boxes() {
-    let image = r#"{"font":"Inter-Regular","size":10,"image":{"src":"logo","height":12}}"#;
+    let image = r#"{"font":"Inter-Regular","size":10,"kind":"image","src":"logo","height":12}"#;
     let runs = [image; 12].join(r#",{"text":" word ","font":"Inter-Regular","size":10},"#);
     let json = format!(
         r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],

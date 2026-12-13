@@ -32,7 +32,12 @@
   of every physical page (y = 0), the footer with its bottom edge on the
   bottom of the page. Use their padding to inset them and size the page
   margins so the flow does not overlap them.
-- **Placeholders.** A run with `placeholder: "pageNumber" | "totalPages"`
+- **Runs.** A run is text, or by its `kind` something in place of text:
+  `pageNumber`, `totalPages`, `bookmarkTitle`, `leader`, `image`, `note`
+  or `attachment`. It takes its `font`, `size` and `color` from its text
+  node when it sets none; a note's or an attachment's `color` is its
+  icon's.
+- **Page numbers.** A run of kind `pageNumber` or `totalPages`
   is filled in after pagination, and the text wraps and aligns at the
   width of the digits. A header, a footer or an overlay is laid out with
   each page's numbers. Flow text is laid out with the numbers of the page
@@ -40,14 +45,14 @@
   painted on several pages (in a fixed node or a table's header rows)
   reserves the width of `999` in the run's font for each page's digits; a
   longer number can overflow that space.
-- **Page references.** A run with `pageOf: "id"` shows the number of the
+- **Page references.** A `pageNumber` run with `of: "id"` shows the number of the
   page the node with that `id` starts on, as an entry of a table of
-  contents does, and is laid out like a placeholder: at the width of its
+  contents does, and is laid out like a page number: at the width of its
   digits, with the flow paginated again when the numbers move it, and at
   the width of `999` in flow text painted on several pages. The `id` is
   one a `#id` link could name; any other is `UNKNOWN_ANCHOR`. A node
   painted on several pages counts on the first of them.
-- **Leaders.** A run with `leader: ". "` fills the room its line has
+- **Leaders.** A `leader` run with `pattern: ". "` fills the room its line has
   left with the pattern repeated: the dots between an entry of a table
   of contents and its page number. It takes no room when the
   lines are broken, and it stays on the line of what follows it. When
@@ -97,7 +102,7 @@
 | `STYLE_NOT_APPLICABLE` | Style property set on a node type it does not apply to |
 | `INVALID_TABLE` | Inconsistent table structure (spans, columns, header rows) |
 | `INVALID_NODE` | Node type not allowed here (e.g. `pageBreak` in a header) |
-| `UNKNOWN_ANCHOR` | A `#id` link or a run's `pageOf` names no displayed node `id` in the page body, flow or overlays (ids in headers, footers and under `display: none` are not destinations) |
+| `UNKNOWN_ANCHOR` | A `#id` link or a `pageNumber` run's `of` names no displayed node `id` in the page body, flow or overlays (ids in headers, footers and under `display: none` are not destinations) |
 | `PDFA_CONFLICT` | The document uses something the PDF/A level does not allow: at any level, a page side under 3 points (at the page's `size`); under PDF/A-1b, transparency (a colour with alpha below 1, `opacity` below 1, `debug`, an image, inline image, emoji image or background image with partial alpha (unless the render option `flattenAlpha` draws it on white; binary alpha is a stencil mask), an SVG drawn with opacity, a mask, a blend mode, an isolated group or a clip path other than one path, or a colour glyph that needs transparency: a bitmap with partial alpha or a layer with an opacity); under PDF/A-1b, 2b and 2a, `attachments` (at `attachments[0]`). A render reports it at the first such use, and so does validation given the render's options, but for colour glyphs: a render checks those once the text is shaped, after the rest, and names one only when nothing else conflicts |
 | `UA_CONFLICT` | With the render option `pdfUA`: the document lacks something PDF/UA requires (`meta.title`, `meta.lang`, `alt` on an image or a `figure` box, `label` on a field, headings that go down one level at a time from `h1`, a `listItem` inside a `list`, a `listBody` inside a `listItem` and a `tocItem` inside a `toc`; with `pdfUA: '2'`, no `#id` link to decoration, a `fixed` or `artifact` node, and no bookmark on it). A render reports it at the first such thing, and so does validation given the render's options |
 
@@ -455,36 +460,126 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 
 ### TextRun
 
+A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.
+
+Type: [`TextRunText`](#textruntext) or [`TextRunPageNumber`](#textrunpagenumber) or [`TextRunTotalPages`](#textruntotalpages) or [`TextRunBookmarkTitle`](#textrunbookmarktitle) or [`TextRunLeader`](#textrunleader) or [`TextRunImage`](#textrunimage) or [`TextRunNote`](#textrunnote) or [`TextRunAttachment`](#textrunattachment)
+
+### TextRunText
+
+Text: a run with `kind` `"text"`, or without a `kind`.
+
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `text` | `string` |  | Required unless `placeholder`, `pageOf`, `bookmarkTitle`, `leader`, `image`, `note` or `attachment` is set; forbidden when one is. |
-| `font` | [`Id`](#id) | yes |  |
-| `size` | `number` | yes | > 0, ≤ 1000 |
-| `color` | [`Color`](#color) |  |  |
+| `kind` | `"text"` |  |  |
+| `text` | `string` | yes | The run's text. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
 | `letterSpacing` | [`Points`](#points) |  |  |
 | `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
 | `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
 | `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
 | `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
-| `placeholder` | `"pageNumber"` \| `"totalPages"` |  | The physical number of the page the run is painted on (`pageNumber`), or the document's page count (`totalPages`), in place of text. |
-| `pageOf` | [`Id`](#id) |  | The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out like a `placeholder`: as three digits first, then again with the number, a few times at most. |
-| `bookmarkTitle` | `integer` |  | ≥ 1, ≤ 32; A bookmark level: the run shows the title of the last bookmark of that level that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child. |
-| `leader` | `string` |  | min length 1, max length 8; A pattern, such as `. `: the run fills the room its line has left with the pattern repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed. |
 | `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
 | `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
 | `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
 | `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
 | `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
-| `image` | [`InlineImage`](#inlineimage) |  |  |
-| `note` | [`Note`](#note) |  | A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it. |
-| `attachment` | [`Attachment`](#attachment) |  | An attachment's icon in the line, in place of text, as a `note` is: it takes no room, and its icon hangs from the top of the line where the run is. |
 
-### InlineImage
+### TextRunPageNumber
+
+A page number in place of text. Without `of`, the physical number of the page the run is painted on; with `of`, the number of the page a node starts on, as a table of contents shows it.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"pageNumber"` | yes |  |
+| `of` | [`Id`](#id) |  | The id of a node of the page body (as a `#id` link's target): the run shows the number of the page that node starts on, in place of text, as a table of contents does. Laid out as three digits first, then again with the number, a few times at most. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunTotalPages
+
+The document's page count, in place of text.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"totalPages"` | yes |  |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunBookmarkTitle
+
+The run shows the title of the last bookmark of level `level` that starts on the page it is painted on or on an earlier one, in place of text, as a running header shows the current chapter. It shows nothing before the first such bookmark, and after a bookmark of a lower level (a new chapter has no section until its first). Only in a header, a footer or a fixed, absolutely positioned page child.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"bookmarkTitle"` | yes |  |
+| `level` | `integer` | yes | ≥ 1, ≤ 32; The bookmark level, from 1 to 32. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunLeader
+
+The run fills the room its line has left with `pattern` repeated, in place of text, as the dots between an entry of a table of contents and its page number. It takes no room when the lines are broken and stays on the line of what follows it; the patterns are whole, on a grid from the right edge of the line, so the leaders of several lines line up. Several leaders on a line share the room. The characters are drawn in the run's font, unshaped; control characters are not allowed.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"leader"` | yes |  |
+| `pattern` | `string` | yes | min length 1, max length 8; What it repeats, such as `. `: 1 to 8 characters. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunImage
 
 An image in a line of text, as wide as `width` and as high as `height`, in points. With one of them, the other follows the image's aspect ratio; with neither, it is as high as the run's `size` (1em). The run's `font` and `size` still set the line's strut, and its `verticalAlign` places the image.
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
+| `kind` | `"image"` | yes |  |
 | `src` | [`ImageSrc`](#imagesrc) |  |  |
 | `data` | [`ImageBytes`](#imagebytes) |  |  |
 | `width` | `number` |  | > 0, ≤ 1000000 |
@@ -492,6 +587,68 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 | `objectFit` | [`ObjectFit`](#objectfit) |  |  |
 | `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunNote
+
+A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"note"` | yes |  |
+| `contents` | `string` | yes | min length 1, max length 8000; The text of the note. |
+| `author` | `string` |  | max length 256; Who wrote it; viewers show it as the note's title. |
+| `open` | `boolean` |  | default `false`; Whether viewers show the text when the document opens. |
+| `icon` | `"note"` \| `"comment"` \| `"key"` \| `"help"` \| `"newParagraph"` \| `"paragraph"` \| `"insert"` |  | default `"note"`; The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1]. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
+
+### TextRunAttachment
+
+An attachment's icon in the line, in place of text, as a note is: it takes no room, and its icon hangs from the top of the line where the run is.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `kind` | `"attachment"` | yes |  |
+| `file` | `string` | yes | min length 1, max length 255; The `name` of a file in `attachments`. |
+| `icon` | `"pushPin"` \| `"paperclip"` \| `"graph"` \| `"tag"` |  | default `"pushPin"`; The icon: a push pin, a paper clip, a bar chart or a tag. |
+| `contents` | `string` |  | min length 1, max length 8000; The text viewers show for the icon; default the file's `description`, else its name. |
+| `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
+| `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
+| `color` | [`Color`](#color) |  | The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]. |
+| `letterSpacing` | [`Points`](#points) |  |  |
+| `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
+| `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
+| `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
+| `decorationStyle` | `"solid"` \| `"double"` \| `"dotted"` \| `"dashed"` \| `"wavy"` |  | default `"solid"` |
+| `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
+| `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
+| `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
 
 ### ColumnSpec
 
@@ -568,6 +725,9 @@ What a row's style sets: the rest of a box's style goes on its cells.
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
 | `role` | [`Role`](#role) |  |  |
+| `font` | [`Id`](#id) |  | The font of the runs that set none: a declared font id. |
+| `size` | `number` |  | > 0, ≤ 1000; The font size, in points, of the runs that set none. |
+| `color` | [`Color`](#color) |  | The text colour of the runs that set none; a note's or an attachment's icon keeps its own. |
 | `runs` | array of [`TextRun`](#textrun) | yes |  |
 
 ### ImageNode
@@ -729,16 +889,6 @@ A text annotation: a sticky-note icon that opens its text in the viewer. It take
 | `open` | `boolean` |  | default `false`; Whether viewers show the text when the document opens. |
 | `icon` | `"note"` \| `"comment"` \| `"key"` \| `"help"` \| `"newParagraph"` \| `"paragraph"` \| `"insert"` |  | default `"note"`; The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret. |
 
-### Note
-
-| Property | Type | Required | Notes |
-|---|---|---|---|
-| `contents` | `string` | yes | min length 1, max length 8000; The text of the note. |
-| `author` | `string` |  | max length 256; Who wrote it; viewers show it as the note's title. |
-| `color` | [`Color`](#color) |  | The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1]. |
-| `open` | `boolean` |  | default `false`; Whether viewers show the text when the document opens. |
-| `icon` | `"note"` \| `"comment"` \| `"key"` \| `"help"` \| `"newParagraph"` \| `"paragraph"` \| `"insert"` |  | default `"note"`; The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret. |
-
 ### AttachmentNode
 
 An icon that opens a file of `attachments` (a file attachment annotation). It takes no space, and sits as a note does: at the top-left corner of its box, inside the page, on the page where the box starts, 20 pt square at any zoom. In a header, a footer or a fixed element it is on every page, each icon opening the one file.
@@ -751,15 +901,6 @@ An icon that opens a file of `attachments` (a file attachment annotation). It ta
 | `break` | [`Break`](#break) |  |  |
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
-| `file` | `string` | yes | min length 1, max length 255; The `name` of a file in `attachments`. |
-| `icon` | `"pushPin"` \| `"paperclip"` \| `"graph"` \| `"tag"` |  | default `"pushPin"`; The icon: a push pin, a paper clip, a bar chart or a tag. |
-| `color` | [`Color`](#color) |  | The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]. |
-| `contents` | `string` |  | min length 1, max length 8000; The text viewers show for the icon; default the file's `description`, else its name. |
-
-### Attachment
-
-| Property | Type | Required | Notes |
-|---|---|---|---|
 | `file` | `string` | yes | min length 1, max length 255; The `name` of a file in `attachments`. |
 | `icon` | `"pushPin"` \| `"paperclip"` \| `"graph"` \| `"tag"` |  | default `"pushPin"`; The icon: a push pin, a paper clip, a bar chart or a tag. |
 | `color` | [`Color`](#color) |  | The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]. |
@@ -810,6 +951,6 @@ Type: [`TrackSize`](#tracksize) or `{repeat, tracks}` (`repeat`: `integer` (≥ 
 
 ### PageFilter
 
-Pages that show the node, by physical page number (as the `pageNumber` placeholder). The node keeps its place in the layout on every page; it is only painted on the matching ones.
+Pages that show the node, by physical page number (as a `pageNumber` run shows it). The node keeps its place in the layout on every page; it is only painted on the matching ones.
 
 Type: `"first"` \| `"last"` \| `"notFirst"` \| `"notLast"` \| `"odd"` \| `"even"` or array of `integer` (each ≥ -2147483648, ≤ 2147483647, ≠ 0) (min items 1)

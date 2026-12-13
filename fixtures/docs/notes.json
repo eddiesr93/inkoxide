@@ -246,10 +246,9 @@
        "size": 10
       },
       {
-       "note": {
-        "contents": "In the line, after the word it is about.",
-        "author": "Editor"
-       },
+       "kind": "note",
+       "contents": "In the line, after the word it is about.",
+       "author": "Editor",
        "font": "Inter-Regular",
        "size": 10
       }

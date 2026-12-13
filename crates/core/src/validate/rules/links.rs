@@ -72,10 +72,10 @@ impl Checker<'_> {
         }
     }
 
-    /// A run's `pageOf`: the id of a node that lands on a page.
+    /// A `pageNumber` run's `of`: the id of a node that lands on a page.
     pub(super) fn page_of(&mut self, id: &str) {
         if self.anchor(id).is_none() {
-            self.unknown_anchor("pageOf", id);
+            self.unknown_anchor("of", id);
         }
     }
 

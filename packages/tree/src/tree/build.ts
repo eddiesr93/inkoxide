@@ -1,6 +1,5 @@
 import type {
   EdgesNumber,
-  Attachment,
   AttachmentDecl,
   AttachmentNode,
   BackgroundImage,
@@ -11,9 +10,7 @@ import type {
   FieldNode,
   FontDecl,
   ImageNode,
-  InlineImage,
   Meta,
-  Note,
   NoteNode,
   PageFilter,
   PageSpec,
@@ -24,8 +21,24 @@ import type {
   TableRow,
   TextNode,
   TextRun,
+  TextRunBookmarkTitle,
+  TextRunImage,
+  TextRunLeader,
+  TextRunPageNumber,
+  TextRunTotalPages,
 } from '@inkoxide/schema';
 import { round, SVG_ONLY, type FlatStyle, type Units } from '@inkoxide/style';
+
+/** What a note holds, as a `note` node or run takes it. */
+type Note = Pick<NoteNode, 'contents' | 'author' | 'color' | 'open' | 'icon'>;
+/** What an attachment's icon holds, as an `attachment` node or run takes it. */
+type Attachment = Pick<AttachmentNode, 'file' | 'icon' | 'color' | 'contents'>;
+/** What a run shows in place of text. */
+type Shows =
+  | Pick<TextRunPageNumber, 'kind' | 'of'>
+  | Pick<TextRunTotalPages, 'kind'>
+  | Pick<TextRunLeader, 'kind' | 'pattern'>
+  | Pick<TextRunBookmarkTitle, 'kind' | 'level'>;
 
 import { type DrawingFont, Painter } from '../canvas.ts';
 import {
@@ -1120,18 +1133,21 @@ class Builder {
         case HOST.TotalPages:
           this.noProps(n);
           this.push(out, undefined, ctx, n, undefined, {
-            placeholder: n.type === HOST.PageNumber ? 'pageNumber' : 'totalPages',
+            kind: n.type === HOST.PageNumber ? 'pageNumber' : 'totalPages',
           });
           break;
         case HOST.PageRef:
-          this.push(out, undefined, ctx, n, undefined, { pageOf: this.pageOf(n) });
+          this.push(out, undefined, ctx, n, undefined, { kind: 'pageNumber', of: this.pageOf(n) });
           break;
         case HOST.Leader:
-          this.push(out, undefined, ctx, n, undefined, { leader: this.leaderPattern(n) });
+          this.push(out, undefined, ctx, n, undefined, { kind: 'leader', pattern: this.leaderPattern(n) });
           break;
         case HOST.BookmarkTitle:
           this.showsTitles = true;
-          this.push(out, undefined, ctx, n, undefined, { bookmarkTitle: this.bookmarkLevel(n) });
+          this.push(out, undefined, ctx, n, undefined, {
+            kind: 'bookmarkTitle',
+            level: this.bookmarkLevel(n),
+          });
           break;
         default:
           throw new Error(`Internal error: the reconciler let <${n.type}> into a <Text>.`);
@@ -1166,7 +1182,12 @@ class Builder {
         at,
       );
     }
-    const image: InlineImage = this.placedImage(n, own, (msg) => this.fail(n, msg, init));
+    const run: TextRunImage = {
+      kind: 'image',
+      ...this.placedImage(n, own, (msg) => this.fail(n, msg, init)),
+      font: this.font(ctx, n),
+      size: ctx.fontSize,
+    };
     for (const side of ['width', 'height'] as const) {
       const v = own[side];
       if (v === undefined || v === 'auto') continue;
@@ -1177,10 +1198,9 @@ class Builder {
           init,
         );
       }
-      image[side] = v;
+      run[side] = v;
     }
-    this.alt(image, n);
-    const run: TextRun = { image, font: this.font(ctx, n), size: ctx.fontSize };
+    this.alt(run, n);
     const align = own.verticalAlign ?? ctx.verticalAlign;
     if (align !== undefined && align !== 'baseline') run.verticalAlign = align as TextRun['verticalAlign'];
     if (ctx.link !== undefined) run.link = ctx.link;
@@ -1194,13 +1214,13 @@ class Builder {
    */
   private inlineNote(n: Instance, ctx: TextCtx): TextRun {
     const note = this.noteOf(n, this.inlineIconColor(n, ctx, 'A <Note>'));
-    return this.mark({ note, font: this.font(ctx, n), size: ctx.fontSize }, n);
+    return this.mark({ kind: 'note', ...note, font: this.font(ctx, n), size: ctx.fontSize }, n);
   }
 
   /** An `<Attachment>` in a `<Text>`: a run that takes no room, as a `<Note>` in a line is. */
   private inlineAttachment(n: Instance, ctx: TextCtx): TextRun {
     const attachment = this.attachmentOf(n, this.inlineIconColor(n, ctx, 'An <Attachment>'));
-    return this.mark({ attachment, font: this.font(ctx, n), size: ctx.fontSize }, n);
+    return this.mark({ kind: 'attachment', ...attachment, font: this.font(ctx, n), size: ctx.fontSize }, n);
   }
 
   /**
@@ -1271,7 +1291,7 @@ class Builder {
     owner: Instance,
     hyphenate?: boolean,
     /** What the run shows in place of text. */
-    shows?: Pick<TextRun, 'placeholder' | 'pageOf' | 'bookmarkTitle' | 'leader'>,
+    shows?: Shows,
   ): void {
     if (text !== undefined) this.emojiOf(text, owner);
     const font = this.font(ctx, owner);

@@ -51,7 +51,7 @@ fn doc(meta: &str) -> String {
           "children":[
             {{"type":"attachment","file":"factur-x.xml","icon":"graph","contents":"The XML"}},
             {{"type":"text","runs":[{{"text":"See ","font":"Inter-Regular","size":12}},
-              {{"attachment":{{"file":"Grüße.txt","icon":"tag","color":[1,0,0,1]}},"font":"Inter-Regular","size":12}}]}},
+              {{"kind":"attachment","file":"Grüße.txt","icon":"tag","color":[1,0,0,1],"font":"Inter-Regular","size":12}}]}},
             {{"type":"pageBreak"}},
             {{"type":"text","runs":[{{"text":"Page two","font":"Inter-Regular","size":12}}]}}
           ]}}]}}"#
@@ -223,7 +223,7 @@ const NO_FILES: &str = r#"{"version":2,"meta":{"title":"No files","lang":"en"},
       "children":[
         {"type":"note","contents":"A note"},
         {"type":"text","runs":[{"text":"A link","font":"Inter-Regular","size":12,"link":"https://example.com"},
-          {"note":{"contents":"Inline"},"font":"Inter-Regular","size":12}]},
+          {"kind":"note","contents":"Inline","font":"Inter-Regular","size":12}]},
         {"type":"field","name":"f","kind":"text","value":"Zoë","font":"Inter-Regular","size":10,
           "style":{"width":100,"height":20}}
       ]}]}"#;

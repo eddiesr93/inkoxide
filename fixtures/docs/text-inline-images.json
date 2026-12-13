@@ -40,11 +40,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": ", 20 pt high ",
@@ -52,12 +51,11 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "palette",
-        "height": 20
-       }
+       "src": "palette",
+       "height": 20
       },
       {
        "text": ", 40 pt wide ",
@@ -65,12 +63,11 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "chart",
-        "width": 40
-       }
+       "src": "chart",
+       "width": 40
       },
       {
        "text": ", stretched ",
@@ -78,14 +75,13 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "palette",
-        "width": 30,
-        "height": 10,
-        "objectFit": "fill"
-       }
+       "src": "palette",
+       "width": 30,
+       "height": 10,
+       "objectFit": "fill"
       },
       {
        "text": ".",
@@ -115,12 +111,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "baseline"
       },
       {
@@ -129,12 +124,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "middle"
       },
       {
@@ -143,12 +137,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "text-top"
       },
       {
@@ -157,12 +150,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "text-bottom"
       },
       {
@@ -171,12 +163,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "top"
       },
       {
@@ -185,12 +176,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "bottom"
       },
       {
@@ -199,12 +189,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": -4
       },
       {
@@ -213,12 +202,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "super"
       },
       {
@@ -227,12 +215,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 18
-       },
+       "src": "palette",
+       "height": 18,
        "verticalAlign": "sub"
       }
      ]
@@ -251,18 +238,17 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "photo",
-        "height": 24,
-        "width": 48,
-        "objectFit": "contain",
-        "objectPosition": [
-         "left",
-         "center"
-        ]
-       }
+       "src": "photo",
+       "height": 24,
+       "width": 48,
+       "objectFit": "contain",
+       "objectPosition": [
+        "left",
+        "center"
+       ]
       },
       {
        "text": " linked image with alternative text: ",
@@ -270,14 +256,13 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
        "link": "https://example.com",
-       "image": {
-        "src": "logo",
-        "height": 16,
-        "alt": "Logo"
-       }
+       "src": "logo",
+       "height": 16,
+       "alt": "Logo"
       }
      ]
     },
@@ -297,11 +282,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -309,11 +293,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -321,11 +304,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -333,11 +315,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -345,11 +326,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -357,11 +337,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -369,11 +348,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -381,11 +359,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -393,11 +370,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -405,11 +381,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -417,11 +392,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -429,11 +403,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -441,11 +414,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       },
       {
        "text": " word ",
@@ -453,11 +425,10 @@
        "size": 11
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 11,
-       "image": {
-        "src": "logo"
-       }
+       "src": "logo"
       }
      ]
     },
@@ -476,12 +447,11 @@
        "size": 12
       },
       {
+       "kind": "image",
        "font": "Inter-Regular",
        "size": 12,
-       "image": {
-        "src": "palette",
-        "height": 14
-       }
+       "src": "palette",
+       "height": 14
       },
       {
        "text": " עולם",

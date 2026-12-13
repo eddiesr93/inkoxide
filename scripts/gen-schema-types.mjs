@@ -29,6 +29,16 @@ for (const def of Object.values(input.$defs)) {
     }
   }
 }
+for (const def of Object.values(input.$defs)) {
+  if (!def.oneOf?.length || !def.oneOf.every((b) => b.$ref)) continue;
+  const targets = def.oneOf.map((b) => input.$defs[b.$ref.split('/').pop()]);
+  if (!targets.every((t) => isObject(t) && t.properties.kind)) continue;
+  for (const o of targets) {
+    for (const other of targets) {
+      for (const k of Object.keys(other.properties)) o.properties[k] ??= { tsType: 'never' };
+    }
+  }
+}
 (function tuples(v) {
   if (Array.isArray(v)) return v.forEach(tuples);
   if (!v || typeof v !== 'object') return;

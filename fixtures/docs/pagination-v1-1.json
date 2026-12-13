@@ -85,7 +85,7 @@
         ]
        },
        {
-        "placeholder": "pageNumber",
+        "kind": "pageNumber",
         "font": "Inter-Bold",
         "size": 8,
         "color": [

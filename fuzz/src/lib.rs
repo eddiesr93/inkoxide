@@ -1648,23 +1648,26 @@ fn run(s: &mut Src) -> Value {
     let mut m = Map::new();
     let kind = s.byte();
     if kind < 20 {
-        m.insert(
-            "placeholder".into(),
-            json!(s.pick(&["pageNumber", "totalPages"])),
-        );
+        m.insert("kind".into(), json!(s.pick(&["pageNumber", "totalPages"])));
     } else if (30..38).contains(&kind) {
         let id = if s.chance(10) {
             "missing".to_owned()
         } else {
             format!("n{}", s.below(4))
         };
-        m.insert("pageOf".into(), json!(id));
+        m.insert("kind".into(), json!("pageNumber"));
+        m.insert("of".into(), json!(id));
     } else if (38..50).contains(&kind) && (s.band || s.chaos) {
-        m.insert("bookmarkTitle".into(), json!(1 + s.below(3)));
+        m.insert("kind".into(), json!("bookmarkTitle"));
+        m.insert("level".into(), json!(1 + s.below(3)));
     } else if (50..58).contains(&kind) {
         let pattern = s.pick(&[".", ". ", "_", " ·", "-=", ".........", "😀"]);
-        m.insert("leader".into(), json!(pattern));
+        m.insert("kind".into(), json!("leader"));
+        m.insert("pattern".into(), json!(pattern));
     } else {
+        if s.chance(30) {
+            m.insert("kind".into(), json!("text"));
+        }
         m.insert("text".into(), json!(text(s)));
     }
     m.insert("font".into(), font(s));
@@ -1710,11 +1713,10 @@ fn run(s: &mut Src) -> Value {
     }
     let image = s.chance(20);
     if image {
-        m.remove("text");
-        m.remove("placeholder");
-        m.remove("pageOf");
-        m.remove("bookmarkTitle");
-        m.remove("leader");
+        for key in ["text", "of", "level", "pattern"] {
+            m.remove(key);
+        }
+        m.insert("kind".into(), json!("image"));
         if s.chaos && s.chance(20) {
             m.insert("text".into(), json!("x"));
         }
@@ -1734,22 +1736,28 @@ fn run(s: &mut Src) -> Value {
         if s.chance(60) {
             im.insert("alt".into(), json!(text(s)));
         }
-        m.insert("image".into(), Value::Object(im));
+        m.extend(im);
     }
     if !image && (20..30).contains(&kind) {
-        m.remove("text");
-        m.remove("placeholder");
+        for key in ["text", "of", "level", "pattern"] {
+            m.remove(key);
+        }
         if s.chaos && s.chance(20) {
             m.insert("text".into(), json!("x"));
         }
-        if s.chance(64) {
-            m.insert("attachment".into(), attachment(s));
+        let payload = if s.chance(64) {
+            m.insert("kind".into(), json!("attachment"));
+            attachment(s)
         } else {
+            m.insert("kind".into(), json!("note"));
             let mut n = note(s);
             if s.chance(128) {
                 n["contents"] = json!("In the line");
             }
-            m.insert("note".into(), n);
+            n
+        };
+        if let Value::Object(payload) = payload {
+            m.extend(payload);
         }
     }
     if (image && s.chance(80)) || s.chance(25) {
@@ -2589,7 +2597,23 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
             m.insert("children".into(), Value::Array(kids));
         }
         "text" => {
-            let runs: Vec<Value> = (0..s.below(4)).map(|_| run(s)).collect();
+            let mut runs: Vec<Value> = (0..s.below(4)).map(|_| run(s)).collect();
+            if s.chance(60) {
+                m.insert("font".into(), font(s));
+                m.insert("size".into(), font_size(s));
+                if s.chance(50) {
+                    m.insert("color".into(), color(s));
+                }
+                for r in &mut runs {
+                    if let Value::Object(r) = r {
+                        for key in ["font", "size", "color"] {
+                            if s.chance(160) {
+                                r.remove(key);
+                            }
+                        }
+                    }
+                }
+            }
             m.insert("runs".into(), Value::Array(runs));
         }
         "field" | "note" | "attachment" => {
@@ -3056,11 +3080,11 @@ mod tests {
             r#""hyphenationPenalty":"#,
             r#""backgroundImage":{"#,
             r#""fallbackFonts":["EmojiTest-CBDT""#,
-            r#""image":{"src":"#,
+            r#""kind":"image""#,
             r#""contents":"In the line""#,
-            r#""pageOf":"n"#,
-            r#""bookmarkTitle":"#,
-            r#""leader":""#,
+            r#""of":"n"#,
+            r#""level":"#,
+            r#""pattern":""#,
             r#""emojiImages":{"❤"#,
             r#""😀":"logo""#,
             r#""verticalAlign":"text-top""#,
@@ -3077,7 +3101,7 @@ mod tests {
             r#""EmojiTest-sbix"]"#,
             r#""EmojiTest-SVG","#,
             r#"[{"alt":"#,
-            r#""image":{"alt":"#,
+            r#""alt":"#,
             r#""font":"VarTest-max""#,
             r#""font":"VarCFF2-100""#,
             r#""opticalSizing":"none""#,

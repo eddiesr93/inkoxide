@@ -256,6 +256,34 @@ test('images take objectFit and an [x, y] objectPosition', () => {
   }
 });
 
+test('runs take a kind, and their font, size and colour from their text node', () => {
+  const run = (r) => ({ font: 'Inter-Regular', size: 10, ...r });
+  for (const [r, ok] of [
+    [run({ text: 'a' }), true],
+    [run({ kind: 'text', text: 'a' }), true],
+    [run({ kind: 'pageNumber' }), true],
+    [run({ kind: 'totalPages' }), true],
+    [run({ kind: 'leader', pattern: '. ' }), true],
+    [run({ kind: 'image', src: 'logo', width: 20 }), true],
+    [run({ kind: 'note', contents: 'n', color: [0, 0, 1, 1] }), true],
+    [run({ kind: 'pageNumber', text: '1' }), false],
+    [run({ kind: 'note', src: 'logo', contents: 'n' }), false],
+    [run({ kind: 'leader' }), false],
+    [run({ kind: 'page' }), false],
+    [run({ placeholder: 'pageNumber' }), false],
+    [run({ text: 'a', image: { src: 'logo' } }), false],
+  ]) {
+    assert.strictEqual(agree({ type: 'text', runs: [r] }), ok, JSON.stringify(r));
+  }
+  for (const [node, ok] of [
+    [{ type: 'text', font: 'Inter-Regular', size: 10, color: '#1e40af', runs: [{ text: 'a' }] }, true],
+    [{ type: 'text', font: 'Inter-Regular', runs: [{ text: 'a', size: 9 }] }, true],
+    [{ type: 'text', font: 'Inter-Regular', size: 0, runs: [{ text: 'a' }] }, false],
+  ]) {
+    assert.strictEqual(agree(node), ok, JSON.stringify(node));
+  }
+});
+
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',

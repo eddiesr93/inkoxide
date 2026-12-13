@@ -533,7 +533,7 @@ mod tests {
             .iter()
             .map(|r| match r.strip_prefix('@') {
                 Some(contents) => format!(
-                    r#"{{"note":{{"contents":"{contents}"}},"font":"Inter-Regular","size":10}}"#
+                    r#"{{"kind":"note","contents":"{contents}","font":"Inter-Regular","size":10}}"#
                 ),
                 None => format!(r#"{{"text":"{r}","font":"Inter-Regular","size":10}}"#),
             })

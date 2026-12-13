@@ -125,10 +125,9 @@
        "size": 11
       },
       {
-       "attachment": {
-        "file": "invoice.xml",
-        "icon": "graph"
-       },
+       "kind": "attachment",
+       "file": "invoice.xml",
+       "icon": "graph",
        "font": "Inter-Regular",
        "size": 11
       }
@@ -149,16 +148,15 @@
        "size": 11
       },
       {
-       "attachment": {
-        "file": "Notă.txt",
-        "icon": "tag",
-        "color": [
-         0.85,
-         0.35,
-         0.2,
-         1
-        ]
-       },
+       "kind": "attachment",
+       "file": "Notă.txt",
+       "icon": "tag",
+       "color": [
+        0.85,
+        0.35,
+        0.2,
+        1
+       ],
        "font": "Inter-Regular",
        "size": 11
       }

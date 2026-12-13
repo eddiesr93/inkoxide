@@ -828,7 +828,7 @@ impl NodeType {
     pub(super) fn fields(self) -> impl Iterator<Item = &'static str> {
         let (common, own): (&[&str], &[&str]) = match self {
             Self::Box => (COMMON, &["children", "backgroundImage", "role", "alt"]),
-            Self::Text => (COMMON, &["runs", "role"]),
+            Self::Text => (COMMON, &["runs", "role", "font", "size", "color"]),
             Self::Image => (
                 COMMON,
                 &["src", "data", "objectFit", "objectPosition", "alt", "role"],
@@ -918,6 +918,7 @@ impl<'de> Deserialize<'de> for Node {
                     RawNode::deserialize(de::value::MapAccessDeserializer::new(PayloadApart {
                         map,
                         payload: &mut payload,
+                        apart: is_payload_key,
                     }))?;
                 node(raw, payload).map_err(de::Error::custom)
             }
@@ -979,6 +980,9 @@ fn payload_fields<T: de::DeserializeOwned + 'static>() -> &'static [&'static str
 /// Whether `key` belongs to a payload: the keys of every payload, sorted.
 pub(super) fn is_payload_key(key: &str) -> bool {
     use std::sync::OnceLock;
+    if matches!(key, "type" | "style" | "children" | "runs" | "id") {
+        return false;
+    }
     static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys: Vec<_> = [
@@ -1025,6 +1029,7 @@ impl<'de> Deserialize<'de> for Key<'de> {
 struct PayloadApart<'a, A> {
     map: A,
     payload: &'a mut Payload,
+    apart: fn(&str) -> bool,
 }
 
 impl<'de, A: de::MapAccess<'de>> de::MapAccess<'de> for PayloadApart<'_, A> {
@@ -1035,7 +1040,7 @@ impl<'de, A: de::MapAccess<'de>> de::MapAccess<'de> for PayloadApart<'_, A> {
         seed: K,
     ) -> Result<Option<K::Value>, A::Error> {
         while let Some(Key(key)) = self.map.next_key::<Key<'de>>()? {
-            if !is_payload_key(&key) {
+            if !(self.apart)(&key) {
                 return seed.deserialize(key.as_ref().into_deserializer()).map(Some);
             }
             if self.payload.contains_key(key.as_ref()) {
@@ -1110,7 +1115,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
     }
     if !matches!(
         r.ty,
-        NodeType::Field | NodeType::Note | NodeType::Attachment
+        NodeType::Text | NodeType::Field | NodeType::Note | NodeType::Attachment
     ) {
         if let Some(field) = payload_keys.keys().next() {
             return Err(format!(
@@ -1125,9 +1130,16 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
             children: shrink(r.children.unwrap_or_default()),
             alt: r.alt,
         },
-        NodeType::Text => NodeKind::Text {
-            runs: shrink(r.runs.ok_or_else(|| missing("runs"))?),
-        },
+        NodeType::Text => {
+            let defaults: Box<TextDefaults> = if payload_keys.is_empty() {
+                Box::new(TextDefaults::NONE)
+            } else {
+                payload(payload_keys)?
+            };
+            let mut runs = shrink(r.runs.ok_or_else(|| missing("runs"))?);
+            defaults.give(&mut runs)?;
+            NodeKind::Text { runs }
+        }
         NodeType::Image => {
             let source = image_source(r.src, r.data, "an `image` node")?;
             NodeKind::Image {
@@ -1164,6 +1176,295 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
         role: r.role,
         kind,
     })
+}
+
+/// What a text node gives its runs: the `font`, `size` and `color` of
+/// those that set none.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TextDefaults {
+    font: Option<String>,
+    size: Option<f32>,
+    #[serde(default, deserialize_with = "opt_color")]
+    color: Option<super::Color>,
+}
+
+impl TextDefaults {
+    /// A text node that gives its runs nothing.
+    const NONE: Self = Self {
+        font: None,
+        size: None,
+        color: None,
+    };
+
+    /// Gives `runs` what they leave to their text node. An icon's colour is
+    /// its own: a note or an attachment keeps its default.
+    fn give(&self, runs: &mut [TextRun]) -> Result<(), String> {
+        if let Some(size) = self.size {
+            let max = crate::validate::MAX_FONT_SIZE;
+            if !(size > 0.0 && size <= max) {
+                return Err(format!("[OUT_OF_RANGE@size] must be within (0, {max}]"));
+            }
+        }
+        for (i, run) in runs.iter_mut().enumerate() {
+            let missing = |key: &str| {
+                format!(
+                    "[MISSING_FIELD@runs[{i}]] a run takes `{key}` from itself or from its text node, which sets none"
+                )
+            };
+            if run.font == INHERITED_FONT {
+                run.font = self.font.clone().ok_or_else(|| missing("font"))?;
+            }
+            if run.size.is_nan() {
+                run.size = self.size.ok_or_else(|| missing("size"))?;
+            }
+            if run.color.is_none() && !run.is_icon() {
+                run.color = self.color;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What a run is: its `kind`, `"text"` when left out.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum RunKind {
+    Text,
+    PageNumber,
+    TotalPages,
+    BookmarkTitle,
+    Leader,
+    Image,
+    Note,
+    Attachment,
+}
+
+impl RunKind {
+    #[cfg(test)]
+    pub(super) const ALL: [Self; 8] = [
+        Self::Text,
+        Self::PageNumber,
+        Self::TotalPages,
+        Self::BookmarkTitle,
+        Self::Leader,
+        Self::Image,
+        Self::Note,
+        Self::Attachment,
+    ];
+
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::PageNumber => "pageNumber",
+            Self::TotalPages => "totalPages",
+            Self::BookmarkTitle => "bookmarkTitle",
+            Self::Leader => "leader",
+            Self::Image => "image",
+            Self::Note => "note",
+            Self::Attachment => "attachment",
+        }
+    }
+
+    /// The keys a run of this kind takes besides those of every run.
+    pub(super) fn fields(self) -> &'static [&'static str] {
+        match self {
+            Self::Text => &["text"],
+            Self::PageNumber => &["of"],
+            Self::TotalPages => &[],
+            Self::BookmarkTitle => &["level"],
+            Self::Leader => &["pattern"],
+            Self::Image => run_payload_fields::<RunImage>(),
+            Self::Note => run_payload_fields::<Note>(),
+            Self::Attachment => run_payload_fields::<Attachment>(),
+        }
+    }
+}
+
+/// The keys of an image, note or attachment run's payload `T`: those of
+/// [`RawRunImage`], [`Note`] or [`Attachment`], but `color`, which every
+/// run takes.
+fn run_payload_fields<T: 'static>() -> &'static [&'static str] {
+    use std::any::TypeId;
+    use std::sync::OnceLock;
+    static FIELDS: OnceLock<[(TypeId, Vec<&'static str>); 3]> = OnceLock::new();
+    let all = FIELDS.get_or_init(|| {
+        let without_color = |f: &'static [&'static str]| -> Vec<&'static str> {
+            f.iter().copied().filter(|k| *k != "color").collect()
+        };
+        [
+            (
+                TypeId::of::<RunImage>(),
+                without_color(struct_fields::<RawRunImage>()),
+            ),
+            (TypeId::of::<Note>(), without_color(struct_fields::<Note>())),
+            (
+                TypeId::of::<Attachment>(),
+                without_color(struct_fields::<Attachment>()),
+            ),
+        ]
+    });
+    all.iter()
+        .find(|(id, _)| *id == TypeId::of::<T>())
+        .map_or(&[], |(_, f)| f.as_slice())
+}
+
+/// Whether `key` belongs to the payload of an image, note or attachment
+/// run.
+pub(super) fn is_run_payload_key(key: &str) -> bool {
+    use std::sync::OnceLock;
+    if matches!(key, "text" | "font" | "size" | "color" | "kind") {
+        return false;
+    }
+    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut keys = [
+            run_payload_fields::<RunImage>(),
+            run_payload_fields::<Note>(),
+            run_payload_fields::<Attachment>(),
+        ]
+        .concat();
+        keys.sort_unstable();
+        keys.dedup();
+        keys
+    })
+    .binary_search(&key)
+    .is_ok()
+}
+
+/// A [`TextRun`] as written, but for the keys of its payload: what every
+/// run takes, and the keys of the kinds without a payload.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RawRun {
+    kind: Option<RunKind>,
+    text: Option<String>,
+    font: Option<String>,
+    size: Option<f32>,
+    #[serde(default, deserialize_with = "opt_color")]
+    color: Option<super::Color>,
+    letter_spacing: Option<f32>,
+    decoration: Option<super::Decoration>,
+    #[serde(default, deserialize_with = "opt_color")]
+    decoration_color: Option<super::Color>,
+    decoration_thickness: Option<f32>,
+    decoration_style: Option<super::DecorationStyle>,
+    of: Option<String>,
+    #[serde(default, deserialize_with = "opt_int")]
+    level: Option<u8>,
+    pattern: Option<String>,
+    link: Option<String>,
+    #[serde(default, deserialize_with = "opt_boxed_edges")]
+    link_slop: Option<Box<Edges<f32>>>,
+    hyphenate: Option<bool>,
+    vertical_align: Option<RunAlign>,
+    #[serde(default, deserialize_with = "font_features")]
+    font_features: Option<Box<[FontFeature]>>,
+}
+
+impl<'de> Deserialize<'de> for TextRun {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = TextRun;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a run object")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<TextRun, A::Error> {
+                let mut payload = Payload::new();
+                let raw =
+                    RawRun::deserialize(de::value::MapAccessDeserializer::new(PayloadApart {
+                        map,
+                        payload: &mut payload,
+                        apart: is_run_payload_key,
+                    }))?;
+                run(raw, payload).map_err(de::Error::custom)
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+/// The font of a run that sets none, until its text node gives it one: no
+/// font id holds a NUL.
+const INHERITED_FONT: &str = "\0";
+
+/// The run `r` reads, with the keys of its payload read apart. A run
+/// without a `font` or a `size` has [`INHERITED_FONT`] and a NaN size
+/// until its text node gives it them ([`TextDefaults::give`]).
+fn run(mut r: RawRun, payload_keys: Payload) -> Result<TextRun, String> {
+    use super::Placeholder;
+    let kind = r.kind.unwrap_or(RunKind::Text);
+    let name = kind.name();
+    for (key, set) in [
+        ("text", r.text.is_some()),
+        ("of", r.of.is_some()),
+        ("level", r.level.is_some()),
+        ("pattern", r.pattern.is_some()),
+    ] {
+        if set && !kind.fields().contains(&key) {
+            return Err(format!(
+                "[UNKNOWN_FIELD@{key}] field `{key}` is not allowed on a `{name}` run"
+            ));
+        }
+    }
+    if !matches!(kind, RunKind::Image | RunKind::Note | RunKind::Attachment) {
+        if let Some(key) = payload_keys.keys().next() {
+            return Err(format!(
+                "[UNKNOWN_FIELD@{key}] field `{key}` is not allowed on a `{name}` run"
+            ));
+        }
+    }
+    let requires = |key: &str| format!("[MISSING_FIELD] a `{name}` run requires `{key}`");
+    let mut out = TextRun {
+        text: None,
+        font: r.font.unwrap_or_else(|| INHERITED_FONT.to_owned()),
+        font_key: None,
+        size: r.size.unwrap_or(f32::NAN),
+        color: None,
+        letter_spacing: r.letter_spacing,
+        decoration: r.decoration,
+        decoration_color: r.decoration_color,
+        decoration_thickness: r.decoration_thickness,
+        decoration_style: r.decoration_style,
+        placeholder: None,
+        page_of: None,
+        bookmark_title: None,
+        leader: None,
+        link: r.link,
+        link_slop: r.link_slop,
+        hyphenate: r.hyphenate,
+        vertical_align: r.vertical_align,
+        font_features: r.font_features,
+        image: None,
+        note: None,
+        attachment: None,
+    };
+    match kind {
+        RunKind::Text => out.text = Some(r.text.ok_or_else(|| requires("text"))?),
+        RunKind::PageNumber => match r.of {
+            Some(id) => out.page_of = Some(id),
+            None => out.placeholder = Some(Placeholder::PageNumber),
+        },
+        RunKind::TotalPages => out.placeholder = Some(Placeholder::TotalPages),
+        RunKind::BookmarkTitle => {
+            out.bookmark_title = Some(r.level.ok_or_else(|| requires("level"))?);
+        }
+        RunKind::Leader => out.leader = Some(r.pattern.ok_or_else(|| requires("pattern"))?),
+        RunKind::Image => out.image = Some(payload(payload_keys)?),
+        RunKind::Note => {
+            let mut note: Box<Note> = payload(payload_keys)?;
+            note.color = r.color.take();
+            out.note = Some(note);
+        }
+        RunKind::Attachment => {
+            let mut attachment: Box<Attachment> = payload(payload_keys)?;
+            attachment.color = r.color.take();
+            out.attachment = Some(attachment);
+        }
+    }
+    out.color = r.color;
+    Ok(out)
 }
 
 /// The source of an image from its `src` and `data`, exactly one of which
@@ -1271,7 +1572,7 @@ impl TryFrom<RawRunImage> for RunImage {
 
     fn try_from(r: RawRunImage) -> Result<Self, String> {
         Ok(Self {
-            source: image_source(r.src, r.data, "a run's `image`")?,
+            source: image_source(r.src, r.data, "an `image` run")?,
             width: r.width,
             height: r.height,
             fit: r.object_fit.unwrap_or_default(),

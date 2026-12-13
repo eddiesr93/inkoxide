@@ -136,83 +136,43 @@ impl Checker<'_> {
             self.link(link);
         }
         self.link_slop(r.link_slop.as_deref(), r.link.is_some());
-        let one_of = "a run takes one of `text`, `placeholder`, `pageOf`, `bookmarkTitle`, `leader`, `image`, `note` and `attachment`";
-        let other = r.text.is_some() || r.placeholder.is_some() || r.image.is_some() || r.is_icon();
         if let Some(id) = &r.page_of {
-            if other {
-                self.err(Code::InvalidValue, Some("pageOf"), one_of);
-            }
             self.page_of(id);
         }
         if let Some(level) = r.bookmark_title {
-            if other || r.page_of.is_some() {
-                self.err(Code::InvalidValue, Some("bookmarkTitle"), one_of);
-            }
             if !(1..=MAX_BOOKMARK_LEVEL).contains(&level) {
                 self.err(
                     Code::OutOfRange,
-                    Some("bookmarkTitle"),
+                    Some("level"),
                     format!("must be within 1..={MAX_BOOKMARK_LEVEL}"),
                 );
             }
             if !self.in_fixed && !self.in_overlay {
                 self.err(
                     Code::InvalidValue,
-                    Some("bookmarkTitle"),
-                    "`bookmarkTitle` works in a header, a footer or a fixed, absolutely positioned page child, which are laid out on every page",
+                    Some("kind"),
+                    "a `bookmarkTitle` run works in a header, a footer or a fixed, absolutely positioned page child, which are laid out on every page",
                 );
             }
         }
         if let Some(pattern) = &r.leader {
-            if other || r.page_of.is_some() || r.bookmark_title.is_some() {
-                self.err(Code::InvalidValue, Some("leader"), one_of);
-            }
             let length = pattern.chars().count();
             if !(1..=MAX_LEADER).contains(&length) || pattern.chars().any(char::is_control) {
                 self.err(
                     Code::InvalidValue,
-                    Some("leader"),
+                    Some("pattern"),
                     format!("a leader is 1 to {MAX_LEADER} characters, none of them a control character"),
                 );
             }
         }
-        let shown = r.is_mark() || r.page_of.is_some() || r.bookmark_title.is_some();
-        match (&r.text, &r.placeholder, &r.image) {
-            (Some(_), Some(_), _) => self.err(
-                Code::InvalidValue,
-                Some("placeholder"),
-                "a run takes either `text` or `placeholder`, not both",
-            ),
-            (Some(_), None, Some(_)) | (None, Some(_), Some(_)) => self.err(
-                Code::InvalidValue,
-                Some("image"),
-                "a run takes one of `text`, `placeholder` and `image`",
-            ),
-            (None, None, None) if !shown => self.err(
-                Code::MissingField,
-                Some("text"),
-                "a run requires `text` (or a `placeholder`, a `pageOf`, a `bookmarkTitle`, a `leader`, an `image`, a `note` or an `attachment`)",
-            ),
-            (Some(_), _, _) | (_, Some(_), _) | (_, _, Some(_)) if r.is_icon() => self.err(
-                Code::InvalidValue,
-                Some(if r.note.is_some() { "note" } else { "attachment" }),
-                one_of,
-            ),
-            _ if r.note.is_some() && r.attachment.is_some() => self.err(
-                Code::InvalidValue,
-                Some("attachment"),
-                one_of,
-            ),
-            _ => {}
-        }
         if let Some(image) = &r.image {
-            self.at("image", |c| c.run_image(image));
+            self.run_image(image);
         }
         if let Some(note) = &r.note {
-            self.at("note", |c| c.note(note));
+            self.note(note);
         }
         if let Some(a) = &r.attachment {
-            self.at("attachment", |c| c.attachment(a));
+            self.attachment(a);
         }
         match r.vertical_align {
             Some(RunAlign::Points(v)) if !(v.abs() <= MAX_NUMBER) => self.err(

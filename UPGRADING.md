@@ -66,6 +66,25 @@ does, instead of in an object of its own:
 attachment in a line of text keeps its object: `{ "note": { … }, "font": …, "size": … }`. The
 front ends write the new shape.
 
+### Runs say what they are with `kind`
+
+A run that is not text says what it is with `kind`, and takes that kind's properties beside it:
+
+| Version 1                                                | Version 2                                            |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| `{ "placeholder": "pageNumber", … }`                     | `{ "kind": "pageNumber", … }`                        |
+| `{ "placeholder": "totalPages", … }`                     | `{ "kind": "totalPages", … }`                        |
+| `{ "pageOf": "totals", … }`                              | `{ "kind": "pageNumber", "of": "totals", … }`        |
+| `{ "bookmarkTitle": 1, … }`                              | `{ "kind": "bookmarkTitle", "level": 1, … }`         |
+| `{ "leader": ". ", … }`                                  | `{ "kind": "leader", "pattern": ". ", … }`           |
+| `{ "image": { "src": "logo", "height": 12 }, … }`        | `{ "kind": "image", "src": "logo", "height": 12, … }` |
+| `{ "note": { "contents": "Check" }, … }`                 | `{ "kind": "note", "contents": "Check", … }`         |
+| `{ "attachment": { "file": "data.csv" }, … }`            | `{ "kind": "attachment", "file": "data.csv", … }`    |
+
+A text run needs no `kind`. A note's or an attachment's `color` is the run's `color`. A run no
+longer needs its own `font` and `size`: a text node takes `font`, `size` and `color`, and its runs
+that set none take them from it. The front ends write the new shapes.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

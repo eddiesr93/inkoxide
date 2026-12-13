@@ -12,6 +12,8 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
 ### Added
 
+- **Text defaults:** a text node takes `font`, `size` and `color`, which its runs that set none
+  take; a run's `font` and `size` are no longer required.
 - **One value for every side:** `padding`, `margin`, `inset`, `borderWidth`, `borderColor` and a
   page's `margin` take one value as well as an object of sides.
 - **CSS colours:** every colour also takes a CSS colour string: `#rgb`, `#rgba`, `#rrggbb`,
@@ -34,6 +36,12 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 - **Field, note and attachment nodes are flat:** their properties sit on the node beside `type`
   (were in `field`, `note` and `attachment` objects); `$defs/Field` is gone, its properties on
   `FieldNode`. Error paths lose the segment: `pages[0].children[0].name`.
+- **Runs have a `kind`:** `text` (the default), `pageNumber` (with `of`, was `pageOf`),
+  `totalPages`, `bookmarkTitle` (with `level`), `leader` (with `pattern`), `image`, `note` and
+  `attachment`, the last three with their properties on the run. `placeholder`, `pageOf` and the
+  run's `bookmarkTitle`, `leader`, `image`, `note` and `attachment` objects are gone, and so are
+  `$defs/InlineImage`, `Note` and `Attachment`: `TextRun` is a `oneOf` of `TextRunText`,
+  `TextRunPageNumber` and the other kinds.
 
 ### Removed
 
