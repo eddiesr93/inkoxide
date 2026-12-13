@@ -436,9 +436,8 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `borderColor` | [`EdgesColor`](#edgescolor) |  |  |
 | `borderRadius` | [`BorderRadius`](#borderradius) |  |  |
 | `borderStyle` | [`BorderStyles`](#borderstyles) |  | default `"solid"` |
-| `rotate` | `number` |  | ≥ -1000000, ≤ 1000000; Degrees, clockwise, around the box centre. |
-| `transform` | array of [`TransformOp`](#transformop) |  | Transform functions, as in CSS: the list applies right to left, after `rotate`. Not on table cells. A transformed node moves to the next page as a whole. |
-| `transformOrigin` | array of [`LengthPercent`](#lengthpercent) |  | exactly 2 items; x and y of the origin of `rotate` and `transform` within the border box. Default `["50%", "50%"]`. Not on table cells. |
+| `transform` | array of [`TransformOp`](#transformop) |  | Transform functions, as in CSS: the list applies right to left. Not on table cells. A transformed node moves to the next page as a whole. |
+| `transformOrigin` | array of [`LengthPercent`](#lengthpercent) |  | exactly 2 items; x and y of the origin of `transform` within the border box. Default `["50%", "50%"]`. Not on table cells. |
 | `zIndex` | `integer` |  | ≥ -2147483648, ≤ 2147483647; Paint order among siblings: higher paints later (above); equal values keep document order, except that floats paint after their siblings of the same `zIndex`, as in CSS. Default 0. Not on table cells. |
 | `textAlign` | `"left"` \| `"center"` \| `"right"` \| `"justify"` \| `"start"` \| `"end"` |  | text nodes only; `start`/`end` follow the paragraph direction. Default `start`. |
 | `lineHeight` | `number` |  | > 0, ≤ 100; text nodes only; multiplier of the largest run size on the line |
@@ -511,7 +510,7 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 | `debug` | [`Debug`](#debug) |  |  |
 | `colSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `rowSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
-| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `rotate`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
+| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
 | `children` | array of [`Node`](#node) |  |  |
 | `header` | `boolean` |  | default `false`; In tagged output, a header of its row (`TH`, scope row); the cells of the header rows are headers of their columns. |
 

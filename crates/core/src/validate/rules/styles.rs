@@ -150,7 +150,6 @@ impl Checker<'_> {
                 ("transform", s.transform.is_some()),
                 ("transformOrigin", s.transform_origin.is_some()),
                 ("zIndex", s.z_index.is_some()),
-                ("rotate", s.rotate.is_some()),
                 ("opacity", s.opacity.is_some()),
                 ("overflow", s.overflow.is_some()),
                 ("float", s.float.is_some()),
@@ -217,9 +216,6 @@ impl Checker<'_> {
                     c.at_index(i, |c| c.len(None, *v, true));
                 }
             });
-        }
-        if let Some(r) = s.rotate {
-            self.signed(Some("rotate"), r);
         }
         self.non_neg("borderSpacing", s.border_spacing);
         for (name, v) in [

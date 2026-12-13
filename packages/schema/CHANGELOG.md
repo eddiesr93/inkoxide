@@ -21,6 +21,10 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 - **Keywords as in CSS:** a run's `decoration` is `line-through` (was `lineThrough`), and its
   `verticalAlign` is `text-top` or `text-bottom` (was `textTop`, `textBottom`).
 
+### Removed
+
+- **`Style.rotate`:** a box rotates with `transform: [{ "rotate": … }]`.
+
 ## 2.8.0 - 2026-12-13
 
 Still document schema version 1.

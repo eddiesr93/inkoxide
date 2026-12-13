@@ -87,7 +87,7 @@ for k in range(14):
     body.append(para(PARAS[k % 4]))
 body.insert(0, box(
     text(run("DRAFT", "Inter-Bold", 72, [0.85, 0.2, 0.2, 0.12])),
-    brk={"fixed": True}, position="absolute", inset={"top": 300, "left": 130}, rotate=-30,
+    brk={"fixed": True}, position="absolute", inset={"top": 300, "left": 130}, transform=[{"rotate": -30}],
 ))
 appendix = [heading("Appendix (landscape template)", 18)]
 for k in range(6):

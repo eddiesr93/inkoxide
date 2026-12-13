@@ -931,7 +931,7 @@ fn rotation(deg: f32) -> [f32; 6] {
     [cos, sin, -sin, cos, 0.0, 0.0]
 }
 
-/// The matrix of `rotate`, `transform` and `transformOrigin` for a border
+/// The matrix of `transform` and `transformOrigin` for a border
 /// box at `(x, y)` of size `w × h`, in page coordinates.
 pub(crate) fn box_transform(s: &Style, x: f32, y: f32, w: f32, h: f32) -> [f32; 6] {
     let [ox, oy] = s
@@ -939,9 +939,6 @@ pub(crate) fn box_transform(s: &Style, x: f32, y: f32, w: f32, h: f32) -> [f32; 
         .unwrap_or([LengthPercent::Percent(0.5); 2]);
     let (ox, oy) = (x + ox.resolve(w), y + oy.resolve(h));
     let mut m = [1.0, 0.0, 0.0, 1.0, ox, oy];
-    if let Some(deg) = s.rotate {
-        m = mul(m, rotation(deg));
-    }
     for op in s.transform.iter().flat_map(|t| t.iter()) {
         let t = match *op {
             TransformOp::Translate([tx, ty]) => [1.0, 0.0, 0.0, 1.0, tx.resolve(w), ty.resolve(h)],
@@ -1013,7 +1010,7 @@ mod tests {
     #[test]
     fn rotate_around_top_left_origin() {
         let m = box_transform(
-            &style(r#"{"rotate":90,"transformOrigin":[0,0]}"#),
+            &style(r#"{"transform":[{"rotate":90}],"transformOrigin":[0,0]}"#),
             0.0,
             0.0,
             10.0,

@@ -23,6 +23,11 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **Keywords as in CSS**, in documents and in the front ends' style props: `line-through`,
   `text-top` and `text-bottom` replace `lineThrough`, `textTop` and `textBottom`.
 
+### Removed
+
+- **`Style.rotate` in documents:** a box rotates with `transform`. The front ends' `rotate` style
+  prop and Tailwind's `rotate-*` stay, and write a transform.
+
 ## 1.2.0 - 2026-12-13
 
 Tables of contents: page references, leaders and running titles, in every front end. A page that

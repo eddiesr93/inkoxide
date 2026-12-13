@@ -172,7 +172,7 @@ fn every_property_at_its_bounds_renders_finite_numbers() {
         boxed(r#""position":"absolute","inset":{"left":1000000,"top":-1000000}"#),
         boxed(r#""position":"absolute","inset":{"right":-1000000,"bottom":1000000},"width":1000000"#),
         boxed(r#""transform":[{"translate":[1000000,-1000000]}],"transformOrigin":[1000000,-1000000]"#),
-        boxed(r#""transform":[{"scale":[1000000,-1000000]},{"skew":[89.9,-89.9]}],"rotate":-1000000"#),
+        boxed(r#""transform":[{"rotate":-1000000},{"scale":[1000000,-1000000]},{"skew":[89.9,-89.9]}]"#),
         boxed(r#""transform":[{"matrix":[1000000,-1000000,1000000,-1000000,1000000,-1000000]}]"#),
         boxed(r#""borderWidth":{"left":1000000,"top":1000000},"borderRadius":1000000,"width":40,"height":40"#),
         boxed(r#""borderRadius":{"topLeft":1000000,"bottomRight":1000000},"borderStyle":"dashed","borderWidth":{"top":3},"height":20"#),

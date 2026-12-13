@@ -20,6 +20,12 @@ The front ends' style props follow: `textDecoration: 'lineThrough'` is now
 `textDecoration: 'line-through'`, and `verticalAlign: 'textTop'` / `'textBottom'` are
 `'text-top'` / `'text-bottom'`.
 
+### A box rotates with `transform`
+
+`Style.rotate` is gone: write `"transform": [{ "rotate": 30 }]`, first in the list when the box
+has other transform functions. The front ends keep the CSS `rotate` style prop and Tailwind's
+`rotate-*`, and write it as a transform.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,

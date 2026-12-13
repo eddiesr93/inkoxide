@@ -416,16 +416,14 @@ function computeBox(s: FlatStyle, currentColor: Color, cell: boolean): Style | u
     out.borderRadius = s.borderRadius;
     any = true;
   }
-  if (s.translate !== undefined || s.scale !== undefined || (s.transform?.length ?? 0) > 0) {
+  const turned = s.rotate !== undefined && s.rotate % 360 !== 0;
+  if (s.translate !== undefined || turned || s.scale !== undefined || (s.transform?.length ?? 0) > 0) {
     const ops: TransformOp[] = [];
     if (s.translate) ops.push({ translate: s.translate });
-    if (s.rotate !== undefined) ops.push({ rotate: s.rotate });
+    if (turned) ops.push({ rotate: s.rotate! });
     if (s.scale) ops.push({ scale: s.scale });
     if (s.transform) ops.push(...s.transform);
     out.transform = ops;
-    any = true;
-  } else if (s.rotate !== undefined) {
-    out.rotate = s.rotate;
     any = true;
   }
   if (s.borderCollapse !== undefined) {

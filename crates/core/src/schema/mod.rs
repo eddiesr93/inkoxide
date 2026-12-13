@@ -1463,11 +1463,10 @@ pub struct Style {
     pub border_color: Option<OptEdges<Color>>,
     pub border_radius: Option<BorderRadius>,
     pub border_style: Option<BorderStyles>,
-    pub rotate: Option<f32>,
     /// CSS-style transform functions, applied left to right as in CSS
-    /// (the leftmost is outermost), after `rotate`.
+    /// (the leftmost is outermost).
     pub transform: Option<Box<[TransformOp]>>,
-    /// Origin of `rotate` and `transform` within the border box; default
+    /// Origin of `transform` within the border box; default
     /// the centre.
     pub transform_origin: Option<[LengthPercent; 2]>,
     /// Paint order among siblings (stable; default 0).
@@ -1505,11 +1504,9 @@ pub struct Style {
 }
 
 impl Style {
-    /// Whether `rotate` or `transform` moves the box: a rotation that is
-    /// not a whole turn, or any transform function.
+    /// Whether `transform` moves the box: any transform function.
     pub fn is_transformed(&self) -> bool {
-        self.rotate.is_some_and(|r| r % 360.0 != 0.0)
-            || self.transform.as_ref().is_some_and(|t| !t.is_empty())
+        self.transform.as_ref().is_some_and(|t| !t.is_empty())
     }
 
     /// The side the box floats to, when it floats.
