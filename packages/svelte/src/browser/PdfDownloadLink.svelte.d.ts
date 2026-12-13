@@ -6,7 +6,7 @@ import type { PdfState } from '../helpers.svelte.ts';
 import type { Renderable } from '../template.ts';
 
 /** The props of `<PdfDownloadLink>`. */
-interface Props extends Omit<HTMLAnchorAttributes, 'href' | 'download' | 'children'> {
+export interface PdfDownloadLinkProps extends Omit<HTMLAnchorAttributes, 'href' | 'download' | 'children'> {
   /** The document to render. */
   document: Renderable;
   /** The name the file is saved under. Default `document.pdf`. */
@@ -17,5 +17,5 @@ interface Props extends Omit<HTMLAnchorAttributes, 'href' | 'download' | 'childr
 }
 
 /** A link that downloads `document` as a PDF, once it has rendered. */
-declare const PdfDownloadLink: Component<Props>;
+declare const PdfDownloadLink: Component<PdfDownloadLinkProps>;
 export default PdfDownloadLink;

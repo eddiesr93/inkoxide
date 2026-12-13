@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { engineStatus, InkPdfDownload, InkPdfViewer, renderToBuffer } from '@inkoxide/angular/browser';
+import { engineStatus, InkPdfDownloadLink, InkPdfViewer, renderToBuffer } from '@inkoxide/angular/browser';
 
 import { Invoice } from '../../../packages/conformance/angular/examples.ts';
 import { expose, OPTIONS } from './hooks.ts';
@@ -16,11 +16,11 @@ class App {
 }
 Component({
   selector: 'app-root',
-  imports: [InkPdfViewer, InkPdfDownload],
+  imports: [InkPdfViewer, InkPdfDownloadLink],
   template: `
     <header>
       <h1>Inkoxide with Angular</h1>
-      <a id="download" [inkPdfDownload]="invoice" inkPdfDownloadFile="invoice.pdf" [inkPdfDownloadOptions]="options" #link="inkPdfDownload">
+      <a id="download" [inkPdfDownloadLink]="invoice" inkPdfDownloadLinkFileName="invoice.pdf" [inkPdfDownloadLinkOptions]="options" #link="inkPdfDownloadLink">
         <span [attr.data-state]="link.pdf.error() ? 'failed' : link.pdf.loading() || !link.pdf.url() ? 'loading' : 'ready'">Download</span>
       </a>
     </header>

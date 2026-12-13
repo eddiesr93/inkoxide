@@ -129,24 +129,27 @@ second copy of Angular, and the render fails with `NG0203`.
   context; destroying the injector stops the render and revokes the URL.
 - Three directives, for the elements they drive:
   - `<iframe [inkPdfViewer]="document">` shows the PDF in the browser's viewer
-    (`[inkPdfViewerToolbar]="false"` hides its toolbar);
-  - `<a [inkPdfDownload]="document" inkPdfDownloadFile="invoice.pdf">` downloads it once it has
-    rendered (`aria-disabled` until then); `#link="inkPdfDownload"` gives `link.pdf`, the state;
-  - `<ng-container *inkBlobProvider="document; let pdf">` shows its content with the state.
+    (`[inkPdfViewerShowToolbar]="false"` hides its toolbar; `[inkPdfViewerFallback]="loading"`,
+    an `<ng-template #loading>`, shows in place of the frame until the first PDF is ready);
+  - `<a [inkPdfDownloadLink]="document" inkPdfDownloadLinkFileName="invoice.pdf">` downloads it once it has
+    rendered (`aria-disabled` until then); `#link="inkPdfDownloadLink"` gives `link.pdf`, the state;
+  - `<ng-container *inkBlobProvider="document; let pdf">` shows its content with the state; on an
+    `<ng-template [inkBlobProvider]="document">`, `#provider="inkBlobProvider"` gives
+    `provider.pdf`.
 - `renderToBlob` and `renderToStream` (a web stream).
 
 ```ts
 import { Component, input } from '@angular/core';
-import { InkPdfDownload, InkPdfViewer } from '@inkoxide/angular/browser';
+import { InkPdfDownloadLink, InkPdfViewer } from '@inkoxide/angular/browser';
 
 import { Receipt } from './receipt';
 
 @Component({
   selector: 'app-preview',
-  imports: [InkPdfViewer, InkPdfDownload],
+  imports: [InkPdfViewer, InkPdfDownloadLink],
   template: `
     <iframe [inkPdfViewer]="document()" title="Receipt"></iframe>
-    <a [inkPdfDownload]="document()" inkPdfDownloadFile="receipt.pdf">Download</a>
+    <a [inkPdfDownloadLink]="document()" inkPdfDownloadLinkFileName="receipt.pdf">Download</a>
   `,
 })
 export class Preview {
@@ -260,7 +263,7 @@ component with the input `data`.
 | `injectPage()`, `INK_PAGE` | The page, in a `render` template: `injectPage()` throws outside one, `inject(INK_PAGE)` gives the token's value. |
 | `Renderable` | What renders to a document: a component, or `{ component, inputs }`. |
 | `Font`, `init`, `countPages`, `version`, `engineStatus`, `RenderError`, `TemplateError` | As in the React guide. |
-| `@inkoxide/angular/browser` | The above without what needs Node, with `injectPdf` (its result is an `InjectPdfResult`), `InkPdfViewer`, `InkPdfDownload`, `InkBlobProvider` (its template's context is a `BlobProviderContext`), `renderToBlob`, `generate`. |
+| `@inkoxide/angular/browser` | The above without what needs Node, with `injectPdf` (its result is an `UsePdfResult`), `InkPdfViewer`, `InkPdfDownloadLink`, `InkBlobProvider` (its template's context is a `BlobProviderContext`), `renderToBlob`, `generate`. |
 | `@inkoxide/angular/templates` | `generate`, `renderTree`, `parseData`, `renderSettled`, `renderDocument`. |
 | `@inkoxide/angular/vite` | `inkoxide()`, the Vite plugin a page that renders in the browser needs, for a build on Vite such as Analog (an `InkoxidePlugin`; [React guide](https://github.com/eddiesr93/inkoxide/blob/main/packages/react/GUIDE.md#in-the-browser)). |
 | `@inkoxide/angular/worker` | The script of the engine's worker, for a worker file of the application to import ([Angular CLI](#in-an-angular-cli-application)). |

@@ -12,6 +12,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **The same helpers in every front end:** Angular's `<iframe [inkPdfViewer]>` takes an
+  `[inkPdfViewerFallback]` template, shown until the first PDF, and `InkBlobProvider` has
+  `exportAs: 'inkBlobProvider'`. React exports `Renderable`, as the other front ends do. Vue and
+  Svelte export `PdfViewerProps`, `PdfDownloadLinkProps` and `BlobProviderProps`, as React does.
 - **Border spacing per direction:** `borderSpacing: [x, y]` in documents, `'2pt 4pt'` or `[2, 4]`
   in the front ends' `style`, and Tailwind's `border-spacing-x-*` and `border-spacing-y-*`.
 - **Percentage text indents:** `textIndent: "5%"` indents the first line by a share of the
@@ -27,6 +31,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Changed
 
+- **Angular's directives take their 2.0 names:** `InkPdfDownloadLink` (`a[inkPdfDownloadLink]`,
+  `inkPdfDownloadLinkFileName`, `inkPdfDownloadLinkOptions`) replaces `InkPdfDownload`,
+  `inkPdfViewerShowToolbar` replaces `inkPdfViewerToolbar`, and `UsePdfResult` replaces
+  `InjectPdfResult`.
 - **Front-end props take their 2.0 names:** `<Document pdfA>` (`true`, `'2b'`, `'3b'`, `'1b'`,
   `'2a'` or `'3a'`, as the render option) replaces `conformance`; `<Spacer height width>` replaces
   `h` and `w`; a `<Link>` takes `href` only; a `TextField` format takes `decimals`,

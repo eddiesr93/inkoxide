@@ -2,7 +2,7 @@ import * as i0 from '@angular/core';
 import { effect, ElementRef, inject, input, Renderer2, TemplateRef, ViewContainerRef } from '@angular/core';
 import { type BrowserRenderOptions, viewerUrl } from '@inkoxide/render/browser';
 
-import { injectPdf, type InjectPdfResult } from './helpers.ts';
+import { injectPdf, type UsePdfResult } from './helpers.ts';
 import type { Renderable } from './template.ts';
 
 type FactoryDeclaration = Parameters<typeof i0.ɵɵngDeclareFactory>[0];
@@ -11,15 +11,18 @@ type DirectiveDeclaration = Parameters<typeof i0.ɵɵngDeclareDirective>[0];
 /**
  * `<iframe [inkPdfViewer]="document">`: the document rendered and shown in the frame, in the
  * browser's own PDF viewer. It renders at once and when `document` changes, and keeps the last PDF
- * until the next one is ready. `inkPdfViewerOptions` are the render's options; `[inkPdfViewerToolbar]="false"`
- * asks the viewer to hide its toolbar (`#toolbar=0`).
+ * until the next one is ready. `inkPdfViewerOptions` are the render's options;
+ * `[inkPdfViewerShowToolbar]="false"` asks the viewer to hide its toolbar (`#toolbar=0`);
+ * `[inkPdfViewerFallback]="loading"`, a template, shows in place of the frame until the first PDF
+ * is ready.
  */
 export class InkPdfViewer {
   readonly document = input.required<Renderable>({ alias: 'inkPdfViewer' });
   readonly options = input<BrowserRenderOptions | undefined>(undefined, { alias: 'inkPdfViewerOptions' });
-  readonly toolbar = input<boolean>(true, { alias: 'inkPdfViewerToolbar' });
+  readonly showToolbar = input<boolean>(true, { alias: 'inkPdfViewerShowToolbar' });
+  readonly fallback = input<TemplateRef<unknown> | undefined>(undefined, { alias: 'inkPdfViewerFallback' });
   /** The render's state. */
-  readonly pdf: InjectPdfResult = injectPdf(
+  readonly pdf: UsePdfResult = injectPdf(
     () => this.document(),
     () => this.options(),
   );
@@ -27,10 +30,21 @@ export class InkPdfViewer {
   constructor() {
     const frame = inject(ElementRef).nativeElement as Element;
     const renderer = inject(Renderer2);
+    const views = inject(ViewContainerRef);
     effect(() => {
       const url = this.pdf.url();
       if (url === null) renderer.removeAttribute(frame, 'src');
-      else renderer.setAttribute(frame, 'src', viewerUrl(url, this.toolbar()));
+      else renderer.setAttribute(frame, 'src', viewerUrl(url, this.showToolbar()));
+    });
+    effect(() => {
+      const fallback = this.pdf.url() === null ? this.fallback() : undefined;
+      views.clear();
+      if (fallback) {
+        views.createEmbeddedView(fallback);
+        renderer.setAttribute(frame, 'hidden', '');
+      } else {
+        renderer.removeAttribute(frame, 'hidden');
+      }
     });
     effect(() => {
       const error = this.pdf.error();
@@ -54,7 +68,8 @@ export class InkPdfViewer {
     {
       document: { alias: 'inkPdfViewer'; required: true; isSignal: true };
       options: { alias: 'inkPdfViewerOptions'; required: false; isSignal: true };
-      toolbar: { alias: 'inkPdfViewerToolbar'; required: false; isSignal: true };
+      showToolbar: { alias: 'inkPdfViewerShowToolbar'; required: false; isSignal: true };
+      fallback: { alias: 'inkPdfViewerFallback'; required: false; isSignal: true };
     },
     {},
     never,
@@ -82,9 +97,16 @@ export class InkPdfViewer {
         isRequired: false,
         transformFunction: null,
       },
-      toolbar: {
-        classPropertyName: 'toolbar',
-        publicName: 'inkPdfViewerToolbar',
+      showToolbar: {
+        classPropertyName: 'showToolbar',
+        publicName: 'inkPdfViewerShowToolbar',
+        isSignal: true,
+        isRequired: false,
+        transformFunction: null,
+      },
+      fallback: {
+        classPropertyName: 'fallback',
+        publicName: 'inkPdfViewerFallback',
         isSignal: true,
         isRequired: false,
         transformFunction: null,
@@ -96,16 +118,19 @@ export class InkPdfViewer {
 }
 
 /**
- * `<a [inkPdfDownload]="document" inkPdfDownloadFile="invoice.pdf">`: a link that downloads the
- * document as a PDF once it has rendered (`aria-disabled` until then). It renders at once and when
- * `document` changes. `#link="inkPdfDownload"` gives the render's state, `link.pdf`.
+ * `<a [inkPdfDownloadLink]="document" inkPdfDownloadLinkFileName="invoice.pdf">`: a link that
+ * downloads the document as a PDF once it has rendered (`aria-disabled` until then). It renders at
+ * once and when `document` changes. `#link="inkPdfDownloadLink"` gives the render's state,
+ * `link.pdf`.
  */
-export class InkPdfDownload {
-  readonly document = input.required<Renderable>({ alias: 'inkPdfDownload' });
-  readonly fileName = input<string>('document.pdf', { alias: 'inkPdfDownloadFile' });
-  readonly options = input<BrowserRenderOptions | undefined>(undefined, { alias: 'inkPdfDownloadOptions' });
+export class InkPdfDownloadLink {
+  readonly document = input.required<Renderable>({ alias: 'inkPdfDownloadLink' });
+  readonly fileName = input<string>('document.pdf', { alias: 'inkPdfDownloadLinkFileName' });
+  readonly options = input<BrowserRenderOptions | undefined>(undefined, {
+    alias: 'inkPdfDownloadLinkOptions',
+  });
   /** The render's state. */
-  readonly pdf: InjectPdfResult = injectPdf(
+  readonly pdf: UsePdfResult = injectPdf(
     () => this.document(),
     () => this.options(),
   );
@@ -122,23 +147,23 @@ export class InkPdfDownload {
     });
   }
 
-  static ɵfac: i0.ɵɵFactoryDeclaration<InkPdfDownload, never> = i0.ɵɵngDeclareFactory({
+  static ɵfac: i0.ɵɵFactoryDeclaration<InkPdfDownloadLink, never> = i0.ɵɵngDeclareFactory({
     minVersion: '12.0.0',
     version: '21.0.0',
     ngImport: i0,
-    type: InkPdfDownload,
+    type: InkPdfDownloadLink,
     deps: [],
     target: i0.ɵɵFactoryTarget.Directive,
   } as FactoryDeclaration) as never;
 
   static ɵdir: i0.ɵɵDirectiveDeclaration<
-    InkPdfDownload,
-    'a[inkPdfDownload]',
-    ['inkPdfDownload'],
+    InkPdfDownloadLink,
+    'a[inkPdfDownloadLink]',
+    ['inkPdfDownloadLink'],
     {
-      document: { alias: 'inkPdfDownload'; required: true; isSignal: true };
-      fileName: { alias: 'inkPdfDownloadFile'; required: false; isSignal: true };
-      options: { alias: 'inkPdfDownloadOptions'; required: false; isSignal: true };
+      document: { alias: 'inkPdfDownloadLink'; required: true; isSignal: true };
+      fileName: { alias: 'inkPdfDownloadLinkFileName'; required: false; isSignal: true };
+      options: { alias: 'inkPdfDownloadLinkOptions'; required: false; isSignal: true };
     },
     {},
     never,
@@ -148,51 +173,52 @@ export class InkPdfDownload {
   > = i0.ɵɵngDeclareDirective({
     minVersion: '17.1.0',
     version: '21.0.0',
-    type: InkPdfDownload,
+    type: InkPdfDownloadLink,
     isStandalone: true,
-    selector: 'a[inkPdfDownload]',
+    selector: 'a[inkPdfDownloadLink]',
     inputs: {
       document: {
         classPropertyName: 'document',
-        publicName: 'inkPdfDownload',
+        publicName: 'inkPdfDownloadLink',
         isSignal: true,
         isRequired: true,
         transformFunction: null,
       },
       fileName: {
         classPropertyName: 'fileName',
-        publicName: 'inkPdfDownloadFile',
+        publicName: 'inkPdfDownloadLinkFileName',
         isSignal: true,
         isRequired: false,
         transformFunction: null,
       },
       options: {
         classPropertyName: 'options',
-        publicName: 'inkPdfDownloadOptions',
+        publicName: 'inkPdfDownloadLinkOptions',
         isSignal: true,
         isRequired: false,
         transformFunction: null,
       },
     },
-    exportAs: ['inkPdfDownload'],
+    exportAs: ['inkPdfDownloadLink'],
     ngImport: i0,
   } as DirectiveDeclaration) as never;
 }
 
 /** The context of `*inkBlobProvider`: the render's state. */
 export interface BlobProviderContext {
-  $implicit: InjectPdfResult;
+  $implicit: UsePdfResult;
 }
 
 /**
  * `<ng-container *inkBlobProvider="document; let pdf">…</ng-container>`: renders the document and
  * shows its content with the render's state (`pdf.url()`, `pdf.loading()`, …). It renders at once
- * and when `document` changes.
+ * and when `document` changes. On an `<ng-template>`, `#provider="inkBlobProvider"` gives the
+ * state as `provider.pdf`.
  */
 export class InkBlobProvider {
   readonly document = input.required<Renderable>({ alias: 'inkBlobProvider' });
   readonly options = input<BrowserRenderOptions | undefined>(undefined, { alias: 'inkBlobProviderOptions' });
-  readonly pdf: InjectPdfResult = injectPdf(
+  readonly pdf: UsePdfResult = injectPdf(
     () => this.document(),
     () => this.options(),
   );
@@ -218,7 +244,7 @@ export class InkBlobProvider {
   static ɵdir: i0.ɵɵDirectiveDeclaration<
     InkBlobProvider,
     '[inkBlobProvider]',
-    never,
+    ['inkBlobProvider'],
     {
       document: { alias: 'inkBlobProvider'; required: true; isSignal: true };
       options: { alias: 'inkBlobProviderOptions'; required: false; isSignal: true };
@@ -250,6 +276,7 @@ export class InkBlobProvider {
         transformFunction: null,
       },
     },
+    exportAs: ['inkBlobProvider'],
     ngImport: i0,
   } as DirectiveDeclaration) as never;
 }

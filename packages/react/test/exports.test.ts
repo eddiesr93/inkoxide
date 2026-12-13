@@ -115,6 +115,7 @@ const MAIN_VALUES = [
 
 const MAIN_TYPES = [
   ...COMPAT_TYPES,
+  'Renderable',
   'AbsoluteLength',
   'AttachmentFile',
   'AttachmentProps',

@@ -8,11 +8,14 @@ import {
   type TemplateFunctions,
   templateFunctions,
 } from '@inkoxide/tree';
-import { createElement, type ReactNode } from 'react';
+import { createElement, type ReactElement, type ReactNode } from 'react';
 
 import type { RenderProp } from './components/index.ts';
 import { PageContext, RenderCall } from './page.ts';
 import { renderToInstances } from './reconciler/render.ts';
+
+/** What renders to a document: a `<Document>` element. */
+export type Renderable = ReactElement;
 
 /** The end of the component stack of an error inside a `render` prop's own root. */
 const RENDER_CALL = `\n    in ${RenderCall.name}`;
