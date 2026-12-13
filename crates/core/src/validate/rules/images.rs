@@ -1,6 +1,6 @@
 //! The checks of images: their sources, ids, data and placement.
 
-use super::{Checker, MAX_ALT, MAX_PAGE_EDGE, MAX_PERCENT};
+use super::{Checker, MAX_ALT, MAX_NUMBER, MAX_PERCENT};
 use crate::error::ValidationCode as Code;
 use crate::images::{ImageCrateDecoder, ImageData};
 use crate::schema::{ImageSource, LengthPercent, ObjectPosition};
@@ -89,10 +89,10 @@ impl Checker<'_> {
         self.at("objectPosition", |c| {
             for (i, v) in [p.x, p.y].into_iter().enumerate() {
                 c.at_index(i, |c| match v {
-                    LengthPercent::Points(v) if !(v.abs() <= MAX_PAGE_EDGE) => c.err(
+                    LengthPercent::Points(v) if !(v.abs() <= MAX_NUMBER) => c.err(
                         Code::OutOfRange,
                         None,
-                        format!("points must be within [-{MAX_PAGE_EDGE}, {MAX_PAGE_EDGE}]"),
+                        format!("points must be within [-{MAX_NUMBER}, {MAX_NUMBER}]"),
                     ),
                     LengthPercent::Percent(f) if !(f.abs() <= MAX_PERCENT) => {
                         let max = MAX_PERCENT * 100.0;

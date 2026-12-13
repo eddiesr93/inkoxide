@@ -1436,7 +1436,7 @@ fn prop(s: &mut Src, name: &str) -> Value {
         "transform" => transform(s),
         "transformOrigin" => json!([length_pct(s), length_pct(s)]),
         "textIndent" => match s.below(4) {
-            0 => json!(s.pick(&[10_000.0, -10_000.0, 10_000.5])),
+            0 => json!(s.pick(&[1_000_000.0, -1_000_000.0, 1_000_001.0])),
             _ => json!(s.below(40) as f64 - 20.0),
         },
         "padding" => edges(s, length_pct),
@@ -1723,9 +1723,9 @@ fn run(s: &mut Src) -> Value {
         for side in ["width", "height"] {
             if s.chance(90) {
                 let v = match s.below(6) {
-                    0 => json!(14_400),
+                    0 => json!(1_000_000),
                     1 => json!(0.01),
-                    2 if s.chaos => json!(s.pick(&[0.0, -1.0, 14_400.5])),
+                    2 if s.chaos => json!(s.pick(&[0.0, -1.0, 1_000_001.0])),
                     _ => json!(1 + s.below(60)),
                 };
                 im.insert(side.into(), v);
@@ -1757,7 +1757,7 @@ fn run(s: &mut Src) -> Value {
         if which != 1 {
             let align = if image && s.chance(160) {
                 match s.below(8) {
-                    0 => json!(-14_400),
+                    0 => json!(-1_000_000),
                     1 => json!(num(s)),
                     _ => json!(s.pick(&["middle", "text-top", "text-bottom", "top", "bottom"])),
                 }
@@ -2678,9 +2678,9 @@ fn image_props(s: &mut Src, m: &mut Map<String, Value>) {
                 1 => json!("-10000%"),
                 2 => json!("10000.01%"),
                 3 => json!("-9999999999999999999999999999999999999%"),
-                4 => json!(14_400),
-                5 => json!(-14_400),
-                6 => json!(14_400.01),
+                4 => json!(1_000_000),
+                5 => json!(-1_000_000),
+                6 => json!(1_000_001.0),
                 _ => json!(-1e30),
             },
             _ => num(s),

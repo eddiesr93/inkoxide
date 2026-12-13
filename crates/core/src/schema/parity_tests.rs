@@ -391,9 +391,9 @@ fn named_bounds_match_schema() {
         MAX_ALT, MAX_BOOKMARK_LEVEL, MAX_BOOKMARK_TITLE, MAX_BOOKMARK_ZOOM,
         MAX_DECORATION_THICKNESS, MAX_FEATURE_VALUE, MAX_FIELD_NAME, MAX_FIELD_OPTIONS,
         MAX_FIELD_OPTION_LEN, MAX_FIELD_VALUE, MAX_FONT_FEATURES, MAX_FONT_SIZE,
-        MAX_HYPHENATION_PENALTY, MAX_LETTER_SPACING, MAX_LINE_HEIGHT, MAX_LINK, MAX_NOTE,
-        MAX_NOTE_AUTHOR, MAX_NUMBER, MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS, MAX_STRETCH,
-        MAX_TEXT_INDENT, MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
+        MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_LINK, MAX_NOTE, MAX_NOTE_AUTHOR, MAX_NUMBER,
+        MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS, MAX_STRETCH, MAX_VARIATIONS,
+        MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
     };
     let s = schema();
     let doc = |fonts: &str, child: &str| {
@@ -702,18 +702,18 @@ fn named_bounds_match_schema() {
             format!("{run}.decorationThickness"),
         ),
         (
-            "/$defs/TextRun/properties/letterSpacing/maximum",
-            f64::from(MAX_LETTER_SPACING),
+            "/$defs/Points/maximum",
+            f64::from(MAX_NUMBER),
             Box::new(|v| text("", &format!(r#","letterSpacing":{v}"#))),
-            f64::from(MAX_LETTER_SPACING) + 0.5,
+            f64::from(MAX_NUMBER) + 1.0,
             "OUT_OF_RANGE",
             format!("{run}.letterSpacing"),
         ),
         (
-            "/$defs/TextRun/properties/letterSpacing/minimum",
-            -f64::from(MAX_LETTER_SPACING),
+            "/$defs/Points/minimum",
+            -f64::from(MAX_NUMBER),
             Box::new(|v| text("", &format!(r#","letterSpacing":{v}"#))),
-            -f64::from(MAX_LETTER_SPACING) - 0.5,
+            -f64::from(MAX_NUMBER) - 1.0,
             "OUT_OF_RANGE",
             format!("{run}.letterSpacing"),
         ),
@@ -787,18 +787,18 @@ fn named_bounds_match_schema() {
             format!("{style}.lineHeight"),
         ),
         (
-            "/$defs/Style/properties/textIndent/maximum",
-            f64::from(MAX_TEXT_INDENT),
+            "/$defs/Points/maximum",
+            f64::from(MAX_NUMBER),
             Box::new(|v| text(&format!(r#""textIndent":{v}"#), "")),
-            f64::from(MAX_TEXT_INDENT) + 0.5,
+            f64::from(MAX_NUMBER) + 1.0,
             "OUT_OF_RANGE",
             format!("{style}.textIndent"),
         ),
         (
-            "/$defs/Style/properties/textIndent/minimum",
-            -f64::from(MAX_TEXT_INDENT),
+            "/$defs/Points/minimum",
+            -f64::from(MAX_NUMBER),
             Box::new(|v| text(&format!(r#""textIndent":{v}"#), "")),
-            -f64::from(MAX_TEXT_INDENT) - 0.5,
+            -f64::from(MAX_NUMBER) - 1.0,
             "OUT_OF_RANGE",
             format!("{style}.textIndent"),
         ),
@@ -837,7 +837,7 @@ fn named_bounds_match_schema() {
     let node = "pages[0].children[0]";
     cases.extend::<[(&str, f64, Make, f64, &str, String); 5]>([
         (
-            "/$defs/Size/properties/width/maximum",
+            "/$defs/PageLength/maximum",
             f64::from(MAX_PAGE_EDGE),
             Box::new(move |v| page(v, 100.0)),
             f64::from(MAX_PAGE_EDGE) + 0.5,
@@ -845,7 +845,7 @@ fn named_bounds_match_schema() {
             "pages[0].size.width".into(),
         ),
         (
-            "/$defs/Size/properties/height/maximum",
+            "/$defs/PageLength/maximum",
             f64::from(MAX_PAGE_EDGE),
             Box::new(move |v| page(100.0, v)),
             f64::from(MAX_PAGE_EDGE) + 0.5,

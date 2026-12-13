@@ -203,10 +203,7 @@ fn object_position_places_contain_cover_and_none() {
         none(r#"["25%","75%"]"#),
         (Rect::new(32.5, 50.0, 10.0, 10.0), false)
     );
-    assert_eq!(
-        none(r"[12,4]"),
-        (Rect::new(22.0, 24.0, 10.0, 10.0), false)
-    );
+    assert_eq!(none(r"[12,4]"), (Rect::new(22.0, 24.0, 10.0, 10.0), false));
 
     for json in [r#"["right","bottom"]"#, r#"[-30,"200%"]"#] {
         assert_eq!(at(ImageFit::Fill, json), (b, false));

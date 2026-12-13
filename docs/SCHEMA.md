@@ -194,6 +194,18 @@ A non-negative number of at most 1000000.
 
 Type: `number` (≥ 0, ≤ 1000000)
 
+### Points
+
+A length in points, within ±1000000: the bound of every length but a page's.
+
+Type: `number` (≥ -1000000, ≤ 1000000)
+
+### PageLength
+
+A page side in points, more than 0 and at most 14400 (200 inches), the largest page PDF viewers take.
+
+Type: `number` (> 0, ≤ 14400)
+
 ### Percent
 
 A percentage within ±10000%, like `"50%"`.
@@ -248,8 +260,8 @@ Page size in points. PDF/A, at any level, takes sides of 3 points or more: a ren
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `width` | `number` | yes | > 0, ≤ 14400 |
-| `height` | `number` | yes | > 0, ≤ 14400 |
+| `width` | [`PageLength`](#pagelength) | yes |  |
+| `height` | [`PageLength`](#pagelength) | yes |  |
 
 ### EdgesNumber
 
@@ -434,7 +446,7 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `whiteSpace` | `"normal"` \| `"pre"` \| `"nowrap"` \| `"pre-wrap"` \| `"pre-line"` |  | text nodes only. `normal` collapses spaces and keeps newlines as breaks (as `pre-line`); `pre-wrap` keeps spaces and tabs and wraps. As in CSS, only spaces, tabs and line breaks collapse: other space characters (thin, em, figure, no-break, …) keep their width, and only the breaking ones are break opportunities. `pre` and `pre-wrap` advance a tab to the next tab stop (CSS `tab-size: 8`): stops are 8 spaces of the tab's font apart, from the start of the line (a line `pre-wrap` wraps keeps the stops of the line it continues), and a tab narrower than half a `0` goes on to the next stop. |
 | `textWrap` | `"wrap"` \| `"pretty"` \| `"balance"` |  | default `"wrap"`; text nodes only. How lines break: `wrap` fills each line in turn (first fit); `pretty` chooses the breaks over each stretch of the paragraph between forced breaks to make its lines even (Knuth and Plass's total fit, as TeX), with fewer hyphens, and lets the spaces of justified lines shrink by up to a third. A stretch with more than 20 000 break opportunities, or past 512 open breakpoints or 2 097 152 lines tried in the paragraph, falls back to `wrap`, as do `pre` and `nowrap` text, justified text without spaces, and a word wider than its line. `balance` (for headings and captions) breaks each stretch first fit into as many lines as `wrap` does, in the narrowest width that keeps that many, so its lines are of about the same length; a stretch of one line or more than 10, beside a float, or with a word wider than its line breaks as `wrap`. |
 | `hyphenationPenalty` | `number` |  | ≥ 0, ≤ 10000, default `50`; text nodes only. How much `textWrap: pretty` avoids breaking at a hyphenation point (a soft hyphen, or one `hyphenate` finds): the demerits of such a break, as TeX's `\hyphenpenalty`. 0 hyphenates as readily as it breaks at a space; higher values give fewer hyphens and looser lines. From 10 000, a hyphenation point is no break, whatever `textWrap`; below it, `wrap` and `balance` ignore it. |
-| `textIndent` | `number` |  | ≥ -10000, ≤ 10000; text nodes only; indent of the first line in points (negative: hanging indent) |
+| `textIndent` | [`Points`](#points) |  | text nodes only; indent of the first line in points (negative: hanging indent) |
 | `direction` | `"ltr"` \| `"rtl"` \| `"auto"` |  | default `"ltr"`; text nodes only; base direction of the paragraph (`auto`: from its first strong character). Right-to-left runs are reordered with the Unicode bidi algorithm in any direction. |
 | `orphans` | `integer` |  | ≥ 1, ≤ 100, default `1`; text nodes only; minimum number of lines left at the bottom of a page when the paragraph breaks |
 | `widows` | `integer` |  | ≥ 1, ≤ 100, default `1`; text nodes only; minimum number of lines carried to the top of the next page when the paragraph breaks |
@@ -449,7 +461,7 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `font` | [`Id`](#id) | yes |  |
 | `size` | `number` | yes | > 0, ≤ 1000 |
 | `color` | [`Color`](#color) |  |  |
-| `letterSpacing` | `number` |  | ≥ -1000, ≤ 1000 |
+| `letterSpacing` | [`Points`](#points) |  |  |
 | `decoration` | `"none"` \| `"underline"` \| `"line-through"` |  |  |
 | `decorationColor` | [`Color`](#color) |  | Default: the run colour. |
 | `decorationThickness` | `number` |  | > 0, ≤ 100; Points. Default: from the font. |
@@ -461,7 +473,7 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `link` | [`Link`](#link) |  | Makes the run a link; the clickable area covers the run's glyphs on each line. |
 | `linkSlop` | [`EdgesNumber`](#edgesnumber) |  | With `link`: how far the clickable area reaches past the run's part of each line, in points per side; a side left out is 0. Without `link` it is `INVALID_VALUE`. |
 | `hyphenate` | `boolean` |  | Overrides the text node's `hyphenate` for this run's words, in the node's language. |
-| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or `number` (≥ -14400, ≤ 14400) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
+| `verticalAlign` | `"baseline"` \| `"super"` \| `"sub"` \| `"middle"` \| `"text-top"` \| `"text-bottom"` \| `"top"` \| `"bottom"` or [`Points`](#points) |  | default `"baseline"`; Moves the run's baseline: `super` raises it and `sub` lowers it, by the offsets the font gives for superscripts and subscripts (OS/2), for text of the run's `size`. The size stays the run's own: give a superscript a smaller `size`. The line grows to fit the moved glyphs. An `image` run also takes `middle` (its middle at the baseline plus half the x-height of the run's font), `text-top` and `text-bottom` (its top at the font's ascender, its bottom at its descender), `top` and `bottom` (its top or bottom at the line's), and a number: points its bottom sits above the baseline (negative: below). |
 | `fontFeatures` | `object` |  | max properties 32; OpenType features by tag, as CSS `font-feature-settings`: 1 turns a feature on, 0 off, and a larger number picks an alternate (`{"tnum": 1, "liga": 0}`). Tags are four printable ASCII characters, and a value is 0 to 65535. A run may have at most 32 features, and a document at most 64 different sets of features. |
 | `image` | [`InlineImage`](#inlineimage) |  |  |
 | `note` | [`Note`](#note) |  | A note in the line, in place of text: it takes no room, and its icon (20 pt square, the same at any zoom) hangs from the top of the line where the run is, on the page where the line starts. The run's `font` and `size` are the line's strut. Line breaking keeps it with the character before it, or after a space, the one after it. |
@@ -475,8 +487,8 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 |---|---|---|---|
 | `src` | [`ImageSrc`](#imagesrc) |  |  |
 | `data` | [`ImageBytes`](#imagebytes) |  |  |
-| `width` | `number` |  | > 0, ≤ 14400 |
-| `height` | `number` |  | > 0, ≤ 14400 |
+| `width` | `number` |  | > 0, ≤ 1000000 |
+| `height` | `number` |  | > 0, ≤ 1000000 |
 | `objectFit` | [`ObjectFit`](#objectfit) |  |  |
 | `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
@@ -596,9 +608,9 @@ Type: `"fill"` \| `"contain"` \| `"cover"` \| `"none"` (default `"fill"`)
 
 ### ObjectPosition
 
-Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
+Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `"0%"` is the start edge, `"100%"` the end edge). Percentages are within ±10000%. What falls outside the box is clipped. Default `["center", "center"]`.
 
-Type: `[` `"left"` \| `"center"` \| `"right"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent), `"top"` \| `"center"` \| `"bottom"` or `number` (≥ -14400, ≤ 14400) or [`Percent`](#percent) `]` (exactly 2 items)
+Type: `[` `"left"` \| `"center"` \| `"right"` or [`Points`](#points) or [`Percent`](#percent), `"top"` \| `"center"` \| `"bottom"` or [`Points`](#points) or [`Percent`](#percent) `]` (exactly 2 items)
 
 ### BackgroundImage
 

@@ -298,6 +298,18 @@
       "minimum": 0,
       "maximum": 1000000
     },
+    "Points": {
+      "description": "A length in points, within ±1000000: the bound of every length but a page's.",
+      "type": "number",
+      "minimum": -1000000,
+      "maximum": 1000000
+    },
+    "PageLength": {
+      "description": "A page side in points, more than 0 and at most 14400 (200 inches), the largest page PDF viewers take.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 14400
+    },
     "Percent": {
       "description": "A percentage within ±10000%, like `\"50%\"`.",
       "type": "string",
@@ -400,14 +412,10 @@
       ],
       "properties": {
         "width": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 14400
+          "$ref": "#/$defs/PageLength"
         },
         "height": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 14400
+          "$ref": "#/$defs/PageLength"
         }
       }
     },
@@ -1311,9 +1319,7 @@
           "description": "text nodes only. How much `textWrap: pretty` avoids breaking at a hyphenation point (a soft hyphen, or one `hyphenate` finds): the demerits of such a break, as TeX's `\\hyphenpenalty`. 0 hyphenates as readily as it breaks at a space; higher values give fewer hyphens and looser lines. From 10 000, a hyphenation point is no break, whatever `textWrap`; below it, `wrap` and `balance` ignore it."
         },
         "textIndent": {
-          "type": "number",
-          "minimum": -10000,
-          "maximum": 10000,
+          "$ref": "#/$defs/Points",
           "description": "text nodes only; indent of the first line in points (negative: hanging indent)"
         },
         "direction": {
@@ -1377,9 +1383,7 @@
           "$ref": "#/$defs/Color"
         },
         "letterSpacing": {
-          "type": "number",
-          "minimum": -1000,
-          "maximum": 1000
+          "$ref": "#/$defs/Points"
         },
         "decoration": {
           "enum": [
@@ -1458,9 +1462,7 @@
               ]
             },
             {
-              "type": "number",
-              "minimum": -14400,
-              "maximum": 14400
+              "$ref": "#/$defs/Points"
             }
           ],
           "default": "baseline",
@@ -1860,12 +1862,12 @@
         "width": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 14400
+          "maximum": 1000000
         },
         "height": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 14400
+          "maximum": 1000000
         },
         "objectFit": {
           "$ref": "#/$defs/ObjectFit"
@@ -2271,7 +2273,7 @@
       "default": "fill"
     },
     "ObjectPosition": {
-      "description": "Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `\"0%\"` is the start edge, `\"100%\"` the end edge). Points are within ±14400 and percentages within ±10000%. What falls outside the box is clipped. Default `[\"center\", \"center\"]`.",
+      "description": "Where a fitted image sits in its box, `[x, y]` (CSS `object-position`): per axis a keyword, points from the left or top edge, or a percentage (that point of the image goes to that point of the box: `\"0%\"` is the start edge, `\"100%\"` the end edge). Percentages are within ±10000%. What falls outside the box is clipped. Default `[\"center\", \"center\"]`.",
       "type": "array",
       "prefixItems": [
         {
@@ -2284,9 +2286,7 @@
               ]
             },
             {
-              "type": "number",
-              "minimum": -14400,
-              "maximum": 14400
+              "$ref": "#/$defs/Points"
             },
             {
               "$ref": "#/$defs/Percent"
@@ -2303,9 +2303,7 @@
               ]
             },
             {
-              "type": "number",
-              "minimum": -14400,
-              "maximum": 14400
+              "$ref": "#/$defs/Points"
             },
             {
               "$ref": "#/$defs/Percent"

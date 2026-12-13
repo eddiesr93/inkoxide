@@ -3,8 +3,8 @@
 
 use super::{
     Checker, MAX_BOOKMARK_LEVEL, MAX_DECORATION_THICKNESS, MAX_EMOJI_SEQUENCE, MAX_FEATURE_SETS,
-    MAX_FEATURE_VALUE, MAX_FONT_FEATURES, MAX_FONT_SIZE, MAX_LEADER, MAX_LETTER_SPACING,
-    MAX_PAGE_EDGE, MAX_STRETCH, MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
+    MAX_FEATURE_VALUE, MAX_FONT_FEATURES, MAX_FONT_SIZE, MAX_LEADER, MAX_NUMBER, MAX_STRETCH,
+    MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
 };
 use crate::error::ValidationCode as Code;
 use crate::schema::{FontFeature, RunAlign, RunImage, TextRun};
@@ -120,11 +120,11 @@ impl Checker<'_> {
         self.object_position(&image.object_position);
         self.image_source(&image.source);
         for (field, v) in [("width", image.width), ("height", image.height)] {
-            if v.is_some_and(|v| !(v > 0.0 && v <= MAX_PAGE_EDGE)) {
+            if v.is_some_and(|v| !(v > 0.0 && v <= MAX_NUMBER)) {
                 self.err(
                     Code::OutOfRange,
                     Some(field),
-                    format!("must be within (0, {MAX_PAGE_EDGE}] points"),
+                    format!("must be within (0, {MAX_NUMBER}] points"),
                 );
             }
         }
@@ -215,10 +215,10 @@ impl Checker<'_> {
             self.at("attachment", |c| c.attachment(a));
         }
         match r.vertical_align {
-            Some(RunAlign::Points(v)) if !(v.abs() <= MAX_PAGE_EDGE) => self.err(
+            Some(RunAlign::Points(v)) if !(v.abs() <= MAX_NUMBER) => self.err(
                 Code::OutOfRange,
                 Some("verticalAlign"),
-                format!("points must be within [-{MAX_PAGE_EDGE}, {MAX_PAGE_EDGE}]"),
+                format!("points must be within [-{MAX_NUMBER}, {MAX_NUMBER}]"),
             ),
             Some(RunAlign::Baseline | RunAlign::Super | RunAlign::Sub) | None => {}
             Some(_) if r.image.is_none() => self.err(
@@ -246,11 +246,11 @@ impl Checker<'_> {
             self.color(Some("color"), col);
         }
         if let Some(ls) = r.letter_spacing {
-            if !(ls.abs() <= MAX_LETTER_SPACING) {
+            if !(ls.abs() <= MAX_NUMBER) {
                 self.err(
                     Code::OutOfRange,
                     Some("letterSpacing"),
-                    format!("letter spacing must be within ±{MAX_LETTER_SPACING} points"),
+                    format!("letter spacing must be within ±{MAX_NUMBER} points"),
                 );
             }
         }

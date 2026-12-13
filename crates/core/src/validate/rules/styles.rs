@@ -3,7 +3,7 @@
 
 use super::{
     Alpha, Checker, Len, MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_NUMBER, MAX_ORPHANS,
-    MAX_PERCENT, MAX_POLYGON_POINTS, MAX_TEXT_INDENT,
+    MAX_PERCENT, MAX_POLYGON_POINTS,
 };
 use crate::error::ValidationCode as Code;
 use crate::schema::{
@@ -283,12 +283,12 @@ impl Checker<'_> {
             self.err(Code::OutOfRange, Some("maxLines"), "must be at least 1");
         }
         if s.text_indent
-            .is_some_and(|v| !v.is_finite() || v.abs() > MAX_TEXT_INDENT)
+            .is_some_and(|v| !v.is_finite() || v.abs() > MAX_NUMBER)
         {
             self.err(
                 Code::OutOfRange,
                 Some("textIndent"),
-                format!("must be within [-{MAX_TEXT_INDENT}, {MAX_TEXT_INDENT}]"),
+                format!("must be within [-{MAX_NUMBER}, {MAX_NUMBER}]"),
             );
         }
         if s.hyphenation_penalty
