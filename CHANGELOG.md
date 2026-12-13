@@ -12,6 +12,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **Border spacing per direction:** `borderSpacing: [x, y]` in documents, `'2pt 4pt'` or `[2, 4]`
+  in the front ends' `style`, and Tailwind's `border-spacing-x-*` and `border-spacing-y-*`.
+- **Percentage text indents:** `textIndent: "5%"` indents the first line by a share of the
+  paragraph's width, in documents, the front ends and Tailwind (`indent-[5%]`).
 - **Text defaults** in documents: a text node's `font`, `size` and `color` go to its runs that set
   none.
 - **One value for every side** in documents: `"padding": 8`, `"borderColor": "#e5e7eb"`, a

@@ -142,7 +142,8 @@ export interface FlatStyle {
   transformOrigin?: [LenPercent, LenPercent];
   zIndex?: number;
   borderCollapse?: Style['borderCollapse'];
-  borderSpacing?: number;
+  /** Points: one for both directions, or `[x, y]`. */
+  borderSpacing?: number | [number, number];
   /**
    * A cell's content (`top`, `middle`, `bottom`), a run on its line (`super`, `sub`), or an image
    * in a line (`text-top`, `text-bottom`, a number of points, and the others).
@@ -178,8 +179,8 @@ export interface FlatStyle {
   hyphenate?: boolean;
   /** How much `pretty` avoids hyphens: 0 to 10 000 (no hyphenation), default 50. */
   hyphenationPenalty?: number;
-  /** Points; negative for a hanging indent. */
-  textIndent?: number;
+  /** Points or a percentage of the paragraph's width; negative for a hanging indent. */
+  textIndent?: LenPercent;
   direction?: Direction;
   orphans?: number;
   widows?: number;
