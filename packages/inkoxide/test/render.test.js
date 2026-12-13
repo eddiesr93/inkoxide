@@ -20,7 +20,7 @@ for (const f of readdirSync(join(root, 'fixtures/images'))) {
 
 test('version', () => {
   const v = ink.version();
-  assert.strictEqual(v.schema, 1);
+  assert.strictEqual(v.schema, 2);
   assert.match(v.engine, /^\d+\.\d+\.\d+/);
   assert.match(v.gitSha, /^([0-9a-f]{12}|unknown)$/);
 });
