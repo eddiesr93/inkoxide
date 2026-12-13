@@ -128,7 +128,7 @@ One A4 page with a 1-inch margin and one line of text. `version`,
           "columns": [{"width": "1fr"}, {"width": 50}, {"width": 90}],
           "rows": [
             {
-              "backgroundColor": [0.95, 0.96, 0.99, 1],
+              "style": {"backgroundColor": [0.95, 0.96, 0.99, 1]},
               "cells": [
                 {
                   "style": {

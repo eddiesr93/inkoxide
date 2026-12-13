@@ -266,7 +266,7 @@ fn simple_cell_fast_path_matches_taffy() {
     let synthetic = format!(
         r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":400,"height":800}},"children":[
             {{"type":"table","columns":[{{"width":"auto"}},{{"width":"1fr"}},{{"width":60}}],"rows":[
-              {{"minHeight":40,"cells":[{a},{b},{c}]}},
+              {{"style":{{"minHeight":40}},"cells":[{a},{b},{c}]}},
               {{"cells":[{d},{e},{f}]}}]}}]}}]}}"#,
         a = cell(
             r#""padding":{"top":2,"left":4},"verticalAlign":"middle","borderWidth":{"bottom":2}"#,

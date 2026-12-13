@@ -22,6 +22,7 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
   `verticalAlign` is `text-top` or `text-bottom` (was `textTop`, `textBottom`).
 
 - **A page's `background` is `backgroundColor`,** as a box's is.
+- **A table row's `minHeight` and `backgroundColor`** are in its `style` (`RowStyle`).
 
 ### Removed
 

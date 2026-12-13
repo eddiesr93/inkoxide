@@ -1341,9 +1341,24 @@ export interface ColumnSpec {
 export interface TableRow {
   id?: Id;
   debug?: Debug;
-  minHeight?: NonNegative;
-  backgroundColor?: Color;
+  style?: RowStyle;
   cells: TableCell[];
+}
+/**
+ * What a row's style sets: the rest of a box's style goes on its cells.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "RowStyle".
+ */
+export interface RowStyle {
+  /**
+   * The row's minimum height; the row grows to fit its cells.
+   */
+  minHeight?: NonNegative;
+  /**
+   * Fills the row, under its cells' own backgrounds.
+   */
+  backgroundColor?: Color;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema

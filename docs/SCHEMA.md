@@ -520,9 +520,17 @@ An image in a line of text, as wide as `width` and as high as `height`, in point
 |---|---|---|---|
 | `id` | [`Id`](#id) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
-| `minHeight` | [`NonNegative`](#nonnegative) |  |  |
-| `backgroundColor` | [`Color`](#color) |  |  |
+| `style` | [`RowStyle`](#rowstyle) |  |  |
 | `cells` | array of [`TableCell`](#tablecell) | yes |  |
+
+### RowStyle
+
+What a row's style sets: the rest of a box's style goes on its cells.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `minHeight` | [`NonNegative`](#nonnegative) |  | The row's minimum height; the row grows to fit its cells. |
+| `backgroundColor` | [`Color`](#color) |  | Fills the row, under its cells' own backgrounds. |
 
 ### Node
 

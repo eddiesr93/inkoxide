@@ -27,16 +27,16 @@ def grid_style(w=0.75, c=LINE):
 
 g = grid_style()
 basic_rows = [
-    {"backgroundColor": HEAD, "cells": [cell("Fixed 90pt", bold=True, **g), cell("1fr", bold=True, **g),
+    {"style": {"backgroundColor": HEAD}, "cells": [cell("Fixed 90pt", bold=True, **g), cell("1fr", bold=True, **g),
                                          cell("2fr", bold=True, **g), cell("auto", bold=True, **g)]},
     {"cells": [cell("Row span 2, middle", verticalAlign="middle", **g) | {"rowSpan": 2},
                cell("Column span 2 across the fr columns", **g) | {"colSpan": 2},
                cell("short", **g)]},
-    {"backgroundColor": ZEBRA, "cells": [cell("A wrapping paragraph inside a fractional column keeps the row tall.", **g),
+    {"style": {"backgroundColor": ZEBRA}, "cells": [cell("A wrapping paragraph inside a fractional column keeps the row tall.", **g),
                                          cell("bottom", verticalAlign="bottom", **g), cell("auto grows to fit", **g)]},
     {"cells": [cell("plain", **g), cell("right", align="right", **g), cell("center", align="center", **g),
                cell("1 234,56", align="right", **g)]},
-    {"minHeight": 40, "backgroundColor": ZEBRA, "cells": [cell("minHeight 40", **g), cell("", **g),
+    {"style": {"minHeight": 40, "backgroundColor": ZEBRA}, "cells": [cell("minHeight 40", **g), cell("", **g),
                cell("Nested box", **g) | {"children": [
                    {"type": "box", "style": {"flexDirection": "row", "gap": 4, "alignItems": "center"}, "children": [
                        {"type": "box", "style": {"width": 10, "height": 10, "borderRadius": 5, "backgroundColor": ACCENT}},
@@ -64,12 +64,12 @@ write("table-basic", {
         {"type": "table", "style": {"borderWidth": edges(1), "borderColor": edges(ACCENT), "borderRadius": 6,
                                      "overflow": "hidden"},
          "columns": [{"width": "1fr"}, {"width": "1fr"}], "headerRows": 1,
-         "rows": [{"backgroundColor": HEAD, "cells": [cell("Key", bold=True), cell("Value", bold=True)]}] +
-                 [{"cells": [cell(f"key-{i}"), cell(f"value {i}")], **({"backgroundColor": ZEBRA} if i % 2 else {})} for i in range(4)]},
+         "rows": [{"style": {"backgroundColor": HEAD}, "cells": [cell("Key", bold=True), cell("Value", bold=True)]}] +
+                 [{"cells": [cell(f"key-{i}"), cell(f"value {i}")], **({"style": {"backgroundColor": ZEBRA}} if i % 2 else {})} for i in range(4)]},
     ]}],
 })
 
-head = {"backgroundColor": ACCENT, "cells": [
+head = {"style": {"backgroundColor": ACCENT}, "cells": [
     {"style": {"padding": edges(6)}, "children": [label(h, "Inter-Bold", 9, [1, 1, 1, 1], textAlign=a)]}
     for h, a in [("#", "right"), ("Description", "left"), ("Category", "left"), ("Amount", "right")]]}
 rows = [head]
@@ -80,7 +80,7 @@ for i in range(1, 121):
     row = {"cells": [cell(str(i), "right", **b), cell(desc, **b), cell(cats[i % 5], color=MUTED, **b),
                      cell(f"{(i * 37.5) % 900 + 12:.2f}", "right", **b)]}
     if i % 2 == 0:
-        row["backgroundColor"] = ZEBRA
+        row["style"] = {"backgroundColor": ZEBRA}
     rows.append(row)
 write("table-split-header-repeat", {
     "version": 2, "meta": {"title": "Table split with header repeat", "lang": "en"}, "fonts": FONTS,

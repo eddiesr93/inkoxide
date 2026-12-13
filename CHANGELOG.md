@@ -23,6 +23,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **Keywords as in CSS**, in documents and in the front ends' style props: `line-through`,
   `text-top` and `text-bottom` replace `lineThrough`, `textTop` and `textBottom`.
 - **A page's `background` is `backgroundColor`** in documents, as a box's is.
+- **A table row's `minHeight` and `backgroundColor`** are in its `style` in documents.
 
 ### Removed
 
