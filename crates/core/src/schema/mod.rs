@@ -850,6 +850,16 @@ pub enum ImageFit {
     None,
 }
 
+/// The room between a separated table's cells and around them (CSS
+/// `border-spacing`): one length for both directions, or `[x, y]`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BorderSpacing {
+    /// Between columns, and before the first and after the last.
+    pub x: f32,
+    /// Between rows, and above the first and below the last.
+    pub y: f32,
+}
+
 /// Where a fitted image sits in its box (CSS `object-position`), written
 /// `[x, y]`: per axis, points from the left or top edge, or a fraction of
 /// the free space (the keywords are 0, ½ and 1).
@@ -1489,8 +1499,9 @@ pub struct Style {
     /// Demerits of a break at a hyphenation point, for `pretty` (TeX's
     /// `\hyphenpenalty`); 10 000 or more forbids it.
     pub hyphenation_penalty: Option<f32>,
-    /// Indent of the first line, points (negative: hanging).
-    pub text_indent: Option<f32>,
+    /// Indent of the first line: points, or a fraction of the paragraph's
+    /// width (negative: hanging).
+    pub text_indent: Option<LengthPercent>,
     pub direction: Option<Direction>,
     /// Minimum lines left before a page break inside the paragraph.
     #[serde(default, deserialize_with = "de::opt_int")]
@@ -1500,7 +1511,7 @@ pub struct Style {
     pub widows: Option<u32>,
 
     pub border_collapse: Option<BorderCollapse>,
-    pub border_spacing: Option<f32>,
+    pub border_spacing: Option<BorderSpacing>,
 }
 
 impl Style {

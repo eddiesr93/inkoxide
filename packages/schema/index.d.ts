@@ -337,13 +337,6 @@ export type TransformOp =
       skew?: never;
     };
 /**
- * A length in points, within ±1000000: the bound of every length but a page's.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Points".
- */
-export type Points = number;
-/**
  * Link target. `#id` jumps to the top of the first node with that `id` in the page body (the flow or an overlay): a node in a header or footer, or hidden by `display: none`, is not a destination (`UNKNOWN_ANCHOR` if there is none). Anything else must be an absolute URI with a scheme (`https:`, `mailto:`, …) and opens in the viewer. `javascript:` is rejected.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -417,6 +410,13 @@ export type ObjectPosition = [
   ('left' | 'center' | 'right') | Points | Percent,
   ('top' | 'center' | 'bottom') | Points | Percent
 ];
+/**
+ * A length in points, within ±1000000: the bound of every length but a page's.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Points".
+ */
+export type Points = number;
 /**
  * A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.
  *
@@ -999,9 +999,9 @@ export interface Style {
    */
   hyphenationPenalty?: number;
   /**
-   * text nodes only; indent of the first line in points (negative: hanging indent)
+   * text nodes only; indent of the first line, in points or as a percentage of the paragraph's width (negative: hanging indent). A percentage counts for nothing in the text's min-content width, as in CSS.
    */
-  textIndent?: Points;
+  textIndent?: LengthPercent;
   /**
    * text nodes only; base direction of the paragraph (`auto`: from its first strong character). Right-to-left runs are reordered with the Unicode bidi algorithm in any direction.
    */
@@ -1019,9 +1019,9 @@ export interface Style {
    */
   borderCollapse?: 'collapse' | 'separate';
   /**
-   * Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0.
+   * Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0. One length for both directions, or `[x, y]`: between columns (and before the first and after the last), then between rows (and above the first and below the last), as CSS `border-spacing`.
    */
-  borderSpacing?: NonNegative;
+  borderSpacing?: NonNegative | [NonNegative, NonNegative];
 }
 /**
  * 1-based CSS grid line placement. Negative lines count from the end; there is no line 0. Use `span` alone, with `start` or with `end`. With both `start` and `end`, `span` is ignored.

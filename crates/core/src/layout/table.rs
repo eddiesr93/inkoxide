@@ -347,10 +347,9 @@ pub(crate) fn compute(
     };
     let style = tree.nodes[idx as usize].style();
     let separate = style.border_collapse == Some(BorderCollapse::Separate);
-    let sp = if separate {
-        style.border_spacing.unwrap_or(0.0)
-    } else {
-        0.0
+    let (sp, sp_y) = match style.border_spacing {
+        Some(s) if separate => (s.x, s.y),
+        _ => (0.0, 0.0),
     };
     let g = grid(tree, idx, table, separate);
     let cell_insets: Vec<Edges<f32>> = g
@@ -531,17 +530,17 @@ pub(crate) fn compute(
     for (k, cell) in g.cells.iter().enumerate() {
         let (r, rs) = (cell.row, cell.row_span);
         if rs > 1 {
-            let have = row_h[r..r + rs].iter().sum::<f32>() + sp * (rs - 1) as f32;
+            let have = row_h[r..r + rs].iter().sum::<f32>() + sp_y * (rs - 1) as f32;
             if cell_h[k] > have {
                 row_h[r + rs - 1] += cell_h[k] - have;
             }
         }
     }
     let content_h = row_h.clone();
-    let top_gap = |r: usize| if r == 0 { sp } else { 0.0 };
-    if sp > 0.0 {
+    let top_gap = |r: usize| if r == 0 { sp_y } else { 0.0 };
+    if sp_y > 0.0 {
         for (r, h) in row_h.iter_mut().enumerate() {
-            *h += top_gap(r) + sp;
+            *h += top_gap(r) + sp_y;
         }
     }
     let mut row_y = Vec::with_capacity(nrows);
@@ -565,7 +564,7 @@ pub(crate) fn compute(
                 x: col_x[cell.col],
                 y: row_y[r] + top_gap(r),
                 w: span_w(cell.col, cell.col_span),
-                h: content_h[r..r + rs].iter().sum::<f32>() + sp * (rs - 1) as f32,
+                h: content_h[r..r + rs].iter().sum::<f32>() + sp_y * (rs - 1) as f32,
                 insets: cell_insets[k],
             }
         })

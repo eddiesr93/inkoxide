@@ -284,6 +284,41 @@ test('runs take a kind, and their font, size and colour from their text node', (
   }
 });
 
+test('borderSpacing takes one length or an [x, y] pair, textIndent a percentage', () => {
+  const table = (borderSpacing) => ({
+    type: 'table',
+    style: { borderCollapse: 'separate', borderSpacing },
+    columns: [{ width: 100 }],
+    rows: [{ cells: [{ children: [] }] }],
+  });
+  for (const [v, ok] of [
+    [3, true],
+    [[2, 4], true],
+    [[0, 0], true],
+    [-1, false],
+    [[2, -1], false],
+    [[2], false],
+    [[2, 3, 4], false],
+    ['2pt', false],
+  ]) {
+    assert.strictEqual(agree(table(v)), ok, JSON.stringify(v));
+  }
+  const text = (textIndent) => ({
+    type: 'text',
+    style: { textIndent },
+    runs: [{ text: 'a', font: 'Inter-Regular', size: 10 }],
+  });
+  for (const [v, ok] of [
+    [12, true],
+    ['10%', true],
+    ['-5%', true],
+    ['10pt', false],
+    ['1000001%', false],
+  ]) {
+    assert.strictEqual(agree(text(v)), ok, JSON.stringify(v));
+  }
+});
+
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',
