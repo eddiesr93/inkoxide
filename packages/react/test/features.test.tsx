@@ -10,12 +10,13 @@ import type {
 } from '@inkoxide/schema';
 import { parseColor } from '@inkoxide/tailwind';
 import { imageSource, isImagePath, remoteAllowed } from '@inkoxide/tree';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { boxStyle } from '../../tree/src/tree/style.ts';
 import {
   Attachment,
+  Barcode,
   Canvas,
   type CanvasGradient,
   Cell,
@@ -44,6 +45,7 @@ import {
   facturXRelationship,
   PAGE_SIZES,
   Page,
+  QRCode,
   PageBreak,
   PageNumber,
   type Painter,
@@ -71,6 +73,7 @@ import {
   type TspanProps,
   usePage,
   View,
+  renderToBuffer,
 } from '../src/index.ts';
 import { body, first, registry, setup, thrown } from './helpers.ts';
 
@@ -2938,5 +2941,59 @@ describe('props and style values that would do nothing', () => {
     expect(misplaced.componentStack).toBe(
       '\n    in View\n    in Text\n    in Stamp\n    in Page\n    in Document',
     );
+  });
+});
+
+describe('barcodes', () => {
+  it('draw QR codes and barcodes as SVG images in the text colour, with the value as alt text', () => {
+    const r = tree(
+      <View className="text-blue-700">
+        <QRCode value="https://inkoxide.dev" size={72} level="H" />
+        <Barcode type="code128" value="INV-0815" width={160} />
+        <Barcode type="datamatrix" value="SN 0815" width="2cm" alt="Serial number" />
+      </View>,
+    );
+    const [qr, bars, dm] = (first<BoxNode>(r).children ?? []) as ImageNode[];
+    expect(qr?.style).toMatchObject({ width: 72, height: 72 });
+    expect(qr?.alt).toBe('https://inkoxide.dev');
+    const svg = (n?: ImageNode) => Buffer.from((n?.data ?? '').split(',')[1] ?? '', 'base64').toString();
+    expect(svg(qr)).toMatch(/<path fill="rgba\(\d+,\d+,\d+,1\)" d="M4 4h7v1h-7z/);
+    expect(svg(qr)).not.toContain('fill="rgba(0,0,0,1)"');
+    expect(bars?.style?.width).toBe(160);
+    expect(bars?.style?.height).toBeCloseTo(53.33, 2);
+    expect(svg(bars)).toContain('preserveAspectRatio="none"');
+    expect(dm?.style?.width).toBeCloseTo(56.69, 2);
+    expect(dm?.style?.height).toBe(dm?.style?.width);
+    expect(dm?.alt).toBe('Serial number');
+    expect(r.validate()).toEqual([]);
+  });
+
+  it('name the component and the reason when the value does not fit', () => {
+    const fails = (el: ReactElement) => thrown(() => tree(el)).message;
+    expect(fails(<Barcode type="ean13" value="5901234123450" width={100} />)).toBe(
+      '<Barcode> the check digit of 5901234123450 is 7, not 0.',
+    );
+    expect(fails(<Barcode type="code128" value="é" width={100} />)).toContain(
+      '<Barcode> Code 128 takes ASCII only',
+    );
+    expect(fails(<Barcode type={'qr' as 'ean13'} value="1" width={100} />)).toContain(
+      "<Barcode> type must be 'code128'",
+    );
+    expect(fails(<QRCode value="" size={10} />)).toBe('<QRCode> needs a value: the text it holds.');
+    expect(fails(<QRCode value="x" size={10} level={'X' as 'L'} />)).toContain(
+      "<QRCode> level must be 'L', 'M', 'Q' or 'H'",
+    );
+  });
+
+  it('render into a PDF', async () => {
+    const pdf = await renderToBuffer(
+      <Document>
+        <Page>
+          <QRCode value="https://inkoxide.dev" size={72} />
+          <Barcode type="pdf417" value="Inkoxide 2.0" width={200} />
+        </Page>
+      </Document>,
+    );
+    expect(Buffer.from(pdf.subarray(0, 5)).toString()).toBe('%PDF-');
   });
 });

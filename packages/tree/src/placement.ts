@@ -38,6 +38,8 @@ const FLOW = new Set<string>([
   HOST.Attachment,
   HOST.Svg,
   HOST.Canvas,
+  HOST.QRCode,
+  HOST.Barcode,
 ]);
 const INLINE = new Set<string>([
   HOST.Text,
@@ -82,6 +84,8 @@ const LEAF = new Set<string>([
   HOST.Leader,
   HOST.Field,
   HOST.Canvas,
+  HOST.QRCode,
+  HOST.Barcode,
   HOST.Stop,
   ...SVG_SHAPES,
 ]);

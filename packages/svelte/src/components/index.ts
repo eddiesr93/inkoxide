@@ -22,6 +22,8 @@ export { default as FieldSet } from './FieldSet.svelte';
 export { default as Note } from './Note.svelte';
 export { default as Attachment } from './Attachment.svelte';
 export { default as Canvas } from './Canvas.svelte';
+export { default as QRCode } from './QRCode.svelte';
+export { default as Barcode } from './Barcode.svelte';
 export { default as Svg } from './Svg.svelte';
 export { default as G } from './G.svelte';
 export { default as Path } from './Path.svelte';

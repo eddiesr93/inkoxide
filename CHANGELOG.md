@@ -12,6 +12,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **`<QRCode>` and `<Barcode>`** in every front end: a QR code, and Code 128, EAN-13, UPC-A,
+  Data Matrix and PDF417 barcodes, drawn as vector paths in the text colour with their quiet
+  zone. Each symbology is tested by reading the symbols back with an independent decoder.
 - **The same helpers in every front end:** Angular's `<iframe [inkPdfViewer]>` takes an
   `[inkPdfViewerFallback]` template, shown until the first PDF, and `InkBlobProvider` has
   `exportAs: 'inkBlobProvider'`. React exports `Renderable`, as the other front ends do. Vue and
