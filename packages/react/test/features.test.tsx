@@ -102,8 +102,12 @@ describe('paint styles', () => {
     });
   });
 
-  it('keeps a lone rotation as rotate', () => {
-    expect(first<BoxNode>(tree(<View className="rotate-12" />)).style).toEqual({ rotate: 12 });
+  it('writes a lone rotation as a transform, and a whole turn as none', () => {
+    expect(first<BoxNode>(tree(<View className="rotate-12" />)).style).toEqual({
+      transform: [{ rotate: 12 }],
+    });
+    expect(first<BoxNode>(tree(<View className="rotate-0" />)).style).toBeUndefined();
+    expect(first<BoxNode>(tree(<View style={{ rotate: 360 }} />)).style).toBeUndefined();
   });
 
   it('maps per-corner radii and per-side border styles', () => {

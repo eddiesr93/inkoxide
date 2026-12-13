@@ -165,7 +165,7 @@ fn links_and_widgets_cover_their_transformed_area() {
     assert!(y0 > 180.0);
     assert_eq!(moved[2], [150.0, 168.0, 250.0, 188.0]);
     let turned = annotation_rects(
-        r#"{"type":"box","link":"https://a.example","style":{"width":100,"height":40,"rotate":90}}"#,
+        r#"{"type":"box","link":"https://a.example","style":{"width":100,"height":40,"transform":[{"rotate":90}]}}"#,
     );
     assert_eq!(turned, [[30.0, 230.0, 70.0, 330.0]]);
 }

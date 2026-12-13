@@ -517,7 +517,7 @@
            0.15,
            1
           ],
-          "rotate": 20,
+          "transform": [{ "rotate": 20 }],
           "borderRadius": 4
          }
         }

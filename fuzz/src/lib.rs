@@ -1373,7 +1373,6 @@ const BOX_PROPS: &[&str] = &[
     "borderColor",
     "borderRadius",
     "borderStyle",
-    "rotate",
     "transform",
     "transformOrigin",
     "verticalAlign",
@@ -1431,7 +1430,7 @@ fn prop(s: &mut Src, name: &str) -> Value {
         "flexBasis" | "width" | "height" | "minWidth" | "minHeight" | "maxWidth" | "maxHeight" => {
             length(s)
         }
-        "aspectRatio" | "lineHeight" | "rotate" => num(s),
+        "aspectRatio" | "lineHeight" => num(s),
         "transform" => transform(s),
         "transformOrigin" => json!([length_pct(s), length_pct(s)]),
         "textIndent" => match s.below(4) {

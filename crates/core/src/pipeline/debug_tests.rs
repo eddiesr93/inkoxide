@@ -448,7 +448,7 @@ fn debug_on_the_page_outlines_every_element() {
 fn a_rotated_box_is_outlined_in_its_own_transform() {
     let json = doc(
         "",
-        r#"{"type":"box","debug":true,"style":{"width":40,"height":20,"rotate":90}}"#,
+        r#"{"type":"box","debug":true,"style":{"width":40,"height":20,"transform":[{"rotate":90}]}}"#,
     );
     let pages = pages(&json);
     let ops = &pages[0].ops;

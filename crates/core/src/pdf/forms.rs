@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn a_rotated_widget_turns_its_appearance() {
         let pdf = render(
-            r#"{"type":"box","style":{"rotate":90,"width":40,"height":20},"children":[
+            r#"{"type":"box","style":{"transform":[{"rotate":90}],"width":40,"height":20},"children":[
                  {"type":"field","style":{"width":40,"height":20},"field":{"name":"c","kind":"checkbox","checked":true}}]}"#,
         );
         assert_eq!(rects(&pdf), [[10.0, 170.0, 30.0, 210.0]]);

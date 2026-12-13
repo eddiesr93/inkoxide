@@ -450,7 +450,7 @@
            "bottom": 6,
            "left": 6
           },
-          "rotate": 8,
+          "transform": [{ "rotate": 8 }],
           "backgroundColor": [
            0.93,
            0.93,

@@ -839,15 +839,11 @@ export interface Style {
    */
   borderStyle?: BorderStyles;
   /**
-   * Degrees, clockwise, around the box centre.
-   */
-  rotate?: number;
-  /**
-   * Transform functions, as in CSS: the list applies right to left, after `rotate`. Not on table cells. A transformed node moves to the next page as a whole.
+   * Transform functions, as in CSS: the list applies right to left. Not on table cells. A transformed node moves to the next page as a whole.
    */
   transform?: TransformOp[];
   /**
-   * x and y of the origin of `rotate` and `transform` within the border box. Default `["50%", "50%"]`. Not on table cells.
+   * x and y of the origin of `transform` within the border box. Default `["50%", "50%"]`. Not on table cells.
    *
    * @minItems 2
    * @maxItems 2
@@ -1359,7 +1355,7 @@ export interface TableCell {
   colSpan?: number;
   rowSpan?: number;
   /**
-   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `rotate`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
+   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
    */
   style?: Style;
   children?: Node[];
