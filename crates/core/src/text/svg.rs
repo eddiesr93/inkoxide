@@ -435,6 +435,7 @@ fn shape<S: TextShaper>(
         text_wrap: TextWrap::Wrap,
         hyphenation_penalty: super::HYPHENATION_PENALTY,
         indent: 0.0,
+        indent_fraction: 0.0,
         direction: if text.rtl {
             Direction::Rtl
         } else {

@@ -1186,10 +1186,12 @@ fn links_and_bookmarks() {
 #[test]
 fn border_collapse() {
     let cell = r#"{"children":[]}"#;
-    let ok = doc(&format!(
-        r#"{{"type":"table","style":{{"borderCollapse":"separate","borderSpacing":3}},"columns":[{{"width":"1fr"}}],"rows":[{{"cells":[{cell}]}}]}}"#
-    ));
-    assert_eq!(run(&ok), vec![]);
+    for spacing in ["3", "[3, 0]"] {
+        let ok = doc(&format!(
+            r#"{{"type":"table","style":{{"borderCollapse":"separate","borderSpacing":{spacing}}},"columns":[{{"width":"1fr"}}],"rows":[{{"cells":[{cell}]}}]}}"#
+        ));
+        assert_eq!(run(&ok), vec![]);
+    }
 
     for (child, code, path) in [
         (
@@ -1210,6 +1212,16 @@ fn border_collapse() {
         (
             r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":-1},"columns":[{"width":"1fr"}],"rows":[{"cells":[{"children":[]}]}]}"#,
             C::OutOfRange,
+            "pages[0].children[0].style.borderSpacing",
+        ),
+        (
+            r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":[2, -1]},"columns":[{"width":"1fr"}],"rows":[{"cells":[{"children":[]}]}]}"#,
+            C::OutOfRange,
+            "pages[0].children[0].style.borderSpacing[1]",
+        ),
+        (
+            r#"{"type":"table","style":{"borderCollapse":"separate","borderSpacing":[2, 3, 4]},"columns":[{"width":"1fr"}],"rows":[{"cells":[{"children":[]}]}]}"#,
+            C::InvalidValue,
             "pages[0].children[0].style.borderSpacing",
         ),
         (
