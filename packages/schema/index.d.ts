@@ -1442,7 +1442,7 @@ export interface SpacerNode {
   debug?: Debug;
 }
 /**
- * An interactive AcroForm field. `style` sizes and decorates its box (background, border, padding); the widget covers the content box. Without a width or height it takes an intrinsic size (text and select: 150 pt wide, one line, or three when multiline; list: 150 pt wide, one row per option up to four; checkbox and radio: `size` + 2 pt square).
+ * An interactive AcroForm field. `style` sizes and decorates its box (background, border, padding); the widget covers the content box. Without a width or height it takes an intrinsic size (text and select: 150 pt wide, one line, or three when multiline; list: 150 pt wide, one row per option up to four; checkbox and radio: `size` + 2 pt square). Fields with the same `name` are one field with several widgets (for example a field in a header, repeated on every page); only radio buttons may share a name with different values.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "FieldNode".
@@ -1454,15 +1454,6 @@ export interface FieldNode {
   break?: Break;
   pages?: PageFilter;
   debug?: Debug;
-  field: Field;
-}
-/**
- * Fields with the same `name` are one field with several widgets (for example a field in a header, repeated on every page); only radio buttons may share a name with different values.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Field".
- */
-export interface Field {
   /**
    * Field name; unique in the document except for the buttons of one radio group. Dots make groups: `address.street` is the field `street` in the group `address`, as in PDF's own field names. At most 32 parts of 1 to 128 characters, and 512 characters in all. A name used again, or used both for a field and for a group (`a` and `a.b`), is `DUPLICATE_ID`.
    */
@@ -1594,7 +1585,26 @@ export interface NoteNode {
   break?: Break;
   pages?: PageFilter;
   debug?: Debug;
-  note: Note;
+  /**
+   * The text of the note.
+   */
+  contents: string;
+  /**
+   * Who wrote it; viewers show it as the note's title.
+   */
+  author?: string;
+  /**
+   * The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1].
+   */
+  color?: Color;
+  /**
+   * Whether viewers show the text when the document opens.
+   */
+  open?: boolean;
+  /**
+   * The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret.
+   */
+  icon?: 'note' | 'comment' | 'key' | 'help' | 'newParagraph' | 'paragraph' | 'insert';
 }
 /**
  * An icon that opens a file of `attachments` (a file attachment annotation). It takes no space, and sits as a note does: at the top-left corner of its box, inside the page, on the page where the box starts, 20 pt square at any zoom. In a header, a footer or a fixed element it is on every page, each icon opening the one file.
@@ -1609,7 +1619,22 @@ export interface AttachmentNode {
   break?: Break;
   pages?: PageFilter;
   debug?: Debug;
-  attachment: Attachment;
+  /**
+   * The `name` of a file in `attachments`.
+   */
+  file: string;
+  /**
+   * The icon: a push pin, a paper clip, a bar chart or a tag.
+   */
+  icon?: 'pushPin' | 'paperclip' | 'graph' | 'tag';
+  /**
+   * The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1].
+   */
+  color?: Color;
+  /**
+   * The text viewers show for the icon; default the file's `description`, else its name.
+   */
+  contents?: string;
 }
 
 /** The document `version` this schema describes. */

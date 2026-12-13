@@ -334,7 +334,7 @@ mod tests {
     }
 
     fn note(json: &str) -> String {
-        format!(r#"{{"type":"note","note":{json}}}"#)
+        format!(r#"{{"type":"note",{}"#, &json[1..])
     }
 
     /// The `/Rect` of every annotation, in order.
@@ -401,7 +401,7 @@ mod tests {
         );
         let pdf = render(
             "",
-            r#"{"type":"note","style":{"position":"absolute","inset":{"left":195,"top":195}},"note":{"contents":"x"}}"#,
+            r#"{"type":"note","style":{"position":"absolute","inset":{"left":195,"top":195}},"contents":"x"}"#,
             1,
             false,
         );
@@ -587,7 +587,7 @@ mod tests {
 
     #[test]
     fn an_attachment_icon_opens_its_file() {
-        let icon = |a: &str| format!(r#"{{"type":"attachment","attachment":{a}}}"#);
+        let icon = |a: &str| format!(r#"{{"type":"attachment",{}"#, &a[1..]);
         let doc = format!(
             r#"{{"version":2,"attachments":[
                  {{"name":"a.txt","data":"aGk=","description":"Data (raw)"}},

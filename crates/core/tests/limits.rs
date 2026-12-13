@@ -295,9 +295,7 @@ fn wavy_decorations_repeated_on_every_page_are_counted() {
 fn runaway_notes_repeated_on_every_page_are_an_error() {
     let note = |pages: &str| {
         let contents = format!("{}é", "x".repeat(7999));
-        format!(
-            r#"{{"type":"note","break":{{"fixed":true}},{pages}"note":{{"contents":"{contents}"}}}}"#
-        )
+        format!(r#"{{"type":"note","break":{{"fixed":true}},{pages}"contents":"{contents}"}}"#)
     };
     repeated_past_the_limit("notes", &note(""), &note(r#""pages":"first","#));
 }
@@ -503,7 +501,7 @@ fn tagged_links_repeated_on_every_page_count_their_elements() {
 #[test]
 fn a_field_taller_than_a_page_is_one_widget() {
     let field = r#"{"type":"field","style":{"width":10,"aspectRatio":0.0001},
-        "field":{"name":"f","kind":"select","font":"Inter-Regular","options":["a","b"]}}"#;
+        "name":"f","kind":"select","font":"Inter-Regular","options":["a","b"]}"#;
     let pdf = render(&doc(field), Some(1)).unwrap();
     let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|w| w == &needle).count();
     assert_eq!(count(b"/Type /Page\n"), 119);

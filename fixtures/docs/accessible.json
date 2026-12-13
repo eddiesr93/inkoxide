@@ -872,13 +872,11 @@
     },
     {
      "type": "field",
-     "field": {
-      "name": "email",
-      "kind": "text",
-      "font": "Inter-Regular",
-      "size": 10,
-      "label": "Your email address"
-     },
+     "name": "email",
+     "kind": "text",
+     "font": "Inter-Regular",
+     "size": 10,
+     "label": "Your email address",
      "style": {
       "width": 200,
       "margin": {
@@ -888,9 +886,7 @@
     },
     {
      "type": "note",
-     "note": {
-      "contents": "Reviewed by the accessibility team."
-     }
+     "contents": "Reviewed by the accessibility team."
     },
     {
      "type": "text",

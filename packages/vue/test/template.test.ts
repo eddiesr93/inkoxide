@@ -60,7 +60,8 @@ describe('props', () => {
     const tree = renderTemplate(page(h(TextField, { name: 'email' })), { fonts });
     expect(tree.document.pages[0]?.children?.[0]).toMatchObject({
       type: 'field',
-      field: { kind: 'text', name: 'email' },
+      kind: 'text',
+      name: 'email',
     });
   });
 

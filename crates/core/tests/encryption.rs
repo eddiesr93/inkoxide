@@ -306,15 +306,15 @@ fn encrypted_scripts_groups_lists_and_notes_decrypt_to_the_plain_render() {
     let (fonts, images) = stores();
     let doc = r#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
-          {"type":"field","style":{"height":20},"field":{"name":"order.date","kind":"text","font":"Inter-Regular",
-           "value":"2026-10-14","format":{"type":"date","pattern":"dd mmm yyyy"}}},
-          {"type":"field","style":{"height":20},"field":{"name":"order.total","kind":"text","font":"Inter-Regular",
-           "value":"12.5","format":{"type":"number","currency":"€"}}},
-          {"type":"field","style":{"height":60},"field":{"name":"order.items","kind":"list","font":"Inter-Regular",
-           "multiSelect":true,"options":["Café","Tea","Water"],"value":["Café","Water"]}},
-          {"type":"note","note":{"contents":"Check (this) — Ünïcode","author":"Ana"}},
-          {"type":"field","break":{"fixed":true},"field":{"name":"copy","kind":"radio","value":"yes","checked":true}},
-          {"type":"field","field":{"name":"copy","kind":"radio","value":"no"}},
+          {"type":"field","style":{"height":20},"name":"order.date","kind":"text","font":"Inter-Regular",
+           "value":"2026-10-14","format":{"type":"date","pattern":"dd mmm yyyy"}},
+          {"type":"field","style":{"height":20},"name":"order.total","kind":"text","font":"Inter-Regular",
+           "value":"12.5","format":{"type":"number","currency":"€"}},
+          {"type":"field","style":{"height":60},"name":"order.items","kind":"list","font":"Inter-Regular",
+           "multiSelect":true,"options":["Café","Tea","Water"],"value":["Café","Water"]},
+          {"type":"note","contents":"Check (this) — Ünïcode","author":"Ana"},
+          {"type":"field","break":{"fixed":true},"name":"copy","kind":"radio","value":"yes","checked":true},
+          {"type":"field","name":"copy","kind":"radio","value":"no"},
           {"type":"box","style":{"height":400}}]}]}"#
         .as_bytes();
     let out_dir = root().join("target/fixtures-encrypted");
@@ -428,9 +428,9 @@ fn encrypted_text_is_not_in_plain_sight() {
         "pages":[{"size":{"width":200,"height":200},"children":[
           {"type":"text","link":"https://canary-link.example","bookmark":{"title":"CANARY-BOOKMARK"},
            "runs":[{"text":"CANARY","font":"Inter-Regular","size":10}]},
-          {"type":"field","field":{"name":"canary_field","kind":"text","font":"Inter-Regular","value":"CANARY-VALUE"}},
-          {"type":"field","field":{"name":"r","kind":"radio","value":"CANARY-RADIO-A","checked":true}},
-          {"type":"field","field":{"name":"r","kind":"radio","value":"CANARY-RADIO-B"}}]}]}"#;
+          {"type":"field","name":"canary_field","kind":"text","font":"Inter-Regular","value":"CANARY-VALUE"},
+          {"type":"field","name":"r","kind":"radio","value":"CANARY-RADIO-A","checked":true},
+          {"type":"field","name":"r","kind":"radio","value":"CANARY-RADIO-B"}]}]}"#;
     let render = |options: &RenderOptions| {
         inkoxide::render(doc, InputFormat::Json, options, &fonts, &images).unwrap()
     };
@@ -482,11 +482,11 @@ fn encrypted_field_values_are_strings_and_states_are_names() {
     let (fonts, images) = stores();
     let doc = br#"{"version":2,"fonts":[{"id":"Inter-Regular","family":"Inter"}],
         "pages":[{"size":{"width":300,"height":300},"children":[
-          {"type":"field","field":{"name":"agree","kind":"checkbox","checked":true}},
-          {"type":"field","style":{"height":20},"field":{"name":"pick","kind":"select","font":"Inter-Regular",
-           "options":["CANARY-SELECT-A","CANARY-SELECT-B"],"value":"CANARY-SELECT-B"}},
-          {"type":"field","style":{"height":60},"field":{"name":"list","kind":"list","font":"Inter-Regular",
-           "options":["CANARY-LIST-A","CANARY-LIST-B"],"value":"CANARY-LIST-B"}}]}]}"#;
+          {"type":"field","name":"agree","kind":"checkbox","checked":true},
+          {"type":"field","style":{"height":20},"name":"pick","kind":"select","font":"Inter-Regular",
+           "options":["CANARY-SELECT-A","CANARY-SELECT-B"],"value":"CANARY-SELECT-B"},
+          {"type":"field","style":{"height":60},"name":"list","kind":"list","font":"Inter-Regular",
+           "options":["CANARY-LIST-A","CANARY-LIST-B"],"value":"CANARY-LIST-B"}]}]}"#;
     let render = |options: &RenderOptions| {
         inkoxide::render(doc, InputFormat::Json, options, &fonts, &images).unwrap()
     };
@@ -664,8 +664,8 @@ fn every_part_of_the_document_changes_the_key() {
               {{"type":"text","link":"{link}","bookmark":{{"title":"{bookmark}"}},
                "runs":[{{"text":"Same text","font":"Inter-Regular","size":10}}]}},
               {{"type":"image","src":"pic","style":{{"width":50,"height":50}}}},
-              {{"type":"field","field":{{"name":"f","kind":"text","font":"Inter-Regular","value":"{value}"}}}},
-              {{"type":"note","note":{{"contents":"{note}"}}}}]}}]}}"#
+              {{"type":"field","name":"f","kind":"text","font":"Inter-Regular","value":"{value}"}},
+              {{"type":"note","contents":"{note}"}}]}}]}}"#
         )
     };
     let photo = fs::read(root().join("fixtures/images/photo.jpg")).unwrap();
@@ -859,8 +859,8 @@ fn encrypted_radio_values_are_strings() {
     }
     let (fonts, images) = stores();
     let doc = br#"{"version":2,"pages":[{"size":{"width":200,"height":200},"children":[
-          {"type":"field","field":{"name":"size","kind":"radio","value":"small"}},
-          {"type":"field","field":{"name":"size","kind":"radio","value":"Grande (L)","checked":true}}]}]}"#;
+          {"type":"field","name":"size","kind":"radio","value":"small"},
+          {"type":"field","name":"size","kind":"radio","value":"Grande (L)","checked":true}]}]}"#;
     let out_dir = root().join("target/fixtures-encrypted");
     fs::create_dir_all(&out_dir).unwrap();
     let pdf = inkoxide::render(

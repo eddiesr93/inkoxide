@@ -836,9 +836,18 @@ impl NodeType {
             Self::Table => (COMMON, &["columns", "headerRows", "rows"]),
             Self::PageBreak => (&[], &[]),
             Self::Spacer => (COMMON, &[]),
-            Self::Field => (&["style", "break", "pages", "debug"], &["field"]),
-            Self::Note => (&["style", "break", "pages", "debug"], &["note"]),
-            Self::Attachment => (&["style", "break", "pages", "debug"], &["attachment"]),
+            Self::Field => (
+                &["style", "break", "pages", "debug"],
+                payload_fields::<Field>(),
+            ),
+            Self::Note => (
+                &["style", "break", "pages", "debug"],
+                payload_fields::<Note>(),
+            ),
+            Self::Attachment => (
+                &["style", "break", "pages", "debug"],
+                payload_fields::<Attachment>(),
+            ),
         };
         common.iter().chain(own).copied()
     }
@@ -874,9 +883,6 @@ pub struct RawNode {
     #[serde(default, deserialize_with = "opt_int")]
     header_rows: Option<u32>,
     rows: Option<Vec<TableRow>>,
-    field: Option<Box<Field>>,
-    note: Option<Box<Note>>,
-    attachment: Option<Box<Attachment>>,
     background_image: Option<Box<BackgroundImage>>,
     role: Option<Role>,
 }
@@ -898,93 +904,266 @@ where
     Vec::<T>::deserialize(d).map(shrink)
 }
 
-impl TryFrom<RawNode> for Node {
-    type Error = String;
+impl<'de> Deserialize<'de> for Node {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Node;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a node object")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<Node, A::Error> {
+                let mut payload = Payload::new();
+                let raw =
+                    RawNode::deserialize(de::value::MapAccessDeserializer::new(PayloadApart {
+                        map,
+                        payload: &mut payload,
+                    }))?;
+                node(raw, payload).map_err(de::Error::custom)
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
 
-    fn try_from(r: RawNode) -> Result<Self, String> {
-        let type_name = r.ty.name();
-        let present = [
-            ("style", r.style.is_some()),
-            ("break", r.brk.is_some()),
-            ("link", r.link.is_some()),
-            ("linkSlop", r.link_slop.is_some()),
-            ("bookmark", r.bookmark.is_some()),
-            ("pages", r.pages.is_some()),
-            ("debug", r.debug.is_some()),
-            ("children", r.children.is_some()),
-            ("runs", r.runs.is_some()),
-            ("src", r.src.is_some()),
-            ("data", r.data.is_some()),
-            ("objectFit", r.object_fit.is_some()),
-            ("objectPosition", r.object_position.is_some()),
-            ("alt", r.alt.is_some()),
-            ("columns", r.columns.is_some()),
-            ("headerRows", r.header_rows.is_some()),
-            ("rows", r.rows.is_some()),
-            ("field", r.field.is_some()),
-            ("note", r.note.is_some()),
-            ("attachment", r.attachment.is_some()),
-            ("backgroundImage", r.background_image.is_some()),
-            ("role", r.role.is_some()),
-        ];
-        if let Some((field, _)) = present
-            .iter()
-            .find(|(f, set)| *set && !r.ty.fields().any(|a| a == *f))
-        {
+/// The payload keys of a node (those of a field, a note or an attachment),
+/// read apart from its own.
+type Payload = serde_json::Map<String, serde_json::Value>;
+
+/// The keys of the derived struct `T`: the list its `Deserialize` hands to
+/// `deserialize_struct`.
+fn struct_fields<T: de::DeserializeOwned>() -> &'static [&'static str] {
+    struct Probe<'a>(&'a mut &'static [&'static str]);
+    impl<'de> Deserializer<'de> for Probe<'_> {
+        type Error = de::value::Error;
+        fn deserialize_any<V: Visitor<'de>>(self, _: V) -> Result<V::Value, Self::Error> {
+            Err(de::Error::custom("probe"))
+        }
+        fn deserialize_struct<V: Visitor<'de>>(
+            self,
+            _: &'static str,
+            fields: &'static [&'static str],
+            _: V,
+        ) -> Result<V::Value, Self::Error> {
+            *self.0 = fields;
+            Err(de::Error::custom("probe"))
+        }
+        serde::forward_to_deserialize_any! {
+            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+            bytes byte_buf option unit unit_struct newtype_struct seq tuple
+            tuple_struct map enum identifier ignored_any
+        }
+    }
+    let mut fields: &'static [&'static str] = &[];
+    let _ = T::deserialize(Probe(&mut fields));
+    fields
+}
+
+/// The keys of payload `T` ([`Field`], [`Note`] or [`Attachment`]).
+fn payload_fields<T: de::DeserializeOwned + 'static>() -> &'static [&'static str] {
+    use std::any::TypeId;
+    use std::sync::OnceLock;
+    static FIELDS: OnceLock<[(TypeId, &'static [&'static str]); 3]> = OnceLock::new();
+    let all = FIELDS.get_or_init(|| {
+        [
+            (TypeId::of::<Field>(), struct_fields::<Field>()),
+            (TypeId::of::<Note>(), struct_fields::<Note>()),
+            (TypeId::of::<Attachment>(), struct_fields::<Attachment>()),
+        ]
+    });
+    all.iter()
+        .find(|(id, _)| *id == TypeId::of::<T>())
+        .map_or(&[], |(_, f)| f)
+}
+
+/// Whether `key` belongs to a payload: the keys of every payload, sorted.
+pub(super) fn is_payload_key(key: &str) -> bool {
+    use std::sync::OnceLock;
+    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        let mut keys: Vec<_> = [
+            payload_fields::<Field>(),
+            payload_fields::<Note>(),
+            payload_fields::<Attachment>(),
+        ]
+        .concat();
+        keys.sort_unstable();
+        keys.dedup();
+        keys
+    })
+    .binary_search(&key)
+    .is_ok()
+}
+
+/// A map key, borrowed from the input where it can be.
+struct Key<'de>(std::borrow::Cow<'de, str>);
+
+impl<'de> Deserialize<'de> for Key<'de> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Key<'de>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a key")
+            }
+            fn visit_borrowed_str<E>(self, v: &'de str) -> Result<Key<'de>, E> {
+                Ok(Key(v.into()))
+            }
+            fn visit_str<E>(self, v: &str) -> Result<Key<'de>, E> {
+                Ok(Key(v.to_owned().into()))
+            }
+            fn visit_string<E>(self, v: String) -> Result<Key<'de>, E> {
+                Ok(Key(v.into()))
+            }
+        }
+        d.deserialize_str(V)
+    }
+}
+
+/// A node's map with its payload keys taken out into `payload`, for
+/// [`RawNode`] to read the rest.
+struct PayloadApart<'a, A> {
+    map: A,
+    payload: &'a mut Payload,
+}
+
+impl<'de, A: de::MapAccess<'de>> de::MapAccess<'de> for PayloadApart<'_, A> {
+    type Error = A::Error;
+
+    fn next_key_seed<K: de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> Result<Option<K::Value>, A::Error> {
+        while let Some(Key(key)) = self.map.next_key::<Key<'de>>()? {
+            if !is_payload_key(&key) {
+                return seed.deserialize(key.as_ref().into_deserializer()).map(Some);
+            }
+            if self.payload.contains_key(key.as_ref()) {
+                return Err(de::Error::custom(format_args!("duplicate field `{key}`")));
+            }
+            let value = self.map.next_value()?;
+            self.payload.insert(key.into_owned(), value);
+        }
+        Ok(None)
+    }
+
+    fn next_value_seed<V: de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: V,
+    ) -> Result<V::Value, A::Error> {
+        self.map.next_value_seed(seed)
+    }
+}
+
+/// Payload `T` from the keys read apart, with an error at its own path.
+fn payload<T: de::DeserializeOwned>(keys: Payload) -> Result<Box<T>, String> {
+    serde_path_to_error::deserialize(serde_json::Value::Object(keys))
+        .map(Box::new)
+        .map_err(|e| {
+            let path = crate::validate::format_path(e.path());
+            let raw = e.into_inner().to_string();
+            let e = crate::validate::classify(path, &raw);
+            let message = if e.code == crate::ValidationCode::UnknownField {
+                &raw
+            } else {
+                &e.message
+            };
+            if e.path.is_empty() {
+                format!("[{}] {message}", e.code.as_str())
+            } else {
+                format!("[{}@{}] {message}", e.code.as_str(), e.path)
+            }
+        })
+}
+
+/// The node `r` reads, with the payload keys read apart.
+fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
+    let type_name = r.ty.name();
+    let present = [
+        ("style", r.style.is_some()),
+        ("break", r.brk.is_some()),
+        ("link", r.link.is_some()),
+        ("linkSlop", r.link_slop.is_some()),
+        ("bookmark", r.bookmark.is_some()),
+        ("pages", r.pages.is_some()),
+        ("debug", r.debug.is_some()),
+        ("children", r.children.is_some()),
+        ("runs", r.runs.is_some()),
+        ("src", r.src.is_some()),
+        ("data", r.data.is_some()),
+        ("objectFit", r.object_fit.is_some()),
+        ("objectPosition", r.object_position.is_some()),
+        ("alt", r.alt.is_some()),
+        ("columns", r.columns.is_some()),
+        ("headerRows", r.header_rows.is_some()),
+        ("rows", r.rows.is_some()),
+        ("backgroundImage", r.background_image.is_some()),
+        ("role", r.role.is_some()),
+    ];
+    if let Some((field, _)) = present
+        .iter()
+        .find(|(f, set)| *set && !r.ty.fields().any(|a| a == *f))
+    {
+        return Err(format!(
+            "[UNKNOWN_FIELD@{field}] field `{field}` is not allowed on a `{type_name}` node"
+        ));
+    }
+    if !matches!(
+        r.ty,
+        NodeType::Field | NodeType::Note | NodeType::Attachment
+    ) {
+        if let Some(field) = payload_keys.keys().next() {
             return Err(format!(
                 "[UNKNOWN_FIELD@{field}] field `{field}` is not allowed on a `{type_name}` node"
             ));
         }
-        let missing =
-            |field: &str| format!("[MISSING_FIELD] `{type_name}` node requires `{field}`");
-
-        let kind = match r.ty {
-            NodeType::Box => NodeKind::Box {
-                children: shrink(r.children.unwrap_or_default()),
-                alt: r.alt,
-            },
-            NodeType::Text => NodeKind::Text {
-                runs: shrink(r.runs.ok_or_else(|| missing("runs"))?),
-            },
-            NodeType::Image => {
-                let source = image_source(r.src, r.data, "an `image` node")?;
-                NodeKind::Image {
-                    source,
-                    fit: r.object_fit.unwrap_or_default(),
-                    object_position: r.object_position.unwrap_or_default(),
-                    alt: r.alt,
-                }
-            }
-            NodeType::Table => NodeKind::Table(Table {
-                columns: r.columns.ok_or_else(|| missing("columns"))?,
-                header_rows: r.header_rows.unwrap_or(0),
-                rows: shrink(r.rows.ok_or_else(|| missing("rows"))?),
-            }),
-            NodeType::PageBreak => NodeKind::PageBreak,
-            NodeType::Spacer => NodeKind::Spacer,
-            NodeType::Field => NodeKind::Field(r.field.ok_or_else(|| missing("field"))?),
-            NodeType::Note => NodeKind::Note(r.note.ok_or_else(|| missing("note"))?),
-            NodeType::Attachment => {
-                NodeKind::Attachment(r.attachment.ok_or_else(|| missing("attachment"))?)
-            }
-        };
-        Ok(Node {
-            id: r.id,
-            style: r
-                .style
-                .map(|s| super::NodeStyle::new(*s))
-                .unwrap_or_default(),
-            brk: r.brk.unwrap_or_default(),
-            link: r.link,
-            link_slop: r.link_slop,
-            bookmark: r.bookmark,
-            pages: r.pages,
-            debug: r.debug.unwrap_or(false),
-            background_image: r.background_image,
-            role: r.role,
-            kind,
-        })
     }
+    let missing = |field: &str| format!("[MISSING_FIELD] `{type_name}` node requires `{field}`");
+
+    let kind = match r.ty {
+        NodeType::Box => NodeKind::Box {
+            children: shrink(r.children.unwrap_or_default()),
+            alt: r.alt,
+        },
+        NodeType::Text => NodeKind::Text {
+            runs: shrink(r.runs.ok_or_else(|| missing("runs"))?),
+        },
+        NodeType::Image => {
+            let source = image_source(r.src, r.data, "an `image` node")?;
+            NodeKind::Image {
+                source,
+                fit: r.object_fit.unwrap_or_default(),
+                object_position: r.object_position.unwrap_or_default(),
+                alt: r.alt,
+            }
+        }
+        NodeType::Table => NodeKind::Table(Table {
+            columns: r.columns.ok_or_else(|| missing("columns"))?,
+            header_rows: r.header_rows.unwrap_or(0),
+            rows: shrink(r.rows.ok_or_else(|| missing("rows"))?),
+        }),
+        NodeType::PageBreak => NodeKind::PageBreak,
+        NodeType::Spacer => NodeKind::Spacer,
+        NodeType::Field => NodeKind::Field(payload(payload_keys)?),
+        NodeType::Note => NodeKind::Note(payload(payload_keys)?),
+        NodeType::Attachment => NodeKind::Attachment(payload(payload_keys)?),
+    };
+    Ok(Node {
+        id: r.id,
+        style: r
+            .style
+            .map(|s| super::NodeStyle::new(*s))
+            .unwrap_or_default(),
+        brk: r.brk.unwrap_or_default(),
+        link: r.link,
+        link_slop: r.link_slop,
+        bookmark: r.bookmark,
+        pages: r.pages,
+        debug: r.debug.unwrap_or(false),
+        background_image: r.background_image,
+        role: r.role,
+        kind,
+    })
 }
 
 /// The source of an image from its `src` and `data`, exactly one of which

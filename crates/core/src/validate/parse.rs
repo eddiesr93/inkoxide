@@ -199,7 +199,7 @@ pub(super) fn unsupported_version(found: &str) -> ValidationError {
     }
 }
 
-fn format_path(path: &serde_path_to_error::Path) -> String {
+pub(crate) fn format_path(path: &serde_path_to_error::Path) -> String {
     use serde_path_to_error::Segment;
     let mut out = String::new();
     for seg in path {
@@ -230,9 +230,9 @@ fn backticked(msg: &str) -> Option<&str> {
 
 /// Maps a serde message to a structured error. Our own deserialisers prefix
 /// messages with `[CODE]` or `[CODE@field]`.
-fn classify(mut path: String, msg: &str) -> ValidationError {
+pub(crate) fn classify(mut path: String, msg: &str) -> ValidationError {
     if let Some(rest) = msg.strip_prefix('[') {
-        if let Some(end) = rest.find(']') {
+        if let Some(end) = rest.find("] ").or_else(|| rest.find(']')) {
             let (tag, message) = (&rest[..end], rest[end + 1..].trim_start());
             let (code, field) = match tag.split_once('@') {
                 Some((c, f)) => (c, Some(f)),
@@ -242,6 +242,10 @@ fn classify(mut path: String, msg: &str) -> ValidationError {
                 if let Some(f) = field {
                     push_key(&mut path, f);
                 }
+                let message = match message.split_once(", expected") {
+                    Some((head, _)) if code == Code::UnknownField => head,
+                    _ => message,
+                };
                 return ValidationError {
                     code,
                     path,

@@ -486,7 +486,7 @@ fn rich(debug: &str) -> String {
               {{"type":"text","id":"top"{debug},"bookmark":{{"title":"Top"}},
                 "runs":[{{"text":"Hello world","font":"Inter-Regular","size":10,"link":"https://example.com"}}]}},
               {{"type":"box","link":"#top"{debug},"style":{{"height":150,"padding":{{"top":4}}}}}},
-              {{"type":"field"{debug},"field":{{"name":"f","kind":"checkbox"}}}}]}}]}}"##
+              {{"type":"field"{debug},"name":"f","kind":"checkbox"}}]}}]}}"##
     )
 }
 

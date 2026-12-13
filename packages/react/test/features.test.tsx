@@ -1251,7 +1251,7 @@ describe('form fields', () => {
       </View>,
     );
     const [t, c, rd, s, m] = (first<BoxNode>(r).children ?? []) as FieldNode[];
-    expect(t?.field).toMatchObject({
+    expect(t).toMatchObject({
       name: 'last-name',
       kind: 'text',
       value: 'Johnson',
@@ -1260,11 +1260,11 @@ describe('form fields', () => {
       size: 11,
     });
     expect(t?.style).toEqual({ width: 120 });
-    expect(c?.field).toMatchObject({ kind: 'checkbox', checked: true });
-    expect(c?.field).not.toHaveProperty('font');
-    expect(rd).toMatchObject({ pages: 'first', field: { kind: 'radio', value: 'individual' } });
-    expect(s?.field).toMatchObject({ kind: 'select', options: ['Ohio', 'Iowa'], required: true });
-    expect(m?.field).toMatchObject({ multiline: true, readOnly: true });
+    expect(c).toMatchObject({ kind: 'checkbox', checked: true });
+    expect(c).not.toHaveProperty('font');
+    expect(rd).toMatchObject({ pages: 'first', kind: 'radio', value: 'individual' });
+    expect(s).toMatchObject({ kind: 'select', options: ['Ohio', 'Iowa'], required: true });
+    expect(m).toMatchObject({ multiline: true, readOnly: true });
     expect(r.validate()).toEqual([]);
   });
 
@@ -1277,15 +1277,15 @@ describe('form fields', () => {
       </View>,
     );
     const [plain, terms, news] = (first<BoxNode>(r).children ?? []) as FieldNode[];
-    expect(plain?.field).toEqual({ name: 'plain', kind: 'checkbox' });
-    expect(terms?.field).toEqual({
+    expect(plain).toMatchObject({ name: 'plain', kind: 'checkbox' });
+    expect(terms).toMatchObject({
       name: 'terms',
       kind: 'checkbox',
       checked: true,
       value: 'agreed',
       mark: 'cross',
     });
-    expect(news?.field).toMatchObject({ kind: 'checkbox', value: 'weekly' });
+    expect(news).toMatchObject({ kind: 'checkbox', value: 'weekly' });
     expect(r.validate()).toEqual([]);
   });
 
@@ -1298,16 +1298,16 @@ describe('form fields', () => {
       </View>,
     );
     const [city, fruit, days] = (first<BoxNode>(r).children ?? []) as FieldNode[];
-    expect(city?.field).toMatchObject({ noSpell: true, align: 'center' });
-    expect(fruit?.field).toMatchObject({
+    expect(city).toMatchObject({ noSpell: true, align: 'center' });
+    expect(fruit).toMatchObject({
       sort: true,
       edit: true,
       noSpell: true,
       value: 'kiwi',
       align: 'right',
     });
-    expect(days?.field).toMatchObject({ sort: true });
-    expect(days?.field).not.toHaveProperty('edit');
+    expect(days).toMatchObject({ sort: true });
+    expect(days).not.toHaveProperty('edit');
     expect(r.validate()).toEqual([]);
   });
 
@@ -1322,18 +1322,18 @@ describe('form fields', () => {
       </View>,
     );
     const [days, tags, plan, email, any] = (first<BoxNode>(r).children ?? []) as FieldNode[];
-    expect(days?.field).toEqual({
+    expect(days).toMatchObject({
       name: 'days',
       kind: 'list',
       options: ['Mon', 'Tue', 'Wed'],
       value: 'Tue',
       font: 'Inter-Regular',
     });
-    expect(tags?.field).toMatchObject({ options: ['a', 'b', 'c'], multiSelect: true, value: ['c', 'a'] });
+    expect(tags).toMatchObject({ options: ['a', 'b', 'c'], multiSelect: true, value: ['c', 'a'] });
     expect(tags?.style).toEqual({ height: 60 });
-    expect(plan?.field).toMatchObject({ kind: 'select', options: ['Starter', 'Team'], value: 'Team' });
-    expect(email?.field).toMatchObject({ kind: 'text', value: 'a@b.c' });
-    expect(any?.field).toMatchObject({ kind: 'list', options: ['x'] });
+    expect(plan).toMatchObject({ kind: 'select', options: ['Starter', 'Team'], value: 'Team' });
+    expect(email).toMatchObject({ kind: 'text', value: 'a@b.c' });
+    expect(any).toMatchObject({ kind: 'list', options: ['x'] });
     expect(r.validate()).toEqual([]);
     const several = thrown(() =>
       tree(<List name="x" options={['a', 'b']} value={['a', 'b'] as unknown as string} />),
@@ -1372,7 +1372,7 @@ describe('form fields', () => {
       </View>,
     );
     const [fee, fee2, day, zip] = (first<BoxNode>(r).children ?? []) as FieldNode[];
-    expect(fee?.field.format).toEqual({
+    expect(fee?.format).toEqual({
       type: 'number',
       decimals: 0,
       separators: '1.234,56',
@@ -1380,7 +1380,7 @@ describe('form fields', () => {
       currency: ' €',
       currencyBefore: false,
     });
-    expect(fee2?.field.format).toEqual({
+    expect(fee2?.format).toEqual({
       type: 'number',
       decimals: 1,
       separators: '1234.56',
@@ -1388,16 +1388,16 @@ describe('form fields', () => {
       currency: '$',
       currencyBefore: true,
     });
-    expect(day?.field).toMatchObject({
+    expect(day).toMatchObject({
       value: '2026-10-14',
       format: { type: 'date', pattern: 'dd/mm/yyyy' },
     });
-    expect(zip?.field.format).toEqual({ type: 'zip' });
+    expect(zip?.format).toEqual({ type: 'zip' });
     expect(r.validate()).toEqual([]);
     const both = tree(
       <TextField name="a" format={{ type: 'number', sepComma: true, separators: '1234,56' }} />,
     );
-    expect(first<FieldNode>(both).field.format).toEqual({
+    expect(first<FieldNode>(both).format).toEqual({
       type: 'number',
       decimals: 0,
       separators: '1234,56',
@@ -1408,7 +1408,7 @@ describe('form fields', () => {
   });
 
   it('gives a format with the other names their defaults', () => {
-    const format = (f: TextFormat) => first<FieldNode>(tree(<TextInput name="a" format={f} />)).field.format;
+    const format = (f: TextFormat) => first<FieldNode>(tree(<TextInput name="a" format={f} />)).format;
     expect(format({ type: 'number' })).toEqual({ type: 'number' });
     expect(format({ type: 'number', currency: '$' })).toEqual({ type: 'number', currency: '$' });
     for (const f of [
@@ -1446,8 +1446,8 @@ describe('form fields', () => {
 
   it('takes a time format by the index of its style', () => {
     const pattern = (param: string | number) =>
-      first<FieldNode>(tree(<TextInput name="a" value="18:05" format={{ type: 'time', param }} />)).field
-        .format?.pattern;
+      first<FieldNode>(tree(<TextInput name="a" value="18:05" format={{ type: 'time', param }} />)).format
+        ?.pattern;
     expect([0, 1, 2, 3].map(pattern)).toEqual(['HH:MM', 'h:MM tt', 'HH:MM:ss', 'h:MM:ss tt']);
     expect(pattern('1')).toBe('h:MM tt');
     const r = tree(<TextInput name="a" value="18:05" format={{ type: 'time', param: 1 }} />);
@@ -1457,7 +1457,7 @@ describe('form fields', () => {
     }
     expect(
       first<FieldNode>(tree(<TextInput name="a" format={{ type: 'time', pattern: 'H:MM', param: 9 }} />))
-        .field.format,
+        .format,
     ).toEqual({ type: 'time', pattern: 'H:MM' });
   });
 
@@ -1477,8 +1477,8 @@ describe('form fields', () => {
     const set = first<BoxNode>(r);
     expect(set).toMatchObject({ type: 'box', id: 'who', style: { padding: { top: 6 } } });
     const names: string[] = [];
-    const walk = (n: { type: string; field?: { name: string }; children?: unknown[] }) => {
-      if (n.field) names.push(n.field.name);
+    const walk = (n: { type: string; name?: string; children?: unknown[] }) => {
+      if (n.type === 'field' && n.name !== undefined) names.push(n.name);
       for (const c of (n.children ?? []) as (typeof n)[]) walk(c);
     };
     walk(set as never);
@@ -1489,7 +1489,7 @@ describe('form fields', () => {
       'applicant.consent',
     ]);
     expect(r.validate()).toEqual([]);
-    expect(first<FieldNode>(tree(<TextField name="plain" />)).field.name).toBe('plain');
+    expect(first<FieldNode>(tree(<TextField name="plain" />)).name).toBe('plain');
     expect(thrown(() => tree(<FieldSet name="">x</FieldSet>)).message).toContain('<FieldSet> needs a name');
   });
 
@@ -1504,7 +1504,7 @@ describe('form fields', () => {
     );
     expect(r.dynamic).toBe(true);
     const variants = (first<BoxNode>(r).children ?? []) as BoxNode[];
-    expect(variants.map((v) => [v.pages, ((v.children ?? []) as FieldNode[])[0]?.field.name])).toEqual([
+    expect(variants.map((v) => [v.pages, ((v.children ?? []) as FieldNode[])[0]?.name])).toEqual([
       [[1], 'page.first'],
       [[2], 'page.later'],
     ]);
@@ -1512,7 +1512,7 @@ describe('form fields', () => {
       tree(<FieldSet name="s" className="p-2" render={() => <TextField name="a" />} />),
     );
     expect(one.style).toEqual({ padding: { top: 6, right: 6, bottom: 6, left: 6 } });
-    expect(((one.children ?? []) as FieldNode[])[0]?.field.name).toBe('s.a');
+    expect(((one.children ?? []) as FieldNode[])[0]?.name).toBe('s.a');
   });
 });
 
@@ -1549,7 +1549,7 @@ describe('tagged output', () => {
     expect([figure.role, figure.alt]).toEqual(['figure', 'A chart']);
     expect([image.role, image.alt]).toEqual(['artifact', '']);
     expect(table.rows[0]?.cells[0]?.header).toBe(true);
-    expect(field.field.label).toBe('Your email');
+    expect(field.label).toBe('Your email');
   });
 
   it('takes a PDF/UA part, and refuses another value', () => {
@@ -1600,7 +1600,7 @@ describe('attachments', () => {
     expect(facturXRelationship('EN 16931')).toBe('alternative');
     expect(facturXRelationship('MINIMUM')).toBe('data');
     const [icon, text] = r.document.pages[0].children as [AttachmentNode, TextNode];
-    expect(icon.attachment).toEqual({
+    expect(icon).toMatchObject({
       file: 'factur-x.xml',
       icon: 'paperclip',
       contents: 'The invoice data',
@@ -1637,15 +1637,16 @@ describe('notes', () => {
       </View>,
     );
     const [a, b, c] = (first<BoxNode>(r).children ?? []) as NoteNode[];
-    expect(a?.note).toMatchObject({ contents: 'Check the totals (3 rows).', author: 'Ana', open: true });
-    expect(a?.note.color).toHaveLength(4);
+    expect(a).toMatchObject({ contents: 'Check the totals (3 rows).', author: 'Ana', open: true });
+    expect(a?.color).toHaveLength(4);
     expect(a?.style).toEqual({ position: 'absolute', inset: { top: 6 } });
     expect(b).toEqual({
       type: 'note',
-      note: { contents: 'Plain', color: [1, 0, 0, 1] },
+      contents: 'Plain',
+      color: [1, 0, 0, 1],
       style: { margin: { top: 4 } },
     });
-    expect(c).toEqual({ type: 'note', note: { contents: 'Yellow' } });
+    expect(c).toEqual({ type: 'note', contents: 'Yellow' });
     expect(r.validate()).toEqual([]);
   });
 
@@ -1657,8 +1658,8 @@ describe('notes', () => {
       </View>,
     );
     const [key, help] = (first<BoxNode>(r).children ?? []) as NoteNode[];
-    expect(key?.note).toEqual({ contents: 'Locked', icon: 'key' });
-    expect(help?.note.icon).toBe('help');
+    expect(key).toMatchObject({ contents: 'Locked', icon: 'key' });
+    expect(help?.icon).toBe('help');
     expect(r.validate()).toEqual([]);
   });
 

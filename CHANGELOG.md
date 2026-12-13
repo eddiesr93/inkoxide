@@ -30,6 +30,7 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **A table row's `minHeight` and `backgroundColor`** are in its `style` in documents.
 - **A table cell's `verticalAlign`** is the cell's own in documents, out of its `style`.
 - **An image's `fit` is `objectFit`, and `objectPosition` is an `[x, y]` pair,** in documents.
+- **Field, note and attachment nodes are flat** in documents: `{ "type": "note", "contents": … }`.
 
 ### Removed
 

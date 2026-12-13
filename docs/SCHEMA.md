@@ -665,7 +665,7 @@ Starts a new page when in-flow content follows it: at the end of the flow it add
 
 ### FieldNode
 
-An interactive AcroForm field. `style` sizes and decorates its box (background, border, padding); the widget covers the content box. Without a width or height it takes an intrinsic size (text and select: 150 pt wide, one line, or three when multiline; list: 150 pt wide, one row per option up to four; checkbox and radio: `size` + 2 pt square).
+An interactive AcroForm field. `style` sizes and decorates its box (background, border, padding); the widget covers the content box. Without a width or height it takes an intrinsic size (text and select: 150 pt wide, one line, or three when multiline; list: 150 pt wide, one row per option up to four; checkbox and radio: `size` + 2 pt square). Fields with the same `name` are one field with several widgets (for example a field in a header, repeated on every page); only radio buttons may share a name with different values.
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
@@ -675,14 +675,6 @@ An interactive AcroForm field. `style` sizes and decorates its box (background, 
 | `break` | [`Break`](#break) |  |  |
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
-| `field` | [`Field`](#field) | yes |  |
-
-### Field
-
-Fields with the same `name` are one field with several widgets (for example a field in a header, repeated on every page); only radio buttons may share a name with different values.
-
-| Property | Type | Required | Notes |
-|---|---|---|---|
 | `name` | `string` matching `^[^.]{1,128}(\.[^.]{1,128}){0,31}$` | yes | min length 1, max length 512; Field name; unique in the document except for the buttons of one radio group. Dots make groups: `address.street` is the field `street` in the group `address`, as in PDF's own field names. At most 32 parts of 1 to 128 characters, and 512 characters in all. A name used again, or used both for a field and for a group (`a` and `a.b`), is `DUPLICATE_ID`. |
 | `kind` | `"text"` \| `"checkbox"` \| `"radio"` \| `"select"` \| `"list"` | yes | `select` is a drop-down list, `list` a list box that shows several options at once |
 | `value` | `string` (max length 8000) or array of `string` (each max length 1000) (max items 1000) |  | text: the initial text, at most `maxLength` characters (`OUT_OF_RANGE`); select and list: the selected option (one of `options`), or for a list with `multiSelect` an array of them, each at most once; radio: the value this button exports when selected, required and non-empty (`MISSING_FIELD`); checkbox: the value it exports when on, non-empty (`INVALID_VALUE`), `Yes` without one. A string is at most 8000 characters. |
@@ -731,7 +723,11 @@ A text annotation: a sticky-note icon that opens its text in the viewer. It take
 | `break` | [`Break`](#break) |  |  |
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
-| `note` | [`Note`](#note) | yes |  |
+| `contents` | `string` | yes | min length 1, max length 8000; The text of the note. |
+| `author` | `string` |  | max length 256; Who wrote it; viewers show it as the note's title. |
+| `color` | [`Color`](#color) |  | The icon's colour, also the colour viewers give the note (its alpha is not used); default yellow, [1, 0.82, 0.2, 1]. |
+| `open` | `boolean` |  | default `false`; Whether viewers show the text when the document opens. |
+| `icon` | `"note"` \| `"comment"` \| `"key"` \| `"help"` \| `"newParagraph"` \| `"paragraph"` \| `"insert"` |  | default `"note"`; The icon: a sticky note, a speech bubble, a key, a question mark, a new paragraph, a paragraph sign or a caret. |
 
 ### Note
 
@@ -755,7 +751,10 @@ An icon that opens a file of `attachments` (a file attachment annotation). It ta
 | `break` | [`Break`](#break) |  |  |
 | `pages` | [`PageFilter`](#pagefilter) |  |  |
 | `debug` | [`Debug`](#debug) |  |  |
-| `attachment` | [`Attachment`](#attachment) | yes |  |
+| `file` | `string` | yes | min length 1, max length 255; The `name` of a file in `attachments`. |
+| `icon` | `"pushPin"` \| `"paperclip"` \| `"graph"` \| `"tag"` |  | default `"pushPin"`; The icon: a push pin, a paper clip, a bar chart or a tag. |
+| `color` | [`Color`](#color) |  | The icon's colour (its alpha is not used); default blue, [0.3, 0.55, 0.9, 1]. |
+| `contents` | `string` |  | min length 1, max length 8000; The text viewers show for the icon; default the file's `description`, else its name. |
 
 ### Attachment
 

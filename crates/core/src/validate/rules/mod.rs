@@ -909,9 +909,9 @@ impl<'a> Checker<'a> {
                 }
             }
             NodeKind::Spacer => {}
-            NodeKind::Field(f) => self.at("field", |c| c.field(f)),
-            NodeKind::Note(n) => self.at("note", |c| c.note(n)),
-            NodeKind::Attachment(a) => self.at("attachment", |c| c.attachment(a)),
+            NodeKind::Field(f) => self.field(f),
+            NodeKind::Note(n) => self.note(n),
+            NodeKind::Attachment(a) => self.attachment(a),
         }
     }
 }

@@ -6,7 +6,7 @@
 mod parse;
 pub(crate) mod rules;
 
-pub(crate) use parse::parse;
+pub(crate) use parse::{classify, format_path, parse};
 pub(crate) use rules::{check, transparency_conflict, MAX_ERRORS};
 
 #[cfg(test)]

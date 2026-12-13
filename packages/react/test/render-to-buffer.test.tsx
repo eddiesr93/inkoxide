@@ -804,7 +804,7 @@ describe('renderToBuffer', () => {
     expect(err).toMatchObject({
       code: 'ENGINE_REJECTED',
       engineCode: 'UA_CONFLICT',
-      path: 'pages[0].children[0].field.label',
+      path: 'pages[0].children[0].label',
       component: 'Field',
     });
     expect((err as RenderError).componentStack).toContain('Street');

@@ -79,10 +79,7 @@ test('integers are bounded as the schema states', () => {
     [{ type: 'box', pages: [2147483648] }, false],
     [cell({ colSpan: 4294967296 }), false],
     [cell({ rowSpan: -1 }), false],
-    [
-      { type: 'field', field: { name: 'n', kind: 'text', font: 'Inter-Regular', maxLength: 4294967296 } },
-      false,
-    ],
+    [{ type: 'field', name: 'n', kind: 'text', font: 'Inter-Regular', maxLength: 4294967296 }, false],
   ]) {
     assert.strictEqual(agree(child), ok, JSON.stringify(child));
   }
@@ -145,8 +142,7 @@ test('integers may be written with a zero fraction', () => {
   const one = (child) => docWith(400, child);
   const table = (rows, rest = '') =>
     `{"type":"table","columns":[{"width":10},{"width":10}],${rest}"rows":[${rows}]}`;
-  const field = (props) =>
-    `{"type":"field","field":{"name":"n","kind":"text","font":"Inter-Regular",${props}}}`;
+  const field = (props) => `{"type":"field","name":"n","kind":"text","font":"Inter-Regular",${props}}`;
   for (const [d, ok] of [
     [one(`${text}}`).replace('"version":2', '"version":2.0'), true],
     [one(`${text}}`).replace('"version":2', '"version":2.5'), false],
@@ -263,7 +259,10 @@ test('images take objectFit and an [x, y] objectPosition', () => {
 test('form field options are a non-empty list', () => {
   const field = (kind, options) => ({
     type: 'field',
-    field: { name: 'f', kind, font: 'Inter-Regular', ...(options && { options }) },
+    name: 'f',
+    kind,
+    font: 'Inter-Regular',
+    ...(options && { options }),
   });
   for (const [child, ok] of [
     [field('text', []), false],

@@ -31,6 +31,9 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 - **A table cell's `verticalAlign`** is the cell's own, out of `Style`.
 - **An image's `fit` is `objectFit`,** on an `image` node, a `backgroundImage` and an `InlineImage`,
   and **`objectPosition` is an `[x, y]` pair** (was `{x, y}`), as `transformOrigin` is.
+- **Field, note and attachment nodes are flat:** their properties sit on the node beside `type`
+  (were in `field`, `note` and `attachment` objects); `$defs/Field` is gone, its properties on
+  `FieldNode`. Error paths lose the segment: `pages[0].children[0].name`.
 
 ### Removed
 

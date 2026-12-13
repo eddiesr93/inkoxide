@@ -681,7 +681,7 @@ fn a_note_in_a_box_with_floats_is_a_zero_height_leaf() {
     let children = format!(
         r#"{{"type":"box","children":[
             {{"type":"box","style":{{"float":"left","width":40,"height":30}}}},
-            {{"type":"note","note":{{"contents":"Checked"}}}},
+            {{"type":"note","contents":"Checked"}},
             {}]}}"#,
         text("")
     );
