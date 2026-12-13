@@ -22,6 +22,7 @@ import {
 } from 'react';
 
 import { browserRenderer } from './browser-render.ts';
+import type { Renderable } from './core.ts';
 
 /** `usePdf`'s state, as every front end's helpers give it, and `update()`. */
 export interface UsePdfResult extends PdfState<ReactElement> {
@@ -95,7 +96,7 @@ export interface PdfDownloadLinkProps extends Omit<
   'href' | 'download' | 'children'
 > {
   /** The `<Document>` element to render. */
-  document: ReactElement;
+  document: Renderable;
   /** The name the file is saved under. Default `document.pdf`. */
   fileName?: string;
   options?: BrowserRenderOptions;
@@ -124,7 +125,7 @@ export function PdfDownloadLink({
 
 export interface PdfViewerProps extends Omit<IframeHTMLAttributes<HTMLIFrameElement>, 'src' | 'children'> {
   /** The `<Document>` element to render. */
-  document: ReactElement;
+  document: Renderable;
   options?: BrowserRenderOptions;
   /**
    * Shown in place of the frame while the first render runs, or when it failed; the error of a
@@ -161,7 +162,7 @@ export function PdfViewer({
 
 export interface BlobProviderProps {
   /** The `<Document>` element to render. */
-  document: ReactElement;
+  document: Renderable;
   options?: BrowserRenderOptions;
   /** What it shows: a function of the render's state. */
   children: (pdf: UsePdfResult) => ReactNode;

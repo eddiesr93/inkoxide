@@ -127,7 +127,7 @@ describe('ahead of time', () => {
 
   it("reads the browser directives from the package's declaration files", () => {
     const preview = readFileSync(join(out, 'js/angular/aot/preview.js'), 'utf8');
-    expect(preview).toMatch(/dependencies: \[InkPdfViewer, InkPdfDownload, InkBlobProvider\]/);
+    expect(preview).toMatch(/dependencies: \[InkPdfViewer, InkPdfDownloadLink, InkBlobProvider\]/);
     const declared = readFileSync(join(dts, 'angular/src/directives.d.ts'), 'utf8');
     expect(declared).toMatch(/ɵɵDirectiveDeclaration<\s*InkPdfViewer,\s*['"]iframe\[inkPdfViewer\]['"]/);
   });
@@ -152,7 +152,7 @@ describe('ahead of time', () => {
     mkdirSync(dirname(at), { recursive: true });
     const from = relative(dirname(at), dirname(file));
     writeFileSync(at, code.replace(/(from\s*['"])\.\/([\w-]+)\.ts(['"])/g, `$1${from}/$2.ts$3`));
-    const { InkPdfViewer, InkPdfDownload, InkBlobProvider } = (await import(
+    const { InkPdfViewer, InkPdfDownloadLink, InkBlobProvider } = (await import(
       pathToFileURL(at).href
     )) as Record<
       string,
@@ -161,10 +161,12 @@ describe('ahead of time', () => {
     expect(InkPdfViewer?.ɵdir.selectors).toEqual([['iframe', 'inkPdfViewer', '']]);
     expect(Object.keys(InkPdfViewer?.ɵdir.inputs ?? {}).sort()).toEqual([
       'inkPdfViewer',
+      'inkPdfViewerFallback',
       'inkPdfViewerOptions',
-      'inkPdfViewerToolbar',
+      'inkPdfViewerShowToolbar',
     ]);
-    expect(InkPdfDownload?.ɵdir.exportAs).toEqual(['inkPdfDownload']);
+    expect(InkPdfDownloadLink?.ɵdir.exportAs).toEqual(['inkPdfDownloadLink']);
     expect(InkBlobProvider?.ɵdir.selectors).toEqual([['', 'inkBlobProvider', '']]);
+    expect(InkBlobProvider?.ɵdir.exportAs).toEqual(['inkBlobProvider']);
   });
 });

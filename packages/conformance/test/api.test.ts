@@ -37,7 +37,7 @@ describe.each([['Vue', vue, vueBrowser, vueTemplates]] as const)('%s', (_, main,
 const ANGULAR_OWN = { usePage: 'injectPage', usePdf: 'injectPdf' } as const;
 const REACT_ONLY_IN_ANGULAR = new Set(['BlobProvider', 'PdfDownloadLink', 'PdfViewer']);
 /** Angular's browser components are directives on the elements they drive. */
-const ANGULAR_DIRECTIVES = ['InkBlobProvider', 'InkPdfDownload', 'InkPdfViewer'];
+const ANGULAR_DIRECTIVES = ['InkBlobProvider', 'InkPdfDownloadLink', 'InkPdfViewer'];
 
 describe('Angular', () => {
   const components = new Set(

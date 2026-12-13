@@ -24,9 +24,9 @@ export {
   type Timings,
   version,
 } from '@inkoxide/render/browser';
-export { default as BlobProvider } from './browser/BlobProvider.svelte';
-export { default as PdfDownloadLink } from './browser/PdfDownloadLink.svelte';
-export { default as PdfViewer } from './browser/PdfViewer.svelte';
+export { default as BlobProvider, type BlobProviderProps } from './browser/BlobProvider.svelte';
+export { default as PdfDownloadLink, type PdfDownloadLinkProps } from './browser/PdfDownloadLink.svelte';
+export { default as PdfViewer, type PdfViewerProps } from './browser/PdfViewer.svelte';
 export { generate, renderToBlob, renderToBuffer, renderToStream } from './browser-render.ts';
 export { renderTemplate, renderToTree } from './dom.ts';
 export { createPdf, type PdfState } from './helpers.svelte.ts';

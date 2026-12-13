@@ -5,7 +5,7 @@ import type { PdfState } from '../helpers.svelte.ts';
 import type { Renderable } from '../template.ts';
 
 /** The props of `<BlobProvider>`. */
-interface Props {
+export interface BlobProviderProps {
   /** The document to render. */
   document: Renderable;
   options?: BrowserRenderOptions;
@@ -14,5 +14,5 @@ interface Props {
 }
 
 /** Renders `document` and shows what its children snippet makes of the render's state. */
-declare const BlobProvider: Component<Props>;
+declare const BlobProvider: Component<BlobProviderProps>;
 export default BlobProvider;

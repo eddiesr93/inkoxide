@@ -62,7 +62,7 @@ const MAIN_TYPES = [
 ];
 const BROWSER_VALUES = [
   'InkBlobProvider',
-  'InkPdfDownload',
+  'InkPdfDownloadLink',
   'InkPdfViewer',
   'clearCaches',
   'countPages',
@@ -104,7 +104,7 @@ const BROWSER_TYPES = [
   'FontWeight',
   'GenerateOptions',
   'BlobProviderContext',
-  'InjectPdfResult',
+  'UsePdfResult',
   'Located',
   'Painter',
   'RemoteImageOptions',

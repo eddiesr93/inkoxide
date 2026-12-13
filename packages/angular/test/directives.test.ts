@@ -9,7 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { InkBlobProvider, InkPdfDownload, InkPdfViewer } from '../src/directives.ts';
+import { InkBlobProvider, InkPdfDownloadLink, InkPdfViewer } from '../src/directives.ts';
 
 interface Started {
   resolve(blob: Blob): void;
@@ -44,10 +44,10 @@ afterEach(() => {
 
 @Component({
   selector: 'app-preview',
-  imports: [InkPdfViewer, InkPdfDownload, InkBlobProvider],
+  imports: [InkPdfViewer, InkPdfDownloadLink, InkBlobProvider],
   template: `
-    <iframe [inkPdfViewer]="doc" [inkPdfViewerToolbar]="false" title="PDF"></iframe>
-    <a [inkPdfDownload]="doc" inkPdfDownloadFile="invoice.pdf">Download</a>
+    <iframe [inkPdfViewer]="doc" [inkPdfViewerShowToolbar]="false" title="PDF"></iframe>
+    <a [inkPdfDownloadLink]="doc" inkPdfDownloadLinkFileName="invoice.pdf">Download</a>
     <p *inkBlobProvider="doc; let pdf">{{ pdf.loading() ? 'Rendering' : 'Ready' }}</p>
   `,
 })
@@ -73,5 +73,40 @@ describe('the browser directives', () => {
     expect(el.querySelector('a')?.getAttribute('href')).toMatch(/^blob:pdf-\d$/);
     expect(el.querySelector('a')?.getAttribute('download')).toBe('invoice.pdf');
     expect(el.querySelector('p')?.textContent).toBe('Ready');
+  });
+});
+
+@Component({
+  selector: 'app-fallback',
+  imports: [InkPdfViewer, InkBlobProvider],
+  template: `
+    <iframe [inkPdfViewer]="doc" [inkPdfViewerFallback]="loading" title="PDF"></iframe>
+    <ng-template #loading><p class="wait">Rendering the PDF</p></ng-template>
+    <ng-template [inkBlobProvider]="doc" #provider="inkBlobProvider">
+      <span>{{ provider.pdf.loading() ? 'busy' : 'done' }}</span>
+    </ng-template>
+  `,
+})
+class WithFallback {
+  doc = { component: Invoice, inputs: {} };
+}
+
+describe('the viewer fallback and the provider reference', () => {
+  it('show the fallback until the first PDF, and give the provider by its exportAs', async () => {
+    const fixture = TestBed.createComponent(WithFallback);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.wait')?.textContent).toBe('Rendering the PDF');
+    expect(el.querySelector('iframe')?.hasAttribute('hidden')).toBe(true);
+    expect(el.querySelector('span')?.textContent).toBe('busy');
+    for (const r of renders) r.resolve(new Blob(['pdf']));
+    await settle();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(el.querySelector('.wait')).toBeNull();
+    expect(el.querySelector('iframe')?.hasAttribute('hidden')).toBe(false);
+    expect(el.querySelector('iframe')?.getAttribute('src')).toMatch(/^blob:pdf-\d$/);
+    expect(el.querySelector('span')?.textContent).toBe('done');
   });
 });

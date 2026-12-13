@@ -108,7 +108,7 @@ export class Preview {
 }
 ```
 
-The directives `[inkPdfViewer]` (on an `<iframe>`), `[inkPdfDownload]` (on an `<a>`) and
+The directives `[inkPdfViewer]` (on an `<iframe>`), `[inkPdfDownloadLink]` (on an `<a>`) and
 `*inkBlobProvider` do the same for the elements they drive ([guide](GUIDE.md#in-the-browser)).
 `injectPdf` gives `blob`, `url`, `safeUrl` (trusted for `<iframe [src]>`), `loading` and `error` as signals,
 and `update()`. `renderToBlob` and `renderToStream` (a web stream) are there too. See

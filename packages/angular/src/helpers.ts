@@ -14,7 +14,7 @@ import { type BrowserRenderOptions, PdfRun, type PdfSnapshot } from '@inkoxide/r
 import { browserRenderer } from './browser-render.ts';
 import type { Renderable } from './template.ts';
 
-export interface InjectPdfResult {
+export interface UsePdfResult {
   /** The PDF of the last render that finished, or null. */
   blob: Signal<Blob | null>;
   /** An object URL of `blob`, revoked when a new one replaces it and when the injector is destroyed; or null. */
@@ -39,7 +39,7 @@ export interface InjectPdfResult {
 export function injectPdf(
   document?: Renderable | Signal<Renderable | undefined> | (() => Renderable | undefined),
   opts: BrowserRenderOptions | (() => BrowserRenderOptions | undefined) = {},
-): InjectPdfResult {
+): UsePdfResult {
   const sanitizer = inject(DomSanitizer);
   const options = (): BrowserRenderOptions | undefined => (typeof opts === 'function' ? opts() : opts);
   const run = new PdfRun<Renderable>(

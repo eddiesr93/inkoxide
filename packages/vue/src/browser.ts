@@ -27,9 +27,12 @@ export {
 export { generate, renderToBlob, renderToBuffer, renderToStream } from './browser-render.ts';
 export {
   BlobProvider,
+  type BlobProviderProps,
   PdfDownloadLink,
+  type PdfDownloadLinkProps,
   type PdfState,
   PdfViewer,
+  type PdfViewerProps,
   usePdf,
   type UsePdfResult,
 } from './helpers.ts';

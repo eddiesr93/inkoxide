@@ -101,6 +101,17 @@ that names the new one. A format no longer changes its defaults when it uses the
 a number or percent has 2 decimals and `'1,234.56'` unless it says otherwise, and a time's
 pattern is written out (`'h:MM tt'`), not a style index.
 
+### Angular's directives take their 2.0 names
+
+| Before                                           | 2.0                                                 |
+| ------------------------------------------------ | --------------------------------------------------- |
+| `InkPdfDownload`, `<a [inkPdfDownload]>`         | `InkPdfDownloadLink`, `<a [inkPdfDownloadLink]>`    |
+| `inkPdfDownloadFile="invoice.pdf"`               | `inkPdfDownloadLinkFileName="invoice.pdf"`          |
+| `[inkPdfDownloadOptions]`                        | `[inkPdfDownloadLinkOptions]`                       |
+| `#link="inkPdfDownload"`                         | `#link="inkPdfDownloadLink"`                        |
+| `[inkPdfViewerToolbar]="false"`                  | `[inkPdfViewerShowToolbar]="false"`                 |
+| `InjectPdfResult`                                | `UsePdfResult`, as in React and Vue                 |
+
 ### Node.js 24
 
 The packages need Node.js 24 or later.

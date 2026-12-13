@@ -174,7 +174,7 @@ const { pdf } = await generate(invoice, { number: '2026-001', total: 120 });
 | `usePage()` | The page, in a `render` slot. |
 | `Renderable`, `VueProps`, `VueSlots` | What renders to a document (a VNode or a component), and a component's props and slots in Vue. |
 | `Font`, `init`, `countPages`, `version`, `engineStatus`, `RenderError`, `TemplateError` | As in the React guide. |
-| `@inkoxide/vue/browser` | The above without what needs Node, with `usePdf`, `PdfViewer`, `PdfDownloadLink`, `BlobProvider`, `renderToBlob`, `generate`; `PdfState` is the state the components' slots get. |
+| `@inkoxide/vue/browser` | The above without what needs Node, with `usePdf`, `PdfViewer`, `PdfDownloadLink`, `BlobProvider`, `renderToBlob`, `generate`; `PdfState` is the state the components' slots get, and `PdfViewerProps`, `PdfDownloadLinkProps` and `BlobProviderProps` their props. |
 | `@inkoxide/vue/templates` | `generate`, `renderTree`, `parseData`, `renderSettled`, `renderDocument`. |
 | `@inkoxide/vue/vite` | `inkoxide()`, the Vite plugin a page that renders in the browser needs (an `InkoxidePlugin`; [React guide](https://github.com/eddiesr93/inkoxide/blob/main/packages/react/GUIDE.md#in-the-browser)), and `pdfTemplates(vuePlugin, include?)`: `VuePluginLike` is what it takes of `@vitejs/plugin-vue`, and `TemplateFilter` picks the template files (a `RegExp` or a function of the file name). |
 

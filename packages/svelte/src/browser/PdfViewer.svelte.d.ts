@@ -5,7 +5,7 @@ import type { HTMLIframeAttributes } from 'svelte/elements';
 import type { Renderable } from '../template.ts';
 
 /** The props of `<PdfViewer>`. */
-interface Props extends Omit<HTMLIframeAttributes, 'src'> {
+export interface PdfViewerProps extends Omit<HTMLIframeAttributes, 'src'> {
   /** The document to render. */
   document: Renderable;
   options?: BrowserRenderOptions;
@@ -19,5 +19,5 @@ interface Props extends Omit<HTMLIframeAttributes, 'src'> {
  * `document`, rendered and shown in an `<iframe>`, in the browser's own PDF viewer. It renders when
  * it mounts and when `document` changes, and shows the last PDF until the next one is ready.
  */
-declare const PdfViewer: Component<Props>;
+declare const PdfViewer: Component<PdfViewerProps>;
 export default PdfViewer;

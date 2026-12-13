@@ -147,7 +147,7 @@ const { pdf } = await generate(invoice, { number: '2026-001', total: 120 });
 | `usePage()` | The page, in a `render` snippet. |
 | `Renderable` | What renders to a document: a component, or `{ component, props }`. |
 | `Font`, `init`, `countPages`, `version`, `engineStatus`, `RenderError`, `TemplateError` | As in the React guide. |
-| `@inkoxide/svelte/browser` | The above without what needs Node, with `createPdf`, `PdfViewer`, `PdfDownloadLink`, `BlobProvider`, `renderToBlob`, `generate`; `PdfState` is what `createPdf` gives. |
+| `@inkoxide/svelte/browser` | The above without what needs Node, with `createPdf`, `PdfViewer`, `PdfDownloadLink`, `BlobProvider`, `renderToBlob`, `generate`; `PdfState` is what `createPdf` gives, and `PdfViewerProps`, `PdfDownloadLinkProps` and `BlobProviderProps` are the components' props. |
 | `@inkoxide/svelte/templates` | `generate`, `renderTree`, `parseData`, `renderSettled`, `renderDocument`. |
 | `@inkoxide/svelte/vite` | `inkoxide()`, the Vite plugin a page that renders in the browser needs (an `InkoxidePlugin`; [React guide](https://github.com/eddiesr93/inkoxide/blob/main/packages/react/GUIDE.md#in-the-browser)). |
 

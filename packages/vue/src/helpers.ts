@@ -12,6 +12,7 @@ import {
 import {
   defineComponent,
   h,
+  type ExtractPublicPropTypes,
   type MaybeRefOrGetter,
   onScopeDispose,
   type PropType,
@@ -94,17 +95,37 @@ const state = (pdf: UsePdfResult): PdfState => ({
 const documentProp = { type: [Object, Function] as PropType<Renderable>, required: true } as const;
 const optionsProp = { type: Object as PropType<BrowserRenderOptions>, default: undefined } as const;
 
+const downloadLinkProps = {
+  document: documentProp,
+  /** The name the file is saved under. */
+  fileName: { type: String, default: 'document.pdf' },
+  options: optionsProp,
+} as const;
+
+const viewerProps = {
+  document: documentProp,
+  options: optionsProp,
+  title: { type: String, default: 'PDF' },
+  /** `false` asks the viewer to hide its toolbar (`#toolbar=0`). */
+  showToolbar: { type: Boolean, default: true },
+} as const;
+
+const blobProviderProps = { document: documentProp, options: optionsProp } as const;
+
+/** The props of `<PdfDownloadLink>`. */
+export type PdfDownloadLinkProps = ExtractPublicPropTypes<typeof downloadLinkProps>;
+/** The props of `<PdfViewer>`. */
+export type PdfViewerProps = ExtractPublicPropTypes<typeof viewerProps>;
+/** The props of `<BlobProvider>`. */
+export type BlobProviderProps = ExtractPublicPropTypes<typeof blobProviderProps>;
+
 /**
  * A link that downloads `document` as a PDF, once it has rendered. It renders when it mounts and
  * when `document` changes. Its default slot gets the render's state.
  */
 export const PdfDownloadLink = defineComponent({
   name: 'PdfDownloadLink',
-  props: {
-    document: documentProp,
-    fileName: { type: String, default: 'document.pdf' },
-    options: optionsProp,
-  },
+  props: downloadLinkProps,
   setup(props, { slots }) {
     const pdf = usePdf(
       () => props.document,
@@ -130,13 +151,7 @@ export const PdfDownloadLink = defineComponent({
  */
 export const PdfViewer = defineComponent({
   name: 'PdfViewer',
-  props: {
-    document: documentProp,
-    options: optionsProp,
-    title: { type: String, default: 'PDF' },
-    /** `false` asks the viewer to hide its toolbar (`#toolbar=0`). */
-    showToolbar: { type: Boolean, default: true },
-  },
+  props: viewerProps,
   setup(props, { slots }) {
     const pdf = usePdf(
       () => props.document,
@@ -159,7 +174,7 @@ export const PdfViewer = defineComponent({
  */
 export const BlobProvider = defineComponent({
   name: 'BlobProvider',
-  props: { document: documentProp, options: optionsProp },
+  props: blobProviderProps,
   setup(props, { slots }) {
     const pdf = usePdf(
       () => props.document,
