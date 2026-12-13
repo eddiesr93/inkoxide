@@ -192,11 +192,11 @@ const CLASS_SVG: Readonly<Record<string, (v: unknown) => unknown>> = {
   fontWeight: same,
   fontStyle: same,
   fontStretch: same,
+  textDecoration: same,
   letterSpacing: (v) => {
     const l = v as { pt: number } | { em: number };
     return 'em' in l ? `${l.em}em` : l.pt;
   },
-  textDecoration: (v) => (v === 'lineThrough' ? 'line-through' : v),
   lineHeight: () => undefined,
 };
 

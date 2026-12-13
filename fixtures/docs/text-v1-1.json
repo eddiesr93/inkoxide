@@ -400,7 +400,7 @@
         0.12,
         1
        ],
-       "decoration": "lineThrough",
+       "decoration": "line-through",
        "decorationColor": [
         0.86,
         0.24,

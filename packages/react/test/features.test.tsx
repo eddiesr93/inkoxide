@@ -639,12 +639,12 @@ describe('CSS names and shorthands in the style prop', () => {
     );
     const [a, b, c] = (body(r) as TextNode[]).map((t) => t.runs[0]);
     expect(a).toMatchObject({
-      decoration: 'lineThrough',
+      decoration: 'line-through',
       decorationColor: red,
       decorationStyle: 'dotted',
       decorationThickness: 1,
     });
-    expect(b?.decoration).toBe('lineThrough');
+    expect(b?.decoration).toBe('line-through');
     expect(c).not.toHaveProperty('decoration');
     expect(
       thrown(() => tree(<Text style={{ textDecoration: 'overline' as never }}>x</Text>)).message,
@@ -2596,7 +2596,7 @@ describe('Image inside Text', () => {
         undefined,
         12,
       ],
-      [{ src: 'logo' }, 'textTop', 12],
+      [{ src: 'logo' }, 'text-top', 12],
       [{ src: 'logo' }, -3, 12],
       [{ src: 'logo' }, 'super', 12],
       [{ data: 'data:image/png;base64,AAAA' }, undefined, 12],
@@ -2613,7 +2613,7 @@ describe('Image inside Text', () => {
         <Image src="logo" className="align-text-bottom" />
       </Text>,
     );
-    expect(first<TextNode>(r).runs.map((run) => run.verticalAlign)).toEqual(['textTop', 'textBottom']);
+    expect(first<TextNode>(r).runs.map((run) => run.verticalAlign)).toEqual(['text-top', 'text-bottom']);
   });
 
   it('takes no box styles, percentages or block props', () => {

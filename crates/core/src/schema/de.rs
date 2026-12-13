@@ -1097,20 +1097,20 @@ num_or_str_visitor!(
 
 num_or_str_visitor!(
     RunAlign,
-    "baseline, super, sub, middle, textTop, textBottom, top, bottom or a number",
+    "baseline, super, sub, middle, text-top, text-bottom, top, bottom or a number",
     |v| Ok(RunAlign::Points(v as f32)),
     |s| @result match s {
         "baseline" => Ok(RunAlign::Baseline),
         "super" => Ok(RunAlign::Super),
         "sub" => Ok(RunAlign::Sub),
         "middle" => Ok(RunAlign::Middle),
-        "textTop" => Ok(RunAlign::TextTop),
-        "textBottom" => Ok(RunAlign::TextBottom),
+        "text-top" => Ok(RunAlign::TextTop),
+        "text-bottom" => Ok(RunAlign::TextBottom),
         "top" => Ok(RunAlign::Top),
         "bottom" => Ok(RunAlign::Bottom),
         _ => Err(format!(
             "[INVALID_VALUE] `verticalAlign` must be baseline, super, sub, middle, \
-             textTop, textBottom, top, bottom or a number, found \"{s}\""
+             text-top, text-bottom, top, bottom or a number, found \"{s}\""
         )),
     }
 );

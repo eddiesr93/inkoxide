@@ -149,7 +149,7 @@
         "src": "palette",
         "height": 18
        },
-       "verticalAlign": "textTop"
+       "verticalAlign": "text-top"
       },
       {
        "text": " textBottom: x",
@@ -163,7 +163,7 @@
         "src": "palette",
         "height": 18
        },
-       "verticalAlign": "textBottom"
+       "verticalAlign": "text-bottom"
       },
       {
        "text": " top: x",

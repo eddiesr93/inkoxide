@@ -284,6 +284,41 @@ fn font_weight_and_width_ranges_are_checked() {
 }
 
 #[test]
+fn keywords_are_spelt_as_in_css() {
+    for prop in [
+        r#""decoration":"lineThrough""#,
+        r#""verticalAlign":"textTop""#,
+        r#""verticalAlign":"textBottom""#,
+    ] {
+        let d = doc(&format!(
+            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"image":{{"src":"logo"}},{prop}}}]}}"#
+        ));
+        assert_eq!(
+            one(&d).1,
+            format!(
+                "pages[0].children[0].runs[0].{}",
+                if prop.contains("decoration") {
+                    "decoration"
+                } else {
+                    "verticalAlign"
+                }
+            ),
+            "{prop}"
+        );
+    }
+    for prop in [
+        r#""decoration":"line-through""#,
+        r#""verticalAlign":"text-top""#,
+        r#""verticalAlign":"text-bottom""#,
+    ] {
+        let d = doc(&format!(
+            r#"{{"type":"text","runs":[{{"font":"Inter-Regular","size":9,"image":{{"src":"logo"}},{prop}}}]}}"#
+        ));
+        assert_eq!(run(&d), vec![], "{prop}");
+    }
+}
+
+#[test]
 fn runs_need_text_xor_placeholder() {
     let (code, _) = one(&doc(
         r#"{"type":"text","runs":[{"font":"Inter-Regular","size":10}]}"#,

@@ -594,8 +594,8 @@ export const SUPPORTED: readonly SupportedFamily[] = [
     notes:
       "Places an image in its line: its top at the font's ascender, its bottom at the descender, its top or bottom at the line's, or its middle half an x-height above the baseline.",
     examples: {
-      'align-text-top': { verticalAlign: 'textTop' },
-      'align-text-bottom': { verticalAlign: 'textBottom' },
+      'align-text-top': { verticalAlign: 'text-top' },
+      'align-text-bottom': { verticalAlign: 'text-bottom' },
     },
   },
   {
@@ -743,7 +743,7 @@ export const SUPPORTED: readonly SupportedFamily[] = [
     maps: 'run `decoration`',
     examples: {
       underline: { textDecoration: 'underline' },
-      'line-through': { textDecoration: 'lineThrough' },
+      'line-through': { textDecoration: 'line-through' },
       'no-underline': { textDecoration: 'none' },
     },
   },

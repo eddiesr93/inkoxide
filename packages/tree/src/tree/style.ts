@@ -984,9 +984,9 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   'objectPosition',
 ]);
 
-/** CSS `text-decoration-line`, and `lineThrough`, the schema's spelling of `line-through`. */
+/** CSS `text-decoration-line`. */
 function decorationLine(v: string): TextDecoration {
-  return new Reader('textDecoration').decorationLine(String(v).replace(/\blineThrough\b/g, 'line-through'));
+  return new Reader('textDecoration').decorationLine(String(v));
 }
 
 function overflowEllipsis(v: string): boolean {
