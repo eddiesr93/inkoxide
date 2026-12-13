@@ -596,8 +596,8 @@ impl<'a> Checker<'a> {
                 "margins leave no room for content",
             );
         }
-        if let Some(bg) = &page.background {
-            self.color_as(Some("background"), bg, Alpha::Ignored);
+        if let Some(bg) = &page.background_color {
+            self.color_as(Some("backgroundColor"), bg, Alpha::Ignored);
         }
         self.debug(page.debug);
         self.in_fixed = true;

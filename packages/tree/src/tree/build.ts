@@ -573,7 +573,7 @@ class Builder {
       spec.margin = { ...spec.margin, [k]: pt };
     }
     if (own.backgroundColor !== undefined) {
-      spec.background = onWhite(resolveColor(own.backgroundColor, ctx.color));
+      spec.backgroundColor = onWhite(resolveColor(own.backgroundColor, ctx.color));
     }
     if (this.debugAll || inst.props.debug === true) spec.debug = true;
     const flow: Node[] = [];

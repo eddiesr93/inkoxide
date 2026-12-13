@@ -98,7 +98,7 @@ pub(super) fn paint_page(
     let m = spec.margin;
     let h = l.placement.page_h;
     let mut page = PageContent::new(pw, ph);
-    if let Some(bg) = spec.background {
+    if let Some(bg) = spec.background_color {
         page.ops.push(Op::FillRect {
             rect: Rect::new(0.0, 0.0, pw, ph),
             color: bg,

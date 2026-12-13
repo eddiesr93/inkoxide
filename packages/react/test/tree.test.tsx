@@ -1084,7 +1084,7 @@ describe('pages, images and structure', () => {
     const p = r.document.pages[0];
     expect(p.size).toEqual({ width: 841.89, height: 595.28 });
     expect(p.margin).toEqual({ top: 20, right: 20, bottom: 20, left: 20 });
-    expect(p.background).toEqual([1, 1, 1, 1]);
+    expect(p.backgroundColor).toEqual([1, 1, 1, 1]);
     expect(p.header?.type).toBe('box');
     expect(p.footer?.type).toBe('box');
     expect(p.children).toEqual([{ type: 'spacer', style: { height: 10 } }]);
@@ -1099,7 +1099,7 @@ describe('pages, images and structure', () => {
           </Page>
         </Document>,
         { fonts },
-      ).document.pages[0].background;
+      ).document.pages[0].backgroundColor;
     expect(background('bg-transparent')).toEqual([1, 1, 1, 1]);
     expect(background('bg-black/5')).toEqual([0.95, 0.95, 0.95, 1]);
     expect(background('bg-black')).toEqual([0, 0, 0, 1]);

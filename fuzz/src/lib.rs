@@ -2705,7 +2705,7 @@ pub fn document(data: &[u8]) -> Vec<u8> {
             );
         }
         if s.chance(30) {
-            p.insert("background".into(), color(s));
+            p.insert("backgroundColor".into(), color(s));
         }
         if s.chance(10) {
             p.insert("debug".into(), json!(true));

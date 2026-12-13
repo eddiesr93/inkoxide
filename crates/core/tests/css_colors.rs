@@ -26,7 +26,7 @@ fn doc(background: &str, box_style: &str, run: &str) -> String {
     };
     format!(
         r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
-           "pages":[{{"size":{{"width":200,"height":200}},"background":{background},"children":[
+           "pages":[{{"size":{{"width":200,"height":200}},"backgroundColor":{background},"children":[
              {{"type":"box","style":{{"width":100,"height":50,"borderWidth":{{"top":2,"right":2,"bottom":2,"left":2}},{box_style}}}}},
              {{"type":"text","runs":[{{"text":"Colour","font":"Inter-Regular","size":12{run}}}]}}]}}]}}"#
     )

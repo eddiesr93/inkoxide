@@ -308,7 +308,7 @@ pub struct PageSpec {
     #[serde(default)]
     pub margin: Edges<f32>,
     #[serde(default, deserialize_with = "de::opt_color")]
-    pub background: Option<Color>,
+    pub background_color: Option<Color>,
     /// Draws the boxes of the page and of every element on it.
     #[serde(default)]
     pub debug: bool,

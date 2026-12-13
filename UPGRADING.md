@@ -26,6 +26,10 @@ The front ends' style props follow: `textDecoration: 'lineThrough'` is now
 has other transform functions. The front ends keep the CSS `rotate` style prop and Tailwind's
 `rotate-*`, and write it as a transform.
 
+### A page fills with `backgroundColor`
+
+A page's `background` is `backgroundColor`, as a box's is.
+
 ## From 0.10 to 1.0
 
 1.0 adds front ends for Vue, Svelte and Angular beside React. React templates render as before,
