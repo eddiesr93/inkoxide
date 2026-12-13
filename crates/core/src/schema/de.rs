@@ -980,10 +980,10 @@ fn payload_fields<T: de::DeserializeOwned + 'static>() -> &'static [&'static str
 /// Whether `key` belongs to a payload: the keys of every payload, sorted.
 pub(super) fn is_payload_key(key: &str) -> bool {
     use std::sync::OnceLock;
+    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
     if matches!(key, "type" | "style" | "children" | "runs" | "id") {
         return false;
     }
-    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys: Vec<_> = [
             payload_fields::<Field>(),
@@ -1313,10 +1313,10 @@ fn run_payload_fields<T: 'static>() -> &'static [&'static str] {
 /// run.
 pub(super) fn is_run_payload_key(key: &str) -> bool {
     use std::sync::OnceLock;
+    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
     if matches!(key, "text" | "font" | "size" | "color" | "kind") {
         return false;
     }
-    static KEYS: OnceLock<Vec<&'static str>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let mut keys = [
             run_payload_fields::<RunImage>(),
