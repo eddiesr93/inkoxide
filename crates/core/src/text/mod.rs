@@ -39,7 +39,8 @@ pub(crate) use svg::{lay_out as lay_out_svg_text, LaidText, SvgGlyph};
 use crate::fonts::{Ask, FontKey, FontSet};
 use crate::layout::{AvailableSpace, LeafMeasure, LineBox, LineBoxes, Size, Wrapped};
 use crate::schema::{
-    Direction, Node, NodeKind, RunAlign, Style, TextAlign, TextRun, TextWrap, WhiteSpace,
+    Direction, LengthPercent, Node, NodeKind, RunAlign, Style, TextAlign, TextRun, TextWrap,
+    WhiteSpace,
 };
 use crate::InkoxideError;
 
@@ -311,7 +312,10 @@ pub(crate) struct ParaStyle {
     pub text_wrap: TextWrap,
     /// Demerits of a break at a hyphenation point, for `pretty`.
     pub hyphenation_penalty: f32,
+    /// The first line's indent in points, and as a fraction of the
+    /// paragraph's width ([`indent_in`](Self::indent_in)).
     pub indent: f32,
+    pub indent_fraction: f32,
     pub direction: Direction,
     /// Whether the paragraph's words are hyphenated; a run's own
     /// `hyphenate` overrides it.
@@ -329,6 +333,16 @@ impl ParaStyle {
         !matches!(self.white_space, WhiteSpace::NoWrap | WhiteSpace::Pre)
     }
 
+    /// The first line's indent in a paragraph `width` wide: a percentage
+    /// of an indefinite width is none, as in CSS.
+    pub fn indent_in(&self, width: f32) -> f32 {
+        if width.is_finite() {
+            self.indent + self.indent_fraction * width
+        } else {
+            self.indent
+        }
+    }
+
     pub fn from_style(s: &Style, doc_lang: Option<&str>) -> Self {
         let white_space = s.white_space.unwrap_or(WhiteSpace::Normal);
         Self {
@@ -339,7 +353,14 @@ impl ParaStyle {
             white_space,
             text_wrap: s.text_wrap.unwrap_or(TextWrap::Wrap),
             hyphenation_penalty: s.hyphenation_penalty.unwrap_or(HYPHENATION_PENALTY),
-            indent: s.text_indent.unwrap_or(0.0),
+            indent: match s.text_indent {
+                Some(LengthPercent::Points(p)) => p,
+                _ => 0.0,
+            },
+            indent_fraction: match s.text_indent {
+                Some(LengthPercent::Percent(f)) => f,
+                _ => 0.0,
+            },
             direction: s.direction.unwrap_or(Direction::Ltr),
             hyphenate: s.hyphenate == Some(true),
             lang: s
@@ -1048,7 +1069,7 @@ impl<'s, S: TextShaper> TextCache<'s, S> {
             return Vec::new();
         };
         let fonts = self.shaper.fonts();
-        let width = boxes.width + (-style.indent).max(0.0);
+        let width = boxes.width + (-style.indent_in(boxes.width)).max(0.0);
         let mut most = vec![0u64; runs.len()];
         for seg in &p.segments {
             let run = &runs[seg.run as usize];

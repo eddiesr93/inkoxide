@@ -954,3 +954,37 @@ fn baseline_alignment_lines_up_first_baselines() {
         assert!(start < big - 1.0, "{baselines:?}");
     });
 }
+
+#[test]
+fn border_spacing_takes_a_column_gap_and_a_row_gap() {
+    let cell = r#"{"children":[{"type":"box","style":{"height":10}}]}"#;
+    let row = format!(r#"{{"cells":[{cell},{cell}]}}"#);
+    let table = |spacing: &str| {
+        doc(&format!(
+            r#"{{"type":"table","style":{{"borderCollapse":"separate","borderSpacing":{spacing}}},
+                "columns":[{{"width":100}},{{"width":100}}],"rows":[{row},{row}]}}"#
+        ))
+    };
+    let cells = |spacing: &str| {
+        let l = layout(&table(spacing), 300.0);
+        (
+            l[0].3,
+            l[4..8].iter().map(|c| (c.0, c.1)).collect::<Vec<_>>(),
+        )
+    };
+    assert_eq!(
+        cells("[4, 8]"),
+        (
+            44.0,
+            vec![(4.0, 8.0), (108.0, 8.0), (4.0, 26.0), (108.0, 26.0)]
+        )
+    );
+    assert_eq!(
+        cells("4"),
+        (
+            32.0,
+            vec![(4.0, 4.0), (108.0, 4.0), (4.0, 18.0), (108.0, 18.0)]
+        )
+    );
+    assert_eq!(cells("[4, 4]"), cells("4"));
+}

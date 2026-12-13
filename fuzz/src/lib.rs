@@ -1435,8 +1435,9 @@ fn prop(s: &mut Src, name: &str) -> Value {
         "aspectRatio" | "lineHeight" => num(s),
         "transform" => transform(s),
         "transformOrigin" => json!([length_pct(s), length_pct(s)]),
-        "textIndent" => match s.below(4) {
+        "textIndent" => match s.below(5) {
             0 => json!(s.pick(&[1_000_000.0, -1_000_000.0, 1_000_001.0])),
+            1 => json!(format!("{}%", s.below(60) as i64 - 20)),
             _ => json!(s.below(40) as f64 - 20.0),
         },
         "padding" => edges(s, length_pct),
@@ -2639,7 +2640,12 @@ fn node(s: &mut Src, depth: usize, budget: &mut usize) -> Value {
                 if let Value::Object(st) = st {
                     st.insert("borderCollapse".into(), json!("separate"));
                     if s.chance(160) {
-                        let sp = if s.chaos { num(s) } else { nonneg(s) };
+                        let one = |s: &mut Src| if s.chaos { num(s) } else { nonneg(s) };
+                        let sp = if s.chance(96) {
+                            json!([one(s), one(s)])
+                        } else {
+                            one(s)
+                        };
                         st.insert("borderSpacing".into(), sp);
                     }
                 }

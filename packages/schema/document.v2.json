@@ -1319,8 +1319,8 @@
           "description": "text nodes only. How much `textWrap: pretty` avoids breaking at a hyphenation point (a soft hyphen, or one `hyphenate` finds): the demerits of such a break, as TeX's `\\hyphenpenalty`. 0 hyphenates as readily as it breaks at a space; higher values give fewer hyphens and looser lines. From 10 000, a hyphenation point is no break, whatever `textWrap`; below it, `wrap` and `balance` ignore it."
         },
         "textIndent": {
-          "$ref": "#/$defs/Points",
-          "description": "text nodes only; indent of the first line in points (negative: hanging indent)"
+          "$ref": "#/$defs/LengthPercent",
+          "description": "text nodes only; indent of the first line, in points or as a percentage of the paragraph's width (negative: hanging indent). A percentage counts for nothing in the text's min-content width, as in CSS."
         },
         "direction": {
           "enum": [
@@ -1354,8 +1354,26 @@
           "description": "Tables only. `collapse`: adjacent cell borders merge into one, drawn in the winner's style and colour: the wider wins, and at equal widths solid wins over dashed and dashed over dotted. `separate`: every cell draws its own borders, background and `borderRadius`, `borderSpacing` apart."
         },
         "borderSpacing": {
-          "$ref": "#/$defs/NonNegative",
-          "description": "Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0."
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NonNegative"
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/NonNegative"
+                },
+                {
+                  "$ref": "#/$defs/NonNegative"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ],
+          "description": "Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0. One length for both directions, or `[x, y]`: between columns (and before the first and after the last), then between rows (and above the first and below the last), as CSS `border-spacing`."
         }
       }
     },

@@ -229,9 +229,10 @@ export interface StyleProp extends Omit<
   borderStyle?: Edges<BorderLineStyle>;
   /** One radius, or one per corner. */
   borderRadius?: Length | { topLeft?: Length; topRight?: Length; bottomRight?: Length; bottomLeft?: Length };
-  borderSpacing?: Length;
-  /** First-line indent; negative for a hanging indent. */
-  textIndent?: Length;
+  /** One length for both directions, or `[x, y]` (`'4pt 8pt'`): between columns, then rows. */
+  borderSpacing?: Length | `${Length} ${Length}` | [Length, Length];
+  /** First-line indent, or a percentage of the paragraph's width; negative for a hanging indent. */
+  textIndent?: LengthPercent;
   /** Both lines (`'underline line-through'`) draw a line-through: a run has one decoration line. */
   textDecoration?: TextDecorationLine;
   decorationColor?: string | Color;

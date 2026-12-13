@@ -101,6 +101,9 @@ pub(super) struct Breaker<'a, 'p> {
     y: f32,
     /// Widest a line may be, below its box's width: a balanced chunk's.
     cap: f32,
+    /// The first line's indent, a percentage resolved against the width of
+    /// the boxes.
+    indent: f32,
 }
 
 impl<'a, 'p> Breaker<'a, 'p> {
@@ -127,6 +130,7 @@ impl<'a, 'p> Breaker<'a, 'p> {
             line_boxes: Vec::new(),
             y: 0.0,
             cap: f32::INFINITY,
+            indent: para.style.indent_in(boxes.width),
         }
     }
 
@@ -177,7 +181,7 @@ impl<'a, 'p> Breaker<'a, 'p> {
     fn room(&self, index: usize, y: f32, cap: f32) -> f32 {
         let w = self.box_at(y).width.min(cap);
         if index == 0 {
-            w - self.para.style.indent
+            w - self.indent
         } else {
             w
         }
@@ -231,9 +235,7 @@ impl<'a, 'p> Breaker<'a, 'p> {
 
     /// Adds the line of glyphs `s..e`, ended by a break of `kind`.
     pub fn push(&mut self, s: usize, e: usize, kind: BreakKind) {
-        let Para {
-            prepared: p, style, ..
-        } = *self.para;
+        let p = self.para.prepared;
         let n = p.glyphs.len();
         let hyphen = if kind == BreakKind::Hyphen && e < n {
             hyphen_for(self.para, e)
@@ -246,7 +248,7 @@ impl<'a, 'p> Breaker<'a, 'p> {
             width: self.prefix[ve] - self.prefix[s] + hyphen.as_ref().map_or(0.0, |h| h.advance),
             hyphen,
             forced: kind == BreakKind::Mandatory,
-            indent: if s == 0 { style.indent } else { 0.0 },
+            indent: if s == 0 { self.indent } else { 0.0 },
             top: self.y,
             ..empty_line(s, ve)
         };
