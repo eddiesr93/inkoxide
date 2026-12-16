@@ -37,5 +37,6 @@
     "examples",
     "benchmarks",
     "vitest.config.ts"
-  ]
+  ],
+  "exclude": ["examples/starters", "**/node_modules", "**/dist"]
 }

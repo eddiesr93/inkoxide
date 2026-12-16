@@ -119,6 +119,10 @@ package, and `@inkoxide/tailwind` brings the Tailwind compiler. The six document
 their code, are in [`examples/`](examples) and in the
 [@inkoxide/react README](packages/react/README.md).
 
+To start from an app, the [starters](examples/starters) render an invoice from Next.js, React
+Router, Astro, Nuxt, SvelteKit, Cloudflare Workers and AWS Lambda, each one click away in
+StackBlitz.
+
 ### With Vue, Svelte or Angular
 
 The same document, written with the components of your framework:

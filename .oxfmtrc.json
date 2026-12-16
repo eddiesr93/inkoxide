@@ -13,6 +13,7 @@
     "fuzz/**",
     "target/**",
     "tmp/**",
+    "examples/starters/**",
     "pnpm-lock.yaml",
     "packages/schema/index.d.ts",
     "packages/tree/src/tree/schema-validator.ts",

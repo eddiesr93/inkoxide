@@ -1808,30 +1808,12 @@ is enough. Bundlers still see `new Worker(new URL(…, import.meta.url))`.
 
 ### On edge runtimes
 
-Vercel's Edge runtime and Cloudflare Workers run `@inkoxide/react/browser`, which their bundlers
-pick: the engine runs as WebAssembly on the request's thread (there is no `Worker`). Neither
-compiles WebAssembly from bytes at run time, so import the module, which their bundlers compile,
-and give it to `init` as `wasm`:
-
-```ts
-// app/invoice/route.tsx, in Next.js
-import { init, renderToBuffer } from '@inkoxide/react/browser';
-import wasm from '@inkoxide/wasm/inkoxide.wasm?module';
-
-export const runtime = 'edge';
-
-export async function GET() {
-  await init({ wasm });
-  return new Response(await renderToBuffer(<Invoice />), {
-    headers: { 'content-type': 'application/pdf' },
-  });
-}
-```
-
-Next.js copies the bundled fonts, which the package refers to with `new URL(…, import.meta.url)`,
-and the route fetches them. A Worker cannot fetch its own files: give `assets` a function that
-returns the bytes of a file by its path (`fonts/Inter-Regular.ttf`, `hyphenation/en-us.bin`),
-from what Wrangler bundled or from the Worker's static assets:
+Cloudflare Workers, and other runtimes of the kind, run the browser entry, which their bundlers
+pick: the engine runs as WebAssembly on the request's thread (there is no `Worker`). They do not
+compile WebAssembly from bytes at run time, so import the module, which their bundler compiles,
+and give it to `init` as `wasm`. Nor can a Worker fetch the files of its own bundle: give
+`assets` a function that returns the bytes of a file by its path (`fonts/Inter-Regular.ttf`,
+`hyphenation/en-us.bin`), here from the Worker's static assets:
 
 ```ts
 // src/index.tsx, in a Cloudflare Worker with static assets (wrangler.jsonc: "assets": { "directory": "public", "binding": "ASSETS" })
@@ -1855,6 +1837,10 @@ The folder it reads is the one `assets` takes as a URL: `fonts/` and `hyphenatio
 `@inkoxide/render`'s `assets/`, with the `.bin` files of `@inkoxide/wasm`'s `hyphenation/`. A
 function runs the engine on the calling thread, so it cannot be combined with `worker`. Renders
 take the time they take on one thread, which counts against the runtime's CPU limit.
+[The Cloudflare Workers starter](https://github.com/eddiesr93/inkoxide/tree/main/examples/starters/cloudflare-workers)
+copies those files into its static assets and renders an invoice. Next.js has deprecated its
+Edge runtime: its route handlers run on Node.js, with the native engine
+([the Next.js starter](https://github.com/eddiesr93/inkoxide/tree/main/examples/starters/nextjs)).
 
 ### Threads in the browser
 
@@ -1928,9 +1914,10 @@ fails rather than fall back.
 
 **Every render fails with "No fonts found … Set INKOXIDE_ASSETS_DIR".**
 The bundled fonts and hyphenation patterns are files in the package's `assets/` folder
-(`node_modules/@inkoxide/render/assets`), found next to its code. When a bundler (esbuild,
-webpack) moves the code into one file, for a serverless function say, they are no longer there.
-Copy that folder into the deployment and point the `INKOXIDE_ASSETS_DIR` environment variable at
+(`node_modules/@inkoxide/render/assets`), found next to its code. When a bundler moves the code
+(a SvelteKit or Nuxt server build), they are looked for in the `@inkoxide/render` installed in the
+working directory's `node_modules`. A deployment without it (a function bundled into one file)
+has none: copy that folder into it and point the `INKOXIDE_ASSETS_DIR` environment variable at
 the copy: a folder with `fonts/` (the bundled `.ttf` and `.otf` files) and `hyphenation/`
 (`hyph-en-us.tex`). Without the hyphenation patterns, or with a file that is not patterns, text
 still renders with the engine's built-in ones, and `engineStatus().warnings` says so.

@@ -1,0 +1,27 @@
+{
+  "name": "inkoxide-starter-cloudflare-workers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node copy-assets.mjs",
+    "dev": "npm run assets && wrangler dev",
+    "build": "npm run assets && wrangler deploy --dry-run --outdir dist",
+    "deploy": "npm run assets && wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inkoxide/react": "^2.0.0",
+    "@inkoxide/tailwind": "^2.0.0",
+    "@inkoxide/wasm": "^2.0.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261214.1",
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3",
+    "wrangler": "4.175.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -12,7 +12,15 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
-- **Edge runtimes:** Vercel's Edge runtime and Cloudflare Workers render with the browser entry,
+- **Starters** in `examples/starters/`, each with a StackBlitz link: Next.js, React Router, Astro,
+  Nuxt, SvelteKit, Cloudflare Workers and AWS Lambda render an invoice with a QR code and a
+  signature field. `scripts/test-starters.mjs` installs them with the packages of the checkout,
+  builds, typechecks and serves them, and checks their PDFs, natively and with WebAssembly; CI
+  runs it when they change and every week.
+- **Bundled fonts found after bundling:** when a server build moves the code away from its
+  `assets/` (SvelteKit, Nuxt), Node looks for them in the `@inkoxide/render` installed in the
+  working directory, so `INKOXIDE_ASSETS_DIR` is only needed where there is none.
+- **Edge runtimes:** Cloudflare Workers render with the browser entry,
   given the WebAssembly module they compile (`init({ wasm })`). `assets` takes a function that
   gives the bundled files' bytes, for a runtime that cannot fetch them, and `@inkoxide/wasm`'s
   `init` a `fetch` for its hyphenation patterns and deferred fonts.
@@ -89,6 +97,12 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
     `head` colours.
 - **`Style.rotate` in documents:** a box rotates with `transform`. The front ends' `rotate` style
   prop and Tailwind's `rotate-*` stay, and write a transform.
+
+### Fixed
+
+- **`withInkoxideTailwind` takes Next.js's own `NextConfig`.** A `next.config.ts` typed with it
+  no longer fails to typecheck (its `webpack` may be `null`, and its `turbopack` has no index
+  signature); the wrapper returns the config's own type.
 
 ## 1.2.0 - 2026-12-13
 

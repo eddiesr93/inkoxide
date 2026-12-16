@@ -6,6 +6,7 @@
  * with `INKOXIDE_ENGINE=wasm`, it renders with `@inkoxide/wasm` when that is installed: the same
  * engine, so the same PDF, slower.
  */
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,11 +18,42 @@ import { localPolicy, readLocalImage } from './local.ts';
 
 /**
  * Where the bundled fonts and hyphenation patterns are read from: `INKOXIDE_ASSETS_DIR` when set,
- * otherwise the package's own `assets/`, next to `dist/` (or `src/` in the repository).
+ * otherwise the package's own `assets/`, next to `dist/` (or `src/` in the repository). When a
+ * bundler moved this code away from it (a SvelteKit or Nuxt server build), the `assets/` of the
+ * `@inkoxide/render` installed for the application, or for its front end, in the working directory.
  */
 export function assetsDir(): string {
   if (process.env.INKOXIDE_ASSETS_DIR) return resolve(process.env.INKOXIDE_ASSETS_DIR);
-  return resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
+  return (located ??= locateAssets());
+}
+
+let located: string | undefined;
+
+const FRONT_ENDS = ['@inkoxide/react', '@inkoxide/vue', '@inkoxide/svelte', '@inkoxide/angular'];
+
+/**
+ * The `assets/` folder: `own` when it has the fonts, else that of the `@inkoxide/render` installed
+ * in `cwd`, for the application or for its front end; `own` when there is none.
+ */
+export function locateAssets(
+  own = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets'),
+  cwd = process.cwd(),
+): string {
+  if (existsSync(join(own, 'fonts'))) return own;
+  for (const base of [cwd, ...FRONT_ENDS.flatMap((name) => installed(cwd, name) ?? [])]) {
+    const render = installed(base, '@inkoxide/render');
+    if (render && existsSync(join(render, 'assets', 'fonts'))) return join(render, 'assets');
+  }
+  return own;
+}
+
+/** Where `name` is installed for code in `from`, as Node finds it: `node_modules/name` up the tree. */
+function installed(from: string, name: string): string | undefined {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    const candidate = join(dir, 'node_modules', name);
+    if (existsSync(candidate)) return realpathSync(candidate);
+    if (dirname(dir) === dir) return undefined;
+  }
 }
 
 type Binding = Pick<
