@@ -92,7 +92,7 @@ Vite's SSR do; the package ships its components as `.svelte` files, which the ap
 // src/routes/invoice.pdf/+server.ts
 import { renderToBuffer } from '@inkoxide/svelte';
 
-import Invoice from '$lib/pdf/Invoice.svelte';
+import Invoice from '../../lib/pdf/Invoice.svelte';
 
 export async function GET() {
   const pdf = await renderToBuffer({ component: Invoice, props: { invoice: await loadInvoice() } });

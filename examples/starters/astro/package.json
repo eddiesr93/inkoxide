@@ -1,0 +1,26 @@
+{
+  "name": "inkoxide-starter-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node dist/server/entry.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.2.1",
+    "@inkoxide/react": "^2.0.0",
+    "@inkoxide/tailwind": "^2.0.0",
+    "@inkoxide/wasm": "^2.0.0",
+    "astro": "7.5.2",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

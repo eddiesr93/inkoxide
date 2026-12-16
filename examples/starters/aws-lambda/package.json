@@ -1,0 +1,26 @@
+{
+  "name": "inkoxide-starter-aws-lambda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/handler.tsx --bundle --platform=node --format=esm --packages=external --jsx=automatic --outfile=dist/handler.mjs",
+    "start": "npm run build && node smoke.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inkoxide/react": "^2.0.0",
+    "@inkoxide/tailwind": "^2.0.0",
+    "@inkoxide/wasm": "^2.0.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.165",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

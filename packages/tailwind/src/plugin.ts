@@ -354,10 +354,17 @@ export function inkoxideTailwindWebpack(options: TailwindPluginOptions = {}): Ta
 
 /** What the wrapper uses of a Next.js config. */
 export interface NextConfig {
-  webpack?: (config: WebpackConfig, context: { isServer: boolean; dir: string }) => WebpackConfig;
-  turbopack?: { resolveAlias?: Record<string, unknown>; [key: string]: unknown };
-  [key: string]: unknown;
+  webpack?: NextWebpack | null;
+  turbopack?: { resolveAlias?: Record<string, unknown> };
 }
+
+/**
+ * The `webpack` function of a Next.js config, as a method so that Next's own type, whose context
+ * has more than the wrapper reads, fits it.
+ */
+type NextWebpack = {
+  webpack(config: WebpackConfig, context: { isServer: boolean; dir: string }): WebpackConfig;
+}['webpack'];
 
 /** What the wrapper uses of the webpack config Next.js makes. */
 interface WebpackConfig {
@@ -365,10 +372,10 @@ interface WebpackConfig {
   [key: string]: unknown;
 }
 
-type NextConfigFunction = (
+type NextConfigFunction<C extends NextConfig = NextConfig> = (
   phase: string,
   context: { defaultConfig: NextConfig },
-) => NextConfig | Promise<NextConfig>;
+) => C | Promise<C>;
 
 /** The phases that bundle: `next dev` and `next build`. */
 const BUNDLING = new Set(['phase-development-server', 'phase-production-build']);
@@ -403,12 +410,12 @@ export * from ${JSON.stringify(precompiled)};
  * with Turbopack and with webpack; server bundles keep the compiler. Turbopack has no hook for a
  * dev server: `next dev` scans when it starts, and a class new since then needs a restart.
  */
-export function withInkoxideTailwind(
-  config: NextConfig | NextConfigFunction = {},
+export function withInkoxideTailwind<C extends NextConfig>(
+  config: C | NextConfigFunction<C> = {} as C,
   options: TailwindPluginOptions = {},
-): NextConfigFunction {
+): NextConfigFunction<C & NextConfig> {
   return async (phase, context) => {
-    const user = typeof config === 'function' ? await config(phase, context) : config;
+    const user: C = typeof config === 'function' ? await config(phase, context) : config;
     const root = process.cwd();
     if (BUNDLING.has(phase)) await writeNextModule(new SourceScan(options, root), root);
     return {
@@ -420,11 +427,11 @@ export function withInkoxideTailwind(
           '@inkoxide/tailwind': { browser: `./${NEXT_MODULE}` },
         },
       },
-      webpack(webpackConfig, ctx) {
+      webpack(webpackConfig: WebpackConfig, ctx: { isServer: boolean; dir: string }) {
         const out = user.webpack ? user.webpack(webpackConfig, ctx) : webpackConfig;
         if (!ctx.isServer) (out.plugins ??= []).push(inkoxideTailwindWebpack(options));
         return out;
       },
-    };
+    } as C & NextConfig;
   };
 }

@@ -17,6 +17,7 @@
     "fuzz/**",
     "target/**",
     "tmp/**",
+    "examples/starters/**",
     "packages/render/assets/**",
     "packages/tree/src/tree/schema-validator.ts",
     "packages/tree/src/codes/pdf417-table.ts"

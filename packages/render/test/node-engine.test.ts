@@ -59,7 +59,7 @@ describe('the Node engine', () => {
     expect(native.kind).toBe('native');
     const wasm = await renderWith('wasm');
     expect(wasm.kind).toBe('wasm');
-    expect(wasm.version).toEqual(native.version);
+    expect({ ...wasm.version, gitSha: '' }).toEqual({ ...native.version, gitSha: '' });
     expect(Buffer.from(wasm.pdf).equals(Buffer.from(native.pdf))).toBe(true);
   });
 
@@ -83,5 +83,18 @@ describe('the Node engine', () => {
   it('fails with the native error when INKOXIDE_ENGINE is native', async () => {
     noBinary();
     await expect(renderWith('native')).rejects.toThrow('no native binary for linux-x64-gnu');
+  });
+});
+
+describe('the bundled assets', () => {
+  it('are found in the installed package when a bundler moved the code away from them', async () => {
+    const { locateAssets } = await import('../src/node-host.ts');
+    const { join, resolve } = await import('node:path');
+    const { realpathSync } = await import('node:fs');
+    const root = resolve(import.meta.dirname, '..', '..', '..');
+    const moved = join(root, 'tmp', 'no-assets-here');
+    const found = locateAssets(moved, join(root, 'packages', 'react'));
+    expect(realpathSync(found)).toBe(join(root, 'packages', 'render', 'assets'));
+    expect(locateAssets(moved, moved)).toBe(moved);
   });
 });

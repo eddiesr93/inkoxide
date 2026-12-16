@@ -1,0 +1,65 @@
+# Installs, builds, typechecks and serves every starter of examples/starters/ with this checkout's
+# packages in place of the published ones, and checks the PDF each returns, natively and with
+# INKOXIDE_ENGINE=wasm, as on StackBlitz (scripts/test-starters.mjs). It runs when the starters or
+# their script change, every week against the frameworks' new releases, and by hand before a release.
+name: starters
+
+on:
+  pull_request:
+    paths:
+      - examples/starters/**
+      - scripts/test-starters.mjs
+      - .github/workflows/starters.yml
+  push:
+    branches: [main]
+    paths:
+      - examples/starters/**
+      - scripts/test-starters.mjs
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starters-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  starters:
+    name: Starters
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: ./.github/actions/install-rust
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.1'
+          package-manager-cache: false
+      - name: Install pnpm
+        # The version comes from packageManager in package.json.
+        run: corepack enable
+      - name: Build the native binding
+        run: scripts/build-node.sh --debug
+      - name: Build the WebAssembly engine
+        run: scripts/build-wasm.sh
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test the starters
+        run: node scripts/test-starters.mjs
