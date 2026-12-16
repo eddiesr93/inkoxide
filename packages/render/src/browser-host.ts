@@ -11,6 +11,9 @@ import { type EngineHost, type EngineIssue, type EngineVersion, setEngineHost } 
 import { nodeProcess, onPage } from './runtime.ts';
 import type { Op, Request, Response } from './worker.ts';
 
+/** The bytes of a bundled file by its path in the assets folder; undefined when there is none. */
+type AssetReader = (path: string) => Promise<Response | ArrayBuffer | Uint8Array | null | undefined>;
+
 export interface BrowserOptions {
   /**
    * The engine's WebAssembly module, as `@inkoxide/wasm`'s `init` takes it: the one-thread module
@@ -32,8 +35,13 @@ export interface BrowserOptions {
    * them from elsewhere: `fonts/` and `hyphenation/` from this package's `assets/`, and the
    * engine's built-in patterns (`@inkoxide/wasm`'s `hyphenation/*.bin`) in `hyphenation/` too.
    * Default: the files of the packages, which bundlers copy.
+   *
+   * Or a function that gives the bytes of a file by its path in that folder
+   * (`fonts/Inter-Regular.ttf`, `hyphenation/en-us.bin`), or undefined when there is none: for
+   * an edge runtime, whose bundled files cannot be fetched. It runs on the calling thread, so the
+   * engine does too: it cannot be combined with a `worker`.
    */
-  assets?: string | URL;
+  assets?: string | URL | ((path: string) => Promise<Response | ArrayBuffer | Uint8Array | null | undefined>);
   /**
    * Render in a Web Worker. Default `true` where there is `Worker`. A function makes the worker
    * itself, for a build that does not bundle the package's own (the Angular CLI's): a module
@@ -326,10 +334,22 @@ export async function clearCaches(): Promise<void> {
   await engine?.call('clearCaches', []);
 }
 
+/** The URLs of the files an `assets` function reads: their path after this scheme. */
+const READER = 'inkoxide-asset:';
+
 /** The URL of a bundled asset. */
 function assetUrl(path: string): URL | undefined {
+  if (typeof options.assets === 'function') return new URL(`${READER}/${path}`);
   if (options.assets !== undefined) return new URL(path, assetsFolder(options.assets));
   return BUNDLED[path]?.();
+}
+
+/** The bytes the `assets` function gives for the file at `url`. */
+async function readWith(read: AssetReader, url: URL): Promise<Uint8Array | undefined> {
+  const got = await read(url.pathname.replace(/^\//, ''));
+  if (got === null || got === undefined) return undefined;
+  if (got instanceof Response) return got.ok ? new Uint8Array(await got.arrayBuffer()) : undefined;
+  return got instanceof Uint8Array ? got : new Uint8Array(got as ArrayBuffer);
 }
 
 /** The `assets` folder, with the `/` that ends a folder's URL: `/static/inkoxide` is that folder too. */
@@ -342,6 +362,8 @@ function assetsFolder(assets: string | URL): URL {
 /** The bytes at `url`, or undefined when there are none. A `file:` URL is read in Node (the tests). */
 async function readUrl(url: URL): Promise<Uint8Array | undefined> {
   try {
+    if (url.protocol === READER && typeof options.assets === 'function')
+      return await readWith(options.assets, url);
     if (url.protocol === 'file:') {
       type Fs = { readFile(url: URL): Promise<Uint8Array> };
       const fs = nodeProcess()?.getBuiltinModule?.('node:fs/promises') as Fs | undefined;
@@ -358,14 +380,26 @@ const browserHost: EngineHost = {
   async start() {
     configured = true;
     if (engine instanceof WorkerEngine) engine.close();
+    const reader = typeof options.assets === 'function';
+    if (reader && options.worker !== undefined && options.worker !== false) {
+      throw new Error(
+        '@inkoxide/render/browser: an `assets` function runs on this thread, so the engine does: leave out `worker`.',
+      );
+    }
     const inWorker =
-      typeof options.worker === 'function' || (options.worker ?? typeof Worker !== 'undefined');
+      !reader && (typeof options.worker === 'function' || (options.worker ?? typeof Worker !== 'undefined'));
     const starting = inWorker ? new WorkerEngine() : direct;
     engine = starting;
     try {
       const { wasm: source } = options;
       const init: InitOptions = { threads: threadsFor(inWorker) };
       if (options.assets !== undefined) init.hyphenation = assetUrl('hyphenation/')?.href;
+      if (reader) {
+        init.fetch = async (url) => {
+          const bytes = await readUrl(url);
+          return bytes ? new Response(bytes as Uint8Array<ArrayBuffer>) : new Response(null, { status: 404 });
+        };
+      }
       const module = source === undefined ? undefined : inWorker ? await forWorker(source) : source;
       await starting.call('init', [module, init]);
       engineVersion = (await starting.call('version', [])) as EngineVersion;

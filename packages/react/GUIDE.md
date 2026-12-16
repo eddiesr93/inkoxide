@@ -1755,7 +1755,8 @@ function InvoicePage({ invoice }: { invoice: InvoiceData }) {
   URL, a `Response`, its bytes or a compiled `WebAssembly.Module`, of either module); `assets` is
   a folder to serve the bundled fonts and hyphenation patterns from: `fonts/` and `hyphenation/`
   from `@inkoxide/render`'s `assets/`, with the `.bin` files of `@inkoxide/wasm`'s
-  `hyphenation/` in `hyphenation/` too; `threads` is how many threads renders
+  `hyphenation/` in `hyphenation/` too, or a function that gives the bytes of each file by its
+  path in that folder ([on edge runtimes](#on-edge-runtimes)); `threads` is how many threads renders
   use ([below](#threads-in-the-browser)); `worker: false` renders on the calling thread, and a function makes the worker itself, for a
   build that does not bundle the package's own
   ([the Angular CLI's](https://github.com/eddiesr93/inkoxide/blob/main/packages/angular/GUIDE.md#in-an-angular-cli-application)).
@@ -1804,6 +1805,56 @@ the policy needs `worker-src blob:`, with `script-src` and `connect-src` allowin
 page that is cross-origin isolated, the CDN's files also need CORS or `Cross-Origin-Resource-Policy:
 cross-origin`. Scripts of the page's own origin start workers as before, and `worker-src 'self'`
 is enough. Bundlers still see `new Worker(new URL(…, import.meta.url))`.
+
+### On edge runtimes
+
+Vercel's Edge runtime and Cloudflare Workers run `@inkoxide/react/browser`, which their bundlers
+pick: the engine runs as WebAssembly on the request's thread (there is no `Worker`). Neither
+compiles WebAssembly from bytes at run time, so import the module, which their bundlers compile,
+and give it to `init` as `wasm`:
+
+```ts
+// app/invoice/route.tsx, in Next.js
+import { init, renderToBuffer } from '@inkoxide/react/browser';
+import wasm from '@inkoxide/wasm/inkoxide.wasm?module';
+
+export const runtime = 'edge';
+
+export async function GET() {
+  await init({ wasm });
+  return new Response(await renderToBuffer(<Invoice />), {
+    headers: { 'content-type': 'application/pdf' },
+  });
+}
+```
+
+Next.js copies the bundled fonts, which the package refers to with `new URL(…, import.meta.url)`,
+and the route fetches them. A Worker cannot fetch its own files: give `assets` a function that
+returns the bytes of a file by its path (`fonts/Inter-Regular.ttf`, `hyphenation/en-us.bin`),
+from what Wrangler bundled or from the Worker's static assets:
+
+```ts
+// src/index.tsx, in a Cloudflare Worker with static assets (wrangler.jsonc: "assets": { "directory": "public", "binding": "ASSETS" })
+import { init, renderToBuffer } from '@inkoxide/react/browser';
+import wasm from '@inkoxide/wasm/inkoxide.wasm';
+
+export default {
+  async fetch(request: Request, env: { ASSETS: Fetcher }) {
+    await init({
+      wasm,
+      assets: (path) => env.ASSETS.fetch(new URL(`/inkoxide/${path}`, request.url)),
+    });
+    return new Response(await renderToBuffer(<Invoice />), {
+      headers: { 'content-type': 'application/pdf' },
+    });
+  },
+};
+```
+
+The folder it reads is the one `assets` takes as a URL: `fonts/` and `hyphenation/` from
+`@inkoxide/render`'s `assets/`, with the `.bin` files of `@inkoxide/wasm`'s `hyphenation/`. A
+function runs the engine on the calling thread, so it cannot be combined with `worker`. Renders
+take the time they take on one thread, which counts against the runtime's CPU limit.
 
 ### Threads in the browser
 
@@ -1870,7 +1921,10 @@ The engine ships as one package per platform
 optional dependency, so it
 is missing if you install with `--omit=optional`, or copy `node_modules` from one platform to
 another (from macOS into a Linux Docker image, say). Run `npm install` on the platform that runs
-the code.
+the code. Where there is no native binary at all (StackBlitz's WebContainers, a platform without
+a package), install `@inkoxide/wasm`: Node then renders with WebAssembly, the same PDFs, slower.
+`INKOXIDE_ENGINE=wasm` picks WebAssembly where the binary loads too, and `INKOXIDE_ENGINE=native`
+fails rather than fall back.
 
 **Every render fails with "No fonts found … Set INKOXIDE_ASSETS_DIR".**
 The bundled fonts and hyphenation patterns are files in the package's `assets/` folder
@@ -1914,7 +1968,7 @@ Yes, for the same input, fonts and options, as long as you leave out `creationDa
 
 - **Browsers.** Renders run in a worker, on one thread unless the page is cross-origin isolated
   (see [In the browser](#in-the-browser)).
-  Browsers and Node are the runtimes supported; edge runtimes are not.
+  Edge runtimes render on one thread, within their CPU limit ([on edge runtimes](#on-edge-runtimes)).
 - **Drawing.** SVG filters are not applied, and an SVG only shows images embedded as `data:` URLs (see
   [Drawing](#drawing-svg-and-canvas)).
 - **Content taller than a page.** What cannot split (an `Image`, a float, an absolutely

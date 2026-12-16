@@ -114,5 +114,19 @@ await init(module, { threads, hyphenation: `${base}hyphenation/` });
 
 The README published with each version on npm has its version and hashes here.
 
+**On an edge runtime** (Cloudflare Workers, Vercel's Edge runtime), which does not compile
+WebAssembly from bytes, import the module its bundler compiles and pass it. Where the runtime
+cannot fetch the hyphenation patterns either, `fetch` answers with their bytes:
+
+```js
+import module from '@inkoxide/wasm/inkoxide.wasm';
+import de from '@inkoxide/wasm/hyphenation/de.bin';
+
+await init(module, {
+  hyphenation: 'bundled:/',
+  fetch: async (url) => (url.pathname === '/de.bin' ? new Response(de) : new Response(null, { status: 404 })),
+});
+```
+
 Options, defaults and error codes are typed in `index.d.ts` and described in
 the [API reference](https://github.com/eddiesr93/inkoxide/blob/main/docs/API.md).
