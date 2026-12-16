@@ -36,6 +36,12 @@ export interface InitOptions {
    * every context of the origin, other tabs included: give each engine a name of its own.
    */
   trapChannel?: string;
+  /**
+   * What fetches the hyphenation patterns and the deferred fonts renders need, in place of the
+   * global `fetch`: where those files are not at a URL the runtime can fetch (an edge runtime's
+   * bundled files), it answers with their bytes. The module itself is `source`.
+   */
+  fetch?: (url: URL) => Promise<Response>;
 }
 
 /**
