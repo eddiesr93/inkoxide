@@ -756,6 +756,8 @@ pub enum FieldKind {
     Select,
     /// A list box: several options in view, and possibly selected.
     List,
+    /// An empty signature field (`/FT /Sig`), signed later in a viewer.
+    Signature,
 }
 
 /// How a text field shows and takes its value: a number, a date, a postal

@@ -259,7 +259,7 @@ fn the_structure_reads_in_document_order() {
         top,
         [
             "/H1", "/P", "/H2", "/L", "/H2", "/Table", "/H3", "/Figure", "/Figure", "/P", "/Link",
-            "/Form", "/Annot", "/P", "/P"
+            "/Form", "/Form", "/Annot", "/P", "/P"
         ]
     );
     let r = |i: usize| elems(document)[i].clone();
@@ -293,7 +293,7 @@ fn the_structure_reads_in_document_order() {
     assert_eq!(kind(&link[0]), "/Link");
     let objr = |r: &str| kids(r).iter().filter(|k| k["/Type"] == "/OBJR").count();
     assert_eq!(objr(&link[0]), 1);
-    for i in [10, 11, 12] {
+    for i in [10, 11, 12, 13] {
         assert_eq!(objr(&r(i)), 1, "{}", kind(&r(i)));
     }
     let mut said: Vec<&str> = objects
@@ -303,7 +303,7 @@ fn the_structure_reads_in_document_order() {
         .collect();
     said.sort_unstable();
     assert_eq!(said, ["u:Jump to the end", "u:guide"]);
-    let long = kids(&r(13));
+    let long = kids(&r(14));
     assert!(long.iter().any(|k| k["/Type"] == "/MCR"), "{long:?}");
     let tree = objects[root]["/ParentTree"].as_str().unwrap();
     let nums = objects[tree]["/Nums"].as_array().unwrap().len() / 2;

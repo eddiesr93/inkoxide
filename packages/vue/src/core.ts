@@ -22,6 +22,7 @@ export {
   LinearGradient,
   Link,
   List,
+  SignatureField,
   Marker,
   Note,
   Page,

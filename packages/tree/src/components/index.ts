@@ -882,13 +882,21 @@ export interface FieldSetProps extends ViewProps {
   name: string;
 }
 
+/**
+ * An empty signature field, signed later in a PDF viewer: its box (by default the available width,
+ * up to 150 points, and three lines high) is where the signature appears. It takes no value; style
+ * its box (a bottom border is a signature line) and say what it is for with `label`.
+ */
+export type SignatureFieldProps = FieldCommon;
+
 /** Any field; `kind` picks the type. The font, size and colour come from the text utilities. */
 export type FieldProps =
   | ({ kind: 'text' } & TextFieldProps)
   | ({ kind: 'checkbox' } & CheckboxProps)
   | ({ kind: 'radio' } & RadioProps)
   | ({ kind: 'select' } & SelectProps)
-  | ({ kind: 'list' } & ListProps);
+  | ({ kind: 'list' } & ListProps)
+  | ({ kind: 'signature' } & SignatureFieldProps);
 
 type SvgPaint = string;
 /** SVG presentation attributes, camelCase (`strokeWidth`), as in React DOM. */
@@ -1191,6 +1199,7 @@ export const FIELD_KINDS = {
   Radio: 'radio',
   Select: 'select',
   List: 'list',
+  SignatureField: 'signature',
 } as const satisfies Record<string, FieldProps['kind']>;
 
 /**
@@ -1300,4 +1309,5 @@ export interface PropsByComponent {
   Radio: RadioProps;
   Select: SelectProps;
   List: ListProps;
+  SignatureField: SignatureFieldProps;
 }

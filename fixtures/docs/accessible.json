@@ -885,6 +885,19 @@
      }
     },
     {
+     "type": "field",
+     "name": "signature",
+     "kind": "signature",
+     "label": "Your signature",
+     "style": {
+      "width": 200,
+      "height": 40,
+      "margin": {
+       "bottom": 6
+      }
+     }
+    },
+    {
      "type": "note",
      "contents": "Reviewed by the accessibility team."
     },

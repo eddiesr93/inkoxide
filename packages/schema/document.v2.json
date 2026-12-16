@@ -2974,9 +2974,10 @@
             "checkbox",
             "radio",
             "select",
-            "list"
+            "list",
+            "signature"
           ],
-          "description": "`select` is a drop-down list, `list` a list box that shows several options at once"
+          "description": "`select` is a drop-down list, `list` a list box that shows several options at once, and `signature` an empty signature field that a viewer signs (it takes no `value`)"
         },
         "value": {
           "oneOf": [

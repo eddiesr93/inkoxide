@@ -12,6 +12,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **`<SignatureField>`** in every front end, and `kind: "signature"` in documents: an empty
+  signature field (`/FT /Sig`) that the reader signs in a PDF viewer, with a styled box where the
+  signature appears. It passes veraPDF under PDF/UA and PDF/A.
 - **`<QRCode>` and `<Barcode>`** in every front end: a QR code, and Code 128, EAN-13, UPC-A,
   Data Matrix and PDF417 barcodes, drawn as vector paths in the text colour with their quiet
   zone. Each symbology is tested by reading the symbols back with an independent decoder.
