@@ -102,6 +102,7 @@ const fonts = new Map();
 const patterns = new Map();
 const builtins = new Map();
 let hyphenationBase = null;
+let fetcher = null;
 const pool = { size: 1, workers: [], trapChannel: undefined };
 
 const encoder = new TextEncoder();
@@ -339,6 +340,7 @@ export function init(source, options) {
       }
     }
     hyphenationBase = hyphenation;
+    fetcher = typeof options?.fetch === 'function' ? options.fetch : null;
     compiled = module;
     exports = e;
   })().catch((e) => {
@@ -537,7 +539,7 @@ async function fetchBytes(url, what) {
   try {
     const res = await fromFile(url);
     if (!(res instanceof URL)) return new Uint8Array(res);
-    const r = await fetch(res);
+    const r = await (fetcher ?? fetch)(res);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   } catch (e) {

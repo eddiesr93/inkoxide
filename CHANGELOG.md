@@ -15,6 +15,14 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **`<SignatureField>`** in every front end, and `kind: "signature"` in documents: an empty
   signature field (`/FT /Sig`) that the reader signs in a PDF viewer, with a styled box where the
   signature appears. It passes veraPDF under PDF/UA and PDF/A.
+- **Edge runtimes:** Vercel's Edge runtime and Cloudflare Workers render with the browser entry,
+  given the WebAssembly module they compile (`init({ wasm })`). `assets` takes a function that
+  gives the bundled files' bytes, for a runtime that cannot fetch them, and `@inkoxide/wasm`'s
+  `init` a `fetch` for its hyphenation patterns and deferred fonts.
+- **WebAssembly in Node:** where the native binary cannot load (StackBlitz's WebContainers, a
+  platform without one), Node renders with `@inkoxide/wasm` when it is installed: the same PDFs.
+  `INKOXIDE_ENGINE=wasm` or `native` picks the engine. `inkoxide` loads its binary at the first
+  call, not at import, so a missing binary fails that call.
 - **`<QRCode>` and `<Barcode>`** in every front end: a QR code, and Code 128, EAN-13, UPC-A,
   Data Matrix and PDF417 barcodes, drawn as vector paths in the text colour with their quiet
   zone. Each symbology is tested by reading the symbols back with an independent decoder.

@@ -35,7 +35,8 @@ function loadNative() {
   }
 }
 
-const native = loadNative();
+let loaded;
+const native = () => (loaded ??= loadNative());
 
 export class InkoxideError extends Error {
   constructor(code, path, message) {
@@ -170,27 +171,27 @@ function toUint8Array(b) {
   return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
 }
 
-export const registerFont = (id, data) => call(native.registerFont, [id, data]);
-export const unregisterFont = (id) => call(native.unregisterFont, [id]);
+export const registerFont = (id, data) => call(native().registerFont, [id, data]);
+export const unregisterFont = (id) => call(native().unregisterFont, [id]);
 export const registerHyphenationPatterns = (lang, data) =>
-  call(native.registerHyphenationPatterns, [lang, data]);
-export const unregisterHyphenationPatterns = (lang) => call(native.unregisterHyphenationPatterns, [lang]);
+  call(native().registerHyphenationPatterns, [lang, data]);
+export const unregisterHyphenationPatterns = (lang) => call(native().unregisterHyphenationPatterns, [lang]);
 export const validate = (doc, format, images, options) => {
   checkOptions(options);
   const resolved = resolveEntropy(options) ?? undefined;
-  return call(native.validate, [doc, format ?? undefined, images ?? undefined, resolved]);
+  return call(native().validate, [doc, format ?? undefined, images ?? undefined, resolved]);
 };
 export const render = async (doc, options) => {
   try {
     checkOptions(options);
-    return toUint8Array(await native.render(doc, resolveEntropy(options) ?? undefined));
+    return toUint8Array(await native().render(doc, resolveEntropy(options) ?? undefined));
   } catch (e) {
     throw wrapError(e);
   }
 };
 export const renderSync = (doc, options) => {
   checkOptions(options);
-  return toUint8Array(call(native.renderSync, [doc, resolveEntropy(options) ?? undefined]));
+  return toUint8Array(call(native().renderSync, [doc, resolveEntropy(options) ?? undefined]));
 };
-export const version = () => call(native.version, []);
-Object.defineProperty(InkoxideError, '__testPanic', { value: () => call(native.__testPanic, []) });
+export const version = () => call(native().version, []);
+Object.defineProperty(InkoxideError, '__testPanic', { value: () => call(native().__testPanic, []) });
