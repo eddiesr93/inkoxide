@@ -137,3 +137,5 @@ export const Radio = host('Radio');
 export const Select = host('Select');
 /** A list box: several options in view, one or several selected. */
 export const List = host('List');
+/** An empty signature field, signed later in a PDF viewer. */
+export const SignatureField = host('SignatureField');

@@ -58,7 +58,7 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `Svg`, `Path`, `Rect`, `Circle`, `Ellipse`, `Line`, `Polyline`, `Polygon`, `G`, `Defs`, `ClipPath`, `Marker`, `LinearGradient`, `RadialGradient`, `Stop`, `Tspan`, `TextPath` | Vector drawing in JSX; a `Text` in an `Svg` is SVG text. |
 | `Canvas` | Drawing in code: `paint={(painter, width, height) => …}`. |
 | `QRCode`, `Barcode` | A QR code, and a Code 128, EAN-13, UPC-A, Data Matrix or PDF417 barcode, drawn as vector paths ([Barcodes](#barcodes-and-qr-codes)). |
-| `TextField` (or `TextInput`), `Checkbox`, `Radio`, `Select`, `List`, `Field` | Fillable form fields (AcroForm). |
+| `TextField` (or `TextInput`), `Checkbox`, `Radio`, `Select`, `List`, `SignatureField`, `Field` | Fillable form fields (AcroForm). |
 | `FieldSet` | A `View` that groups the form fields inside it under its `name`. |
 | `Note` | A text note: an icon that opens its text in the viewer. |
 | `Attachment` | An icon that opens one of the document's [attachments](#attachments) (`file`). |
@@ -1200,7 +1200,7 @@ Arabic, Hebrew and the scripts of India show their letters unjoined, in typed or
 rows without a height) and starts at the first selected one. Both take their choices as
 `options`, or `select`, and the selected one as `value`; a `List` with `multiSelect` takes an
 array of them. `Field` is any of these, picked by its `kind` (`"text"`, `"checkbox"`,
-`"radio"`, `"select"`, `"list"`), for forms built from data:
+`"radio"`, `"select"`, `"list"`, `"signature"`), for forms built from data:
 `<Field kind={q.kind} name={q.name} … />`.
 
 `sort` puts the options of a `Select` or `List` in alphabetical order, ignoring case. A
@@ -1212,6 +1212,16 @@ in the middle or at the right of its box, in the appearance drawn and in viewers
 A `Checkbox` exports `Yes` when it is checked; `value` is what it exports instead, as the
 `value` of a `Radio` is. `mark="cross"` draws a cross in a checked box in place of the check
 mark. The mark takes the text colour (`text-red-600`), the box its border and background.
+
+A `SignatureField` is an empty signature field (`/FT /Sig`) that the reader signs in a PDF
+viewer, with a drawn or a digital signature; the document itself is not signed. Its box is
+where the signature appears, by default the available width up to 150 points and three lines
+high. It takes no `value`; give it a `label` and style its box, a bottom border making the
+signature line:
+
+```tsx
+<SignatureField name="customer" label="Customer signature" required className="h-12 w-60 border-b" />
+```
 
 A `FieldSet` groups fields: it is a `View`, with the same props (`render` too), whose `name`
 goes in front of the name of every field inside it, at any depth. Viewers show and export the

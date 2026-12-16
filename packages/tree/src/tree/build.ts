@@ -1550,10 +1550,12 @@ class Builder {
         }
         if (p.value !== undefined) node.value = p.value;
         break;
+      case 'signature':
+        break;
       default:
         this.fail(
           inst,
-          `<Field kind="${String((p as { kind: unknown }).kind)}">: use text, checkbox, radio, select or list.`,
+          `<Field kind="${String((p as { kind: unknown }).kind)}">: use text, checkbox, radio, select, list or signature.`,
           {
             kind: 'props',
           },

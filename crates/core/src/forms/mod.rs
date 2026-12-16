@@ -17,6 +17,8 @@ const DEFAULT_WIDTH: f32 = 150.0;
 const MULTILINE_ROWS: f32 = 3.0;
 /// Most options a list box without a height shows.
 const LIST_ROWS: usize = 4;
+/// Rows of text a signature field is high by default.
+const SIGNATURE_ROWS: f32 = 3.0;
 /// The colour of a negative number in a red style.
 const RED: Color = [1.0, 0.0, 0.0, 1.0];
 /// Background of the selected options of a list box.
@@ -95,6 +97,10 @@ pub(crate) fn measure(f: &Field, available: Size<AvailableSpace>) -> Size<f32> {
         FieldKind::Checkbox | FieldKind::Radio => Size {
             width: f.size + PAD,
             height: f.size + PAD,
+        },
+        FieldKind::Signature => Size {
+            width,
+            height: line * SIGNATURE_ROWS + 2.0 * PAD,
         },
     }
 }

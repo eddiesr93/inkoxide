@@ -1523,6 +1523,16 @@ fn form_fields() {
             "value",
         ),
         (
+            r#"{"type":"field","name":"a","kind":"signature","value":"x"}"#,
+            C::InvalidValue,
+            "value",
+        ),
+        (
+            r#"{"type":"field","name":"a","kind":"signature","multiline":true}"#,
+            C::InvalidValue,
+            "multiline",
+        ),
+        (
             r#"{"type":"field","name":"a","kind":"radio","value":"x","mark":"cross"}"#,
             C::InvalidValue,
             "mark",

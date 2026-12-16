@@ -137,3 +137,5 @@ export const Radio = field('Radio');
 export const Select = field('Select');
 /** A list box: several options in view (four without a height), one or several selected. */
 export const List = field('List');
+/** An empty signature field, signed later in a PDF viewer. */
+export const SignatureField = field('SignatureField');
