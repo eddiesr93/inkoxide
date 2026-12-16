@@ -57,6 +57,7 @@ import {
   renderTemplate,
   Row,
   Select,
+  SignatureField,
   Spacer,
   Stop,
   type StyleProp,
@@ -2995,5 +2996,34 @@ describe('barcodes', () => {
       </Document>,
     );
     expect(Buffer.from(pdf.subarray(0, 5)).toString()).toBe('%PDF-');
+  });
+});
+
+describe('signature fields', () => {
+  it('write an empty /Sig field with its label and box', async () => {
+    const r = tree(
+      <SignatureField name="customer" label="Customer signature" required className="h-12 w-60 border-b" />,
+    );
+    expect(first(r)).toMatchObject({
+      type: 'field',
+      name: 'customer',
+      kind: 'signature',
+      label: 'Customer signature',
+      required: true,
+      style: { width: 180, height: 36 },
+    });
+    expect(first(r)).not.toHaveProperty('font');
+    expect(r.validate()).toEqual([]);
+    const pdf = await renderToBuffer(
+      <Document>
+        <Page>
+          <SignatureField name="customer" label="Customer signature" />
+        </Page>
+      </Document>,
+      { compress: false },
+    );
+    const text = Buffer.from(pdf).toString('latin1');
+    expect(text).toContain('/FT /Sig');
+    expect(text).toContain('/TU (Customer signature)');
   });
 });

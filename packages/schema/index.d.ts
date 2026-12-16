@@ -1959,9 +1959,9 @@ export interface FieldNode {
    */
   name: string;
   /**
-   * `select` is a drop-down list, `list` a list box that shows several options at once
+   * `select` is a drop-down list, `list` a list box that shows several options at once, and `signature` an empty signature field that a viewer signs (it takes no `value`)
    */
-  kind: 'text' | 'checkbox' | 'radio' | 'select' | 'list';
+  kind: 'text' | 'checkbox' | 'radio' | 'select' | 'list' | 'signature';
   /**
    * text: the initial text, at most `maxLength` characters (`OUT_OF_RANGE`); select and list: the selected option (one of `options`), or for a list with `multiSelect` an array of them, each at most once; radio: the value this button exports when selected, required and non-empty (`MISSING_FIELD`); checkbox: the value it exports when on, non-empty (`INVALID_VALUE`), `Yes` without one. A string is at most 8000 characters.
    */

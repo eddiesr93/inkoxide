@@ -112,6 +112,7 @@ doc = {
                 ),
                 {**box(text(run("Jump to the end", size=10, color=ACCENT)), margin={"bottom": 6}), "link": "#end"},
                 {"type": "field", "name": "email", "kind": "text", "font": R, "size": 10, "label": "Your email address", "style": {"width": 200, "margin": {"bottom": 6}}},
+                {"type": "field", "name": "signature", "kind": "signature", "label": "Your signature", "style": {"width": 200, "height": 40, "margin": {"bottom": 6}}},
                 {"type": "note", "contents": "Reviewed by the accessibility team."},
                 {"type": "text", "role": "artifact", "runs": [run("Decoration that is not read.", size=8, color=[0.6, 0.6, 0.6, 1])]},
                 para(LONG),

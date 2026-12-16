@@ -376,6 +376,9 @@ fn field_entries(
                 options(f, out, &[spec.value_str().unwrap_or("")]);
             }
         }
+        FieldKind::Signature => {
+            f.field_type(FieldType::Signature);
+        }
         FieldKind::Radio => {
             f.field_type(FieldType::Button);
             flags |= FieldFlags::RADIO | FieldFlags::NO_TOGGLE_TO_OFF;
@@ -524,6 +527,7 @@ impl Ctx<'_, '_, '_> {
                 aps.push((Some(on.to_string()), form(pdf, content, None)));
                 aps.push((Some("Off".into()), form(pdf, Vec::new(), None)));
             }
+            FieldKind::Signature => aps.push((None, form(pdf, Vec::new(), None))),
         }
         Ok(aps)
     }
@@ -746,6 +750,29 @@ mod tests {
         assert_eq!(pdf.matches("/TU (Option A)").count(), 1, "{pdf}");
         assert_eq!(pdf.matches("/Contents (Option B)").count(), 1, "{pdf}");
         assert!(!pdf.contains("/Contents (Option A)"), "{pdf}");
+    }
+
+    /// A signature field is an unsigned `/Sig` field with an empty
+    /// appearance, sized three lines high by default, and keeps its flags
+    /// and tooltip.
+    #[test]
+    fn a_signature_field_is_an_empty_sig_field() {
+        let pdf = render(
+            r#"{"type":"field","name":"signed.by","kind":"signature","label":"Customer signature","required":true}"#,
+        );
+        assert!(pdf.contains("/FT /Sig"), "{pdf}");
+        assert!(
+            pdf.contains("/T (by)") && pdf.contains("/T (signed)"),
+            "{pdf}"
+        );
+        assert!(pdf.contains("/TU (Customer signature)"), "{pdf}");
+        assert!(pdf.contains(&format!("/Ff {}", 1 << 1)), "{pdf}");
+        assert!(!pdf.contains("/V ") && !pdf.contains("/DA "), "{pdf}");
+        assert!(pdf.contains("/AP <<") && pdf.contains("/N "), "{pdf}");
+        assert!(
+            pdf.contains("/Rect [") && pdf.contains("/Subtype /Widget"),
+            "{pdf}"
+        );
     }
 
     #[test]

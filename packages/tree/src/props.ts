@@ -53,6 +53,7 @@ export type {
   Role,
   RowProps,
   SelectProps,
+  SignatureFieldProps,
   SpacerProps,
   StopProps,
   Style,

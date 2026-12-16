@@ -178,6 +178,13 @@ impl Checker<'_> {
             "mark",
             "checkbox",
         );
+        if is(FieldKind::Signature) && f.value.is_some() {
+            self.err(
+                Code::InvalidValue,
+                Some("value"),
+                "a signature field takes no value: it is signed in a viewer",
+            );
+        }
         if is(FieldKind::Checkbox) && f.value_str().is_some_and(str::is_empty) {
             self.err(
                 Code::InvalidValue,

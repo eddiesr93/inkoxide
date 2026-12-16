@@ -12,6 +12,8 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
 ### Added
 
+- **`kind: "signature"`:** an empty signature field (`/FT /Sig`), signed later in a PDF
+  viewer. It takes no `value`.
 - **`borderSpacing: [x, y]`:** a separated table's spacing between columns and between rows
   apart, as CSS `border-spacing` takes two lengths. One number still sets both.
 - **`textIndent` takes a percentage** of the paragraph's width (`"5%"`).
