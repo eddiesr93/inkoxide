@@ -1,14 +1,15 @@
-//! Render options as JSON: the object JavaScript passed, without its
-//! `images`. `packages/wasm/index.js` checks the types first, as the Node
+//! Render options as JSON, for the WebAssembly and the Python bindings: the
+//! object JavaScript passed, without its `images`. The JavaScript side
+//! (`packages/wasm/index.js`) checks the types first, as the Node
 //! package does, so a wrong type here is a bug of the wrapper; it is still
 //! `INVALID_ARGUMENT` at its path, without the value. JSON has no NaN or
 //! infinities: the wrapper sends them as the strings `"NaN"`,
 //! `"Infinity"` and `"-Infinity"`, so that the range checks report them.
 //! Keys this does not know are ignored, as napi ignores them.
 //! `deferredFonts`, the font ids of `RenderOptions::deferred_fonts`, is
-//! this binding's own: the wrapper sends the ids of its `deferredFonts`.
+//! the WebAssembly binding's own: the wrapper sends the ids of its `deferredFonts`.
 
-use inkoxide_binding::{
+use crate::{
     EncryptionOptions, Failure, Options, PdfA, PdfUa, PermissionOptions, SignatureOptions,
 };
 use serde_json::{Map, Value};
@@ -17,13 +18,13 @@ type Object = Map<String, Value>;
 
 /// The options of a render: those the Node binding has too, and the fonts
 /// it may be missing.
-#[derive(Default)]
-pub(crate) struct Parsed {
+#[derive(Debug, Default)]
+pub struct Parsed {
     pub options: Options,
     pub deferred_fonts: Vec<String>,
 }
 
-pub(crate) fn parse(json: &[u8]) -> Result<Parsed, Failure> {
+pub fn parse(json: &[u8]) -> Result<Parsed, Failure> {
     if json.is_empty() {
         return Ok(Parsed::default());
     }

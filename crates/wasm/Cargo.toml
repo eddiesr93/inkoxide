@@ -16,6 +16,8 @@ workspace = true
 
 [dependencies]
 inkoxide.workspace = true
-inkoxide-binding.workspace = true
+inkoxide-binding = { workspace = true, features = ["json"] }
 rayon.workspace = true
+
+[dev-dependencies]
 serde_json.workspace = true

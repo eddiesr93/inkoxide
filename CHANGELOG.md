@@ -15,8 +15,12 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **`@inkoxide/json`**: documents as JSON, elements with a `type`, props and `children`, styled
   with Tailwind classes or `style`. `checkDocument` gives every problem at once, each with its path
   and what was probably meant. `documentReference` and `documentSchema` describe the format to a
-  model or an editor, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
+  model or an editor, `encoding: 'base64'` on an attachment gives its bytes, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
   PDFs, for any provider's SDK.
+- **Python:** `pip install inkoxide` gives the components as functions (`Text("Hi",
+  class_name="font-bold")`), `render`, and `check`, which finds every problem of a document. One wheel
+  has the engine, the fonts and the Tailwind compiler, and needs neither Node nor a browser. Python
+  3.10 and later, on Linux, macOS and Windows.
 - **`@inkoxide/mcp`**: an MCP server for Claude, Cursor and other assistants
   (`npx -y @inkoxide/mcp`), with the tools `pdf_guide` and `render_pdf`. PDFs are rendered on the
   computer and written to a folder, and the assistant gets images of its pages; nothing it writes

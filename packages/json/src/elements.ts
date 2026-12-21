@@ -280,7 +280,8 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
         object(
           {
             name: string,
-            data: about(string, 'The text of the file.'),
+            data: about(string, 'The text of the file, or its bytes in base64 with encoding: "base64".'),
+            encoding: oneOf('base64'),
             mimeType: string,
             description: string,
             relationship: oneOf('source', 'data', 'alternative', 'supplement', 'unspecified'),

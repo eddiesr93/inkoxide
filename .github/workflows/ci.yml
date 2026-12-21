@@ -219,6 +219,37 @@ jobs:
       - name: Lockstep package versions
         run: python scripts/check-versions.py
 
+  python:
+    name: Python package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: ./.github/actions/install-rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.1'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.10'
+      - name: Install pnpm
+        # The version comes from packageManager in package.json.
+        run: corepack enable
+      - name: Build the native binding
+        # One test compares the bytes Python and Node give.
+        run: scripts/build-node.sh --debug
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build, lint, typecheck and test
+        run: |
+          scripts/build-python.sh --develop
+          scripts/test-python.sh
+
   node:
     name: Node packages
     runs-on: ubuntu-24.04

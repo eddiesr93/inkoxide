@@ -1,0 +1,46 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "inkoxide"
+description = "PDFs from Python: a fast Rust engine with flexbox, grid, tables and Tailwind classes. No browser, no system libraries."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT AND OFL-1.1"
+license-files = ["LICENSE", "src/inkoxide/assets/fonts/*-OFL.txt"]
+keywords = ["pdf", "pdf-generation", "invoice", "report", "tailwindcss", "rust"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Rust",
+  "Topic :: Office/Business",
+  "Topic :: Printing",
+  "Topic :: Text Processing :: Markup",
+  "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://inkoxide.dev"
+Repository = "https://github.com/eddiesr93/inkoxide"
+Changelog = "https://github.com/eddiesr93/inkoxide/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+manifest-path = "../../crates/python/Cargo.toml"
+module-name = "inkoxide._engine"
+python-source = "src"
+features = ["pyo3/abi3-py310"]
+include = [{ path = "src/inkoxide/assets/**/*", format = "wheel" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

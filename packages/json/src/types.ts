@@ -1,4 +1,4 @@
-import type { ImageRequest, PropsByComponent, SvgTextProps, TextProps } from '@inkoxide/tree';
+import type { AttachmentFile, ImageRequest, PropsByComponent, SvgTextProps, TextProps } from '@inkoxide/tree';
 
 /** Every key of a type, also those only some members of a union have. */
 export type AllKeys<T> = T extends unknown ? keyof T : never;
@@ -17,11 +17,19 @@ export type JsonComponent = Exclude<keyof PropsByComponent, NotInJson>;
 /** Props that are functions or bytes, which JSON has not. */
 type NotJson = 'children' | 'render' | 'hyphenationCallback';
 
+/** A file a `Document` carries. */
+export interface JsonAttachment extends Omit<AttachmentFile, 'data'> {
+  /** The text of the file or, with `encoding: 'base64'`, its bytes. */
+  data: string;
+  encoding?: 'base64';
+}
+
 /** What replaces the props that take more than JSON has. */
 interface JsonOnly {
-  Document: { entropy?: boolean };
+  Document: { entropy?: boolean; attachments?: readonly JsonAttachment[] };
   Image: { src: string | ImageRequest };
   ImageBackground: { src: string | ImageRequest };
+  PdfPages: { src: string | ImageRequest };
   /** `type` names the element, so what a barcode encodes with is `symbology`. */
   Barcode: { symbology: PropsByComponent['Barcode']['type'] };
 }

@@ -4,7 +4,7 @@
 @inkoxide/svelte, @inkoxide/angular, @inkoxide/json, @inkoxide/preview, @inkoxide/sign, @inkoxide/mcp, @inkoxide/dev, @inkoxide/tailwind and @inkoxide/style
 share one version,
 and so do the Rust crates (the workspace version and its exact pin of the
-inkoxide crate), which the inkoxide package ships. @inkoxide/schema has
+inkoxide crate), which the inkoxide packages of npm and PyPI ship. @inkoxide/schema has
 its own version.
 
     python3 scripts/check-versions.py

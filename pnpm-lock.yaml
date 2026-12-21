@@ -20,6 +20,9 @@ importers:
       '@zxing/library':
         specifier: 0.23.0
         version: 0.23.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       happy-dom:
         specifier: 20.14.6
         version: 20.14.6

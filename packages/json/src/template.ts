@@ -36,6 +36,20 @@ function trace(origin: unknown): string[] {
   return names;
 }
 
+/** A file of a `Document`, with its bytes when its `data` is base64. */
+function attachmentOf({ encoding, data, ...file }: Record<string, unknown>): object {
+  if (encoding === undefined) return { ...file, data };
+  let text: string;
+  try {
+    text = atob(String(data));
+  } catch {
+    throw new TemplateError(`<Document attachments> (${String(file.name)}): data is not base64.`, {
+      kind: 'props',
+    });
+  }
+  return { ...file, data: Uint8Array.from(text, (c) => c.charCodeAt(0)) };
+}
+
 /** The host nodes of `value`, an element or what it holds. The document has been checked. */
 function nodesOf(value: unknown, parent: Origin | undefined, path: string): Node[] {
   if (typeof value === 'string' || typeof value === 'number') {
@@ -48,6 +62,9 @@ function nodesOf(value: unknown, parent: Origin | undefined, path: string): Node
   const props = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null));
   if (symbology !== undefined) props.type = symbology;
   if (Object.hasOwn(KINDS, component)) props.kind = KINDS[component];
+  if (component === 'Document' && Array.isArray(props.attachments)) {
+    props.attachments = props.attachments.map(attachmentOf);
+  }
   const children = childrenOf(value).flatMap(({ child, path: key }) => nodesOf(child, origin, at(path, key)));
   const element: Instance = {
     kind: 'element',

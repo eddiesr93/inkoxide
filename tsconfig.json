@@ -44,6 +44,9 @@
     "packages/render/src",
     "packages/render/test",
     "scripts/gen-tailwind-docs.ts",
+    "scripts/gen-python-elements.ts",
+    "scripts/python-assets.ts",
+    "packages/python/js",
     "examples",
     "benchmarks",
     "vitest.config.ts"

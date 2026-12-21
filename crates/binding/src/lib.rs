@@ -1,10 +1,13 @@
-//! What the Node binding (`crates/node`) and the WebAssembly binding
-//! (`crates/wasm`) share: the render options as JavaScript passes them,
+//! What the Node binding (`crates/node`), the WebAssembly binding
+//! (`crates/wasm`) and the Python binding (`crates/python`) share: the render options as JavaScript passes them,
 //! their checks, and errors as `{ code, path, message }` JSON, which the
 //! JavaScript side of each binding turns into an `InkoxideError`. Each
 //! binding converts its own JavaScript values into [`Options`].
 
 #![allow(clippy::missing_errors_doc)]
+
+#[cfg(feature = "json")]
+pub mod json;
 
 use std::fmt::Write as _;
 

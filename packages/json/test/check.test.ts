@@ -140,6 +140,21 @@ describe('rendering', () => {
     });
   });
 
+  it('reads the bytes of an attachment from base64', async () => {
+    const attached = (file: { data: string; encoding?: 'base64' }): JsonDocument => ({
+      type: 'Document',
+      attachments: [{ name: 'a.bin', ...file }],
+      children: [{ type: 'Page', children: [{ type: 'Text', children: ['a'] }] }],
+    });
+    const text = await renderToBuffer(attached({ data: 'hé' }));
+    const bytes = Buffer.from('hé').toString('base64');
+    expect(await renderToBuffer(attached({ data: bytes, encoding: 'base64' }))).toEqual(text);
+    const wrong = await checkDocument(attached({ data: '%', encoding: 'base64' }));
+    expect(wrong.ok ? [] : wrong.issues.map((i) => i.message)).toEqual([
+      expect.stringContaining('(a.bin): data is not base64'),
+    ]);
+  });
+
   it('does not change the document it is given', async () => {
     const doc = page({ type: 'View', className: 'truncate' });
     const before = structuredClone(doc);

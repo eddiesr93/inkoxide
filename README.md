@@ -4,7 +4,7 @@
 
 **A PDF layout engine for Node.js, written in Rust.**
 
-Typeset documents from React, Vue, Svelte or Angular components, or from a JSON document tree.
+Typeset documents from React, Vue, Svelte or Angular components, from Python, or from JSON.
 
 [![CI](https://github.com/eddiesr93/inkoxide/actions/workflows/ci.yml/badge.svg)](https://github.com/eddiesr93/inkoxide/actions/workflows/ci.yml)
 [![@inkoxide/react on npm](https://img.shields.io/npm/v/@inkoxide/react?color=4f46e5&label=%40inkoxide%2Freact)](https://www.npmjs.com/package/@inkoxide/react)
@@ -151,6 +151,22 @@ await renderToFile({ type: 'Document', children: { type: 'Page', className: 'p-8
 A document that is wrong gives every problem at once, with its path, so an AI model that writes one
 fixes it in a single round; the package has the tools and the reference for it.
 
+### With Python
+
+[`inkoxide` on PyPI](packages/python) has the same components as functions, with the same Tailwind
+classes, and needs neither Node nor a browser:
+
+```python
+from pathlib import Path
+
+from inkoxide import Document, Page, Text, render
+
+receipt = Document(Page(Text("Receipt", class_name="text-lg font-bold"), class_name="p-8"))
+Path("receipt.pdf").write_bytes(render(receipt))
+```
+
+### The document tree
+
 The engine underneath takes a document tree:
 
 ```js
@@ -199,6 +215,7 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/svelte`](packages/svelte) | The same for Svelte |
 | [`@inkoxide/angular`](packages/angular) | The same for Angular |
 | [`@inkoxide/json`](packages/json) | The same for JSON documents, with every problem at once, a JSON Schema and tools for AI models |
+| [`inkoxide` for Python](packages/python) | The same components from Python, in one wheel with the engine and the fonts |
 | [`@inkoxide/mcp`](packages/mcp) | An MCP server: a PDF tool for Claude, Cursor and other AI assistants |
 | [`@inkoxide/dev`](packages/dev) | Shows templates while you write them: save the file, and the pages change |
 | [`@inkoxide/preview`](packages/preview) | PDF pages as PNG images, in Node and in browsers |

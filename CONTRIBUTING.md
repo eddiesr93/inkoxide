@@ -18,7 +18,7 @@ scripts/build-node.sh    # build the native binding into packages/inkoxide
 pnpm install
 ```
 
-Optional, for the full local check: poppler and `numpy`/`Pillow` (visual regression), `qpdf`
+Optional, for the full local check: `uv` (the Python package), poppler and `numpy`/`Pillow` (visual regression), `qpdf`
 (PDF structure), veraPDF (PDF/A and PDF/UA), `cargo-deny`, the nightly toolchain
 `scripts/fuzz.sh --toolchain` prints, with `cargo-fuzz` (fuzzing), and, for the WebAssembly
 modules, the `wasm32-unknown-unknown` target and the nightly `scripts/build-wasm.sh --toolchain`

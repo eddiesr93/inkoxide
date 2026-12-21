@@ -327,13 +327,19 @@ only on demand, from the Actions tab, with the ID of that release run.
   tests with Svelte 5.39, the oldest versions the packages support, and the
   Vue tests with Vue's next minor (3.6, whose Vapor components the package
   refuses); the rest of CI tests the versions the workspace pins.
+- `packages/python/tests`: the Python package. A document gives the bytes Node gives; every element
+  has a function; every problem is found, with its path; images, pages of other PDFs, attachments,
+  passwords and fonts; renders on threads, without the GIL, and in a forked process.
+  `scripts/build-python.sh --develop` builds it into `packages/python/.venv` (with `uv`), and
+  `scripts/test-python.sh` runs these tests, `ruff` and `mypy --strict`. The `release-python` workflow
+  tests each wheel on its platform.
 - `scripts/check-generated.sh`: regenerates every committed generated
   file (`packages/schema/index.d.ts`, `docs/SCHEMA.md`,
   `docs/TAILWIND_SUPPORT.md`, `fuzz/render_json.dict`, the fixture
   documents and the emoji, variable and vertical test fonts that
   `scripts/fixtures` writes, the version `@inkoxide/react` reports, the
-  Svelte components of `packages/svelte/src/components` and the Tailwind
-  theme) and
+  Svelte components of `packages/svelte/src/components`, the elements of the
+  Python package and the Tailwind theme) and
   fails when one is stale; `ci.yml` and `scripts/ci.sh` run it. The
   images of `scripts/fixtures/images.py` and its document are the
   exception: it needs Pillow, whose PNG bytes change between versions.
