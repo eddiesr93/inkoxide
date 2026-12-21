@@ -92,7 +92,8 @@ What differs from the web:
 
 1. Run the render. An error names the component and what to use in its place: fix that and run
    again until it passes with no warning in the output of `renderToResult`.
-2. Look at every page as an image (`pdftoppm -r 60 -png out.pdf page`, or open the PDF). Done
+2. Look at every page as an image: `previewPdf(pdf)` of `@inkoxide/preview` gives PNGs. (For the
+   person, `npx @inkoxide/dev <file>` shows the pages live, with the file's `previewProps`.) Done
    when no text is cut or overlapping, tables repeat their header row on each page, and no page
    holds only a stray line.
 3. Render it once with much more data than usual, so it flows over several pages, and look again.

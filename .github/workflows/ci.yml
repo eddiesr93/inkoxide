@@ -245,7 +245,7 @@ jobs:
         # For the tests of @inkoxide/render/browser.
         run: scripts/build-wasm.sh
       - name: Build the module that draws pages
-        # For the tests of @inkoxide/preview and @inkoxide/mcp.
+        # For the tests of @inkoxide/preview, @inkoxide/mcp and @inkoxide/dev.
         run: scripts/build-preview.sh
       - name: Install dependencies
         # Before the binding tests: schema-parity.test.js imports ajv.

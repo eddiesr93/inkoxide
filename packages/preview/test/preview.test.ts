@@ -6,7 +6,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
 import { declared, undocumented } from '../../tree/test/entries.ts';
-import { initPreview, previewPdf } from '../src/index.ts';
+import { initPreview, pageSizes, previewPdf } from '../src/index.ts';
 
 const WASM = new URL('../src/inkoxide-preview.wasm', import.meta.url);
 const built = existsSync(WASM);
@@ -46,6 +46,11 @@ describe.runIf(built)('previewPdf', () => {
       [3, 50, 25, [0, 0, 255, 255]],
       [1, 50, 25, [255, 0, 0, 255]],
     ]);
+  });
+
+  it('gives the sizes of the pages in points', async () => {
+    expect(await pageSizes(await colours())).toEqual(Array(3).fill({ width: 100, height: 50 }));
+    await expect(pageSizes(new Uint8Array(4))).rejects.toThrow('pageSizes: not a PDF');
   });
 
   it('is white where the page paints nothing', async () => {

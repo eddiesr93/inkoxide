@@ -4,14 +4,15 @@
 //! - **Input.** Each byte buffer is allocated with [`ink_alloc`], filled
 //!   by JavaScript and passed as a pointer and a length. The call takes it
 //!   and frees it.
-//! - **Output.** [`ink_pages`] leaves its result, located by
-//!   [`ink_result_ptr`] and [`ink_result_len`] until the next call. It
-//!   returns 0 when the result is the pages, and 1 when it is the message
+//! - **Output.** [`ink_pages`] and [`ink_sizes`] leave their result, located by
+//!   [`ink_result_ptr`] and [`ink_result_len`] until the next call. They
+//!   return 0 when the result is the pages, and 1 when it is the message
 //!   of an error, in UTF-8.
 //!
 //! The pages of a result are one after the other, each as its page number,
 //! width, height and byte length (little-endian `u32`), then its PNG.
-//! Before them is how many pages the PDF has.
+//! Before them is how many pages the PDF has. The sizes are the width and
+//! height of each page, in points (little-endian `f32`).
 
 #![allow(clippy::missing_errors_doc)]
 
@@ -109,6 +110,20 @@ pub fn pages(pdf: Vec<u8>, password: &str, numbers: &[u32], scale: f32) -> Resul
     Ok(out)
 }
 
+/// The width and height of each page of `pdf`, in points, as the module's
+/// result.
+pub fn sizes(pdf: Vec<u8>, password: &str) -> Result<Vec<u8>, String> {
+    let pdf = open(pdf, password)?;
+    Ok(pdf
+        .pages()
+        .iter()
+        .flat_map(|page| {
+            let (width, height) = page.render_dimensions();
+            [width.to_le_bytes(), height.to_le_bytes()].concat()
+        })
+        .collect())
+}
+
 fn le(n: usize) -> Vec<u8> {
     u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes().to_vec()
 }
@@ -154,11 +169,37 @@ pub unsafe extern "C" fn ink_pages(
         .chunks_exact(4)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
         .collect();
-    let (status, result) = match pages(pdf, &String::from_utf8_lossy(&password), &numbers, scale) {
-        Ok(result) => (0, result),
+    leave(pages(
+        pdf,
+        &String::from_utf8_lossy(&password),
+        &numbers,
+        scale,
+    ))
+}
+
+/// [`sizes`]: the PDF and the password (UTF-8).
+///
+/// # Safety
+///
+/// As [`ink_pages`].
+#[no_mangle]
+pub unsafe extern "C" fn ink_sizes(
+    pdf: *mut u8,
+    pdf_len: usize,
+    password: *mut u8,
+    password_len: usize,
+) -> u32 {
+    let (pdf, password) = unsafe { (take(pdf, pdf_len), take(password, password_len)) };
+    leave(sizes(pdf, &String::from_utf8_lossy(&password)))
+}
+
+/// Leaves `result` for JavaScript, and says which it is.
+fn leave(result: Result<Vec<u8>, String>) -> u32 {
+    let (status, bytes) = match result {
+        Ok(bytes) => (0, bytes),
         Err(message) => (1, message.into_bytes()),
     };
-    RESULT.with(|r| *r.borrow_mut() = result);
+    RESULT.with(|r| *r.borrow_mut() = bytes);
     status
 }
 
@@ -196,6 +237,16 @@ mod tests {
         );
         assert_eq!(result.len(), 20 + number(&result, 16));
         assert_eq!(&result[20..24], b"\x89PNG");
+    }
+
+    #[test]
+    fn sizes_are_in_points() {
+        let result = sizes(include_bytes!("../test/two-pages.pdf").to_vec(), "").unwrap();
+        let numbers: Vec<f32> = result
+            .chunks_exact(4)
+            .map(|b| f32::from_le_bytes(b.try_into().unwrap()))
+            .collect();
+        assert_eq!(numbers, [40.0, 30.0, 40.0, 30.0]);
     }
 
     #[test]

@@ -200,6 +200,7 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/angular`](packages/angular) | The same for Angular |
 | [`@inkoxide/json`](packages/json) | The same for JSON documents, with every problem at once, a JSON Schema and tools for AI models |
 | [`@inkoxide/mcp`](packages/mcp) | An MCP server: a PDF tool for Claude, Cursor and other AI assistants |
+| [`@inkoxide/dev`](packages/dev) | Shows templates while you write them: save the file, and the pages change |
 | [`@inkoxide/preview`](packages/preview) | PDF pages as PNG images, in Node and in browsers |
 | [`@inkoxide/render`](packages/render) | The engine for every front end: `Font.register`, bundled fonts, images, `renderDocument` for a JSON document tree |
 | [`@inkoxide/tree`](packages/tree) | What the front ends share: the components' props, where each may go, and host nodes to the document tree |

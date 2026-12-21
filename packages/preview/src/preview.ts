@@ -50,33 +50,60 @@ export async function previewPdf(pdf: Uint8Array, options: PreviewOptions = {}):
   if (pages?.some((n) => !Number.isInteger(n) || n < 1 || n > 0xffffffff))
     throw new RangeError('previewPdf: pages are whole numbers from 1');
   if (pages?.length === 0) throw new RangeError('previewPdf: pages is empty');
-  await initPreview();
-  const instance = await WebAssembly.instantiate((await compiled) as WebAssembly.Module, {});
-  const module = instance.exports as unknown as PreviewModule;
-
-  const give = (bytes: Uint8Array): [number, number] => {
-    const at = module.ink_alloc(bytes.length);
-    new Uint8Array(module.memory.buffer, at, bytes.length).set(bytes);
-    return [at, bytes.length];
-  };
   const numbers = new Uint8Array((pages ?? []).length * 4);
   const view = new DataView(numbers.buffer);
   for (const [i, n] of (pages ?? []).entries()) view.setUint32(i * 4, n, true);
-
-  const status = call(() =>
-    module.ink_pages(...give(pdf), ...give(new TextEncoder().encode(password)), ...give(numbers), scale),
+  return read(
+    await run('previewPdf', (module, give) =>
+      module.ink_pages(...give(pdf), ...give(encoder.encode(password)), ...give(numbers), scale),
+    ),
   );
-  const result = new Uint8Array(module.memory.buffer, module.ink_result_ptr(), module.ink_result_len());
-  if (status !== 0) throw new Error(`previewPdf: ${new TextDecoder().decode(result)}`);
-  return read(result);
 }
 
-function call(run: () => number): number {
+/** The size of a page, in points: 595.28 × 841.89 for A4. */
+export interface PageSize {
+  width: number;
+  height: number;
+}
+
+/** The size of each page of a PDF, without drawing them. */
+export async function pageSizes(
+  pdf: Uint8Array,
+  options: Pick<PreviewOptions, 'password'> = {},
+): Promise<PageSize[]> {
+  const { password = '' } = options;
+  const result = await run('pageSizes', (module, give) =>
+    module.ink_sizes(...give(pdf), ...give(encoder.encode(password))),
+  );
+  const view = new DataView(result.buffer, result.byteOffset, result.byteLength);
+  return Array.from({ length: result.length / 8 }, (_, i) => ({
+    width: view.getFloat32(i * 8, true),
+    height: view.getFloat32(i * 8 + 4, true),
+  }));
+}
+
+const encoder = new TextEncoder();
+
+type Give = (bytes: Uint8Array) => [at: number, length: number];
+
+/** The result of a call of a new instance of the module, whose memory goes away with it. */
+async function run(name: string, call: (module: PreviewModule, give: Give) => number): Promise<Uint8Array> {
+  await initPreview();
+  const instance = await WebAssembly.instantiate((await compiled) as WebAssembly.Module, {});
+  const module = instance.exports as unknown as PreviewModule;
+  let status: number;
   try {
-    return run();
+    status = call(module, (bytes) => {
+      const at = module.ink_alloc(bytes.length);
+      new Uint8Array(module.memory.buffer, at, bytes.length).set(bytes);
+      return [at, bytes.length];
+    });
   } catch (e) {
-    throw new Error('previewPdf: the PDF could not be drawn', { cause: e });
+    throw new Error(`${name}: the PDF could not be drawn`, { cause: e });
   }
+  const result = new Uint8Array(module.memory.buffer, module.ink_result_ptr(), module.ink_result_len());
+  if (status !== 0) throw new Error(`${name}: ${new TextDecoder().decode(result)}`);
+  return result;
 }
 
 /** The pages in the module's result (see `crates/preview`). */

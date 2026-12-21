@@ -21,8 +21,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`npx -y @inkoxide/mcp`), with the tools `pdf_guide` and `render_pdf`. PDFs are rendered on the
   computer and written to a folder, and the assistant gets images of its pages; nothing it writes
   runs as code.
-- **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`), in Node and in
-  browsers, from one WebAssembly module with no native dependency.
+- **`@inkoxide/dev`**: a live preview of templates in React, Vue, Svelte and JSON
+  (`npx @inkoxide/dev pdf`). Saving a file changes the pages; an error names its component and line.
+- **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`) and their sizes
+  (`pageSizes`), in Node and in browsers, from one WebAssembly module with no native dependency.
 - **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
   only the first problem but all of them, with the component and the path of each.
 - **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,

@@ -1,0 +1,42 @@
+{
+  "name": "@inkoxide/dev",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Live preview of Inkoxide PDF templates while you write them: React, Vue, Svelte and JSON.",
+  "keywords": [
+    "pdf",
+    "pdf-preview",
+    "live-preview",
+    "dev-server",
+    "hot-reload",
+    "pdf-template",
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "homepage": "https://inkoxide.dev",
+  "bin": {
+    "inkoxide-dev": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@inkoxide/preview": "workspace:*",
+    "vite": "8.3.4"
+  },
+  "devDependencies": {
+    "@inkoxide/json": "workspace:*",
+    "@inkoxide/react": "workspace:*",
+    "@inkoxide/svelte": "workspace:*",
+    "@inkoxide/tailwind": "workspace:*",
+    "@inkoxide/vue": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@vitejs/plugin-vue": "6.0.10",
+    "react": "19.3.0",
+    "svelte": "5.57.2",
+    "vue": "3.5.44",
+    "zod": "4.6.5"
+  }
+}

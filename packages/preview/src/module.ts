@@ -11,6 +11,7 @@ export interface PreviewModule {
     pagesLen: number,
     scale: number,
   ): number;
+  ink_sizes(pdf: number, pdfLen: number, password: number, passwordLen: number): number;
   ink_result_ptr(): number;
   ink_result_len(): number;
 }

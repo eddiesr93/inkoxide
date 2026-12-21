@@ -32,6 +32,9 @@ the `images`, each a `PageImage` with its `page` number, `width` and `height` in
 It rejects for what is not a PDF, a page the PDF has not, a wrong password, and images over 10,000
 pixels on a side or 250 million pixels in all.
 
+`pageSizes(pdf, { password }?)` gives the `PageSize` of each page, its `width` and `height` in points,
+without drawing it.
+
 `initPreview()` loads the module ahead of the first call. `initPreview({ wasm })` takes it from
 somewhere else, for a runtime or a bundle that has no `inkoxide-preview.wasm` next to the package's
 code. `wasm` is a `WasmSource`: a compiled module, its bytes, a response or a URL. The file is

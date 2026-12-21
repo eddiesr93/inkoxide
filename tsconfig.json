@@ -36,6 +36,8 @@
     "packages/mcp/test",
     "packages/preview/src",
     "packages/preview/test",
+    "packages/dev/src",
+    "packages/dev/test",
     "packages/react/test",
     "packages/render/src",
     "packages/render/test",
@@ -44,5 +46,5 @@
     "benchmarks",
     "vitest.config.ts"
   ],
-  "exclude": ["examples/starters", "**/node_modules", "**/dist"]
+  "exclude": ["examples/starters", "packages/dev/test/project", "**/node_modules", "**/dist"]
 }
