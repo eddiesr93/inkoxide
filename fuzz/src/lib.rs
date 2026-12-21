@@ -924,6 +924,7 @@ fn render_with(
             assert!(
                 pdf_a == Some(PdfALevel::A1b)
                     || (pdf_a.is_some() && e.message.contains("page side"))
+                    || (pdf_a.is_some() && e.message.contains("page of another PDF"))
                     || (pdf_a == Some(PdfALevel::A2b) && e.path == "attachments[0]"),
                 "PDFA_CONFLICT at {pdf_a:?}: {e:?}"
             );
