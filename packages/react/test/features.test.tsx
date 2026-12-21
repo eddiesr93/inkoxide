@@ -970,7 +970,7 @@ describe('page filters, sizes and per-page content', () => {
     expect(r.document.pages[0].size).toEqual({ width: 1190.55, height: 841.89 });
     expect((r.document.pages[0].margin as { top: number }).top).toBeCloseTo(42.52, 2);
     const custom = tree(null, { page: { size: { width: '210mm', height: '297mm' } } });
-    expect(custom.document.pages[0].size.width).toBeCloseTo(595.28, 2);
+    expect(custom.document.pages[0].size?.width).toBeCloseTo(595.28, 2);
   });
 
   it('has every ISO A, B and C size, RA, SRA, the US sizes, Folio and ID-1', () => {
@@ -1025,7 +1025,7 @@ describe('page filters, sizes and per-page content', () => {
       </Document>,
       { fonts },
     );
-    expect(typed.document.pages.map((p) => p.size.width)).toEqual([
+    expect(typed.document.pages.map((p) => p.size?.width)).toEqual([
       612, 1814.17, 283.464567, 300, 226.771654,
     ]);
   });

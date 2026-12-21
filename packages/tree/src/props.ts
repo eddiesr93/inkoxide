@@ -43,6 +43,7 @@ export type {
   PageInfo,
   PagePreset,
   PageProps,
+  PdfPagesProps,
   PageRefProps,
   PageSize,
   PathProps,

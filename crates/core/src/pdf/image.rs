@@ -1,5 +1,6 @@
 //! Image `XObjects`: JPEG passthrough (`DCTDecode`) or Flate samples with an
-//! optional soft mask for alpha. SVG becomes a Form `XObject` (`svg.rs`).
+//! optional soft mask for alpha. SVG becomes a Form `XObject` (`svg.rs`),
+//! and so does a page of a PDF (`embed.rs`).
 //! PDF/A output has an sRGB output intent only, so CMYK JPEGs are
 //! converted to RGB samples there.
 
@@ -48,7 +49,7 @@ pub(crate) fn transparency(img: &DecodedImage, profile: Profile) -> Option<&'sta
                 super::svg::transparency(&tree, Some(&probed.probes), profile)
             }),
         ImageBody::Svg { tree, .. } => super::svg::transparency(tree, None, profile),
-        ImageBody::Raw { .. } | ImageBody::Jpeg { .. } => None,
+        ImageBody::Raw { .. } | ImageBody::Jpeg { .. } | ImageBody::Pdf(_) => None,
     }
 }
 
@@ -87,6 +88,9 @@ pub(crate) fn write_image(
         let size = probed.as_ref().map_or(tree.size(), |p| p.size);
         let text = probed.as_deref().zip(fonts);
         return super::svg::write_svg(w, (tree, size), profile, text);
+    }
+    if let ImageBody::Pdf(page) = &img.body {
+        return super::embed::write_page(w, page);
     }
     let Writer {
         pdf, alloc, out, ..
@@ -182,7 +186,7 @@ pub(crate) fn write_image(
                 };
             });
         }
-        ImageBody::Svg { .. } => unreachable!("handled above"),
+        ImageBody::Svg { .. } | ImageBody::Pdf(_) => unreachable!("handled above"),
     }
     Ok(id)
 }

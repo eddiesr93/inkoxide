@@ -14,8 +14,8 @@ use super::{
     Attachment, AttachmentDecl, BackgroundImage, Bookmark, BookmarkZoom, BorderRadius, BorderStyle,
     BorderStyles, Break, ColumnSpec, ColumnWidth, Corners, Edges, Field, FieldValue, FontFeature,
     FontVariation, Gradient, ImageFit, ImageSource, InlineData, Node, NodeKind, Note,
-    ObjectPosition, OptEdges, PageFilter, PagePattern, Relationship, Role, RunAlign, RunImage,
-    ShapeOutside, Style, Table, TableRow, TextRun, TransformOp,
+    ObjectPosition, OptEdges, PageFilter, PagePattern, PdfPages, Relationship, Role, RunAlign,
+    RunImage, ShapeOutside, Style, Table, TableRow, TextRun, TransformOp,
 };
 
 /// A length: points, a fraction of the containing block, or `auto`.
@@ -899,7 +899,15 @@ impl NodeType {
             Self::Text => (COMMON, &["runs", "role", "font", "size", "color"]),
             Self::Image => (
                 COMMON,
-                &["src", "data", "objectFit", "objectPosition", "alt", "role"],
+                &[
+                    "src",
+                    "data",
+                    "page",
+                    "objectFit",
+                    "objectPosition",
+                    "alt",
+                    "role",
+                ],
             ),
             Self::Table => (COMMON, &["columns", "headerRows", "rows"]),
             Self::PageBreak => (&[], &[]),
@@ -944,6 +952,8 @@ pub struct RawNode {
     runs: Option<Vec<TextRun>>,
     src: Option<String>,
     data: Option<String>,
+    #[serde(default, deserialize_with = "opt_int")]
+    page: Option<u32>,
     object_fit: Option<ImageFit>,
     object_position: Option<ObjectPosition>,
     alt: Option<String>,
@@ -1164,6 +1174,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
         ("runs", r.runs.is_some()),
         ("src", r.src.is_some()),
         ("data", r.data.is_some()),
+        ("page", r.page.is_some()),
         ("objectFit", r.object_fit.is_some()),
         ("objectPosition", r.object_position.is_some()),
         ("alt", r.alt.is_some()),
@@ -1212,6 +1223,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
             let source = image_source(r.src, r.data, "an `image` node")?;
             NodeKind::Image {
                 source,
+                page: r.page.unwrap_or(1),
                 fit: r.object_fit.unwrap_or_default(),
                 object_position: r.object_position.unwrap_or_default(),
                 alt: r.alt,
@@ -1587,6 +1599,32 @@ impl TryFrom<RawBackgroundImage> for BackgroundImage {
             source: image_source(r.src, r.data, "`backgroundImage`")?,
             fit: r.object_fit.unwrap_or_default(),
             object_position: r.object_position.unwrap_or_default(),
+        })
+    }
+}
+
+/// A [`PdfPages`] as written: `src` or `data`, checked on conversion.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RawPdfPages {
+    src: Option<String>,
+    data: Option<String>,
+    #[serde(default, deserialize_with = "opt_int")]
+    from: Option<u32>,
+    #[serde(default, deserialize_with = "opt_int")]
+    to: Option<u32>,
+    alt: Option<String>,
+}
+
+impl TryFrom<RawPdfPages> for PdfPages {
+    type Error = String;
+
+    fn try_from(r: RawPdfPages) -> Result<Self, String> {
+        Ok(Self {
+            source: image_source(r.src, r.data, "`pdf`")?,
+            from: r.from,
+            to: r.to,
+            alt: r.alt,
         })
     }
 }

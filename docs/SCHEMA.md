@@ -295,11 +295,12 @@ Type: [`Color`](#color) or object with `top`, `right`, `bottom`, `left`
 
 ### PageSpec
 
-A page template. Its content flows across as many physical pages as needed.
+A page template. Its content flows across as many physical pages as needed. With `pdf` instead of `size`, the pages of a PDF file, which take only `header`, `footer` and `debug` besides.
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `size` | [`Size`](#size) | yes |  |
+| `size` | [`Size`](#size) |  |  |
+| `pdf` | [`PdfPages`](#pdfpages) |  |  |
 | `margin` | [`EdgesNumber`](#edgesnumber) |  | `left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`. |
 | `backgroundColor` | [`Color`](#color) |  | Fills the whole page behind its content. The fill is opaque: the alpha of the colour is ignored, so `[1, 0, 0, 0]` paints solid red. |
 | `debug` | [`Debug`](#debug) |  | Draws the boxes of the page (its margins and content area) and of every element on it, the header and footer included. |
@@ -307,6 +308,18 @@ A page template. Its content flows across as many physical pages as needed.
 | `footer` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
 | `footnoteRule` | [`FootnoteRule`](#footnoterule) |  | The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none. |
 | `children` | array of [`Node`](#node) |  |  |
+
+### PdfPages
+
+Pages of a PDF file, each a page of the document as large as it is there, with its text, shapes and images as they are and what its annotations and form fields show; links and actions are left out. Exactly one of `src` and `data`. PDF/A does not take them (`PDFA_CONFLICT`).
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `src` | [`Id`](#id) |  | Key into the images given to the render. |
+| `data` | `string` |  | The file's bytes, base64-encoded. |
+| `from` | `integer` |  | ≥ 1, default `1`; The first page, from 1. |
+| `to` | `integer` |  | ≥ 1; The last page; default: the last of the file. |
+| `alt` | `string` |  | max length 1024; What each page says, for screen readers; PDF/UA requires it. |
 
 ### Break
 
@@ -823,6 +836,7 @@ What a row's style sets: the rest of a box's style goes on its cells.
 | `role` | [`Role`](#role) |  |  |
 | `src` | [`ImageSrc`](#imagesrc) |  |  |
 | `data` | [`ImageBytes`](#imagebytes) |  |  |
+| `page` | `integer` |  | ≥ 1, default `1`; With a PDF as the image: which of its pages, from 1. A page the file does not have, or any but 1 of another image, is `INVALID_IMAGE`. |
 | `objectFit` | [`ObjectFit`](#objectfit) |  |  |
 | `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
@@ -833,7 +847,7 @@ Key into the render option `images`.
 
 ### ImageBytes
 
-Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+Inline image bytes (JPEG, PNG, GIF, WebP, SVG or PDF; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
 
 Type: `string`
 

@@ -23,6 +23,7 @@ python3 scripts/fixtures/variable_fonts.py >/dev/null
 python3 scripts/fixtures/vertical_font.py >/dev/null
 python3 scripts/fixtures/accessible.py >/dev/null
 python3 scripts/fixtures/fragments.py >/dev/null
+python3 scripts/fixtures/pdf_pages.py >/dev/null
 generated=(
   docs/SCHEMA.md
   fuzz/render_json.dict
@@ -43,6 +44,8 @@ generated=(
   fixtures/docs/accessible.json
   fixtures/docs/columns.json
   fixtures/docs/footnotes.json
+  fixtures/docs/pdf-pages.json
+  fixtures/images/terms.pdf
   fixtures/fonts/VarTest-glyf.ttf
   fixtures/fonts/VarTest-CFF2.otf
   fixtures/fonts/VarTest-layout.ttf

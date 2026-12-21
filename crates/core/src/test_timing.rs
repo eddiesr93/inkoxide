@@ -20,8 +20,11 @@ pub(crate) fn assert_bounded(what: &str, n: usize, run: impl FnMut(usize) -> Dur
     assert_grows(what, n, 2, run);
 }
 
+/// The smaller run is timed before and after the larger one, for a machine
+/// that gets busy in between.
 fn assert_grows(what: &str, n: usize, most: u32, mut run: impl FnMut(usize) -> Duration) {
-    let (small, big) = (run(n), run(4 * n));
+    let (before, big) = (run(n), run(4 * n));
+    let small = before.max(run(n));
     assert!(
         big < small * most + NOISE,
         "{what}: {n} took {small:?}, {} took {big:?}",

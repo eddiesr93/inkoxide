@@ -46,8 +46,9 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `View` | A box: flex column by default, and also grid. |
 | `Text` | A paragraph. A `Text` inside a `Text` is an inline run (bold, colour, link). |
 | `Link` | A link (`href`, or `src`): a linked run inside a `Text`, a box like a `View` elsewhere. |
-| `Image` | JPEG, PNG, GIF, WebP or SVG. `fit` (or `objectFit` in its style): `fill`, `contain`, `cover`, `none`; `objectPosition` in its style places the fitted image. |
+| `Image` | JPEG, PNG, GIF, WebP, SVG, or a page of a PDF ([`page`](#pages-of-a-pdf)). `fit` (or `objectFit` in its style): `fill`, `contain`, `cover`, `none`; `objectPosition` in its style places the fitted image. |
 | `ImageBackground` | A `View` with an image behind its children: `src` and `fit` as on `Image` ([Images](#images)). |
+| `PdfPages` | The pages of a PDF file, each a page of the document ([pages of a PDF](#pages-of-a-pdf)). |
 | `Header`, `Footer` | Repeated on every page, in the top or bottom margin. |
 | `PageNumber`, `TotalPages` | The current page and the page count, inside a `Text`. |
 | `PageRef` | The number of the page another element is on (`to="#id"`), inside a `Text` ([table of contents](#table-of-contents)). |
@@ -478,6 +479,47 @@ comma-separated list):
 ```ts
 await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com/', '*.example.org'] } });
 ```
+
+### Pages of a PDF
+
+`PdfPages` puts the pages of a PDF file in the document, beside its `Page`s: terms and conditions
+after a contract, a certificate after a report, an invoice of someone else's.
+
+```tsx
+<Document>
+  <Page>…</Page>
+  <PdfPages src={terms} from={2} to={5}>
+    <Footer className="px-8 pb-4 text-xs text-gray-500">
+      <Text>Page <PageNumber /> of <TotalPages /></Text>
+    </Footer>
+  </PdfPages>
+</Document>
+```
+
+`src` takes what `Image` takes: bytes, a `Blob`, a file or a URL that is allowed. Each page keeps
+its own size. `from` and `to` pick some of them, and without them it is the whole file. A `Header`
+and a `Footer` are drawn over the pages, so give them a padding that keeps them off the content;
+the pages count in the page numbers. `PdfPages` takes no styles.
+
+An `Image` shows one page in the flow, sized as other images are:
+
+```tsx
+<Image src={certificate} page={1} className="w-64 border border-gray-300" />
+```
+
+- **Copied, not redrawn.** Text stays text that can be selected and searched, shapes stay vectors,
+  and fonts and images are the file's own, each once however many pages use it. Filled form fields,
+  stamps and notes look as they do in the file, hidden layers stay hidden, and pages keep their
+  rotation.
+- **What acts is left out:** links, form fields that can be filled in, scripts, bookmarks,
+  attachments and signatures of the file.
+- **Accessibility.** The tags of the file are not copied. In tagged output a page is a figure, and
+  `alt` says what is in it; PDF/UA requires it. A page is as good as its file: text in a font the
+  file does not embed fails a PDF/UA check.
+- **PDF/A** refuses pages of a PDF, which may not be PDF/A themselves; to keep the file whole in a
+  PDF/A-3 document, [attach it](#attachments).
+- **Protected files.** A file that opens only with a password, or is encrypted at all, is refused:
+  remove its protection first.
 
 ## Pages, headers and footers
 

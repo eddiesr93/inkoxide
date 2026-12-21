@@ -7,11 +7,12 @@
 //! decoded behind [`ImageDecoder`] and written as Flate-compressed samples
 //! plus an optional alpha `SMask`. SVG is parsed into a `usvg` tree, with
 //! limits for untrusted input (`svg/`), and written as a vector form
-//! `XObject`.
+//! `XObject`. A page of a PDF file is copied into one (`pdf.rs`).
 
 pub(crate) mod base64;
 mod cache;
 mod decode;
+pub(crate) mod pdf;
 mod probe;
 pub(crate) mod svg;
 pub(crate) mod svg_text;
@@ -32,7 +33,8 @@ pub(crate) use probe::{probe, ProbeError};
 use crate::geom::{Rect, CLIP_EPS};
 use crate::layout::{AvailableSpace, Size};
 use crate::schema::{
-    ImageFit, ImageSource, LengthPercent, Node, NodeKind, ObjectPosition, PageSpec,
+    ImageFit, ImageSource, Length, LengthPercent, Node, NodeKind, ObjectPosition, PageSpec,
+    Position, Style,
 };
 use crate::InkoxideError;
 pub(crate) use cache::CACHE;
@@ -87,6 +89,10 @@ pub(crate) struct ImageData {
     pub hash: u64,
     probed: OnceLock<Result<probe::ImageInfo, ProbeError>>,
     decoded: OnceLock<Result<Arc<DecodedImage>, String>>,
+    /// The page of a PDF it is, from 0.
+    page: u32,
+    /// The PDF the bytes are, opened once for all its pages.
+    file: Arc<OnceLock<Result<Arc<pdf::PdfFile>, String>>>,
 }
 
 impl ImageData {
@@ -97,7 +103,38 @@ impl ImageData {
             hash,
             probed: OnceLock::new(),
             decoded: OnceLock::new(),
+            page: 0,
+            file: Arc::default(),
         }
+    }
+
+    /// Whether the bytes are a PDF file.
+    pub fn is_pdf(&self) -> bool {
+        pdf::is_pdf(&self.bytes)
+    }
+
+    /// The PDF file the bytes are.
+    pub fn file(&self) -> Result<Arc<pdf::PdfFile>, String> {
+        self.file
+            .get_or_init(|| pdf::PdfFile::open(&self.bytes).map(Arc::new))
+            .clone()
+    }
+
+    /// Page `page` (from 1) of this PDF. Its key is another: the bytes are
+    /// the same, and the hash is not.
+    pub fn at_page(self: &Arc<Self>, page: u32) -> Arc<Self> {
+        let page = page.saturating_sub(1);
+        if page == self.page {
+            return self.clone();
+        }
+        Arc::new(Self {
+            bytes: self.bytes.clone(),
+            hash: self.hash ^ u64::from(page),
+            probed: OnceLock::new(),
+            decoded: OnceLock::new(),
+            page,
+            file: self.file.clone(),
+        })
     }
 
     /// The key of these bytes in maps of image content.
@@ -109,14 +146,31 @@ impl ImageData {
     /// render or a later one, reuses the result. An SVG has no header:
     /// probing it parses it.
     pub fn probed(&self) -> Result<probe::ImageInfo, ProbeError> {
-        self.probed.get_or_init(|| probe(&self.bytes)).clone()
+        self.probed
+            .get_or_init(|| {
+                if self.is_pdf() {
+                    let page = pdf::PdfPage::new(self.file()?, self.page)?;
+                    return Ok(probe::ImageInfo::of_pdf(page.size_px()));
+                }
+                if self.page > 0 {
+                    return Err(ProbeError::Invalid("only a PDF has pages".into()));
+                }
+                probe(&self.bytes)
+            })
+            .clone()
     }
 
     /// Decodes once; later renders reuse the result, as do other stores
     /// holding the same bytes (the process-wide cache).
     pub fn decoded(&self, decoder: &dyn ImageDecoder) -> Result<Arc<DecodedImage>, String> {
         self.decoded
-            .get_or_init(|| cache::decode(&self.bytes, self.hash, decoder))
+            .get_or_init(|| {
+                if self.is_pdf() {
+                    let page = pdf::PdfPage::new(self.file()?, self.page)?;
+                    return Ok(Arc::new(DecodedImage::of_pdf(page)));
+                }
+                cache::decode(&self.bytes, self.hash, decoder)
+            })
             .clone()
     }
 }
@@ -140,6 +194,14 @@ impl InlineData {
         }
     }
 
+    /// The payload `data` was read from, without its base64.
+    pub fn of(data: Arc<ImageData>) -> Self {
+        Self {
+            b64: String::new(),
+            data: OnceLock::from(Ok(data)),
+        }
+    }
+
     /// The decoded bytes, or why the payload is not base64.
     pub fn data(&self) -> Result<&Arc<ImageData>, &str> {
         self.data
@@ -151,7 +213,7 @@ impl InlineData {
     }
 }
 
-/// Encoded image bytes (JPEG, PNG, GIF, WebP or SVG) available to a render, keyed by the id
+/// Encoded image bytes (JPEG, PNG, GIF, WebP, SVG or PDF) available to a render, keyed by the id
 /// that `image` nodes reference in `src`. Cloning is cheap and clones share
 /// decoded data.
 #[derive(Debug, Clone, Default)]
@@ -210,10 +272,67 @@ impl ImageStore {
         let data = ImageData {
             bytes: bytes.into(),
             hash,
-            probed: OnceLock::new(),
-            decoded: OnceLock::new(),
+            ..ImageData::new(Arc::from([]))
         };
         self.images.insert(id.into(), Arc::new(data));
+    }
+}
+
+/// Puts the pages of each PDF the document asks for in the place of the
+/// page that does: each as large as the page is, with it as its content.
+/// Assumes the document validated.
+pub(crate) fn expand_pdf_pages(
+    pages: Vec<PageSpec>,
+    store: &ImageStore,
+) -> Result<Vec<PageSpec>, InkoxideError> {
+    if pages.iter().all(|p| p.pdf.is_none()) {
+        return Ok(pages);
+    }
+    let mut out = Vec::with_capacity(pages.len());
+    for page in pages {
+        let Some(pdf) = &page.pdf else {
+            out.push(page);
+            continue;
+        };
+        let data = source_data(&pdf.source, store)?;
+        let file = data.file().map_err(InkoxideError::Image)?;
+        let last = pdf.to.unwrap_or(file.pages()).min(file.pages());
+        for n in pdf.from.unwrap_or(1)..=last {
+            let (width, height) = file.page_size(n - 1);
+            let style = Style {
+                width: Some(Length::Points(width)),
+                height: Some(Length::Points(height)),
+                position: Some(Position::Absolute),
+                ..Style::default()
+            };
+            let image = NodeKind::Image {
+                source: ImageSource::Inline(InlineData::of(data.clone())),
+                page: n,
+                fit: ImageFit::Fill,
+                object_position: ObjectPosition::CENTER,
+                alt: pdf.alt.clone(),
+            };
+            out.push(PageSpec {
+                size: crate::schema::Size { width, height },
+                pdf: None,
+                children: vec![Node::new(image, style)],
+                ..page.clone()
+            });
+        }
+    }
+    Ok(out)
+}
+
+fn source_data(source: &ImageSource, store: &ImageStore) -> Result<Arc<ImageData>, InkoxideError> {
+    match source {
+        ImageSource::Ref(id) => store
+            .get(id)
+            .cloned()
+            .ok_or_else(|| InkoxideError::Image(format!("image `{id}` is not registered"))),
+        ImageSource::Inline(inline) => inline
+            .data()
+            .map_err(|e| InkoxideError::Image(format!("inline image: {e}")))
+            .cloned(),
     }
 }
 
@@ -267,16 +386,7 @@ impl ImageSet {
         store: &ImageStore,
         decoder: &dyn ImageDecoder,
     ) -> Result<Self, InkoxideError> {
-        let source_data = |source: &ImageSource| match source {
-            ImageSource::Ref(id) => store
-                .get(id)
-                .cloned()
-                .ok_or_else(|| InkoxideError::Image(format!("image `{id}` is not registered"))),
-            ImageSource::Inline(inline) => inline
-                .data()
-                .map_err(|e| InkoxideError::Image(format!("inline image: {e}")))
-                .cloned(),
-        };
+        let source_data = |source: &ImageSource| source_data(source, store);
         let mut found: Vec<(usize, Arc<ImageData>)> = Vec::new();
         let mut backgrounds: Vec<(usize, Arc<ImageData>)> = Vec::new();
         let mut runs: Vec<(usize, Arc<ImageData>)> = Vec::new();
@@ -291,7 +401,9 @@ impl ImageSet {
                 backgrounds.push((node_key(n), source_data(&bg.source)?));
             }
             match &n.kind {
-                NodeKind::Image { source, .. } => found.push((node_key(n), source_data(source)?)),
+                NodeKind::Image { source, page, .. } => {
+                    found.push((node_key(n), source_data(source)?.at_page(*page)));
+                }
                 NodeKind::Text { runs: text } => {
                     for r in text {
                         if let Some(image) = &r.image {

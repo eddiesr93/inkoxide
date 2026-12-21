@@ -259,6 +259,21 @@ pub struct Size {
     pub height: f32,
 }
 
+impl Size {
+    /// The size of a page the document gives none: no number is equal to
+    /// it.
+    fn missing() -> Self {
+        Self {
+            width: f32::NAN,
+            height: f32::NAN,
+        }
+    }
+
+    pub fn is_missing(self) -> bool {
+        self.width.is_nan()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edges<T: Default> {
@@ -304,7 +319,11 @@ impl<T: Default> From<[T; 4]> for Edges<T> {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct PageSpec {
+    /// [`Size::missing`] when the document gives none.
+    #[serde(default = "Size::missing")]
     pub size: Size,
+    /// Pages of a PDF file, in place of a page of their size.
+    pub pdf: Option<Box<PdfPages>>,
     #[serde(default, deserialize_with = "de::edges")]
     pub margin: Edges<f32>,
     #[serde(default, deserialize_with = "de::opt_color")]
@@ -318,6 +337,18 @@ pub struct PageSpec {
     pub footnote_rule: Option<FootnoteRule>,
     #[serde(default, deserialize_with = "de::shrunk")]
     pub children: Vec<Node>,
+}
+
+/// Pages of a PDF file in the document, as they are: `pdf` of a page.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "de::RawPdfPages")]
+pub struct PdfPages {
+    pub source: ImageSource,
+    /// The first page and the last, from 1; default: all of them.
+    pub from: Option<u32>,
+    pub to: Option<u32>,
+    /// The alternative text of each page.
+    pub alt: Option<String>,
 }
 
 /// `footnoteRule`: the line above the footnotes of a page.
@@ -457,6 +488,23 @@ impl Role {
 }
 
 impl Node {
+    /// A node of `kind` with `style` and nothing else.
+    pub fn new(kind: NodeKind, style: Style) -> Self {
+        Self {
+            id: None,
+            style: NodeStyle::new(style),
+            brk: Break::default(),
+            link: None,
+            link_slop: None,
+            bookmark: None,
+            pages: None,
+            debug: false,
+            background_image: None,
+            role: None,
+            kind,
+        }
+    }
+
     /// Whether tagged output leaves it out as decoration: painted on every
     /// page, or with the role `artifact`.
     pub fn is_decoration(&self) -> bool {
@@ -601,6 +649,8 @@ pub enum NodeKind {
     },
     Image {
         source: ImageSource,
+        /// The page of a PDF, from 1.
+        page: u32,
         fit: ImageFit,
         object_position: ObjectPosition,
         /// What text extraction gets for the image.

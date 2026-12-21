@@ -92,6 +92,11 @@ fn structs_match_schema() {
         Some("PageSpec"),
         &format!(r#"{{"version":2,"pages":[{{@{PAGE}}}]}}"#),
     );
+    check(
+        &s,
+        Some("PdfPages"),
+        r#"{"version":2,"pages":[{"pdf":{@"src":"i"}}]}"#,
+    );
     let node = |n: &str| format!(r#"{{"version":2,"pages":[{{{PAGE},"children":[{n}]}}]}}"#);
     check(
         &s,

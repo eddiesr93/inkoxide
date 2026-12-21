@@ -5,6 +5,7 @@ mod content;
 pub(crate) mod crypt;
 mod document;
 mod effects;
+mod embed;
 mod font;
 mod forms;
 mod image;
@@ -230,6 +231,8 @@ pub(super) struct Writer {
     pub out: Out,
     /// The objects bound for object streams, when the file has them.
     packed: Option<objstm::Packed>,
+    /// The pages of other PDF files.
+    embedded: embed::Embedded,
 }
 
 impl Writer {
@@ -239,6 +242,7 @@ impl Writer {
             alloc: RefAlloc(0),
             out,
             packed: None,
+            embedded: embed::Embedded::default(),
         }
     }
 
@@ -278,6 +282,7 @@ impl Writer {
             mut alloc,
             mut out,
             packed,
+            ..
         } = self;
         match packed {
             Some(p) => p.finish(pdf, &mut alloc, &mut out),
@@ -420,6 +425,9 @@ fn deflate(data: &[u8], level: u32) -> Result<Vec<u8>, InkoxideError> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod embed_tests;
 
 #[cfg(test)]
 mod pdf_a_1_tests;

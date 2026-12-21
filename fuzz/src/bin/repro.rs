@@ -6,11 +6,12 @@
 //! - `repro image <input>` runs the `render_svg` oracle on an image;
 //! - `repro svg <input>` regenerates the SVG a `render_svg_tree` input
 //!   encodes, prints it, and runs the oracle with its time and verdict;
+//! - `repro pdf <input>` runs the `embed_pdf` oracle on a PDF file;
 //! - `repro font <input>` runs the `register_font` oracle on a font;
 //! - `repro stats <dir>` reports how many inputs of a `render_tree`
 //!   corpus make a valid document.
 
-const USAGE: &str = "usage: repro tree|json|image|svg|font <input>\n       repro stats <dir>";
+const USAGE: &str = "usage: repro tree|json|image|svg|pdf|font <input>\n       repro stats <dir>";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -29,12 +30,13 @@ fn main() {
             inkoxide_fuzz::check(&doc);
             eprintln!("ok");
         }
-        "image" => eprintln!("ok ({})", verdict(&read())),
+        "image" => eprintln!("ok ({})", verdict(inkoxide_fuzz::check_image(&read()))),
+        "pdf" => eprintln!("ok ({})", verdict(inkoxide_fuzz::check_embedded(&read()))),
         "svg" => {
             let svg = inkoxide_fuzz::svg::svg(&read());
             println!("{}", String::from_utf8_lossy(&svg));
             let t = std::time::Instant::now();
-            let verdict = verdict(&svg);
+            let verdict = verdict(inkoxide_fuzz::check_image(&svg));
             eprintln!("ok ({verdict} in {:?})", t.elapsed());
         }
         "font" => {
@@ -51,9 +53,9 @@ fn usage() -> ! {
     std::process::exit(2);
 }
 
-/// Runs the image oracle: "rendered", or why the engine rejected it.
-fn verdict(image: &[u8]) -> String {
-    match inkoxide_fuzz::check_image(image) {
+/// "rendered", or why the engine rejected it.
+fn verdict(outcome: Result<(), inkoxide::InkoxideError>) -> String {
+    match outcome {
         Ok(()) => "rendered".into(),
         Err(e) => format!("rejected: {e}"),
     }

@@ -464,6 +464,7 @@ impl PdfWriterSink {
             }
             acro.finish();
         }
+        w.embedded.write_layers(&mut cat, &mut w.out);
         if let Some(root) = nav.outline {
             cat.outlines(root);
         }

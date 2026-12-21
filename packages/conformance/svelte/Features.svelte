@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Painter } from '@inkoxide/svelte';
-  import { BookmarkTitle, Canvas, Checkbox, Circle, Document, Footer, Footnote, Header, Image, Leader, Link, Note, Page, PageRef, Svg, Text, TextField, Tspan, View } from '@inkoxide/svelte';
+  import { BookmarkTitle, Canvas, Checkbox, Circle, Document, Footer, Footnote, Header, Image, Leader, Link, Note, Page, PageNumber, PageRef, PdfPages, Svg, Text, TextField, Tspan, View } from '@inkoxide/svelte';
 
   let { title, items }: { title: string; items: string[] } = $props();
 
@@ -42,4 +42,7 @@
       <Checkbox name="agree" checked value="agreed" mark="cross" class="h-3 w-3 border border-gray-400" />
     </View>
   </Page>
+  <PdfPages src="terms" from={2} to={3} alt="Terms">
+    <Footer><Text><PageNumber /></Text></Footer>
+  </PdfPages>
 </Document>

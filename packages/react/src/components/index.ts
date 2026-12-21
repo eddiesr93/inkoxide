@@ -23,6 +23,15 @@ const host = <N extends keyof typeof HOST>(name: N) =>
 
 export const Document = host('Document');
 export const Page = host('Page');
+
+/**
+ * The pages of a PDF file, beside the `Page`s of a `Document`: terms and conditions after a
+ * contract, say. Each becomes a page of its own size, drawn as it is: its text, shapes and images,
+ * and what its form fields and annotations show, but not its links. `from` and `to` pick some of
+ * them. A `Header` and a `Footer` inside are drawn over each. For one page in the flow, use
+ * `<Image src={pdf} page={2} />`.
+ */
+export const PdfPages = host('PdfPages');
 export const Header = host('Header');
 export const Footer = host('Footer');
 export const View = host('View');

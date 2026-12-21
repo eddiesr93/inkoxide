@@ -31,6 +31,7 @@ fn size_of(image: &DecodedImage, encoded: usize) -> usize {
             .as_deref()
             .map_or(0, super::svg::TextSource::heap_size)
             .saturating_add(encoded.saturating_mul(8)),
+        ImageBody::Pdf(_) => encoded,
     }
 }
 

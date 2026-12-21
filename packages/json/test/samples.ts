@@ -2,6 +2,9 @@ import type { JsonDocument } from '../src/index.ts';
 
 const PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+/** A PDF of one page of 60 by 80 points, with a gray bar. */
+const TERMS =
+  'data:application/pdf;base64,JVBERi0xLjcKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+CmVuZG9iagoyIDAgb2JqPDwvVHlwZS9QYWdlcy9Db3VudCAxL0tpZHNbMyAwIFJdPj4KZW5kb2JqCjMgMCBvYmo8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA2MCA4MF0vQ29udGVudHMgNCAwIFI+PgplbmRvYmoKNCAwIG9iajw8L0xlbmd0aCAyMT4+c3RyZWFtCjAuNiBnIDkgNjAgNDAgNSByZSBmIAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDUzIDAwMDAwIG4gCjAwMDAwMDAxMDMgMDAwMDAgbiAKMDAwMDAwMDE4MCAwMDAwMCBuIAp0cmFpbGVyPDwvU2l6ZSA1L1Jvb3QgMSAwIFI+PgpzdGFydHhyZWYKMjQ3CiUlRU9GCg==';
 
 const cell = (children: string) => ({ type: 'Cell', className: 'p-2', children }) as const;
 
@@ -50,6 +53,20 @@ export const SAMPLES: Record<string, JsonDocument> = {
         { type: 'View', className: 'flex-row gap-2', children: { type: 'Note', children: 'Check this' } },
       ],
     },
+  },
+  contract: {
+    type: 'Document',
+    children: [
+      { type: 'Page', children: { type: 'Image', src: TERMS, page: 1, className: 'w-20' } },
+      {
+        type: 'PdfPages',
+        src: TERMS,
+        from: 1,
+        to: 1,
+        alt: 'The terms',
+        children: { type: 'Footer', children: { type: 'Text', children: { type: 'PageNumber' } } },
+      },
+    ],
   },
   form: {
     type: 'Document',

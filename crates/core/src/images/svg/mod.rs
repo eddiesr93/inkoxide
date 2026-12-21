@@ -381,7 +381,7 @@ fn resolve(
                 .unwrap_or(data);
             Some(usvg::ImageKind::SVG(parse_nested(&data, at)?.tree))
         }
-        None => None,
+        Some(ImageFormat::Pdf) | None => None,
     })
 }
 

@@ -14,6 +14,7 @@ import type {
   NoteNode,
   PageFilter,
   PageSpec,
+  PdfPages,
   Node as SchemaNode,
   Style,
   TableCell,
@@ -596,7 +597,7 @@ class Builder {
     };
     const pages = root.children
       .filter((c): c is Instance => c.kind === 'element')
-      .map((pg) => this.page(pg, ctx));
+      .map((pg) => (pg.type === HOST.PdfPages ? this.pdfPages(pg, ctx) : this.page(pg, ctx)));
     if (pages.length === 0) this.fail(root, '<Document> needs at least one <Page>.');
     if (this.showsTitles) for (const [title, owner] of this.bookmarks) this.emojiOf(title, owner);
 
@@ -685,29 +686,54 @@ class Builder {
       spec.backgroundColor = onWhite(resolveColor(own.backgroundColor, ctx.color));
     }
     if (this.debugAll || inst.props.debug === true) spec.debug = true;
-    const flow: Node[] = [];
-    for (const child of inst.children) {
-      if (isEl(child, HOST.Header) || isEl(child, HOST.Footer)) {
-        const key = child.type === HOST.Header ? 'header' : 'footer';
-        if (spec[key]) this.fail(child, `A <Page> can have only one <${HOST_NAME[child.type]}>.`);
-        this.band = HOST_NAME[child.type];
-        try {
-          spec[key] = this.box(
-            child,
-            ctx,
-            child.children,
-            bandDefaults(margin, key, this.styleOf(child, ctx)),
-          );
-        } finally {
-          this.band = undefined;
-        }
-      } else {
-        flow.push(child);
-      }
-    }
+    const flow = this.bands(inst, spec, ctx, margin);
     for (const child of flow) if (child.kind === 'element') this.onPage.add(child);
     const children = this.children(flow, ctx, inst);
     if (children.length > 0) spec.children = children;
+    return this.mark(spec, inst);
+  }
+
+  /** Puts the header and the footer among the children of `inst` in `spec`; returns the others. */
+  private bands(inst: Instance, spec: PageSpec, ctx: TextCtx, margin?: PageMargin): Node[] {
+    const flow: Node[] = [];
+    for (const child of inst.children) {
+      if (!isEl(child, HOST.Header) && !isEl(child, HOST.Footer)) {
+        flow.push(child);
+        continue;
+      }
+      const key = child.type === HOST.Header ? 'header' : 'footer';
+      if (spec[key]) {
+        this.fail(child, `A <${HOST_NAME[inst.type]}> can have only one <${HOST_NAME[child.type]}>.`);
+      }
+      this.band = HOST_NAME[child.type];
+      try {
+        const defaults = bandDefaults(margin, key, this.styleOf(child, ctx));
+        spec[key] = this.box(child, ctx, child.children, defaults);
+      } finally {
+        this.band = undefined;
+      }
+    }
+    return flow;
+  }
+
+  /** `<PdfPages>`: the pages of a PDF file, with a header and a footer over them. */
+  private pdfPages(inst: Instance, ctx: TextCtx): PageSpec {
+    const p = inst.props;
+    const fail: Fail = (msg, init) => this.fail(inst, msg, { kind: 'props', ...init });
+    for (const key of ['className', 'style', 'id', 'size', 'margin'] as const) {
+      if (p[key] !== undefined) {
+        fail(`<PdfPages> does not take \`${key}\`: its pages are as the file has them.`);
+      }
+    }
+    const src = this.imageTable.resolve(p.src, fail, 'PdfPages');
+    const pdf: PdfPages = 'data' in src ? { data: src.data } : { src: src.src };
+    if (p.from !== undefined) pdf.from = p.from as number;
+    if (p.to !== undefined) pdf.to = p.to as number;
+    this.alt(pdf, inst);
+    const spec: PageSpec = { pdf };
+    if (this.debugAll || p.debug === true) spec.debug = true;
+    this.pageText = ctx;
+    this.bands(inst, spec, ctx);
     return this.mark(spec, inst);
   }
 
@@ -1349,7 +1375,7 @@ class Builder {
     const init = { kind: 'props' } as const;
     const prop =
       BLOCK_ONLY.find((k) => blockOnly(n.props, k)) ??
-      (['fixed', 'href'] as const).find((k) => n.props[k] !== undefined);
+      (['fixed', 'href', 'page'] as const).find((k) => n.props[k] !== undefined);
     if (prop) {
       this.fail(
         n,
@@ -1623,6 +1649,9 @@ class Builder {
   /** An `<ImageBackground>`'s image: its `src`, with `objectFit` and `objectPosition` from its props and style. */
   private backgroundImage(inst: Instance, own: FlatStyle): BackgroundImage {
     const fail = (msg: string): never => this.fail(inst, msg, { kind: 'props' });
+    if (inst.props.page !== undefined) {
+      fail('<ImageBackground> shows the first page of a PDF; for another, put an <Image page> behind.');
+    }
     for (const key of ['source', 'imageStyle', 'srcSet']) {
       if (inst.props[key] !== undefined) {
         fail(
@@ -1656,6 +1685,7 @@ class Builder {
       node,
       this.placedImage(inst, own, (msg) => this.fail(inst, msg, { kind: 'props' })),
     );
+    if (inst.props.page !== undefined) node.page = inst.props.page as number;
     this.alt(node, inst);
     this.role(node, inst);
     this.flowProps(node, inst, own);

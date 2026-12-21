@@ -46,8 +46,8 @@ written in Rust does the typesetting: text shaping, line breaking, pagination an
   fallback, right-to-left text, flexbox and CSS grid.
 - **Pagination.** Tables that split across pages with repeating header rows, headers and
   footers, page numbers, keep-together blocks and page breaks.
-- **Content.** JPEG, PNG, GIF, WebP and SVG images, vector drawing, links, bookmarks,
-  fillable form fields and file attachments, Factur-X invoices among them.
+- **Content.** JPEG, PNG, GIF, WebP and SVG images, pages of other PDFs, vector drawing, links,
+  bookmarks, fillable form fields and file attachments, Factur-X invoices among them.
 - **Output.** Subset fonts, variable fonts, PDF/A (1b, 2b, 2a, 3b and 3a), tagged PDF and
   PDF/UA-1, encryption with passwords and permissions, and byte-identical output for identical
   input.

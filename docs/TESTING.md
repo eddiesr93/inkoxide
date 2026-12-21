@@ -375,6 +375,8 @@ the `ci` workflow builds them and runs clippy on them):
   baselines, `textLength`), so a timeout or an out-of-memory shows a way
   past the complexity limits. Images are drawn in a document that
   declares the fixture fonts, so SVG text is laid out.
+- `embed_pdf`: raw bytes as a PDF file, whose pages go in a document as
+  pages and as images; seeded with the PDF files of `fixtures/images`.
 - `register_font`: raw bytes registered as a font, as they are and with
   the WOFF and WOFF2 signatures over its first bytes, so every input reaches both
   decoders; each font that registers sets a line of text, and is the

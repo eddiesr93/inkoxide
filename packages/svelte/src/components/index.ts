@@ -1,5 +1,6 @@
 export { default as Document } from './Document.svelte';
 export { default as Page } from './Page.svelte';
+export { default as PdfPages } from './PdfPages.svelte';
 export { default as Header } from './Header.svelte';
 export { default as Footer } from './Footer.svelte';
 export { default as View } from './View.svelte';

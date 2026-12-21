@@ -217,6 +217,7 @@ const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
         "photo-rot6",
         include_bytes!("../../fixtures/images/photo-rot6.jpg"),
     ),
+    ("terms", include_bytes!("../../fixtures/images/terms.pdf")),
     ("text", include_bytes!("../../fixtures/images/text.svg")),
     ("svgtext", include_bytes!("../../fixtures/images/text.svg")),
     (
@@ -449,6 +450,32 @@ pub fn check_image(bytes: &[u8]) -> Result<(), InkoxideError> {
     .to_string();
     let (pdf_a, tagged) = (pdf_a_level(bytes.len()), tagging(bytes.len()));
     check_with(doc.as_bytes(), &FONTS, &images, pdf_a, tagged).map(|_| ())
+}
+
+/// Renders the pages of arbitrary bytes read as a PDF file, as pages and as
+/// images of its first and second page; same oracle as [`check`]. Bytes
+/// that are not a PDF get its signature.
+///
+/// # Errors
+///
+/// Why the engine did not render it.
+pub fn check_embedded(bytes: &[u8]) -> Result<(), InkoxideError> {
+    let mut file = bytes.to_vec();
+    if !file.starts_with(b"%PDF-") {
+        file.splice(..0, *b"%PDF-1.7\n");
+    }
+    let mut images = ImageStore::new();
+    images.insert("fz", file);
+    let tagged = tagging(bytes.len());
+    let render = |pages: serde_json::Value| {
+        let doc = json!({"version": 2, "meta": {"title": "Fuzz-Pdf"}, "pages": pages});
+        check_with(doc.to_string().as_bytes(), &FONTS, &images, None, tagged)
+    };
+    let image =
+        |page: u32| json!({"type": "image", "src": "fz", "page": page, "style": {"width": 90}});
+    let _ =
+        render(json!([{"size": {"width": 300, "height": 400}, "children": [image(2), image(1)]}]));
+    render(json!([{"pdf": {"src": "fz"}}])).map(|_| ())
 }
 
 /// Registers arbitrary bytes as a font, as they are and with the WOFF and
@@ -3195,6 +3222,12 @@ mod tests {
             seeds += 1;
         }
         assert!(seeds > 30, "{seeds} seeds");
+    }
+
+    #[test]
+    fn check_embedded_shows_the_pages_of_a_file() {
+        assert!(check_embedded(include_bytes!("../../fixtures/images/terms.pdf")).is_ok());
+        assert!(check_embedded(b"abc").is_err());
     }
 
     #[test]

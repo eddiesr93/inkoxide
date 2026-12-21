@@ -78,6 +78,8 @@ What differs from the web:
   family with `Font.register` before the render.
 - **Images** by path or URL need permission in the render's options, `localImages` and
   `remoteImages`; bytes and `data:` URLs do not.
+- **Pages of an existing PDF** go in with `<PdfPages src={pdf} />` beside the `Page`s, or one in the
+  flow with `<Image src={pdf} page={2} />`.
 
 ## Render
 

@@ -658,6 +658,11 @@ export class Resume {
           />
         </ink-view>
       </ink-page>
+      <ink-pdf-pages src="terms" [from]="2" [to]="3" alt="Terms">
+        <ink-footer>
+          <ink-text><ink-page-number /></ink-text>
+        </ink-footer>
+      </ink-pdf-pages>
     </ink-document>
   `,
 })

@@ -658,7 +658,7 @@ fn render_inner(
     parallel: bool,
 ) -> Result<Vec<u8>, InkoxideError> {
     let profile = options.profile();
-    let document = validate::parse(doc, format)?;
+    let mut document = validate::parse(doc, format)?;
     let checked = validate::check(
         &document,
         fonts,
@@ -671,6 +671,7 @@ fn render_inner(
         return Err(first.into());
     }
 
+    document.pages = images::expand_pdf_pages(document.pages, images)?;
     let (option_date, encryption) = options.checked()?;
     let creation_date = option_date.or_else(|| {
         document

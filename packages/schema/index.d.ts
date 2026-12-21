@@ -391,7 +391,7 @@ export type Role =
  */
 export type ImageSrc = Id;
 /**
- * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+ * Inline image bytes (JPEG, PNG, GIF, WebP, SVG or PDF; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "ImageBytes".
@@ -768,13 +768,14 @@ export interface AttachmentDecl {
   modified?: string;
 }
 /**
- * A page template. Its content flows across as many physical pages as needed.
+ * A page template. Its content flows across as many physical pages as needed. With `pdf` instead of `size`, the pages of a PDF file, which take only `header`, `footer` and `debug` besides.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "PageSpec".
  */
 export interface PageSpec {
-  size: Size;
+  size?: Size;
+  pdf?: PdfPages;
   /**
    * `left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`.
    */
@@ -810,6 +811,34 @@ export interface PageSpec {
 export interface Size {
   width: PageLength;
   height: PageLength;
+}
+/**
+ * Pages of a PDF file, each a page of the document as large as it is there, with its text, shapes and images as they are and what its annotations and form fields show; links and actions are left out. Exactly one of `src` and `data`. PDF/A does not take them (`PDFA_CONFLICT`).
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "PdfPages".
+ */
+export interface PdfPages {
+  /**
+   * Key into the images given to the render.
+   */
+  src?: Id;
+  /**
+   * The file's bytes, base64-encoded.
+   */
+  data?: string;
+  /**
+   * The first page, from 1.
+   */
+  from?: number;
+  /**
+   * The last page; default: the last of the file.
+   */
+  to?: number;
+  /**
+   * What each page says, for screen readers; PDF/UA requires it.
+   */
+  alt?: string;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema
@@ -2098,6 +2127,10 @@ export interface ImageNode {
   role?: Role;
   src?: ImageSrc;
   data?: ImageBytes;
+  /**
+   * With a PDF as the image: which of its pages, from 1. A page the file does not have, or any but 1 of another image, is `INVALID_IMAGE`.
+   */
+  page?: number;
   objectFit?: ObjectFit;
   /**
    * Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.

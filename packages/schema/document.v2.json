@@ -524,15 +524,15 @@
       ]
     },
     "PageSpec": {
-      "description": "A page template. Its content flows across as many physical pages as needed.",
+      "description": "A page template. Its content flows across as many physical pages as needed. With `pdf` instead of `size`, the pages of a PDF file, which take only `header`, `footer` and `debug` besides.",
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "size"
-      ],
       "properties": {
         "size": {
           "$ref": "#/$defs/Size"
+        },
+        "pdf": {
+          "$ref": "#/$defs/PdfPages"
         },
         "margin": {
           "$ref": "#/$defs/EdgesNumber",
@@ -564,7 +564,83 @@
             "$ref": "#/$defs/Node"
           }
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "size"
+          ],
+          "not": {
+            "required": [
+              "pdf"
+            ]
+          }
+        },
+        {
+          "required": [
+            "pdf"
+          ],
+          "not": {
+            "required": [
+              "size"
+            ]
+          }
+        }
+      ]
+    },
+    "PdfPages": {
+      "description": "Pages of a PDF file, each a page of the document as large as it is there, with its text, shapes and images as they are and what its annotations and form fields show; links and actions are left out. Exactly one of `src` and `data`. PDF/A does not take them (`PDFA_CONFLICT`).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/Id",
+          "description": "Key into the images given to the render."
+        },
+        "data": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "The file's bytes, base64-encoded."
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "The first page, from 1."
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The last page; default: the last of the file."
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "What each page says, for screen readers; PDF/UA requires it."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "src"
+          ],
+          "not": {
+            "required": [
+              "data"
+            ]
+          }
+        },
+        {
+          "required": [
+            "data"
+          ],
+          "not": {
+            "required": [
+              "src"
+            ]
+          }
+        }
+      ]
     },
     "Break": {
       "description": "Pagination controls. They apply to flowing content only: on a header or footer, on a node in a table cell, or on any node inside these, a `break` with a value other than the defaults is `INVALID_VALUE`. For fixed overlays, see `fixed`. A box laid out as a row, a grid, wrapping or reversed moves to the next page whole when it fits on one; taller than a page, it splits between its rows (children whose extents overlap), each child continuing from the row's top. Content that cannot split (an image, an absolutely positioned, rotated, transformed or fixed node, table rows tied by a row span) is cut across pages when it is taller than a page.",
@@ -2922,6 +2998,12 @@
         "data": {
           "$ref": "#/$defs/ImageBytes"
         },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "With a PDF as the image: which of its pages, from 1. A page the file does not have, or any but 1 of another image, is `INVALID_IMAGE`."
+        },
         "objectFit": {
           "$ref": "#/$defs/ObjectFit"
         },
@@ -2965,7 +3047,7 @@
     "ImageBytes": {
       "type": "string",
       "contentEncoding": "base64",
-      "description": "Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
+      "description": "Inline image bytes (JPEG, PNG, GIF, WebP, SVG or PDF; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted."
     },
     "ObjectFit": {
       "description": "How an image fills its box (CSS `object-fit`): stretched to it (`fill`), whole inside it (`contain`), covering it (`cover`) or at its natural size (`none`).",

@@ -38,6 +38,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   line and its note at the bottom of the page the mark is on, also from columns and tables;
   `<Page footnoteRule>` is the line above them. In documents, the `footnote` of a run. They are
   tagged as notes under PDF/UA.
+- **Pages of other PDFs:** `<PdfPages src from to>` puts the pages of a PDF file beside the `Page`s
+  of a document, with a `Header` and a `Footer` over them, and `<Image src={pdf} page={2}>` shows
+  one in the flow. They are copied as they are: text stays text and shapes stay vectors. In
+  documents, a page's `pdf` and an image's `page`.
 - **`box-decoration-clone`** (`boxDecorationBreak`): each part of a box split across pages has its
   own padding, border and corners.
 - **Breaks as in CSS:** `break-before-page`, `break-after-page` and `break-inside-avoid` of

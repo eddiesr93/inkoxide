@@ -13,7 +13,9 @@ import {
   Link,
   Note,
   Page,
+  PageNumber,
   PageRef,
+  PdfPages,
   Svg,
   Text,
   TextField,
@@ -67,5 +69,10 @@ const paint = (p: Painter, w: number, h: number) => {
         <Checkbox name="agree" checked value="agreed" mark="cross" class="h-3 w-3 border border-gray-400" />
       </View>
     </Page>
+    <PdfPages src="terms" :from="2" :to="3" alt="Terms">
+      <Footer
+        ><Text><PageNumber /></Text
+      ></Footer>
+    </PdfPages>
   </Document>
 </template>

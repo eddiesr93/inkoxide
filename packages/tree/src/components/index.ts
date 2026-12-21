@@ -25,6 +25,7 @@ import type { PdfALevel, PdfUaPart } from '../tree/output.ts';
 export const HOST = {
   Document: 'ink-document',
   Page: 'ink-page',
+  PdfPages: 'ink-pdf-pages',
   Header: 'ink-header',
   Footer: 'ink-footer',
   View: 'ink-view',
@@ -720,7 +721,7 @@ export type ImageSrc =
 
 export interface ImageProps extends Omit<Flow, 'children'> {
   /**
-   * Bytes (JPEG, PNG, GIF, WebP, SVG; a `Uint8Array`, `Buffer` or `ArrayBuffer`), a `Blob` (a
+   * Bytes (JPEG, PNG, GIF, WebP, SVG, or a PDF, of which it shows a page; a `Uint8Array`, `Buffer` or `ArrayBuffer`), a `Blob` (a
    * `File` from a file input, read when the render starts), a `data:` URL, the id of an image passed in the render options, a file path (`./logo.png`,
    * `/srv/img/logo.png`) or `file:` URL in a folder allowed by the render option `localImages`, an
    * `https:` URL or a request allowed by the render option `remoteImages`, or a function or
@@ -728,6 +729,11 @@ export interface ImageProps extends Omit<Flow, 'children'> {
    * image, path or not.
    */
   src: ImageSrc;
+  /**
+   * With a PDF as `src`: the page of it to show, from 1 (the default). It is drawn as it is, its
+   * text still text and its shapes still shapes.
+   */
+  page?: number;
   fit?: 'fill' | 'contain' | 'cover' | 'none';
   /**
    * The text the image copies and searches as: its alternative text, at most 1024 characters. In
@@ -736,6 +742,25 @@ export interface ImageProps extends Omit<Flow, 'children'> {
   alt?: string;
   /** `'artifact'`: decoration in tagged output, as `alt=""`. */
   role?: 'figure' | 'artifact';
+}
+
+/** `PdfPages` are the pages of a PDF file, in the document as they are. */
+export interface PdfPagesProps {
+  /** The PDF, in any form `<Image src>` takes. */
+  src: ImageSrc;
+  /** The first page to take, from 1; by default the first. */
+  from?: number;
+  /** The last page to take; by default the last of the file. */
+  to?: number;
+  /**
+   * What the pages say, for screen readers: the text of a PDF put in another is not tagged. PDF/UA
+   * requires it.
+   */
+  alt?: string;
+  /** Draws the boxes of the header and the footer. */
+  debug?: boolean;
+  /** A `Header` and a `Footer` drawn over each page. */
+  children?: unknown;
 }
 
 export interface ImageBackgroundProps extends Flow {
@@ -1296,6 +1321,7 @@ export const COMPONENTS: readonly string[] = [...Object.keys(HOST), ...Object.ke
 export interface PropsByComponent {
   Document: DocumentProps;
   Page: PageProps;
+  PdfPages: PdfPagesProps;
   Header: HeaderProps;
   Footer: FooterProps;
   View: ViewProps;

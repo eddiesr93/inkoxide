@@ -1,21 +1,77 @@
 //! The checks of images: their sources, ids, data and placement.
 
 use super::{Checker, MAX_ALT, MAX_NUMBER, MAX_PERCENT};
-use crate::error::ValidationCode as Code;
-use crate::images::{ImageCrateDecoder, ImageData};
-use crate::schema::{ImageSource, LengthPercent, ObjectPosition};
+use crate::error::{ValidationCode as Code, ValidationError};
+use crate::images::{ImageBody, ImageCrateDecoder, ImageData};
+use crate::schema::{ImageSource, LengthPercent, ObjectPosition, PageSpec, PdfPages};
 
 impl Checker<'_> {
     /// An image's source: an id of the images given (when they are), or
-    /// inline `data`.
-    pub(super) fn image_source(&mut self, source: &ImageSource) {
+    /// inline `data`; and the page of it, from 1, when it is a PDF.
+    pub(super) fn image_source(&mut self, source: &ImageSource, page: u32) {
+        if page == 0 {
+            self.err(Code::OutOfRange, Some("page"), "pages are numbered from 1");
+        }
         match source {
-            ImageSource::Ref(id) => self.image_ref("src", id),
+            ImageSource::Ref(id) => self.image_page("src", id, page),
             ImageSource::Inline(inline) => match inline.data() {
-                Ok(data) => self.image_data("data", data, None),
+                Ok(data) => self.image_data("data", &data.at_page(page), None),
                 Err(e) => self.err(Code::InvalidImage, Some("data"), e),
             },
         }
+    }
+
+    /// The pages of a PDF in place of `page`, which takes nothing else but
+    /// a header, a footer and `debug`.
+    pub(super) fn pdf_pages(&mut self, page: &PageSpec, pdf: &PdfPages) {
+        let m = page.margin;
+        let given = [
+            ("size", !page.size.is_missing()),
+            ("margin", [m.top, m.right, m.bottom, m.left] != [0.0; 4]),
+            ("backgroundColor", page.background_color.is_some()),
+            ("footnoteRule", page.footnote_rule.is_some()),
+            ("children", !page.children.is_empty()),
+        ];
+        for (field, _) in given.iter().filter(|g| g.1) {
+            self.err(
+                Code::InvalidValue,
+                Some(field),
+                format!(
+                    "`{field}` does not apply to the pages of a PDF: they are as the file has them"
+                ),
+            );
+        }
+        self.at("pdf", |c| {
+            c.alt(pdf.alt.as_deref());
+            if c.profile.ua() && pdf.alt.is_none() {
+                c.lacks(
+                    "alt",
+                    "PDF/UA requires alternative text on the pages of a PDF".into(),
+                );
+            }
+            let (first, last) = (pdf.from.unwrap_or(1), pdf.to.or(pdf.from).unwrap_or(1));
+            if first == 0 {
+                c.err(Code::OutOfRange, Some("from"), "pages are numbered from 1");
+            }
+            if pdf.to.is_some_and(|to| to < first) {
+                c.err(
+                    Code::OutOfRange,
+                    Some("to"),
+                    "the last page is before the first",
+                );
+                return;
+            }
+            c.image_source(&pdf.source, last.max(1));
+            let data = match &pdf.source {
+                ImageSource::Ref(id) => c.images.and_then(|i| i.get(id)).map(|d| ("src", d)),
+                ImageSource::Inline(inline) => inline.data().ok().map(|d| ("data", d)),
+            };
+            if let Some((field, _)) = data.filter(|(_, d)| !d.is_pdf()) {
+                c.err(Code::InvalidImage, Some(field), "the file is not a PDF");
+            }
+        });
+        self.debug(page.debug);
+        self.bands(page);
     }
 
     /// An image's alternative text, at `alt`: at most [`MAX_ALT`]
@@ -32,6 +88,11 @@ impl Checker<'_> {
 
     /// Image `id` at `field`: an id of an image given, when they are.
     pub(super) fn image_ref(&mut self, field: &str, id: &str) {
+        self.image_page(field, id, 1);
+    }
+
+    /// Page `page` of image `id` at `field`.
+    fn image_page(&mut self, field: &str, id: &str, page: u32) {
         if !self.id(Some(field), id) {
             return;
         }
@@ -44,7 +105,7 @@ impl Checker<'_> {
             );
             return;
         };
-        self.image_data(field, data, Some(id));
+        self.image_data(field, &data.at_page(page), Some(id));
     }
 
     /// An image's bytes must decode: its header first, which is cheap and
@@ -69,6 +130,17 @@ impl Checker<'_> {
                       declare one in `fonts`",
                 ),
             ),
+            Ok(img) if self.profile.is_pdf_a() && matches!(img.body, ImageBody::Pdf(_)) => {
+                if self.conflict.is_none() {
+                    let mut path = self.path.clone();
+                    super::push_key(&mut path, field);
+                    self.conflict = Some(ValidationError {
+                        code: Code::PdfaConflict,
+                        path,
+                        message: "PDF/A does not allow a page of another PDF, which may not be PDF/A itself".into(),
+                    });
+                }
+            }
             Ok(img) if !self.profile.transparency() && self.conflict.is_none() => {
                 let what = *self
                     .image_transparency

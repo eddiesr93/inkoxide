@@ -572,6 +572,18 @@ impl<'a> Checker<'a> {
     }
 
     fn page(&mut self, page: &PageSpec) {
+        if let Some(pdf) = &page.pdf {
+            self.pdf_pages(page, pdf);
+            return;
+        }
+        if page.size.is_missing() {
+            self.err(
+                Code::MissingField,
+                Some("size"),
+                "a page requires `size`, or `pdf` for the pages of a PDF",
+            );
+            return;
+        }
         let s = page.size;
         for (name, v) in [("width", s.width), ("height", s.height)] {
             if !(v > 0.0 && v <= MAX_PAGE_EDGE) {
@@ -629,6 +641,12 @@ impl<'a> Checker<'a> {
             });
         }
         self.debug(page.debug);
+        self.bands(page);
+        self.children(None, &page.children, Ctx::Page);
+    }
+
+    /// The header and the footer of `page`.
+    fn bands(&mut self, page: &PageSpec) {
         self.in_fixed = true;
         for (key, root) in [("header", &page.header), ("footer", &page.footer)] {
             if let Some(n) = root {
@@ -642,7 +660,6 @@ impl<'a> Checker<'a> {
             }
         }
         self.in_fixed = false;
-        self.children(None, &page.children, Ctx::Page);
     }
 
     fn children(&mut self, parent: Option<&Style>, children: &[Node], ctx: Ctx) {
@@ -1021,7 +1038,7 @@ impl<'a> Checker<'a> {
         if let Some(bg) = &node.background_image {
             self.at("backgroundImage", |c| {
                 c.object_position(&bg.object_position);
-                c.image_source(&bg.source);
+                c.image_source(&bg.source, 1);
             });
         }
 
@@ -1070,12 +1087,13 @@ impl<'a> Checker<'a> {
             }
             NodeKind::Image {
                 source,
+                page,
                 object_position,
                 alt,
                 ..
             } => {
                 self.object_position(object_position);
-                self.image_source(source);
+                self.image_source(source, *page);
                 self.alt(alt.as_deref());
             }
             NodeKind::Table(t) => self.table(t),

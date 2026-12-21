@@ -318,6 +318,18 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
     },
     required: [],
   } satisfies Spec<JsonProps<'Page'>>,
+  PdfPages: {
+    description:
+      'The pages of a PDF file, as they are, each a page of the document. Directly in the Document, beside Page elements. Holds only a Header and a Footer.',
+    props: {
+      src,
+      from: about(integer, 'The first page to take, from 1.'),
+      to: about(integer, 'The last page to take.'),
+      alt,
+      debug,
+    },
+    required: ['src'],
+  } satisfies Spec<JsonProps<'PdfPages'>>,
   Header: {
     description:
       'Repeats at the top of every page, in its margin, lined up with the content. Directly in a Page.',
@@ -355,7 +367,14 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
   } satisfies Spec<JsonProps<'Link'>>,
   Image: {
     description: 'An image. Give it a width or a height in its classes.',
-    props: { ...flow, src, fit, alt, role: imageRole },
+    props: {
+      ...flow,
+      src,
+      page: about(integer, 'With a PDF as src: the page to show, from 1.'),
+      fit,
+      alt,
+      role: imageRole,
+    },
     required: ['src'],
   } satisfies Spec<JsonProps<'Image'>>,
   ImageBackground: {

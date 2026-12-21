@@ -97,9 +97,11 @@ function allowed(parent: HostContext['parent'], child: HostType): boolean {
     case 'root':
       return child === HOST.Document;
     case HOST.Document:
-      return child === HOST.Page;
+      return child === HOST.Page || child === HOST.PdfPages;
     case HOST.Page:
       return FLOW.has(child) || child === HOST.Header || child === HOST.Footer;
+    case HOST.PdfPages:
+      return child === HOST.Header || child === HOST.Footer;
     case HOST.Text:
       return INLINE.has(child);
     case HOST.Footnote:
@@ -157,6 +159,8 @@ function textAdvice(parent: HostContext['parent']): string {
       return 'render a <Document> with a <Page>, and put it in the page';
     case HOST.Document:
       return 'put it in a <Page>';
+    case HOST.PdfPages:
+      return 'put it in its <Header> or <Footer>';
     case HOST.Table:
       return 'put it in a <Cell> of a <Row>';
     case HOST.Row:
@@ -221,7 +225,15 @@ function placementError(parent: HostContext['parent'], child: string): TemplateE
     return new TemplateError(`${name(child)} cannot be inside ${name(parent)}; only SVG primitives can.`);
   }
   if (child === HOST.Header || child === HOST.Footer) {
-    return new TemplateError(`${name(child)} must be a direct child of <Page>.`);
+    return new TemplateError(`${name(child)} must be a direct child of <Page> or <PdfPages>.`);
+  }
+  if (parent === HOST.PdfPages) {
+    return new TemplateError(
+      `${name(child)} cannot be inside <PdfPages>, which contains only a <Header> and a <Footer>.`,
+    );
+  }
+  if (child === HOST.PdfPages) {
+    return new TemplateError('<PdfPages> goes directly inside <Document>, beside the <Page>s.');
   }
   if (parent === 'root') return new TemplateError('A template must render one <Document> at the top.');
   return new TemplateError(`${name(child)} cannot be inside ${name(parent)}.`);

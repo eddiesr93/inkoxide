@@ -30,6 +30,7 @@ export {
   PageBreak,
   PageNumber,
   PageRef,
+  PdfPages,
   Path,
   Polygon,
   Polyline,
