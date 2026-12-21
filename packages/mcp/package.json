@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@inkoxide/json": "workspace:*",
+    "@inkoxide/preview": "workspace:*",
     "@inkoxide/tailwind": "workspace:*",
     "@modelcontextprotocol/server": "2.6.0"
   },

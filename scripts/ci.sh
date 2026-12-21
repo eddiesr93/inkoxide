@@ -53,6 +53,7 @@ elif ! command -v pnpm >/dev/null; then
   echo "pnpm not installed; skipped"
 else
   scripts/build-wasm.sh >/dev/null
+  scripts/build-preview.sh >/dev/null
   node scripts/wasm-size.mjs
   log=$(mktemp)
   if (cd packages/wasm && INKOXIDE_BINDING=wasm node --test --test-reporter=tap ../inkoxide/test/*.test.js) >"$log" 2>&1; then

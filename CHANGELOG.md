@@ -19,7 +19,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   PDFs, for any provider's SDK.
 - **`@inkoxide/mcp`**: an MCP server for Claude, Cursor and other assistants
   (`npx -y @inkoxide/mcp`), with the tools `pdf_guide` and `render_pdf`. PDFs are rendered on the
-  computer and written to a folder; nothing the assistant writes runs as code.
+  computer and written to a folder, and the assistant gets images of its pages; nothing it writes
+  runs as code.
+- **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`), in Node and in
+  browsers, from one WebAssembly module with no native dependency.
 - **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
   only the first problem but all of them, with the component and the path of each.
 - **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,

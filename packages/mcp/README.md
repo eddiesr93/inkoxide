@@ -6,7 +6,7 @@ invoice, a report, a letter or a form, and it writes the PDF on your computer, w
 anywhere.
 
 The assistant describes the document as data, with Tailwind classes. No code it writes runs. When a
-document is wrong, the server answers with every problem at once, so it is fixed in one round.
+document is wrong, the server answers with every problem at once, so it is fixed in one round. It also shows the assistant the pages it made.
 
 Requires Node.js 24 or later.
 
@@ -43,7 +43,7 @@ VS Code, in `.vscode/mcp.json`:
 | Tool | What it does |
 |---|---|
 | `pdf_guide` | Gives the assistant the format of documents: the elements, their props, an example |
-| `render_pdf` | Writes the PDF of a document and gives its path and page count, or everything to fix |
+| `render_pdf` | Writes the PDF of a document and gives its path, its page count and images of its pages, or everything to fix |
 
 ## Options
 

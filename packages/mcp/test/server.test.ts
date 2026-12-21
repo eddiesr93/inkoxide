@@ -56,10 +56,24 @@ describe('the MCP server', () => {
     expect(first.content).toMatchObject([
       { type: 'text', text: JSON.stringify({ ok: true, file, pages: 1, warnings: [] }) },
       { type: 'resource_link', uri: pathToFileURL(file).href, name: 'hello.pdf' },
+      { type: 'image', mimeType: 'image/png' },
     ]);
     await call({ name: 'hello', document });
     expect((await readdir(folder)).sort()).toEqual(['hello-2.pdf', 'hello.pdf']);
     expect((await readFile(file)).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('shows the pages asked for, of those there are', async () => {
+    const page = document.children;
+    const long = { type: 'Document', children: [page, page, page] };
+    const shown = async (view?: number[]) => {
+      const { content } = await call({ name: 'a', document: long, ...(view && { view }) });
+      return (content as { type: string }[]).filter((c) => c.type === 'image').length;
+    };
+    expect(await shown()).toBe(2);
+    expect(await shown([3])).toBe(1);
+    expect(await shown([2, 9])).toBe(1);
+    expect(await shown([])).toBe(0);
   });
 
   it('answers a wrong document with every problem', async () => {

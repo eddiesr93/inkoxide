@@ -34,6 +34,8 @@
     "packages/json/test",
     "packages/mcp/src",
     "packages/mcp/test",
+    "packages/preview/src",
+    "packages/preview/test",
     "packages/react/test",
     "packages/render/src",
     "packages/render/test",

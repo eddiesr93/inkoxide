@@ -2,7 +2,8 @@
 # and publishes every npm package: the platform binaries, `inkoxide`,
 # `@inkoxide/schema` and `@inkoxide/wasm`, then `@inkoxide/style`,
 # `@inkoxide/tailwind`, `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`,
-# `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/json` and `@inkoxide/mcp`. Versions
+# `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/json`,
+# `@inkoxide/preview` and `@inkoxide/mcp`. Versions
 # already on the registry are skipped. npm trusts this workflow (trusted
 # publishing), so no token is stored and every package gets provenance.
 # Then it publishes the crates `inkoxide` and `inkoxide-cli` to crates.io,
@@ -217,6 +218,8 @@ jobs:
             flags: ''
           - module: inkoxide-threads.wasm
             flags: --threads
+          - module: inkoxide-preview.wasm
+            flags: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -237,10 +240,15 @@ jobs:
           MODULE: ${{ matrix.module }}
           FLAGS: ${{ matrix.flags }}
         run: |
-          scripts/build-wasm.sh $FLAGS
-          node scripts/wasm-size.mjs "$MODULE"
           mkdir -p out
-          cp "packages/wasm/$MODULE" out/
+          if [[ "$MODULE" == inkoxide-preview.wasm ]]; then
+            scripts/build-preview.sh
+            cp "packages/preview/src/$MODULE" out/
+          else
+            scripts/build-wasm.sh $FLAGS
+            node scripts/wasm-size.mjs "$MODULE"
+            cp "packages/wasm/$MODULE" out/
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bindings-${{ matrix.module }}
@@ -301,6 +309,7 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          cp bindings/inkoxide-preview.wasm packages/preview/src/
           flags=()
           [[ "$DRY_RUN" == "true" ]] && flags+=(--dry-run)
           scripts/release/publish.sh ${flags[@]+"${flags[@]}"}

@@ -1,0 +1,18 @@
+[package]
+name = "inkoxide-preview"
+description = "PDF pages as PNG images, as a WebAssembly module; published to npm as `@inkoxide/preview`."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+hayro.workspace = true

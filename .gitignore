@@ -39,3 +39,4 @@ dist-cdn/
 
 # Local tool settings
 /.claude/
+packages/preview/src/inkoxide-preview.wasm

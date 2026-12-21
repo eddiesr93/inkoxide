@@ -1,0 +1,28 @@
+{
+  "name": "@inkoxide/preview",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "PDF pages as PNG images, in Node and in browsers: one WebAssembly module, no native dependency.",
+  "keywords": [
+    "pdf",
+    "pdf-to-image",
+    "pdf-to-png",
+    "thumbnail",
+    "preview",
+    "wasm",
+    "webassembly",
+    "rust"
+  ],
+  "homepage": "https://inkoxide.dev",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@inkoxide/json": "workspace:*",
+    "@inkoxide/tailwind": "workspace:*",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0"
+  }
+}

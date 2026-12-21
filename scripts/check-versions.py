@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the lockstep versions (CHANGELOG.md): inkoxide, @inkoxide/wasm,
 @inkoxide/render, @inkoxide/tree, @inkoxide/react, @inkoxide/vue,
-@inkoxide/svelte, @inkoxide/angular, @inkoxide/json, @inkoxide/mcp, @inkoxide/tailwind and @inkoxide/style
+@inkoxide/svelte, @inkoxide/angular, @inkoxide/json, @inkoxide/preview, @inkoxide/mcp, @inkoxide/tailwind and @inkoxide/style
 share one version,
 and so do the Rust crates (the workspace version and its exact pin of the
 inkoxide crate), which the inkoxide package ships. @inkoxide/schema has
@@ -16,7 +16,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LOCKSTEP = ["inkoxide", "wasm", "render", "tree", "react", "vue", "svelte", "angular", "json", "mcp", "tailwind", "style"]
+LOCKSTEP = ["inkoxide", "wasm", "render", "tree", "react", "vue", "svelte", "angular", "json", "preview", "mcp", "tailwind", "style"]
 
 
 def main() -> int:

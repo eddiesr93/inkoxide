@@ -1,6 +1,6 @@
 /**
  * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json,
- * mcp) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
+ * preview, mcp) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
  * `exports` keep pointing at src/ and its workspace: links stay. Only the staged copies point at
  * dist/ and carry registry versions.
  * `inkoxide` and `@inkoxide/schema` are released by scripts/npm-release.mjs.
@@ -31,6 +31,7 @@ const fail = failer('stage');
  * - `assets`: the fonts and hyphenation patterns of @inkoxide/render;
  * - `svelte`: the package ships Svelte components (`.svelte` files and their `.svelte.d.ts`,
  *   copied as they are, with their imports of `.ts` files pointed at the emitted `.js`);
+ * - `built`: files of `src` that a build writes, not in the repository, which must be there;
  * - `extras`: files and directories of packages/<name> published next to `dist`, which its
  *   README links through jsDelivr.
  *
@@ -46,6 +47,7 @@ const PACKAGES = [
   { name: 'svelte', svelte: true, extras: ['GUIDE.md'] },
   { name: 'angular', extras: ['GUIDE.md'] },
   { name: 'json' },
+  { name: 'preview', extras: ['NOTICE.md'], built: ['inkoxide-preview.wasm'] },
   { name: 'mcp' },
 ];
 
@@ -302,7 +304,7 @@ function readme({ name, extras = [] }, pkg) {
 const PUBLISHABLE = ['media', 'GUIDE.md'];
 
 async function stage(entry) {
-  const { name, assets, extras = [], svelte = false } = entry;
+  const { name, assets, extras = [], svelte = false, built = [] } = entry;
   const pkgDir = join(ROOT, 'packages', name);
   const pkg = readJson(join(pkgDir, 'package.json'));
   readmePath(name);
@@ -310,6 +312,10 @@ async function stage(entry) {
     if (existsSync(join(pkgDir, f)) && !extras.includes(f)) {
       fail(`packages/${name}/${f} exists but is not published: add it to the package's extras in PACKAGES.`);
     }
+  }
+  for (const f of built) {
+    if (!existsSync(join(pkgDir, 'src', f)))
+      fail(`packages/${name}/src/${f} is not built: run scripts/build-${name}.sh.`);
   }
   const dist = build(name, svelte);
   const stageDir = join(OUT, name);
