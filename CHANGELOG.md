@@ -25,6 +25,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`npx @inkoxide/dev pdf`). Saving a file changes the pages; an error names its component and line.
 - **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`) and their sizes
   (`pageSizes`), in Node and in browsers, from one WebAssembly module with no native dependency.
+- **`@inkoxide/sign`**: digital signatures (PAdES B-B, and B-T with a timestamp server), with a PEM
+  key, a `CryptoKey` or a function for a key that stays in a key service. It runs in Node, browsers
+  and edge runtimes, with no dependencies. The render option `signature` leaves the place it signs, in a
+  `<SignatureField>` or in a field no page shows, also in encrypted, PDF/A and PDF/UA files.
 - **Gradients:** `backgroundImage: 'linear-gradient(…)'` and `'radial-gradient(…)'`, and Tailwind's
   `bg-linear-*`, `bg-radial`, `from-*`, `via-*` and `to-*`; `backgroundGradient` in documents. They
   stay vectors in the PDF.

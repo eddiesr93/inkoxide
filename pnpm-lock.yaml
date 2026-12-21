@@ -477,6 +477,18 @@ importers:
 
   packages/schema: {}
 
+  packages/sign:
+    devDependencies:
+      '@inkoxide/json':
+        specifier: workspace:*
+        version: link:../json
+      '@inkoxide/render':
+        specifier: workspace:*
+        version: link:../render
+      '@inkoxide/tailwind':
+        specifier: workspace:*
+        version: link:../tailwind
+
   packages/style:
     dependencies:
       culori:

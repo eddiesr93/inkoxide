@@ -88,6 +88,7 @@ What differs from the web:
 | A file | `renderToFile(doc, 'out.pdf')` |
 | An HTTP response | `renderToBuffer(doc)`, with `Content-Type: application/pdf` |
 | With the page count and warnings | `renderToResult(doc)` |
+| Digitally signed | `renderToBuffer(doc, { signature: {} })`, then `signPdf(pdf, { certificate, privateKey })` of `@inkoxide/sign` |
 | A page of an app | `usePdf`, `PdfViewer`, `PdfDownloadLink` from the package's `/browser` entry |
 
 ## Check it

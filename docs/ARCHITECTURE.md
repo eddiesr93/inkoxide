@@ -27,6 +27,7 @@ tree. This page describes how the pieces fit together, for contributors.
 | `packages/json` | The JSON front end, `@inkoxide/json`: `elements.ts` is the table of what each element takes, which the checks (`check.ts`, every problem at once), the JSON Schema and the reference for models are made from; `./tools` has the tools for models. |
 | `packages/mcp` | The MCP server, `@inkoxide/mcp`: the tools of `@inkoxide/json/tools` over stdio, writing PDFs to a folder. `server.json` describes it to the MCP Registry. |
 | `packages/preview` | PDF pages as PNG images, `@inkoxide/preview`: the module of `crates/preview`, which draws them with the hayro crate. `scripts/build-preview.sh` builds it. |
+| `packages/sign` | Digital signatures, `@inkoxide/sign`: fills the place the option `signature` leaves in a PDF with a CMS signature made with WebCrypto, and asks a server for its timestamp. |
 | `packages/dev` | The live preview of templates, `@inkoxide/dev`: compiles them with Vite in the project's folder and shows the pages through `@inkoxide/preview`. |
 | `packages/conformance` | Not published: the examples and a document of features written with each front end, which must build the document and the PDF React builds; the names each exports and its components; a server build of the Vue and Svelte templates. |
 | `examples` | Example documents in React; they produce the screenshots in the READMEs. `examples/browser` renders them in a browser with `@inkoxide/react/browser`, and `examples/frameworks` the invoice with the Vue, Svelte and Angular front ends. |
@@ -48,7 +49,7 @@ The npm packages depend on each other like this:
 - `@inkoxide/json` depends on the same packages, with no framework.
 - `@inkoxide/mcp` depends on `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/tailwind` and the MCP SDK.
 - `@inkoxide/dev` depends on `@inkoxide/preview` and Vite; the front ends come from the project.
-- `@inkoxide/preview` depends on no other package.
+- `@inkoxide/preview` and `@inkoxide/sign` depend on no other package.
 - `@inkoxide/tailwind` depends on `@inkoxide/style`. `@inkoxide/tree` loads it only when it is
   installed (an optional peer dependency), for classes.
 - `@inkoxide/wasm` is an optional peer dependency of `@inkoxide/render` and the front ends, for
@@ -128,7 +129,7 @@ pub fn clear_caches();
 
 Besides these, the crate exports only their inputs and outputs (`RenderOptions`,
 `PdfALevel` and its `ParsePdfALevelError`, `PdfUaPart` and its `ParsePdfUaPartError`,
-`Encryption`, `Permissions`, `Printing`, `InputFormat`, `FontStore`, `ImageStore`, `AttachmentStore`, `HyphenationStore`,
+`Encryption`, `Permissions`, `Printing`, `Signature`, `InputFormat`, `FontStore`, `ImageStore`, `AttachmentStore`, `HyphenationStore`,
 `InkoxideError` and its `NotLoaded`, `ValidationError`, `ValidationCode`),
 `builtin_hyphenation_file`, and the constants `ENGINE_VERSION` and
 `SCHEMA_VERSION`. `JSON_ONLY`, the message the bindings share for

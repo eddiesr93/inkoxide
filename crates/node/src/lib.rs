@@ -82,6 +82,8 @@ pub struct RenderOptions {
     pub attachments: Option<HashMap<String, Uint8Array>>,
     /// Encrypt the PDF (default: not encrypted).
     pub encryption: Option<EncryptionOptions>,
+    /// Leave a place for a digital signature (default: none).
+    pub signature: Option<SignatureOptions>,
     /// Write tagged PDF (default `false`).
     pub tagged: Option<bool>,
     /// Write PDF/UA (default `false`): `true` or a part, `"1"` or `"2"`;
@@ -102,6 +104,18 @@ pub struct EncryptionOptions {
     /// Random bytes mixed into the keys; the JS wrapper turns `true` into
     /// 32 of them.
     pub entropy: Option<Uint8Array>,
+}
+
+/// `options.signature`: mirrors Rust `Signature`.
+#[napi(object)]
+pub struct SignatureOptions {
+    pub field: Option<String>,
+    pub name: Option<String>,
+    pub reason: Option<String>,
+    pub location: Option<String>,
+    pub contact: Option<String>,
+    pub date: Option<String>,
+    pub reserve: Option<f64>,
 }
 
 /// `options.encryption.permissions`: mirrors Rust `Permissions`; a field
@@ -182,6 +196,15 @@ fn engine_options(
                 owner_password: e.owner_password,
                 permissions: e.permissions.map(Into::into),
                 entropy: e.entropy.map(|b| b.to_vec()),
+            }),
+            signature: o.signature.map(|s| inkoxide_binding::SignatureOptions {
+                field: s.field,
+                name: s.name,
+                reason: s.reason,
+                location: s.location,
+                contact: s.contact,
+                date: s.date,
+                reserve: s.reserve,
             }),
             tagged: o.tagged,
             pdf_ua: o.pdf_ua.map(|p| match p {

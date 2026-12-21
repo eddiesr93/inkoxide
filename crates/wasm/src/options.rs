@@ -8,7 +8,9 @@
 //! `deferredFonts`, the font ids of `RenderOptions::deferred_fonts`, is
 //! this binding's own: the wrapper sends the ids of its `deferredFonts`.
 
-use inkoxide_binding::{EncryptionOptions, Failure, Options, PdfA, PdfUa, PermissionOptions};
+use inkoxide_binding::{
+    EncryptionOptions, Failure, Options, PdfA, PdfUa, PermissionOptions, SignatureOptions,
+};
 use serde_json::{Map, Value};
 
 type Object = Map<String, Value>;
@@ -49,6 +51,9 @@ pub(crate) fn parse(json: &[u8]) -> Result<Parsed, Failure> {
         },
         encryption: object(&o, at, "encryption")?
             .map(|e| encryption(e, "options.encryption"))
+            .transpose()?,
+        signature: object(&o, at, "signature")?
+            .map(|s| signature(s, "options.signature"))
             .transpose()?,
         tagged: boolean(&o, at, "tagged")?,
         pdf_ua: match o.get("pdfUA") {
@@ -100,6 +105,18 @@ fn encryption(o: &Object, at: &str) -> Result<EncryptionOptions, Failure> {
         owner_password: string(o, at, "ownerPassword")?,
         permissions,
         entropy: bytes(o, at, "entropy")?,
+    })
+}
+
+fn signature(o: &Object, at: &str) -> Result<SignatureOptions, Failure> {
+    Ok(SignatureOptions {
+        field: string(o, at, "field")?,
+        name: string(o, at, "name")?,
+        reason: string(o, at, "reason")?,
+        location: string(o, at, "location")?,
+        contact: string(o, at, "contact")?,
+        date: string(o, at, "date")?,
+        reserve: number(o, at, "reserve")?,
     })
 }
 

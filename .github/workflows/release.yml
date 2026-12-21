@@ -3,7 +3,7 @@
 # `@inkoxide/schema` and `@inkoxide/wasm`, then `@inkoxide/style`,
 # `@inkoxide/tailwind`, `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`,
 # `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/json`,
-# `@inkoxide/preview`, `@inkoxide/mcp` and `@inkoxide/dev`. Versions
+# `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp` and `@inkoxide/dev`. Versions
 # already on the registry are skipped. npm trusts this workflow (trusted
 # publishing), so no token is stored and every package gets provenance.
 # Then it publishes the crates `inkoxide` and `inkoxide-cli` to crates.io,

@@ -45,6 +45,12 @@ export interface RenderOpts {
    */
   encryption?: EncryptionOptions;
   /**
+   * Leave a place for a digital signature, which `signPdf` of `@inkoxide/sign` fills in. Until
+   * then viewers show a signature that is not valid. A bad value fails the render with
+   * `ENGINE_REJECTED` at its path.
+   */
+  signature?: SignaturePlace;
+  /**
    * Extra image bytes by id, for `<Image src="id">`. An id wins over a file path or URL with the
    * same text.
    */
@@ -71,6 +77,30 @@ export interface RenderOpts {
    * `Infinity` for no limit). A number from 0; a fraction is rounded up to a whole ms.
    */
   imageTimeoutMs?: number;
+}
+
+/** What a signature says about itself, and where it goes. */
+export interface SignaturePlace {
+  /**
+   * The name of the `<SignatureField>` to sign: by default the first of the document, or without
+   * one a field of its own that no page shows.
+   */
+  field?: string;
+  /** Who signs. Viewers show the name in the certificate. */
+  name?: string;
+  /** Why: `'Approved'`. */
+  reason?: string;
+  /** Where. */
+  location?: string;
+  /** How to reach the signer. */
+  contact?: string;
+  /** When: a `Date` or an RFC 3339 string, by default now. */
+  date?: Date | string;
+  /**
+   * Bytes the signature may take, from 1024 to 1 048 576; 16 384 by default, enough for a chain of
+   * certificates and a timestamp.
+   */
+  reserve?: number;
 }
 
 /**

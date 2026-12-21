@@ -117,6 +117,11 @@ fn options_are_checked_at_their_path() {
         (r#"{"pdfUA":"3"}"#, "options.pdfUA"),
         (r#"{"format":"yaml"}"#, "options.format"),
         (r#"{"encryption":null}"#, "options.encryption"),
+        (r#"{"signature":{"field":1}}"#, "options.signature.field"),
+        (
+            r#"{"signature":{"reserve":8}}"#,
+            "options.signature.reserve",
+        ),
         (
             r#"{"encryption":{"userPassword":"u","permissions":{"copying":"yes"}}}"#,
             "options.encryption.permissions.copying",

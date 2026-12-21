@@ -14,6 +14,7 @@ mod notes;
 mod objstm;
 mod out;
 mod pdfa;
+mod signature;
 mod svg;
 mod tag;
 mod type3;
@@ -131,6 +132,8 @@ pub(crate) struct PdfWriterSink {
     pub profile: Profile,
     /// Encrypt the file with these passwords and permissions.
     pub encryption: Option<crypt::Params>,
+    /// Leave a place for a signature.
+    pub signature: Option<crate::signature::Params>,
     /// Prepare font programs on the current rayon pool; otherwise on the
     /// calling thread.
     pub parallel: bool,
@@ -233,6 +236,9 @@ pub(super) struct Writer {
     packed: Option<objstm::Packed>,
     /// The pages of other PDF files.
     embedded: embed::Embedded,
+    /// Where the signature dictionary is, when the file has a place for a
+    /// signature.
+    signature: Option<usize>,
 }
 
 impl Writer {
@@ -243,6 +249,7 @@ impl Writer {
             out,
             packed: None,
             embedded: embed::Embedded::default(),
+            signature: None,
         }
     }
 
@@ -305,7 +312,9 @@ impl PdfWriterSink {
     pub fn write(&mut self, doc: &DocumentOut<'_>) -> Result<Vec<u8>, InkoxideError> {
         let fonts = self.font_programs(doc)?;
         let Some(params) = &self.encryption else {
-            return self.emit(doc, &fonts, Out::plain())?.finish();
+            let w = self.emit(doc, &fonts, Out::plain())?;
+            let signature = w.signature;
+            return with_signature(w.finish()?, signature);
         };
         let plain = self.emit(doc, &fonts, Out::plain())?.finish()?;
         let (crypt, dict) =
@@ -315,8 +324,10 @@ impl PdfWriterSink {
         let r = w.alloc.next();
         dict.write(&mut w.pdf, r);
         w.pdf.set_file_id((dict.id.to_vec(), dict.id.to_vec()));
-        crypt::splice_encrypt(w.finish()?, r)
-            .ok_or_else(|| InkoxideError::Pdf("the file has no trailer to encrypt".into()))
+        let signature = w.signature;
+        let pdf = crypt::splice_encrypt(w.finish()?, r)
+            .ok_or_else(|| InkoxideError::Pdf("the file has no trailer to encrypt".into()))?;
+        with_signature(pdf, signature)
     }
 
     /// Every font that is actually painted, with the glyphs used across
@@ -370,6 +381,15 @@ impl PdfWriterSink {
             vertical,
         })
     }
+}
+
+/// The whole file `pdf`, the place of its signature, if any, made ready.
+fn with_signature(mut pdf: Vec<u8>, at: Option<usize>) -> Result<Vec<u8>, InkoxideError> {
+    if let Some(at) = at {
+        signature::reserve(&mut pdf, at)
+            .ok_or_else(|| InkoxideError::Pdf("the file has no place for its signature".into()))?;
+    }
+    Ok(pdf)
 }
 
 /// What the text of each SVG painted in `doc`, as itself or with its parts

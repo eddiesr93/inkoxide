@@ -11,7 +11,8 @@ use pdf_writer::{Content, Finish, Name, Pdf, Rect as PdfRect, Ref, Str};
 use super::pdfa::limits::NAME as MAX_NAME;
 use super::tag::{struct_parent, AnnotKind, AnnotTags};
 use super::{
-    font_name, round_pt, set_fill, show_text, EncodedPage, Out, Profile, RefAlloc, Writer,
+    font_name, round_pt, set_fill, show_text, signature, EncodedPage, Out, Profile, RefAlloc,
+    Writer,
 };
 use crate::fonts::{FontKey, FontSet};
 use crate::forms::{format, FieldOp};
@@ -108,9 +109,20 @@ pub(super) fn write_fields(
             w.push((i, f));
         }
     }
-    if order.is_empty() {
+    if order.is_empty() && ctx.signature.is_none() {
         return Ok(None);
     }
+    let is_signature = |name: &str| widgets_of[name][0].1.field.kind == FieldKind::Signature;
+    let signed: Option<&str> = match ctx.signature.map(|p| p.field.as_deref()) {
+        None => None,
+        Some(None) => order.iter().copied().find(|n| is_signature(n)),
+        Some(Some(name)) => {
+            let field = order.iter().copied().find(|n| *n == name);
+            let field = field.filter(|n| is_signature(n));
+            Some(field.ok_or_else(|| signature::no_field(name))?)
+        }
+    };
+    let signature = ctx.signature.map(|p| (alloc.next(), p));
     let mut form = Form {
         fields: Vec::new(),
         fonts: Vec::new(),
@@ -118,6 +130,7 @@ pub(super) fn write_fields(
     let mut tree = Groups::default();
     for full in order {
         let widgets = &widgets_of[full];
+        let value = signature.filter(|_| signed == Some(full)).map(|(r, _)| r);
         let states = on_states(widgets, out.is_encrypted());
         let first = widgets[0].1;
         let tu = field_label(widgets);
@@ -140,6 +153,7 @@ pub(super) fn write_fields(
                 f.parent(p);
             }
             field_entries(&mut f, out, name, widgets, &states, ctx.profile.scripts());
+            sign(&mut f, value);
             let mut annot = f.into_annotation();
             ctx.widget(&mut annot, widgets[0], &aps, states.on[0]);
             widget_contents(&mut annot, out, first, tu, ctx.profile);
@@ -167,6 +181,7 @@ pub(super) fn write_fields(
             f.parent(p);
         }
         field_entries(&mut f, out, name, widgets, &states, ctx.profile.scripts());
+        sign(&mut f, value);
         f.children(kids);
         f.finish();
     }
@@ -179,7 +194,43 @@ pub(super) fn write_fields(
         }
         f.children(g.kids.iter().copied());
     }
+    if let Some((value, params)) = signature {
+        if signed.is_none() {
+            let mut name = "Signature".to_string();
+            while widgets_of
+                .keys()
+                .any(|n| n.split('.').next() == Some(&name))
+            {
+                name.push('_');
+            }
+            let (field_ref, nothing) = (alloc.next(), alloc.next());
+            out.form_xobject(pdf, nothing, b"", |x| {
+                x.bbox(PdfRect::new(0.0, 0.0, 0.0, 0.0));
+            });
+            let mut f = pdf.form_field(field_ref);
+            f.pair(Name(b"T"), Str(&out.text(&name)));
+            f.field_type(FieldType::Signature);
+            sign(&mut f, Some(value));
+            let mut annot = f.into_annotation();
+            annot
+                .rect(PdfRect::new(0.0, 0.0, 0.0, 0.0))
+                .page(ctx.page_refs[0])
+                .flags(AnnotationFlags::PRINT | AnnotationFlags::LOCKED);
+            annot.appearance().normal().stream(nothing);
+            annot.finish();
+            form.fields.push(field_ref);
+            annots[0].push(field_ref);
+        }
+        signature::write(w, value, params);
+    }
     Ok(Some(form))
+}
+
+/// Makes the signature dictionary `value` that of field `f`.
+fn sign(f: &mut FieldWriter<'_>, value: Option<Ref>) {
+    if let Some(r) = value {
+        f.pair(Name(b"V"), r);
+    }
 }
 
 /// The on-state names of a field's widgets, in order, and which are on.
@@ -444,6 +495,8 @@ pub(super) struct Ctx<'r, 'f, 'a> {
     /// Under PDF/A and PDF/UA, `.notdef` glyphs are left out of appearance
     /// streams, as page content does; under PDF/A fields carry no scripts.
     pub profile: Profile,
+    /// The place for a signature to leave.
+    pub signature: Option<&'r crate::signature::Params>,
 }
 
 /// Appearance streams of one widget: `(state, stream)`; the state is

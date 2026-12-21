@@ -290,6 +290,10 @@ export async function renderPdf(
   if (flattenAlpha !== undefined) options.flattenAlpha = flattenAlpha;
   const encryption = opts.encryption ?? output.encryption;
   if (encryption !== undefined) options.encryption = encryption;
+  if (opts.signature != null) {
+    const { date = new Date(), ...signature } = opts.signature;
+    options.signature = { ...signature, date: typeof date === 'string' ? date : date.toISOString() };
+  }
   const signal = renderSignal(opts);
   signal?.throwIfAborted();
   try {

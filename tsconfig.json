@@ -36,6 +36,8 @@
     "packages/mcp/test",
     "packages/preview/src",
     "packages/preview/test",
+    "packages/sign/src",
+    "packages/sign/test",
     "packages/dev/src",
     "packages/dev/test",
     "packages/react/test",

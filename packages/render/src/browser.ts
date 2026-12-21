@@ -27,5 +27,6 @@ export {
   type RenderErrorCode,
   type RenderOpts,
   type RenderResult,
+  type SignaturePlace,
   type Timings,
 } from './types.ts';

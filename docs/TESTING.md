@@ -82,6 +82,10 @@ only on demand, from the Actions tab, with the ID of that release run.
   permission flags qpdf reports, wrong passwords, a file with an owner
   password only, canary strings that must not appear in plain text, and
   errors that name the option but never the password.
+- `crates/core/tests/signature.rs`: the place for a signature covers the
+  whole file but itself, encrypted or not, in the field asked for; signed
+  with `openssl`, the file is valid for `pdfsig` and passes veraPDF at
+  PDF/A-1b, 2b, 3a and PDF/UA-1 and 2.
 - `crates/core/tests/attachments.rs`: files a PDF carries come out as
   they went in, through `pdfdetach` and qpdf (`--list-attachments`,
   `--show-attachment`), encrypted or not, with their `/ModDate` (the

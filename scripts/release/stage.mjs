@@ -1,6 +1,6 @@
 /**
  * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json,
- * preview, mcp, dev) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
+ * preview, sign, mcp, dev) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
  * `exports` keep pointing at src/ and its workspace: links stay. Only the staged copies point at
  * dist/ and carry registry versions.
  * `inkoxide` and `@inkoxide/schema` are released by scripts/npm-release.mjs.
@@ -48,6 +48,7 @@ const PACKAGES = [
   { name: 'angular', extras: ['GUIDE.md'] },
   { name: 'json' },
   { name: 'preview', extras: ['NOTICE.md'], built: ['inkoxide-preview.wasm'] },
+  { name: 'sign' },
   { name: 'mcp' },
   { name: 'dev' },
 ];

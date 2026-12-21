@@ -956,6 +956,26 @@ reader without it may do:
   random bytes into the keys so that each render differs: `true` draws 32 for each render, or
   pass 16 to 256 bytes of your own.
 
+### Signing
+
+[`@inkoxide/sign`](../sign/README.md) signs a PDF with a certificate (PAdES): a viewer then shows
+who signed it, and any change made after. Render with the option `signature`, which leaves a place for it:
+
+```tsx
+import { signPdf } from '@inkoxide/sign';
+
+const pdf = await renderToBuffer(<Contract />, { signature: { field: 'seller', reason: 'Approved' } });
+const signed = await signPdf(pdf, { certificate, privateKey });
+```
+
+`signature` takes the `field` to sign (the name of a `SignatureField`; by default the first, or
+without one a field that no page shows), the `name`, `reason`, `location` and `contact` to write, a
+`date` (by default now, so two renders differ) and `reserve`, the bytes the signature may take
+(16,384). The signature draws nothing: put what should be seen on the page.
+
+The key can stay in a key service, and a timestamp server can attest the time: see the
+[README of the package](../sign/README.md).
+
 ## Text: hyphenation and direction
 
 ```tsx
@@ -1318,7 +1338,7 @@ A `Checkbox` exports `Yes` when it is checked; `value` is what it exports instea
 mark. The mark takes the text colour (`text-red-600`), the box its border and background.
 
 A `SignatureField` is an empty signature field (`/FT /Sig`) that the reader signs in a PDF
-viewer, with a drawn or a digital signature; the document itself is not signed. Its box is
+viewer, with a drawn or a digital signature, or that you sign ([Signing](#signing)). Its box is
 where the signature appears, by default the available width up to 150 points and three lines
 high. It takes no `value`; give it a `label` and style its box, a bottom border making the
 signature line:
@@ -1581,6 +1601,7 @@ All four take the same options:
 | `flattenAlpha` | `false` | At PDF/A-1b, draw images with partial alpha on white instead of failing (see [PDF/A](#pdfa)). Wins over `<Document flattenAlpha>`. |
 | `attachments` | none | The bytes of the files a document written as JSON names in `src`, by id (see [Attachments](#attachments)). `<Document attachments>` carries its files itself. |
 | `encryption` | none | `{ userPassword, ownerPassword, permissions, entropy }`: encrypt the PDF (see [Passwords and permissions](#passwords-and-permissions)). Replaces the `<Document>` props of the same names. |
+| `signature` | none | `{ field, name, reason, location, contact, date, reserve }`: leave a place for a digital signature (see [Signing](#signing)). |
 | `compress` | `true` | Compress the page content |
 | `subsetFonts` | `true` | Embed only the glyphs the document uses |
 | `creationDate` | none | RFC 3339 timestamp written to the PDF. Without it, the same input gives byte-identical output. |

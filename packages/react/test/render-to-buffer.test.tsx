@@ -593,6 +593,9 @@ describe('renderToBuffer', () => {
         { encryption: { userPassword: 'u', ownerPassword: 'o', permissions: { copying: 'yes' } } },
         'options.encryption.permissions.copying',
       ],
+      [{ signature: true }, 'options.signature'],
+      [{ signature: { field: 1 } }, 'options.signature.field'],
+      [{ signature: { date: new Date('never') } }, 'options.signature.date'],
       [{ localImages: {} }, 'options.localImages.root'],
       [{ localImages: { root: [1] } }, 'options.localImages.root'],
       [{ remoteImages: { allow: 'cdn.example.com' } }, 'options.remoteImages.allow'],
@@ -667,6 +670,19 @@ describe('renderToBuffer', () => {
     expect(await part('1b', { pdfA: '2b' })).toBe('2');
     expect(await part('1b', { pdfA: false })).toBeUndefined();
     expect(await part(undefined, { pdfA: true })).toBe('2');
+  });
+
+  it('leaves a place for a signature, dated now or as asked', async () => {
+    const day = async (signature: RenderToBufferOptions['signature']) => {
+      const pdf = Buffer.from(await renderToBuffer(<Receipt customer="Ada" lines={[]} />, { signature }));
+      expect(pdf.includes('/ByteRange')).toBe(true);
+      return /\/M \(D:(\d{8})/.exec(pdf.toString('latin1'))?.[1];
+    };
+    const today = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    const before = today();
+    expect([before, today()]).toContain(await day({}));
+    expect(await day({ date: new Date('2026-02-03T12:00:00Z') })).toBe('20260203');
+    expect(await day({ date: '2026-02-04T12:00:00Z' })).toBe('20260204');
   });
 
   it('encrypts with the Document passwords, unless the encryption option replaces them', async () => {

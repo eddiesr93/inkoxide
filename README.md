@@ -51,7 +51,7 @@ browser, are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
   bookmarks, fillable form fields, text notes and file attachments.
 - **Output.** Font subsetting (TrueType and CFF), variable fonts as static instances, PDF/A-1b,
   2b, 2a, 3b and 3a, tagged PDF and PDF/UA-1, AES-256 encryption with passwords and permissions,
-  parallel rendering across pages, and byte-identical output for identical input.
+  digital signatures, parallel rendering across pages, and byte-identical output for identical input.
 - **Validation.** Every document is checked against a JSON Schema, with the path of each error.
   In a template, errors carry the component stack.
 - **Your framework.** The same components in React, Vue, Svelte and Angular, which build the same
@@ -202,6 +202,7 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/mcp`](packages/mcp) | An MCP server: a PDF tool for Claude, Cursor and other AI assistants |
 | [`@inkoxide/dev`](packages/dev) | Shows templates while you write them: save the file, and the pages change |
 | [`@inkoxide/preview`](packages/preview) | PDF pages as PNG images, in Node and in browsers |
+| [`@inkoxide/sign`](packages/sign) | Digital signatures (PAdES) and timestamps, with your key or one in a key service |
 | [`@inkoxide/render`](packages/render) | The engine for every front end: `Font.register`, bundled fonts, images, `renderDocument` for a JSON document tree |
 | [`@inkoxide/tree`](packages/tree) | What the front ends share: the components' props, where each may go, and host nodes to the document tree |
 | [`@inkoxide/tailwind`](packages/tailwind) | Optional: Tailwind class strings (`className`) to engine styles, with the Tailwind v4 compiler, and a build plugin that puts a table of your classes in the browser bundle in its place |

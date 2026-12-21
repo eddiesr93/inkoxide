@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use pdf_writer::types::{PageLayout, PageMode};
+use pdf_writer::types::{PageLayout, PageMode, SigFlags};
 use pdf_writer::{Filter, Finish, Name, Rect as PdfRect, Ref, Str};
 
 use crate::date::Timestamp;
@@ -397,6 +397,7 @@ impl PdfWriterSink {
             font_refs,
             fonts: doc.fonts,
             profile: self.profile,
+            signature: self.signature.as_ref(),
         };
         let form = forms::write_fields(w, &fields, &mut annots, tags)?;
         Ok((annots, form))
@@ -455,6 +456,9 @@ impl PdfWriterSink {
         if let Some(form) = nav.form {
             let mut acro = cat.form();
             acro.fields(form.fields.iter().copied());
+            if w.signature.is_some() {
+                acro.sig_flags(SigFlags::SIGNATURES_EXIST | SigFlags::APPEND_ONLY);
+            }
             if !form.fonts.is_empty() {
                 let mut dr = acro.default_resources();
                 let mut f = dr.fonts();

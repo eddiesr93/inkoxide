@@ -38,6 +38,7 @@ const MAIN_TYPES = [
   'RenderErrorCode',
   'RenderOpts',
   'RenderResult',
+  'SignaturePlace',
   'RenderToBufferOptions',
   'TemplateLike',
   'Timings',
