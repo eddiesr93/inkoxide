@@ -1,5 +1,5 @@
 /**
- * The README examples are meant to be copied into a new project and run with `npx tsx`: a
+ * The examples of the READMEs and of the skill for agents are meant to be copied into a new project and run with `npx tsx`: a
  * CommonJS project with no tsconfig, where esbuild rejects a top-level await and JSX needs its
  * runtime named. examples/render.ts writes them from examples/; this checks what it wrote.
  */
@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-const READMES = ['../README.md', '../../../README.md'];
+const READMES = ['../README.md', '../../../README.md', '../../../skills/inkoxide/SKILL.md'];
 
 /** The ```tsx blocks that render a file: complete programs, not fragments. */
 function programs(readme: string): [string, string][] {

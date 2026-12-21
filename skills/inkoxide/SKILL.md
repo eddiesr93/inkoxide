@@ -58,7 +58,7 @@ function Invoice({ number, lines }: { number: string; lines: { name: string; tot
   );
 }
 
-await renderToFile(<Invoice number="42" lines={[{ name: 'Consulting', total: '$1,500.00' }]} />, 'invoice.pdf');
+renderToFile(<Invoice number="42" lines={[{ name: 'Consulting', total: '$1,500.00' }]} />, 'invoice.pdf');
 ```
 
 What differs from the web:
