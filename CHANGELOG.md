@@ -17,6 +17,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   and what was probably meant. `documentReference` and `documentSchema` describe the format to a
   model or an editor, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
   PDFs, for any provider's SDK.
+- **`@inkoxide/mcp`**: an MCP server for Claude, Cursor and other assistants
+  (`npx -y @inkoxide/mcp`), with the tools `pdf_guide` and `render_pdf`. PDFs are rendered on the
+  computer and written to a folder; nothing the assistant writes runs as code.
 - **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
   only the first problem but all of them, with the component and the path of each.
 - **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,

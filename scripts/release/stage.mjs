@@ -1,6 +1,6 @@
 /**
- * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json)
- * and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
+ * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json,
+ * mcp) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
  * `exports` keep pointing at src/ and its workspace: links stay. Only the staged copies point at
  * dist/ and carry registry versions.
  * `inkoxide` and `@inkoxide/schema` are released by scripts/npm-release.mjs.
@@ -46,6 +46,7 @@ const PACKAGES = [
   { name: 'svelte', svelte: true, extras: ['GUIDE.md'] },
   { name: 'angular', extras: ['GUIDE.md'] },
   { name: 'json' },
+  { name: 'mcp' },
 ];
 
 /** Licence files that must ship with the fonts. */
@@ -201,15 +202,21 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
   const typesVersions = subpaths.length
     ? { '*': Object.fromEntries(subpaths.map(([k, v]) => [k.slice(2), [v.types]])) }
     : undefined;
+  const bin = Object.entries(pkg.bin ?? {}).map(([command, target]) => [
+    command,
+    `./dist/${built(command, target)}.js`,
+  ]);
   const out = {
     name: pkg.name,
     version: pkg.version,
     description: pkg.description,
     keywords: pkg.keywords,
     homepage: pkg.homepage,
+    ...(pkg.mcpName && { mcpName: pkg.mcpName }),
     license: 'MIT',
     repository: { type: 'git', url: REPOSITORY_GIT_URL, directory: `packages/${name}` },
     type: 'module',
+    ...(bin.length > 0 && { bin: Object.fromEntries(bin) }),
     main: './dist/index.js',
     types: './dist/index.d.ts',
     exports,

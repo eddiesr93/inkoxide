@@ -199,6 +199,7 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/svelte`](packages/svelte) | The same for Svelte |
 | [`@inkoxide/angular`](packages/angular) | The same for Angular |
 | [`@inkoxide/json`](packages/json) | The same for JSON documents, with every problem at once, a JSON Schema and tools for AI models |
+| [`@inkoxide/mcp`](packages/mcp) | An MCP server: a PDF tool for Claude, Cursor and other AI assistants |
 | [`@inkoxide/render`](packages/render) | The engine for every front end: `Font.register`, bundled fonts, images, `renderDocument` for a JSON document tree |
 | [`@inkoxide/tree`](packages/tree) | What the front ends share: the components' props, where each may go, and host nodes to the document tree |
 | [`@inkoxide/tailwind`](packages/tailwind) | Optional: Tailwind class strings (`className`) to engine styles, with the Tailwind v4 compiler, and a build plugin that puts a table of your classes in the browser bundle in its place |

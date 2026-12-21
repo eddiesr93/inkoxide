@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.eddiesr93/inkoxide",
+  "title": "Inkoxide PDF",
+  "description": "Makes PDFs on your computer: invoices, reports, forms and tickets, with Tailwind classes.",
+  "websiteUrl": "https://inkoxide.dev",
+  "repository": {
+    "url": "https://github.com/eddiesr93/inkoxide",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "1.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@inkoxide/mcp",
+      "version": "1.2.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--out",
+          "description": "The folder PDFs are written to",
+          "format": "filepath",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

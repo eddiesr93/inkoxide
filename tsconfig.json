@@ -32,6 +32,8 @@
     "packages/svelte/src",
     "packages/json/src",
     "packages/json/test",
+    "packages/mcp/src",
+    "packages/mcp/test",
     "packages/react/test",
     "packages/render/src",
     "packages/render/test",
