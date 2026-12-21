@@ -1263,6 +1263,86 @@ pub enum TransformOp {
     Matrix([f32; 6]),
 }
 
+/// A gradient painted over a box (`backgroundGradient`), as CSS
+/// `linear-gradient()` and `radial-gradient()`. Read from an object with
+/// exactly one key (`de.rs`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Gradient {
+    Linear(LinearGradient),
+    Radial(RadialGradient),
+}
+
+/// Colours along a line through the middle of the box.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LinearGradient {
+    /// Degrees clockwise from upwards, as in CSS; 180 (downwards) when
+    /// neither this nor `to` is set.
+    pub angle: Option<f32>,
+    /// The corner the gradient ends in, instead of `angle`.
+    pub to: Option<Corner>,
+    pub stops: Vec<GradientStop>,
+}
+
+/// A corner of a box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Corner {
+    TopLeft,
+    TopRight,
+    BottomRight,
+    BottomLeft,
+}
+
+/// Colours outwards from a point, to the farthest corner of the box.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RadialGradient {
+    pub shape: Option<RadialShape>,
+    /// Its centre; the middle of the box by default.
+    pub at: Option<[LengthPercent; 2]>,
+    pub stops: Vec<GradientStop>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RadialShape {
+    /// With the proportions of the distances to the farthest sides.
+    #[default]
+    Ellipse,
+    Circle,
+}
+
+/// A colour of a gradient and where it is, from 0 to 1. Without an
+/// `offset`, the first is at 0, the last at 1, and the others spread
+/// evenly between their neighbours.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GradientStop {
+    #[serde(deserialize_with = "de::color")]
+    pub color: Color,
+    pub offset: Option<f32>,
+}
+
+/// A shadow of a box, as CSS `box-shadow`, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoxShadow {
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub y: f32,
+    #[serde(default)]
+    pub blur: f32,
+    #[serde(default)]
+    pub spread: f32,
+    #[serde(deserialize_with = "de::color")]
+    pub color: Color,
+    /// Inside the box, under its borders and content.
+    #[serde(default)]
+    pub inset: bool,
+}
+
 /// The shape that lines beside a float wrap around (`shapeOutside`), in
 /// the float's margin box: lengths are points or percentages of it.
 /// Read from an object with exactly one key (`de.rs`).
@@ -1471,6 +1551,10 @@ pub struct Style {
 
     #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
+    /// Drawn over `backgroundColor` and under `backgroundImage`.
+    pub background_gradient: Option<Box<Gradient>>,
+    /// Shadows of the border box, the first on top.
+    pub box_shadow: Option<Box<[BoxShadow]>>,
     pub opacity: Option<f32>,
     pub border_width: Option<OptEdges<f32>>,
     #[serde(default, deserialize_with = "de::opt_edges_color")]

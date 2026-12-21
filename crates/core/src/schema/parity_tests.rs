@@ -121,6 +121,28 @@ fn structs_match_schema() {
             )),
         );
     }
+    let stops = r##""stops":[{"color":"#000"},{"color":"#fff"}]"##;
+    for (def, kind) in [("LinearGradient", "linear"), ("RadialGradient", "radial")] {
+        check(
+            &s,
+            Some(def),
+            &node(&format!(
+                r#"{{"type":"box","style":{{"backgroundGradient":{{"{kind}":{{@{stops}}}}}}}}}"#
+            )),
+        );
+    }
+    check(
+        &s,
+        Some("GradientStop"),
+        &node(
+            r##"{"type":"box","style":{"backgroundGradient":{"linear":{"stops":[{@"color":"#000"},{"color":"#fff"}]}}}}"##,
+        ),
+    );
+    check(
+        &s,
+        Some("BoxShadow"),
+        &node(r##"{"type":"box","style":{"boxShadow":[{@"color":"#000"}]}}"##),
+    );
     check(
         &s,
         Some("EdgesLengthPercent"),
@@ -407,12 +429,12 @@ type Make<'a> = Box<dyn Fn(f64) -> String + 'a>;
 fn named_bounds_match_schema() {
     use crate::forms::format::{MAX_CURRENCY, MAX_DECIMALS, MAX_PATTERN};
     use crate::validate::rules::{
-        MAX_ALT, MAX_BOOKMARK_LEVEL, MAX_BOOKMARK_TITLE, MAX_BOOKMARK_ZOOM,
+        MAX_ALT, MAX_BOOKMARK_LEVEL, MAX_BOOKMARK_TITLE, MAX_BOOKMARK_ZOOM, MAX_BOX_SHADOWS,
         MAX_DECORATION_THICKNESS, MAX_FEATURE_VALUE, MAX_FIELD_NAME, MAX_FIELD_OPTIONS,
         MAX_FIELD_OPTION_LEN, MAX_FIELD_VALUE, MAX_FONT_FEATURES, MAX_FONT_SIZE,
-        MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_LINK, MAX_NOTE, MAX_NOTE_AUTHOR, MAX_NUMBER,
-        MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS, MAX_STRETCH, MAX_VARIATIONS,
-        MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
+        MAX_GRADIENT_STOPS, MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_LINK, MAX_NOTE,
+        MAX_NOTE_AUTHOR, MAX_NUMBER, MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS, MAX_STRETCH,
+        MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
     };
     let s = schema();
     let doc = |fonts: &str, child: &str| {
@@ -939,6 +961,36 @@ fn named_bounds_match_schema() {
         "OUT_OF_RANGE",
         format!("{style}.shapeOutside.polygon"),
     ));
+    cases.push((
+        "/$defs/Style/properties/boxShadow/maxItems",
+        MAX_BOX_SHADOWS as f64,
+        Box::new(move |n| {
+            let shadows = vec![r##"{"color":"#000"}"##; n as usize].join(",");
+            boxed(&format!(r#""style":{{"boxShadow":[{shadows}]}}"#))
+        }),
+        MAX_BOX_SHADOWS as f64 + 1.0,
+        "OUT_OF_RANGE",
+        format!("{style}.boxShadow"),
+    ));
+    for (def, kind) in [("LinearGradient", "linear"), ("RadialGradient", "radial")] {
+        cases.push((
+            if def == "LinearGradient" {
+                "/$defs/LinearGradient/properties/stops/maxItems"
+            } else {
+                "/$defs/RadialGradient/properties/stops/maxItems"
+            },
+            MAX_GRADIENT_STOPS as f64,
+            Box::new(move |n| {
+                let stops = vec![r##"{"color":"#000"}"##; n as usize].join(",");
+                boxed(&format!(
+                    r#""style":{{"backgroundGradient":{{"{kind}":{{"stops":[{stops}]}}}}}}"#
+                ))
+            }),
+            MAX_GRADIENT_STOPS as f64 + 1.0,
+            "OUT_OF_RANGE",
+            format!("{style}.backgroundGradient.{kind}.stops"),
+        ));
+    }
     for (pointer, bound, make, past, code, path) in cases {
         let stated = s
             .pointer(pointer)

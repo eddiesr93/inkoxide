@@ -4,6 +4,7 @@ mod attach;
 mod content;
 pub(crate) mod crypt;
 mod document;
+mod effects;
 mod font;
 mod forms;
 mod image;
@@ -58,6 +59,8 @@ pub(crate) struct EncodedPage {
     /// Opacity keys (see `alpha_key`).
     pub opacities: BTreeSet<u16>,
     pub images: BTreeSet<ImageKey>,
+    /// Its gradients and shadows.
+    pub effects: effects::Effects,
     pub links: Vec<LinkArea>,
     /// Form field widgets.
     pub fields: Vec<crate::forms::FieldOp>,

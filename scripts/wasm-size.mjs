@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const BUDGET = 1_680_000;
+const BUDGET = 1_720_000;
 
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 let failed = false;

@@ -206,6 +206,44 @@ export const SUPPORTED: readonly SupportedFamily[] = [
     },
   },
   {
+    group: 'Spacing',
+    utilities: '`space-x-*`, `space-y-*`, `space-x-reverse`, `space-y-reverse`',
+    maps: '`margin` of every child but the last',
+    notes:
+      'On an element that holds boxes: a `Page`, `View`, `Link`, `ImageBackground`, `FieldSet`, `Header`, `Footer` or `Cell`. A margin the child sets itself wins, as in Tailwind.',
+    examples: {
+      'space-x-2': { between: { marginLeft: 0, marginRight: 6 } },
+      'space-y-4 p-1': {
+        paddingTop: 3,
+        paddingRight: 3,
+        paddingBottom: 3,
+        paddingLeft: 3,
+        between: { marginTop: 0, marginBottom: 12 },
+      },
+      'space-x-2 space-x-reverse': { between: { marginLeft: 6, marginRight: 0 } },
+    },
+  },
+  {
+    group: 'Border',
+    utilities: '`divide-x-*`, `divide-y-*`, `divide-<colour>`, `divide-dashed`, `divide-dotted`',
+    maps: '`borderWidth`, `borderColor`, `borderStyle` of every child but the last',
+    notes: 'On the elements `space-*` works on.',
+    examples: {
+      'divide-x-2': { between: { borderStyle: 'solid', borderLeftWidth: 0, borderRightWidth: 1.5 } },
+      'divide-y divide-dashed divide-black': {
+        between: {
+          borderStyle: 'dashed',
+          borderTopWidth: 0,
+          borderBottomWidth: 0.75,
+          borderTopColor: C(0, 0, 0),
+          borderRightColor: C(0, 0, 0),
+          borderBottomColor: C(0, 0, 0),
+          borderLeftColor: C(0, 0, 0),
+        },
+      },
+    },
+  },
+  {
     group: 'Grid',
     utilities: '`grid-cols-N`, `grid-cols-[…]`, `grid-rows-N`, `grid-rows-[…]`',
     maps: '`gridTemplateColumns`, `gridTemplateRows`',
@@ -367,6 +405,94 @@ export const SUPPORTED: readonly SupportedFamily[] = [
       'bg-black/5': { backgroundColor: C(0, 0, 0, 0.05) },
       'bg-[#1e4a99]': { backgroundColor: C(0.117647, 0.290196, 0.6) },
       'bg-neutral-300': { backgroundColor: NEUTRAL_300 },
+    },
+  },
+  {
+    group: 'Visual',
+    utilities:
+      '`bg-linear-to-*`, `bg-linear-<angle>`, `bg-gradient-to-*`, `bg-radial`, `from-*`, `via-*`, `to-*`, `bg-none`, `bg-[linear-gradient(…)]`, `bg-[radial-gradient(…)]`',
+    maps: '`backgroundGradient`',
+    notes:
+      'As Tailwind, colours blend in OKLab, which stops in between stand in for: PDF blends in sRGB (`bg-linear-to-r/srgb`, and arbitrary gradients unless they say `in oklab`, are exact). A radial gradient reaches the farthest corner; `bg-conic` and repeating gradients are not supported, nor on a `Cell`. For an image, use `ImageBackground`.',
+    examples: {
+      'bg-linear-to-r/srgb from-black to-white': {
+        backgroundGradient: {
+          linear: {
+            angle: 90,
+            stops: [
+              { color: C(0, 0, 0), offset: 0 },
+              { color: C(1, 1, 1), offset: 1 },
+            ],
+          },
+        },
+      },
+      'bg-linear-to-br/srgb from-black via-white via-30% to-transparent to-90%': {
+        backgroundGradient: {
+          linear: {
+            to: 'bottom-right',
+            stops: [
+              { color: C(0, 0, 0), offset: 0 },
+              { color: C(1, 1, 1), offset: 0.3 },
+              { color: C(0, 0, 0, 0), offset: 0.9 },
+            ],
+          },
+        },
+      },
+      'bg-linear-45/srgb from-current to-white': {
+        backgroundGradient: {
+          linear: {
+            angle: 45,
+            stops: [
+              { color: 'currentColor', offset: 0 },
+              { color: C(1, 1, 1), offset: 1 },
+            ],
+          },
+        },
+      },
+      'bg-[radial-gradient(circle_at_top,white,black)]': {
+        backgroundGradient: {
+          radial: {
+            shape: 'circle',
+            at: ['50%', 0],
+            stops: [{ color: C(1, 1, 1) }, { color: C(0, 0, 0) }],
+          },
+        },
+      },
+    },
+  },
+  {
+    group: 'Visual',
+    utilities: '`shadow-*`, `shadow-<colour>`, `inset-shadow-*`, `shadow-none`',
+    maps: '`boxShadow`',
+    notes:
+      'A blurred shadow needs transparency, which PDF/A-1b forbids. Not on a `Cell`. `drop-shadow-*` and `text-shadow-*` are not supported.',
+    examples: {
+      'shadow-md': {
+        boxShadow: [
+          { y: 3, blur: 4.5, spread: -0.75, color: C(0, 0, 0, 0.1) },
+          { y: 1.5, blur: 3, spread: -1.5, color: C(0, 0, 0, 0.1) },
+        ],
+      },
+      'shadow-xs shadow-red-500': { boxShadow: [{ y: 0.75, blur: 1.5, color: RED_500 }] },
+      'shadow-[0_2pt_4pt_black]': { boxShadow: [{ y: 2, blur: 4, color: C(0, 0, 0) }] },
+      'inset-shadow-sm': { boxShadow: [{ y: 1.5, blur: 3, color: C(0, 0, 0, 0.05), inset: true }] },
+      'shadow-md shadow-none': {},
+    },
+  },
+  {
+    group: 'Visual',
+    utilities: '`ring-*`, `ring-<colour>`, `ring-inset`, `ring-offset-*`, `inset-ring-*`',
+    maps: '`boxShadow`, without blur',
+    notes: 'A line around the box that takes no room.',
+    examples: {
+      'ring-2 ring-black': { boxShadow: [{ spread: 1.5, color: C(0, 0, 0) }] },
+      'inset-ring': { boxShadow: [{ spread: 0.75, color: 'currentColor', inset: true }] },
+      'ring ring-offset-4': {
+        boxShadow: [
+          { spread: 3, color: C(1, 1, 1) },
+          { spread: 3.75, color: 'currentColor' },
+        ],
+      },
     },
   },
   {
@@ -874,11 +1000,20 @@ export const UNSUPPORTED: ReadonlyArray<{ example: string; why: string }> = [
   },
   { example: '@sm:p-4', why: 'Container queries (`@sm:`, `@container`).' },
   { example: 'container', why: '`container`: it follows the screen width; use `max-w-*` or `w-full`.' },
-  { example: 'shadow-md', why: 'Shadows (`shadow-*`, `ring-*`) are not drawn by the engine.' },
-  { example: 'ring-2', why: 'Shadows (`shadow-*`, `ring-*`) are not drawn by the engine.' },
-  { example: 'space-x-2', why: '`space-x/y` and `divide-*` style child elements; use `gap-*` and borders.' },
-  { example: 'divide-y', why: '`space-x/y` and `divide-*` style child elements; use `gap-*` and borders.' },
-  { example: 'bg-linear-to-r', why: 'Gradients and background images.' },
+  {
+    example: '*:p-2',
+    why: 'Variants that style other elements (`*:`, `**:`, `[&>p]:`); `space-*` and `divide-*` work.',
+  },
+  {
+    example: 'drop-shadow-md',
+    why: 'Filters and shadows of text (`drop-shadow-*`, `blur-*`, `text-shadow-*`).',
+  },
+  { example: 'outline-2', why: '`outline-*`; use `ring-*`.' },
+  { example: 'bg-conic from-black', why: 'Conic and repeating gradients.' },
+  {
+    example: 'bg-[url(a.png)]',
+    why: 'Images as backgrounds; put the content in an `ImageBackground`.',
+  },
   { example: 'rotate-x-12', why: '3D transforms and `perspective-*`.' },
   { example: 'block', why: '`display` other than `flex`, `grid` and `none`.' },
   {

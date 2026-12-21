@@ -2,13 +2,13 @@
 //! templates, transforms, and each style property.
 
 use super::{
-    Alpha, Checker, Len, MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_NUMBER, MAX_ORPHANS,
-    MAX_PERCENT, MAX_POLYGON_POINTS,
+    Alpha, Checker, Len, MAX_BOX_SHADOWS, MAX_GRADIENT_STOPS, MAX_HYPHENATION_PENALTY,
+    MAX_LINE_HEIGHT, MAX_NUMBER, MAX_ORPHANS, MAX_PERCENT, MAX_POLYGON_POINTS,
 };
 use crate::error::ValidationCode as Code;
 use crate::schema::{
-    is_area_name, parse_areas, BorderRadius, Color, GridTrack, LengthPercent, OptEdges,
-    RepeatCount, ShapeOutside, Style, TrackBreadth, TrackSize, TransformOp,
+    is_area_name, parse_areas, BorderRadius, BoxShadow, Color, Gradient, GridTrack, LengthPercent,
+    OptEdges, RepeatCount, ShapeOutside, Style, TrackBreadth, TrackSize, TransformOp,
 };
 
 impl Checker<'_> {
@@ -157,6 +157,8 @@ impl Checker<'_> {
                 ("transformOrigin", s.transform_origin.is_some()),
                 ("zIndex", s.z_index.is_some()),
                 ("opacity", s.opacity.is_some()),
+                ("backgroundGradient", s.background_gradient.is_some()),
+                ("boxShadow", s.box_shadow.is_some()),
                 ("overflow", s.overflow.is_some()),
                 ("float", s.float.is_some()),
                 ("clear", s.clear.is_some()),
@@ -272,6 +274,23 @@ impl Checker<'_> {
         }
         if let Some(bg) = &s.background_color {
             self.color_as(Some("backgroundColor"), bg, Alpha::Fill);
+        }
+        if let Some(g) = &s.background_gradient {
+            self.at("backgroundGradient", |c| c.gradient(g));
+        }
+        if let Some(shadows) = &s.box_shadow {
+            self.at("boxShadow", |c| {
+                if !(1..=MAX_BOX_SHADOWS).contains(&shadows.len()) {
+                    c.err(
+                        Code::OutOfRange,
+                        None,
+                        format!("a box has 1 to {MAX_BOX_SHADOWS} shadows"),
+                    );
+                }
+                for (k, s) in shadows.iter().enumerate() {
+                    c.at_index(k, |c| c.box_shadow(s));
+                }
+            });
         }
         if let Some(o) = s.opacity {
             if !(0.0..=1.0).contains(&o) {
@@ -474,6 +493,70 @@ impl Checker<'_> {
                     c.at_index(k, |c| xy(c, p));
                 }
             }),
+        }
+    }
+
+    /// A gradient: 2 to [`MAX_GRADIENT_STOPS`] stops, an angle or a corner.
+    fn gradient(&mut self, gradient: &Gradient) {
+        let stops = match gradient {
+            Gradient::Linear(g) => {
+                self.at("linear", |c| {
+                    if let Some(angle) = g.angle {
+                        c.signed(Some("angle"), angle);
+                        if g.to.is_some() {
+                            c.err(
+                                Code::InvalidValue,
+                                Some("to"),
+                                "a gradient has an `angle` or a corner it goes `to`, not both",
+                            );
+                        }
+                    }
+                });
+                ("linear", &g.stops)
+            }
+            Gradient::Radial(g) => {
+                if let Some(at) = g.at {
+                    self.at("radial", |c| {
+                        c.at("at", |c| {
+                            for (i, v) in at.into_iter().enumerate() {
+                                c.at_index(i, |c| c.len(None, v, true));
+                            }
+                        });
+                    });
+                }
+                ("radial", &g.stops)
+            }
+        };
+        let (kind, stops) = stops;
+        self.at(kind, |c| {
+            c.at("stops", |c| {
+                if !(2..=MAX_GRADIENT_STOPS).contains(&stops.len()) {
+                    c.err(
+                        Code::OutOfRange,
+                        None,
+                        format!("a gradient has 2 to {MAX_GRADIENT_STOPS} stops"),
+                    );
+                }
+                for (k, s) in stops.iter().enumerate() {
+                    c.at_index(k, |c| {
+                        c.color(Some("color"), &s.color);
+                        if s.offset.is_some_and(|o| !(0.0..=1.0).contains(&o)) {
+                            c.err(Code::OutOfRange, Some("offset"), "must be within [0, 1]");
+                        }
+                    });
+                }
+            });
+        });
+    }
+
+    fn box_shadow(&mut self, s: &BoxShadow) {
+        for (name, v) in [("x", s.x), ("y", s.y), ("spread", s.spread)] {
+            self.len(Some(name), LengthPercent::Points(v), true);
+        }
+        self.non_neg("blur", Some(s.blur));
+        self.color_as(Some("color"), &s.color, Alpha::Fill);
+        if s.blur > 0.0 {
+            self.transparent(Some("blur"), "a shadow with `blur`");
         }
     }
 

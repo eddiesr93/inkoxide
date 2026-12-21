@@ -30,7 +30,8 @@ pub(super) const LINK_BYTES: u64 = 256;
 /// its `/StructParent`, its element and its entry in the parent tree,
 pub(super) const TAG_BYTES: u64 = 256;
 
-/// a `debug` outline, a form field widget or a background image,
+/// a `debug` outline, a form field widget, a background image or a gradient (a shadow
+/// is two: it may be cut out of its box),
 pub(super) const BOX_BYTES: u64 = 768;
 
 /// and a shape of a paragraph's `debug` outline: a line box, a baseline or
@@ -186,6 +187,11 @@ pub(super) fn repeated(
             if n.background_image.is_some() {
                 size += BOX_BYTES;
             }
+            if n.style.background_gradient.is_some() {
+                size += BOX_BYTES;
+            }
+            let shadows = n.style.box_shadow.as_deref().map_or(0, <[_]>::len);
+            size += shadows as u64 * 2 * BOX_BYTES;
             match &n.kind {
                 NodeKind::Text { runs } => {
                     let mut bytes: u64 = 0;

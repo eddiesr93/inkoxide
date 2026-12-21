@@ -277,6 +277,12 @@ pub(crate) const MAX_LINE_HEIGHT: f32 = 100.0;
 pub(crate) const MAX_HYPHENATION_PENALTY: f32 = 10_000.0;
 /// Most corners of a `shapeOutside` polygon.
 pub(crate) const MAX_POLYGON_POINTS: usize = 1000;
+
+/// Most stops of a gradient.
+pub(crate) const MAX_GRADIENT_STOPS: usize = 256;
+
+/// Most shadows of a box.
+pub(crate) const MAX_BOX_SHADOWS: usize = 16;
 /// Largest `orphans` and `widows`.
 pub(crate) const MAX_ORPHANS: u32 = 100;
 /// Most `fontFeatures` of a run.

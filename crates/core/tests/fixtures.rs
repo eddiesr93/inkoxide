@@ -73,6 +73,10 @@ const NOT_PDF_A_1B: &[(&str, &str)] = &[
         "background-image",
         "pages[0].children[2].children[0].children[1].backgroundImage.src",
     ),
+    (
+        "effects",
+        "pages[0].children[0].children[0].style.boxShadow[0].color",
+    ),
     ("debug-text", "pages[0].children[2].debug"),
     ("floats", "pages[0].children[1].children[1].debug"),
     (

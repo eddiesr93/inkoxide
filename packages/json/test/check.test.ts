@@ -27,7 +27,7 @@ describe('checkDocument', () => {
   it('finds every problem at once, each at its path', async () => {
     const issues = await issuesOf(
       page(
-        { type: 'Text', className: 'text-lg shadow-md blorp', children: 'a' },
+        { type: 'Text', className: 'text-lg drop-shadow-md blorp', children: 'a' },
         { type: 'Txt', children: [{ type: 'View' }] },
         { type: 'Text', style: { fontsize: 12, color: 'nope' }, children: 'b' },
         { type: 'Image' },

@@ -71,7 +71,7 @@ if (!check.ok) for (const { path, message } of check.issues) console.log(path, m
 
 ```text
 children[0].children[0].type Unknown element "Div"; use "View".
-children[0].children[1].className Unsupported class "shadow-md" …
+children[0].children[1].className Unsupported class "drop-shadow-md" …
 children[0].children[2].style.fontsize Text style: … did you mean "fontSize"?
 ```
 

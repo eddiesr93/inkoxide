@@ -1,13 +1,17 @@
-import type { EdgesNumber, Style, TransformOp } from '@inkoxide/schema';
+import type { EdgesNumber, LinearGradient, Style, TransformOp } from '@inkoxide/schema';
 import {
   BORDER_STYLES,
   type FontStretch,
   type FontVariationSettings,
   type BorderStyle,
   type ColorValue,
+  type Gradient,
+  type GradientStop,
   type ObjectPosition,
+  parseBoxShadow,
   parseColor,
   parseFlex,
+  parseGradient,
   parseObjectPosition,
   parseOrigin,
   parseShape,
@@ -223,6 +227,8 @@ export const BOX_KEYS: ReadonlySet<string> = new Set<string>([
   'rowGap',
   'columnGap',
   'backgroundColor',
+  'backgroundGradient',
+  'boxShadow',
   'borderStyle',
   'borderCollapse',
   'borderSpacing',
@@ -294,8 +300,25 @@ const MAX_CACHED_COLORS = 16;
 
 const plans = new WeakMap<FlatStyle, BoxPlan>();
 
+function stopsOf(g: Gradient): readonly GradientStop[] {
+  return 'linear' in g ? g.linear.stops : g.radial.stops;
+}
+
+/** `g` as the schema has it, `currentColor` being `current`. */
+function resolveGradient(g: Gradient, current: Color): Style['backgroundGradient'] {
+  const stops = stopsOf(g).map((s) => ({
+    ...s,
+    color: resolveColor(s.color, current),
+  })) as LinearGradient['stops'];
+  return 'linear' in g ? { linear: { ...g.linear, stops } } : { radial: { ...g.radial, stops } };
+}
+
 function usesCurrentColor(s: FlatStyle): boolean {
   if (s.backgroundColor === 'currentColor') return true;
+  if (s.boxShadow?.some((x) => x.color === 'currentColor')) return true;
+  const gradient = s.backgroundGradient;
+  if (gradient && gradient !== 'none' && stopsOf(gradient).some((x) => x.color === 'currentColor'))
+    return true;
   for (let i = 0; i < 4; i++) {
     const w = s[BORDER_WIDTH[i]?.[1] as keyof FlatStyle] as number | undefined;
     const c = s[BORDER_COLOR[i]?.[1] as keyof FlatStyle];
@@ -368,6 +391,17 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
   }
   if (s.backgroundColor !== undefined) {
     out.backgroundColor = resolveColor(s.backgroundColor, currentColor);
+    any = true;
+  }
+  if (s.backgroundGradient && s.backgroundGradient !== 'none') {
+    out.backgroundGradient = resolveGradient(s.backgroundGradient, currentColor);
+    any = true;
+  }
+  if (s.boxShadow?.length) {
+    out.boxShadow = s.boxShadow.map((x) => ({
+      ...x,
+      color: resolveColor(x.color, currentColor),
+    })) as Style['boxShadow'];
     any = true;
   }
   const widths = edgeObject<number>(s, BORDER_WIDTH);
@@ -572,6 +606,58 @@ export function withStyleProp(
   parentSize: number,
   page: Units['page'],
 ): FlatStyle {
+  const key = contentKey(style);
+  if (key === undefined) return applyStyleProp(base, style, parentSize, page);
+  let known = applied.get(base);
+  if (!known) applied.set(base, (known = new Map()));
+  const at = `${parentSize} ${page.width} ${page.height} ${key}`;
+  let out = known.get(at);
+  if (!out) {
+    out = applyStyleProp(base, style, parentSize, page);
+    if (known.size >= MAX_APPLIED) known.clear();
+    known.set(at, out);
+  }
+  return out;
+}
+
+/**
+ * The results of `withStyleProp`, by the classes' style and what the `style` prop holds: a template
+ * writes the same few styles on element after element, in objects made again for each.
+ */
+const applied = new WeakMap<FlatStyle, Map<string, FlatStyle>>();
+
+/** The most styles kept for one `className`: data may set a width of its own on every element. */
+const MAX_APPLIED = 1000;
+
+/** How deep `contentKey` reads: past what a style may nest (`MAX_BLOCK_DEPTH`), as one that holds itself does. */
+const MAX_KEY_DEPTH = 40;
+
+/**
+ * What `v` holds, as text: the same for equal contents only. Undefined where it holds a function, or
+ * is nested too deep.
+ */
+function contentKey(v: unknown, depth = 0): string | undefined {
+  if (depth > MAX_KEY_DEPTH) return undefined;
+  if (typeof v === 'string') return `${v.length}"${v}`;
+  if (typeof v !== 'object' || v === null) {
+    return typeof v === 'function' || typeof v === 'symbol' ? undefined : String(v);
+  }
+  const list = Array.isArray(v);
+  let out = list ? '[' : '{';
+  for (const k in v) {
+    const part = contentKey((v as Record<string, unknown>)[k], depth + 1);
+    if (part === undefined) return undefined;
+    out += `${k.length}"${k}:${part},`;
+  }
+  return out + (list ? ']' : '}');
+}
+
+function applyStyleProp(
+  base: FlatStyle,
+  style: StyleInput,
+  parentSize: number,
+  page: Units['page'],
+): FlatStyle {
   const { applied, checked } = styleList(style, page);
   const outer: Units = { em: parentSize, page };
   const units: Units = { em: fontSizeOf(applied, parentSize, page) ?? base.fontSize ?? parentSize, page };
@@ -715,6 +801,17 @@ function over(s: FlatStyle, next: FlatStyle): FlatStyle {
   return out as FlatStyle;
 }
 
+const layers = new WeakMap<FlatStyle, WeakMap<FlatStyle, FlatStyle>>();
+
+/** `s` over `under`: one object for the same two, which `boxStyle` keeps the box of. */
+export function layered(under: FlatStyle, s: FlatStyle): FlatStyle {
+  let known = layers.get(under);
+  if (!known) layers.set(under, (known = new WeakMap()));
+  let out = known.get(s);
+  if (!out) known.set(s, (out = over(under, s)));
+  return out;
+}
+
 /**
  * The first number in a style value that is not finite (`Infinity` from `100 / 0`, `NaN`). JSON
  * would turn it into `null`, which drops the property without a word.
@@ -737,6 +834,8 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   const {
     color,
     backgroundColor,
+    backgroundImage,
+    boxShadow,
     lineHeight,
     letterSpacing,
     padding,
@@ -840,6 +939,10 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
     if (c !== 'currentColor') out.color = c;
   }
   if (backgroundColor !== undefined) out.backgroundColor = toColor(backgroundColor);
+  if (backgroundImage !== undefined) {
+    out.backgroundGradient = parseGradient('backgroundImage', String(backgroundImage), units) ?? 'none';
+  }
+  if (boxShadow !== undefined) out.boxShadow = parseBoxShadow('boxShadow', String(boxShadow), units) ?? [];
   const decoColor = decorationColor ?? textDecorationColor;
   if (decoColor !== undefined) {
     const c = toColor(decoColor);

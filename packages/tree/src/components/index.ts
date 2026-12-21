@@ -113,6 +113,9 @@ export interface StyleProp extends Omit<
   | 'fontStretch'
   | 'color'
   | 'backgroundColor'
+  | 'backgroundGradient'
+  | 'boxShadow'
+  | 'between'
   | 'lineHeight'
   | 'letterSpacing'
   | `padding${string}`
@@ -160,6 +163,13 @@ export interface StyleProp extends Omit<
   fontSize?: Length;
   color?: string | Color;
   backgroundColor?: string | Color;
+  /**
+   * A gradient behind the element, as CSS (`'linear-gradient(to right, #6366f1, #ec4899)'`,
+   * `'radial-gradient(circle at top, white, #0ea5e9)'`). For an image, use `ImageBackground`.
+   */
+  backgroundImage?: string;
+  /** Shadows, as CSS (`'0 4px 6px -1px rgb(0 0 0 / 0.1)'`, `'inset 0 0 0 1px red'`), or `'none'`. */
+  boxShadow?: string;
   /**
    * A multiplier of the text size (`1.5`, `'150%'`, `'1.5em'`) or a length (`'14pt'`). `em` is
    * the size of the text it applies to, as in `leading-[1.5em]`.

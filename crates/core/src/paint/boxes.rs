@@ -5,7 +5,7 @@ use super::debug::{DebugBox, DebugBoxes, DebugLine};
 use super::shapes::{
     corner_radii, inset_radii, line, polygon, rounded_rect, uniform_radii, Radii, NO_RADII,
 };
-use super::{with_alpha, Dash, FillRule, Op, Path};
+use super::{effects, with_alpha, Dash, FillRule, Op, Path};
 use crate::geom::{mul, Rect};
 use crate::layout::table::TableLayout;
 use crate::layout::{Geometry, LineBoxes, NodeIdx, Part, Tree};
@@ -139,6 +139,7 @@ pub(crate) fn paint_flow(
         opacity: 1.0,
         ctm: None,
         states: Vec::new(),
+        band,
         content,
         ops,
         debug,
@@ -242,6 +243,8 @@ struct BoxPainter<'t, 'a, 'c, 'p> {
     /// up (the band clip, the opacity, transform and clip of the
     /// ancestors): a fixed node of a paged flow is painted without them.
     states: Vec<Vec<Op>>,
+    /// The band clip set up in the first of `states`.
+    band: Option<Rect>,
     content: &'c mut dyn ContentPainter,
     ops: &'c mut Vec<Op>,
     debug: &'c mut DebugBoxes,
@@ -357,14 +360,45 @@ impl BoxPainter<'_, '_, '_, '_> {
         }
         let border_box = Rect::new(x, y, w, h);
         let radii = radii(s, w, h);
+        let padding_box = border_box.inset(g.border);
+        let inner = inset_radii(&radii, g.border);
+        let shadows = s.box_shadow.as_deref().unwrap_or_default();
+        let gradient = s.background_gradient.as_deref();
+        if !shadows.is_empty() {
+            let opaque = self.opacity >= 1.0
+                && (s.background_color.is_some_and(|c| c[3] >= 1.0)
+                    || gradient.is_some_and(effects::is_opaque));
+            let (from, to) = effects::shadow_extent(shadows, border_box);
+            let past = self.band.is_some_and(|band| {
+                let (first, last) = (band.y, band.y + band.h);
+                let within = y >= first - PAGED_EPS && y + h <= last + PAGED_EPS;
+                within && (self.ctm.is_some() || from < first || to > last)
+            });
+            if past {
+                self.reopen(1);
+            }
+            effects::outer_shadows(self.ops, self.opacity, shadows, border_box, &radii, opaque);
+            if past {
+                self.reopen(0);
+            }
+        }
         if let Some(bg) = s.background_color.filter(|c| c[3] > 0.0) {
             self.fill(rounded_rect(border_box, &radii), bg);
         }
-        let padding_box = border_box.inset(g.border);
-        let inner = inset_radii(&radii, g.border);
+        if let Some(gradient) = gradient {
+            let path = rounded_rect(border_box, &radii);
+            effects::gradient(
+                self.ops,
+                self.opacity,
+                (path, border_box),
+                padding_box,
+                gradient,
+            );
+        }
         if node.background_image.is_some() {
             self.content.background(node, padding_box, &inner, self.ops);
         }
+        effects::inset_shadows(self.ops, self.opacity, shadows, padding_box, &inner);
         self.borders(s, g.border, border_box, &radii);
         if own_tag.is_some() {
             self.ops.push(Op::EndTag);
@@ -445,6 +479,19 @@ impl BoxPainter<'_, '_, '_, '_> {
         self.states.pop();
     }
 
+    /// Closes the graphics states saved and opens them again without the
+    /// first `skip`, which stay open but empty: the first of a paged flow
+    /// is its band clip, past which the shadow of a box on the page goes.
+    fn reopen(&mut self, skip: usize) {
+        self.ops.extend(self.states.iter().map(|_| Op::Restore));
+        for (k, s) in self.states.iter().enumerate() {
+            self.ops.push(Op::Save);
+            if k >= skip {
+                self.ops.extend(s.iter().cloned());
+            }
+        }
+    }
+
     /// Paints fixed node `i` of a paged flow, where it is in paint order:
     /// at its place on its first page, without the band clip and the
     /// opacity, transform and clip of its ancestors, which are set up
@@ -454,6 +501,7 @@ impl BoxPainter<'_, '_, '_, '_> {
             return;
         };
         let states = std::mem::take(&mut self.states);
+        let band = self.band.take();
         self.ops.extend(states.iter().map(|_| Op::Restore));
         let outer = (self.mode, self.dy, self.opacity, self.ctm);
         self.mode = Mode::Fixed { placement, page };
@@ -470,6 +518,7 @@ impl BoxPainter<'_, '_, '_, '_> {
             self.ops.extend(s.iter().cloned());
         }
         self.states = states;
+        self.band = band;
     }
 
     /// Paints the fixed nodes inside node `i` of a paged flow, which is not

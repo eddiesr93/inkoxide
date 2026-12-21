@@ -1,3 +1,4 @@
+export { parseBoxShadow, parseGradient } from './effects.ts';
 export {
   FONT_STRETCHES,
   type FontFeatures,

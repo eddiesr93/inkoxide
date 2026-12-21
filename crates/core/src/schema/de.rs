@@ -13,9 +13,9 @@ use serde::Deserialize;
 use super::{
     Attachment, AttachmentDecl, BackgroundImage, Bookmark, BookmarkZoom, BorderRadius, BorderStyle,
     BorderStyles, Break, ColumnSpec, ColumnWidth, Corners, Edges, Field, FieldValue, FontFeature,
-    FontVariation, ImageFit, ImageSource, InlineData, Node, NodeKind, Note, ObjectPosition,
-    OptEdges, PageFilter, PagePattern, Relationship, Role, RunAlign, RunImage, ShapeOutside, Style,
-    Table, TableRow, TextRun, TransformOp,
+    FontVariation, Gradient, ImageFit, ImageSource, InlineData, Node, NodeKind, Note,
+    ObjectPosition, OptEdges, PageFilter, PagePattern, Relationship, Role, RunAlign, RunImage,
+    ShapeOutside, Style, Table, TableRow, TextRun, TransformOp,
 };
 
 /// A length: points, a fraction of the containing block, or `auto`.
@@ -430,6 +430,39 @@ impl<'de> Deserialize<'de> for TransformOp {
                     return Err(de::Error::custom(ONE_KEY));
                 }
                 Ok(op)
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+impl<'de> Deserialize<'de> for Gradient {
+    /// An object with exactly one key, as [`TransformOp`].
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Gradient;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a gradient: an object with one key")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<Gradient, A::Error> {
+                const ONE_KEY: &str = "[INVALID_VALUE] a gradient is an object with exactly one key: `linear` or `radial`";
+                let Some(key) = map.next_key::<String>()? else {
+                    return Err(de::Error::custom(ONE_KEY));
+                };
+                let gradient = match key.as_str() {
+                    "linear" => Gradient::Linear(map.next_value()?),
+                    "radial" => Gradient::Radial(map.next_value()?),
+                    _ => {
+                        return Err(de::Error::custom(format_args!(
+                        "[INVALID_VALUE] unknown gradient `{key}`, expected `linear` or `radial`"
+                    )))
+                    }
+                };
+                if map.next_key::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::custom(ONE_KEY));
+                }
+                Ok(gradient)
             }
         }
         d.deserialize_map(V)
@@ -1679,6 +1712,11 @@ impl<'de> Deserialize<'de> for CssColor {
         }
         d.deserialize_any(V)
     }
+}
+
+/// A [`CssColor`].
+pub(crate) fn color<'de, D: Deserializer<'de>>(d: D) -> Result<super::Color, D::Error> {
+    Ok(CssColor::deserialize(d)?.0)
 }
 
 /// An optional [`CssColor`].

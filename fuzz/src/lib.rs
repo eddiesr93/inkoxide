@@ -1371,6 +1371,8 @@ const BOX_PROPS: &[&str] = &[
     "justifySelf",
     "overflow",
     "backgroundColor",
+    "backgroundGradient",
+    "boxShadow",
     "opacity",
     "borderWidth",
     "borderColor",
@@ -1458,6 +1460,8 @@ fn prop(s: &mut Src, name: &str) -> Value {
         "float" => e(s, &["left", "right", "none"]),
         "clear" => e(s, &["left", "right", "both", "none"]),
         "backgroundColor" => color(s),
+        "backgroundGradient" => gradient(s),
+        "boxShadow" => box_shadows(s),
         "opacity" => json!(s.below(5) as f64 / 4.0),
         "borderWidth" => edges(s, nonneg),
         "borderColor" => edges(s, color),
@@ -1818,6 +1822,90 @@ fn font_features(s: &mut Src) -> Value {
         m.insert(tag.into(), value);
     }
     Value::Object(m)
+}
+
+/// A `backgroundGradient` of either kind; chaos gives it too few or too
+/// many stops, or both an angle and a corner.
+fn gradient(s: &mut Src) -> Value {
+    let n = if s.chaos && s.chance(32) {
+        s.pick(&[0, 1, 257])
+    } else {
+        2 + s.below(6)
+    };
+    let stops: Vec<Value> = (0..n)
+        .map(|_| {
+            let mut stop = Map::new();
+            stop.insert("color".into(), color(s));
+            if s.chance(96) {
+                stop.insert("offset".into(), json!(s.below(11) as f64 / 10.0));
+            }
+            Value::Object(stop)
+        })
+        .collect();
+    let mut m = Map::new();
+    m.insert("stops".into(), Value::Array(stops));
+    if s.chance(128) {
+        let angle = s.chance(128);
+        if angle {
+            let v = if s.chaos {
+                num(s)
+            } else {
+                json!(s.below(720) as f64 - 360.0)
+            };
+            m.insert("angle".into(), v);
+        }
+        if !angle || (s.chaos && s.chance(32)) {
+            let to = s.pick(&["top-left", "top-right", "bottom-right", "bottom-left"]);
+            m.insert("to".into(), json!(to));
+        }
+        json!({ "linear": m })
+    } else {
+        if s.chance(128) {
+            m.insert("shape".into(), json!(s.pick(&["circle", "ellipse"])));
+        }
+        if s.chance(96) {
+            m.insert("at".into(), json!([length_pct(s), length_pct(s)]));
+        }
+        json!({ "radial": m })
+    }
+}
+
+/// `boxShadow`, blurred or not; chaos gives huge offsets, or too many.
+fn box_shadows(s: &mut Src) -> Value {
+    let n = if s.chaos && s.chance(32) {
+        s.pick(&[0, 17])
+    } else {
+        1 + s.below(3)
+    };
+    let shadows: Vec<Value> = (0..n)
+        .map(|_| {
+            let mut m = Map::new();
+            m.insert("color".into(), color(s));
+            for k in ["x", "y", "spread"] {
+                if s.chance(128) {
+                    let v = if s.chaos {
+                        num(s)
+                    } else {
+                        json!(s.below(40) as f64 - 20.0)
+                    };
+                    m.insert(k.into(), v);
+                }
+            }
+            if s.chance(160) {
+                let blur = if s.chaos {
+                    nonneg(s)
+                } else {
+                    json!(s.below(50))
+                };
+                m.insert("blur".into(), blur);
+            }
+            if s.chance(64) {
+                m.insert("inset".into(), json!(true));
+            }
+            Value::Object(m)
+        })
+        .collect();
+    Value::Array(shadows)
 }
 
 /// A float's `shapeOutside`: each basic shape, in or past the margin
@@ -3082,6 +3170,9 @@ mod tests {
             r#""clear":""#,
             r#""shapeOutside":{"polygon":"#,
             r#""shapeMargin":"#,
+            r#""backgroundGradient":{"linear":"#,
+            r#""backgroundGradient":{"radial":"#,
+            r#""boxShadow":[{"#,
             r#""textWrap":"balance""#,
             r#""hyphenationPenalty":"#,
             r#""backgroundImage":{"#,

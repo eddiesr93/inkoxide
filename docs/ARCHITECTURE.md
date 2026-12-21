@@ -101,6 +101,7 @@ bytes ──serde──▶ schema::Document ──validate──▶ (arena tree)
 | Text | `text` | HarfRust shaping, UAX #14 line breaking, hyphenation, font fallback, bidi, justification |
 | Layout | `layout` | An arena tree laid out by Taffy (flexbox and grid), with a fast path for simple table cells |
 | Tables | `layout/table.rs` | Column widths, spans, collapsed borders; splitting with repeated header rows |
+| Gradients and shadows | `paint/effects.rs`, `pdf/effects.rs` | A gradient is a shading in a space of its own (a line from 0 to 1, or a circle of radius 1), so boxes share it at any size; translucent colours add a luminosity soft mask. A blurred shadow is a one-pixel image in its colour whose soft mask is its alpha, drawn by three box blurs in integers (the same bytes on every platform), shared by boxes of the same size and drawn in parallel; a document's masks share a budget of pixels |
 | Floats | `layout/flow.rs`, `layout/float.rs`, `layout/shape.rs` | Float containers (the root, a column box or a cell with floated children), Taffy leaves like tables: children stacked as in a column, floats placed, text wrapped beside them (around a `shapeOutside`, in strips), column boxes laid out beside them with the floats seeded in, other boxes narrowed |
 | Pagination | `paginate`, `pipeline` | Breaks flows into pages: orphans and widows, keep-together, forced breaks; page numbers (`pipeline/numbering.rs`) |
 | Paint | `paint` | Display lists: backgrounds, borders, radii, opacity, transforms, clipping |

@@ -353,6 +353,55 @@ One transform function, as an object with exactly one key. Lengths are points or
 
 Type: `{translate}` (`translate`: array of [`LengthPercent`](#lengthpercent) (exactly 2 items)) or `{scale}` (`scale`: array of `number` (each ≥ -1000000, ≤ 1000000) (exactly 2 items)) or `{rotate}` (`rotate`: `number` (≥ -1000000, ≤ 1000000)) or `{skew}` (`skew`: array of `number` (each > -90, < 90) (exactly 2 items)) or `{matrix}` (`matrix`: array of `number` (each ≥ -1000000, ≤ 1000000) (exactly 6 items))
 
+### Gradient
+
+Colours that blend into each other, as CSS `linear-gradient()` and `radial-gradient()`. Colours are interpolated in sRGB. At PDF/A-1b, which forbids transparency, every colour is opaque.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `linear` | [`LinearGradient`](#lineargradient) |  |  |
+| `radial` | [`RadialGradient`](#radialgradient) |  |  |
+
+### LinearGradient
+
+Colours along a line through the middle of the box, at an `angle` or `to` a corner, not both.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `angle` | `number` |  | ≥ -1000000, ≤ 1000000, default `180`; Degrees clockwise from upwards: 90 goes to the right, 180 down. |
+| `to` | `"top-left"` \| `"top-right"` \| `"bottom-right"` \| `"bottom-left"` |  | The corner it ends in; the other two corners have the middle colour, whatever the proportions of the box. |
+| `stops` | array of [`GradientStop`](#gradientstop) | yes | min items 2, max items 256 |
+
+### RadialGradient
+
+Colours outwards from a point, to the farthest corner of the box.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `shape` | `"ellipse"` \| `"circle"` |  | default `"ellipse"`; An `ellipse` has the proportions of the distances to the farthest sides. |
+| `at` | array of [`LengthPercent`](#lengthpercent) |  | exactly 2 items; Its centre, from the box's top left corner; the middle by default. |
+| `stops` | array of [`GradientStop`](#gradientstop) | yes | min items 2, max items 256 |
+
+### GradientStop
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `color` | [`Color`](#color) | yes |  |
+| `offset` | `number` |  | ≥ 0, ≤ 1; Where the colour is, from 0 to 1. Without it, the first is at 0, the last at 1 and the others spread evenly. One before the stop it follows moves up to it. |
+
+### BoxShadow
+
+A shadow, in points.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `x` | [`Points`](#points) |  | default `0`; Offset to the right. |
+| `y` | [`Points`](#points) |  | default `0`; Offset down. |
+| `blur` | [`NonNegative`](#nonnegative) |  | default `0`; How far its edge fades, as the CSS blur radius. |
+| `spread` | [`Points`](#points) |  | default `0`; How much larger than the box it is on every side. |
+| `color` | [`Color`](#color) | yes |  |
+| `inset` | `boolean` |  | default `false`; Inside the box, under its content. |
+
 ### ShapeOutside
 
 A float's shape, as an object with exactly one key, in its margin box: lengths are points, percentages are of the margin box's width (`x`, `rx`, `left`, `right`) or height (`y`, `ry`, `top`, `bottom`). The shape is clipped to the margin box.
@@ -435,6 +484,8 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `shapeOutside` | [`ShapeOutside`](#shapeoutside) |  | Floats only. The shape lines beside the float wrap around, instead of its margin box, as CSS `shape-outside` with a basic shape: a line takes the room of the shape's widest part beside it, so lines come closer where the shape narrows. Only lines: the float is placed, and boxes beside it are narrowed, by its margin box. The shape is followed in strips at least 2 points high, at most 128 a float; past 4096 strips in one box, a float's lines wrap beside its margin box. |
 | `shapeMargin` | [`NonNegative`](#nonnegative) |  | default `0`; Floats with a `shapeOutside` only. Points the lines beside the float keep from its shape, within its margin box. |
 | `backgroundColor` | [`Color`](#color) |  |  |
+| `backgroundGradient` | [`Gradient`](#gradient) |  | A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells. |
+| `boxShadow` | array of [`BoxShadow`](#boxshadow) |  | min items 1, max items 16; Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells. |
 | `opacity` | `number` |  | ≥ 0, ≤ 1; Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are. |
 | `borderWidth` | [`EdgesNumber`](#edgesnumber) |  |  |
 | `borderColor` | [`EdgesColor`](#edgescolor) |  |  |
@@ -666,7 +717,7 @@ An attachment's icon in the line, in place of text, as a note is: it takes no ro
 | `colSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `rowSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `verticalAlign` | `"top"` \| `"middle"` \| `"bottom"` |  | Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. Default `top`. |
-| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
+| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `backgroundGradient`, `boxShadow`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
 | `children` | array of [`Node`](#node) |  |  |
 | `header` | `boolean` |  | default `false`; In tagged output, a header of its row (`TH`, scope row); the cells of the header rows are headers of their columns. |
 

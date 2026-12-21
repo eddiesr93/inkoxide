@@ -1268,12 +1268,12 @@ describe('pages, images and structure', () => {
 describe('errors carry component stacks', () => {
   it('reports unsupported classes with the class string and the stack', () => {
     function Card() {
-      return <View className="p-2 shadow-lg" />;
+      return <View className="p-2 drop-shadow-lg" />;
     }
     const e = thrown(() => render(<Card />));
     expect(e.kind).toBe('tailwind');
-    expect(e.className).toBe('p-2 shadow-lg');
-    expect(e.message).toContain('box-shadow');
+    expect(e.className).toBe('p-2 drop-shadow-lg');
+    expect(e.message).toContain('"filter"');
     expect(e.componentStack).toContain('in View');
     expect(e.componentStack).toContain('in Card');
   });

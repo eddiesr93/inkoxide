@@ -2288,6 +2288,78 @@ fn render_1b(doc: &str) -> Result<Vec<u8>, crate::InkoxideError> {
 }
 
 #[test]
+fn gradients_and_shadows() {
+    let boxed = |style: &str| doc(&format!(r#"{{"type":"box","style":{{{style}}}}}"#));
+    let two = r##""stops":[{"color":"#000"},{"color":"#fff"}]"##;
+    for style in [
+        format!(r#""backgroundGradient":{{"linear":{{{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"linear":{{"angle":-45,{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"linear":{{"to":"top-left",{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"radial":{{"shape":"circle","at":["10%",-5],{two}}}}}"#),
+        r##""boxShadow":[{"x":-1,"y":2,"blur":3,"spread":-4,"color":"#000","inset":true}]"##.into(),
+    ] {
+        assert_eq!(run(&boxed(&style)), vec![], "{style}");
+    }
+    let at = "pages[0].children[0].style";
+    for (style, code, path) in [
+        (
+            format!(r#""backgroundGradient":{{"linear":{{"angle":1,"to":"top-left",{two}}}}}"#),
+            C::InvalidValue,
+            "backgroundGradient.linear.to",
+        ),
+        (
+            r##""backgroundGradient":{"linear":{"stops":[{"color":"#000"}]}}"##.into(),
+            C::OutOfRange,
+            "backgroundGradient.linear.stops",
+        ),
+        (
+            r##""backgroundGradient":{"radial":{"stops":[{"color":"#000"},{"color":"#fff","offset":2}]}}"##
+                .into(),
+            C::OutOfRange,
+            "backgroundGradient.radial.stops[1].offset",
+        ),
+        (
+            format!(r#""backgroundGradient":{{"radial":{{"at":[0,2e9],{two}}}}}"#),
+            C::OutOfRange,
+            "backgroundGradient.radial.at[1]",
+        ),
+        (
+            format!(r#""backgroundGradient":{{"conic":{{{two}}}}}"#),
+            C::InvalidValue,
+            "backgroundGradient",
+        ),
+        (r#""boxShadow":[]"#.into(), C::OutOfRange, "boxShadow"),
+        (
+            r##""boxShadow":[{"color":"#000","blur":-1}]"##.into(),
+            C::OutOfRange,
+            "boxShadow[0].blur",
+        ),
+        (
+            r##""boxShadow":[{"color":"#000","x":2e9}]"##.into(),
+            C::OutOfRange,
+            "boxShadow[0].x",
+        ),
+    ] {
+        assert_eq!(one(&boxed(&style)), (code, format!("{at}.{path}")), "{style}");
+    }
+    for (key, value) in [
+        ("backgroundGradient", format!(r#"{{"linear":{{{two}}}}}"#)),
+        ("boxShadow", r##"[{"color":"#000"}]"##.into()),
+    ] {
+        let cell = doc(&format!(
+            r#"{{"type":"table","columns":[{{"width":10}}],"rows":[{{"cells":[{{"style":{{"{key}":{value}}}}}]}}]}}"#
+        ));
+        assert_eq!(
+            one(&cell),
+            (
+                C::StyleNotApplicable,
+                format!("pages[0].children[0].rows[0].cells[0].style.{key}")
+            )
+        );
+    }
+}
+
+#[test]
 fn pdf_a_1b_rejects_transparency_at_its_path() {
     let text = |run: &str| {
         format!(
@@ -2321,6 +2393,16 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
             r#"{"type":"box","style":{"opacity":0.5}}"#.into(),
             "children[0].style.opacity",
             "an `opacity`",
+        ),
+        (
+            r##"{"type":"box","style":{"boxShadow":[{"color":"#000"},{"blur":2,"color":"#000"}]}}"##.into(),
+            "children[0].style.boxShadow[1].blur",
+            "a shadow with `blur`",
+        ),
+        (
+            r##"{"type":"box","style":{"backgroundGradient":{"linear":{"stops":[{"color":"#000"},{"color":[0,0,0,0]}]}}}}"##.into(),
+            "children[0].style.backgroundGradient.linear.stops[1].color",
+            "a colour with alpha",
         ),
         (r#"{"type":"box","debug":true}"#.into(), "children[0].debug", "`debug`"),
         (

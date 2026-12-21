@@ -237,6 +237,13 @@ export type ShapeOutside =
  */
 export type LengthPercent = number | Percent;
 /**
+ * A length in points, within ±1000000: the bound of every length but a page's.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Points".
+ */
+export type Points = number;
+/**
  * One colour for every side, or one per side.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -410,13 +417,6 @@ export type ObjectPosition = [
   ('left' | 'center' | 'right') | Points | Percent,
   ('top' | 'center' | 'bottom') | Points | Percent
 ];
-/**
- * A length in points, within ±1000000: the bound of every length but a page's.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Points".
- */
-export type Points = number;
 /**
  * A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.
  *
@@ -937,6 +937,141 @@ export interface Style {
   shapeMargin?: NonNegative;
   backgroundColor?: Color;
   /**
+   * A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells.
+   */
+  backgroundGradient?: Gradient;
+  /**
+   * Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells.
+   *
+   * @minItems 1
+   * @maxItems 16
+   */
+  boxShadow?:
+    | [BoxShadow]
+    | [BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ];
+  /**
    * Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are.
    */
   opacity?: number;
@@ -1091,6 +1226,101 @@ export interface ShapeInset {
    * Points the corners are rounded by; at most half the rectangle's width and height.
    */
   radius?: NonNegative;
+}
+/**
+ * Colours that blend into each other, as CSS `linear-gradient()` and `radial-gradient()`. Colours are interpolated in sRGB. At PDF/A-1b, which forbids transparency, every colour is opaque.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Gradient".
+ */
+export interface Gradient {
+  linear?: LinearGradient;
+  radial?: RadialGradient;
+}
+/**
+ * Colours along a line through the middle of the box, at an `angle` or `to` a corner, not both.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "LinearGradient".
+ */
+export interface LinearGradient {
+  /**
+   * Degrees clockwise from upwards: 90 goes to the right, 180 down.
+   */
+  angle?: number;
+  /**
+   * The corner it ends in; the other two corners have the middle colour, whatever the proportions of the box.
+   */
+  to?: 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left';
+  /**
+   * @minItems 2
+   * @maxItems 256
+   */
+  stops: [GradientStop, GradientStop, ...GradientStop[]];
+}
+/**
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "GradientStop".
+ */
+export interface GradientStop {
+  color: Color;
+  /**
+   * Where the colour is, from 0 to 1. Without it, the first is at 0, the last at 1 and the others spread evenly. One before the stop it follows moves up to it.
+   */
+  offset?: number;
+}
+/**
+ * Colours outwards from a point, to the farthest corner of the box.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "RadialGradient".
+ */
+export interface RadialGradient {
+  /**
+   * An `ellipse` has the proportions of the distances to the farthest sides.
+   */
+  shape?: 'ellipse' | 'circle';
+  /**
+   * Its centre, from the box's top left corner; the middle by default.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at?: [LengthPercent, LengthPercent];
+  /**
+   * @minItems 2
+   * @maxItems 256
+   */
+  stops: [GradientStop, GradientStop, ...GradientStop[]];
+}
+/**
+ * A shadow, in points.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "BoxShadow".
+ */
+export interface BoxShadow {
+  /**
+   * Offset to the right.
+   */
+  x?: Points;
+  /**
+   * Offset down.
+   */
+  y?: Points;
+  /**
+   * How far its edge fades, as the CSS blur radius.
+   */
+  blur?: NonNegative;
+  /**
+   * How much larger than the box it is on every side.
+   */
+  spread?: Points;
+  color: Color;
+  /**
+   * Inside the box, under its content.
+   */
+  inset?: boolean;
 }
 /**
  * Pagination controls. They apply to flowing content only: on a header or footer, on a node in a table cell, or on any node inside these, a `break` with a value other than the defaults is `INVALID_VALUE`. For fixed overlays, see `fixed`. A box laid out as a row, a grid, wrapping or reversed moves to the next page whole when it fits on one; taller than a page, it splits between its rows (children whose extents overlap), each child continuing from the row's top. Content that cannot split (an image, an absolutely positioned, rotated, transformed or fixed node, table rows tied by a row span) is cut across pages when it is taller than a page.
@@ -1904,7 +2134,7 @@ export interface TableCell {
    */
   verticalAlign?: 'top' | 'middle' | 'bottom';
   /**
-   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
+   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `backgroundGradient`, `boxShadow`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
    */
   style?: Style;
   children?: Node[];

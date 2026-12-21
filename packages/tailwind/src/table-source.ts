@@ -9,7 +9,7 @@ import type { CandidateCss, CandidateProblem, CandidateResult } from './candidat
 import { type ClassSource, sortByRank } from './parse.ts';
 
 /** The version of the table's format: a table of another fails `initTailwind()`. */
-export const TABLE_FORMAT = 1;
+export const TABLE_FORMAT = 2;
 
 /** One class as the table keeps it: its CSS and its rank in Tailwind's order, or its problem. */
 export type TableEntry =
@@ -17,6 +17,8 @@ export type TableEntry =
       /** `[property, value, media]`, the page media as written in their `@media` rules. */
       decls: Array<[string, string, string[]]>;
       initials: Array<[string, string]>;
+      /** They style the children of the element but the last (`CandidateCss.between`). */
+      between?: true;
       /** Its place in Tailwind's stylesheet, a decimal integer; none for a class without one. */
       rank: string | null;
     }
@@ -57,6 +59,7 @@ export class TableSource implements ClassSource {
     const css: CandidateCss = {
       decls: entry.decls.map(([p, v, media]) => [p, v, media.map(query)]),
       initials: entry.initials,
+      ...(entry.between && { between: true }),
     };
     if (entry.rank !== null) this.ranks.set(cls, BigInt(entry.rank));
     return { ok: true, css };

@@ -85,7 +85,7 @@ export function documentReference(): string {
     [
       '## Rules',
       '- The top element is a Document. It holds Page elements, and nothing else.',
-      '- Style with Tailwind classes in `className`. What has no meaning in a PDF is an error: hover and other states, shadows, animations, filters, gradients.',
+      '- Style with Tailwind classes in `className`. What has no meaning in a PDF is an error: hover and other states, animations, filters, outlines.',
       '- A View is a flex column. Rows need `flex-row`. Put `gap-*`, `flex` and `grid` on a View, not on a Page.',
       '- A Text holds strings and runs: Text, Link, Image, PageNumber, TotalPages, PageRef, BookmarkTitle, Leader. A View cannot be in a Text.',
       '- Content flows onto new pages by itself. `"wrap": false` keeps an element on one page.',

@@ -95,6 +95,7 @@ import {
   callbackOf,
   hasInherited,
   inherit,
+  layered,
   onWhite,
   resolveColor,
   runAlignOf,
@@ -177,6 +178,21 @@ function sameColor(a: SchemaColor | undefined, b: SchemaColor | undefined): bool
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 
+/** The style of an element without classes: one object, which `withStyleProp` knows. */
+const NO_STYLE: FlatStyle = Object.freeze({});
+
+/** The elements whose children `space-*` and `divide-*` style: those that lay them out as boxes. */
+const TAKES_BETWEEN: ReadonlySet<string> = new Set([
+  HOST.Page,
+  HOST.View,
+  HOST.ImageBackground,
+  HOST.Link,
+  HOST.FieldSet,
+  HOST.Header,
+  HOST.Footer,
+  HOST.Cell,
+]);
+
 /** A page's margin as the builder writes it: one value per side. */
 type PageMargin = Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 
@@ -222,6 +238,8 @@ class Builder {
   private showsTitles = false;
   /** The style of each element's `className`, to tell which keys came from it. */
   private readonly classStyles = new WeakMap<Instance, FlatStyle>();
+  /** What the parent's `space-*` and `divide-*` classes put under the element's own style. */
+  private readonly under = new WeakMap<Instance, FlatStyle>();
 
   private readonly opts: BuildOptions;
   constructor(opts: BuildOptions) {
@@ -252,7 +270,7 @@ class Builder {
         kind: 'props',
         cause: e,
       });
-    let s: FlatStyle = {};
+    let s: FlatStyle = NO_STYLE;
     if (className?.trim()) {
       let fontSize: number | undefined;
       try {
@@ -298,7 +316,29 @@ class Builder {
         }
       }
     }
-    return s;
+    if (s.between) {
+      if (!TAKES_BETWEEN.has(inst.type)) {
+        const { init, from } = this.source(inst, s, 'between');
+        this.fail(
+          inst,
+          `space-* and divide-* style the elements in a <View>, not those in <${HOST_NAME[inst.type]}> (from ${from}).`,
+          init,
+        );
+      }
+      this.space(inst, s.between);
+    }
+    const under = this.under.get(inst);
+    return under ? layered(under, s) : s;
+  }
+
+  /** Puts `style` under the style of every element in `parent` but the last. */
+  private space(parent: Instance, style: FlatStyle): void {
+    let last: Instance | undefined;
+    for (const child of parent.children) {
+      if (child.kind !== 'element' || child.type === HOST.Header || child.type === HOST.Footer) continue;
+      if (last) this.under.set(last, style);
+      last = child;
+    }
   }
 
   /** The style of the classes `className` of `inst`, `em` being `fontSize` (else `parentFontSize`). */
@@ -1002,9 +1042,10 @@ class Builder {
     inst: Instance,
     parent: TextCtx,
     content: Node[] = inst.children,
-    defaults: FlatStyle = {},
+    defaults?: FlatStyle,
   ): SchemaNode {
-    const own = { ...defaults, ...this.styleOf(inst, parent) };
+    const set = this.styleOf(inst, parent);
+    const own = defaults ? { ...defaults, ...set } : set;
     this.noTextOnly(inst, own);
     this.noCellAlign(inst, own);
     const ctx = inherit(parent, own);

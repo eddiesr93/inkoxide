@@ -25,6 +25,12 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`npx @inkoxide/dev pdf`). Saving a file changes the pages; an error names its component and line.
 - **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`) and their sizes
   (`pageSizes`), in Node and in browsers, from one WebAssembly module with no native dependency.
+- **Gradients:** `backgroundImage: 'linear-gradient(…)'` and `'radial-gradient(…)'`, and Tailwind's
+  `bg-linear-*`, `bg-radial`, `from-*`, `via-*` and `to-*`; `backgroundGradient` in documents. They
+  stay vectors in the PDF.
+- **Shadows:** `boxShadow` as in CSS, with blur, spread and `inset`, and Tailwind's `shadow-*`,
+  `inset-shadow-*`, `ring-*` and `inset-ring-*`. Boxes of the same size share one small image.
+- **`space-x-*`, `space-y-*` and `divide-*`** of Tailwind, on every element that holds boxes.
 - **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
   only the first problem but all of them, with the component and the path of each.
 - **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,
@@ -71,6 +77,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Changed
 
+- **Styles are read once:** a `style` with the same contents as another is not converted again. The
+  40-section report of the benchmarks renders in 45 ms instead of 73.
 - **React's `usePdf` follows its element**, as the components and the other front ends' hooks
   do: it renders again when the element is another document.
 - **`@inkoxide/react` exports what the other front ends export:** the low-level names it
@@ -118,6 +126,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- **Tailwind's `2xl:` and other variants that start with a digit** are read: they were errors on every
+  page size.
 - **`withInkoxideTailwind` takes Next.js's own `NextConfig`.** A `next.config.ts` typed with it
   no longer fails to typecheck (its `webpack` may be `null`, and its `turbopack` has no index
   signature); the wrapper returns the config's own type.

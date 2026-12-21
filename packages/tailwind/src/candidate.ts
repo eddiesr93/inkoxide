@@ -16,6 +16,8 @@ export interface CandidateCss {
   decls: Decl[];
   /** `@property --tw-*` initial values the rule depends on. */
   initials: Array<[string, string]>;
+  /** They style every child of the element but the last (`space-x-2`, `divide-y`), not itself. */
+  between?: true;
 }
 
 /** Why a class cannot be used, when Tailwind's output already says so. */

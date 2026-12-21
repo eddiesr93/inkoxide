@@ -831,6 +831,152 @@
         }
       ]
     },
+    "Gradient": {
+      "description": "Colours that blend into each other, as CSS `linear-gradient()` and `radial-gradient()`. Colours are interpolated in sRGB. At PDF/A-1b, which forbids transparency, every colour is opaque.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "linear": {
+          "$ref": "#/$defs/LinearGradient"
+        },
+        "radial": {
+          "$ref": "#/$defs/RadialGradient"
+        }
+      }
+    },
+    "LinearGradient": {
+      "description": "Colours along a line through the middle of the box, at an `angle` or `to` a corner, not both.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stops"
+      ],
+      "properties": {
+        "angle": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "default": 180,
+          "description": "Degrees clockwise from upwards: 90 goes to the right, 180 down."
+        },
+        "to": {
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-right",
+            "bottom-left"
+          ],
+          "description": "The corner it ends in; the other two corners have the middle colour, whatever the proportions of the box."
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/GradientStop"
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "angle",
+          "to"
+        ]
+      }
+    },
+    "RadialGradient": {
+      "description": "Colours outwards from a point, to the farthest corner of the box.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stops"
+      ],
+      "properties": {
+        "shape": {
+          "enum": [
+            "ellipse",
+            "circle"
+          ],
+          "default": "ellipse",
+          "description": "An `ellipse` has the proportions of the distances to the farthest sides."
+        },
+        "at": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/LengthPercent"
+          },
+          "description": "Its centre, from the box's top left corner; the middle by default."
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/GradientStop"
+          }
+        }
+      }
+    },
+    "GradientStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color"
+      ],
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Where the colour is, from 0 to 1. Without it, the first is at 0, the last at 1 and the others spread evenly. One before the stop it follows moves up to it."
+        }
+      }
+    },
+    "BoxShadow": {
+      "description": "A shadow, in points.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color"
+      ],
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/Points",
+          "default": 0,
+          "description": "Offset to the right."
+        },
+        "y": {
+          "$ref": "#/$defs/Points",
+          "default": 0,
+          "description": "Offset down."
+        },
+        "blur": {
+          "$ref": "#/$defs/NonNegative",
+          "default": 0,
+          "description": "How far its edge fades, as the CSS blur radius."
+        },
+        "spread": {
+          "$ref": "#/$defs/Points",
+          "default": 0,
+          "description": "How much larger than the box it is on every side."
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "inset": {
+          "type": "boolean",
+          "default": false,
+          "description": "Inside the box, under its content."
+        }
+      }
+    },
     "ShapeOutside": {
       "description": "A float's shape, as an object with exactly one key, in its margin box: lengths are points, percentages are of the margin box's width (`x`, `rx`, `left`, `right`) or height (`y`, `ry`, `top`, `bottom`). The shape is clipped to the margin box.",
       "oneOf": [
@@ -1215,6 +1361,19 @@
         },
         "backgroundColor": {
           "$ref": "#/$defs/Color"
+        },
+        "backgroundGradient": {
+          "$ref": "#/$defs/Gradient",
+          "description": "A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells."
+        },
+        "boxShadow": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/BoxShadow"
+          },
+          "description": "Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells."
         },
         "opacity": {
           "type": "number",
@@ -2415,7 +2574,7 @@
         },
         "style": {
           "$ref": "#/$defs/Style",
-          "description": "The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`."
+          "description": "The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `backgroundGradient`, `boxShadow`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`."
         },
         "children": {
           "type": "array",

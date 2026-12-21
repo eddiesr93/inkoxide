@@ -127,6 +127,18 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
   Floats do not float inside rows or grids, and a box with floats lays its children out top to
   bottom: the room they leave goes to `flexGrow` and `justifyContent`, and `flexGrow` on a
   float, `flexBasis` on the box's children and `alignContent` are errors.
+- **Gradients.** `backgroundImage` takes one CSS `linear-gradient()` or `radial-gradient()`
+  (`'linear-gradient(to right, #6366f1, #ec4899)'`), drawn over `backgroundColor` and clipped to
+  the rounded corners. It stays a vector in the PDF. A radial gradient is a `circle` or an
+  `ellipse` that reaches the farthest corner, `at` any point. `in oklab` and the other CSS colour
+  spaces are followed closely; conic and repeating gradients, and several at once, are errors.
+  For an image behind an element, use `ImageBackground`.
+- **Shadows.** `boxShadow` takes CSS shadows (`'0 4px 6px -1px rgb(0 0 0 / 0.1)'`), `inset` ones
+  too. They take no room. A shadow with a blur is drawn as a small image of its alpha, shared by
+  boxes of the same size; one without is a vector (`'0 0 0 1px #c4471b'` is a line around the
+  box). When a box is split across pages, its shadow is cut at the top and bottom margins.
+  Neither gradients nor shadows are for a `Cell`, and at PDF/A-1b, which forbids transparency,
+  they must be opaque and without blur.
 - **Opacity.** `opacity` applies to each element, not to an element and its children as one
   group, as CSS does: where children overlap, each shows through the others. `opacity: 0`
   draws nothing, and leaves out the links, form fields and notes of everything inside the
@@ -174,7 +186,8 @@ it.
   is 10.5pt and `text-xs` is 9pt. Use arbitrary values for exact sizes: `text-[9.5pt]`,
   `mt-[14pt]`, `w-[60mm]`.
 - **Supported:** flexbox, grid, sizing, spacing, the full colour palette with opacity
-  (`bg-black/5`), borders, per-corner radii, typography, `absolute` positioning with `z-*`,
+  (`bg-black/5`), gradients (`bg-linear-to-r from-… to-…`), shadows and rings, borders,
+  `space-*` and `divide-*`, per-corner radii, typography, `absolute` positioning with `z-*`,
   and 2D transforms.
 - **Page variants** read the page as `@media` does: `md:p-4`, `max-sm:text-xs`,
   `min-[200mm]:flex-row`, `landscape:flex-row`, `print:hidden`, and stacked, `sm:landscape:`.
@@ -184,7 +197,8 @@ it.
   `rem`: Tailwind sorts breakpoints of different units by unit, not by size, so one in `pt`
   comes before `sm:` and loses to it.
 - **Not supported:** variants for screens and states (`hover:`, `focus:`, `dark:`), container
-  queries (`@sm:`), shadows, gradients and `space-*`/`divide-*` (use `gap-*` and borders). Using one throws and names the class; in production (`NODE_ENV=production`) it is logged once and ignored.
+  queries (`@sm:`), filters (`blur-*`, `drop-shadow-*`) and `outline-*` (use `ring-*`). Using one
+  throws and names the class; in production (`NODE_ENV=production`) it is logged once and ignored.
 - **In a browser**, the Tailwind compiler is about 90 KB to download with brotli. The build
   plugin of `@inkoxide/tailwind` replaces it with a table of the classes your sources use, a
   few KB ([`@inkoxide/tailwind` README](../tailwind/README.md#in-a-browser-bundle)):
@@ -1967,7 +1981,7 @@ Yes, for the same input, fonts and options, as long as you leave out `creationDa
 - **Content taller than a page.** What cannot split (an `Image`, a float, an absolutely
   positioned, rotated or transformed element, table rows tied by a `rowSpan`) is cut at the
   page edge when it is taller than a page.
-- **Tailwind.** Variants for screens and states (`hover:`, `dark:`), container queries, shadows
-  and gradients are not supported.
+- **Tailwind.** Variants for screens and states (`hover:`, `dark:`), container queries and
+  filters are not supported.
 - **Output.** The engine produces the whole PDF at once: `renderToStream` streams the finished
   file, it does not send pages while later ones are still being laid out.
