@@ -30,6 +30,8 @@
     "packages/conformance",
     "packages/angular/src",
     "packages/svelte/src",
+    "packages/json/src",
+    "packages/json/test",
     "packages/react/test",
     "packages/render/src",
     "packages/render/test",

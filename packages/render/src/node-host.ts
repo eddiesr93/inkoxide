@@ -29,7 +29,7 @@ export function assetsDir(): string {
 
 let located: string | undefined;
 
-const FRONT_ENDS = ['@inkoxide/react', '@inkoxide/vue', '@inkoxide/svelte', '@inkoxide/angular'];
+const FRONT_ENDS = ['react', 'vue', 'svelte', 'angular', 'json'].map((name) => `@inkoxide/${name}`);
 
 /**
  * The `assets/` folder: `own` when it has the fonts, else that of the `@inkoxide/render` installed

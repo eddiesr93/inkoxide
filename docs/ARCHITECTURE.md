@@ -24,6 +24,7 @@ tree. This page describes how the pieces fit together, for contributors.
 | `packages/vue` | The Vue front end, `@inkoxide/vue`: a custom renderer (`createRenderer`) over host nodes, components, the render functions, `./browser`, `./templates`, and `./vite`, which compiles single-file templates for the client in a server build. |
 | `packages/svelte` | The Svelte front end, `@inkoxide/svelte`: components (generated) that render `ink-*` elements and put their props in a table of the render; the HTML of `svelte/server`, or the DOM `mount` builds in a browser, is read back into host nodes. |
 | `packages/angular` | The Angular front end, `@inkoxide/angular`: a `RendererFactory2` over host nodes, for template components that use the `ink-*` elements; `./browser` with `injectPdf`. |
+| `packages/json` | The JSON front end, `@inkoxide/json`: `elements.ts` is the table of what each element takes, which the checks (`check.ts`, every problem at once), the JSON Schema and the reference for models are made from; `./tools` has the tools for models. |
 | `packages/conformance` | Not published: the examples and a document of features written with each front end, which must build the document and the PDF React builds; the names each exports and its components; a server build of the Vue and Svelte templates. |
 | `examples` | Example documents in React; they produce the screenshots in the READMEs. `examples/browser` renders them in a browser with `@inkoxide/react/browser`, and `examples/frameworks` the invoice with the Vue, Svelte and Angular front ends. |
 | `benchmarks` | Benchmarks of `@inkoxide/render` on an invoice and a report, on the server and in the browser. |
@@ -41,6 +42,7 @@ The npm packages depend on each other like this:
   id). Their framework is a peer dependency of the published package (`react`, with
   `react-reconciler` a dependency; `vue`; `svelte`; `@angular/core`); the workspace pins React as
   a dependency, and `scripts/release/stage.mjs` makes it a peer.
+- `@inkoxide/json` depends on the same packages, with no framework.
 - `@inkoxide/tailwind` depends on `@inkoxide/style`. `@inkoxide/tree` loads it only when it is
   installed (an optional peer dependency), for classes.
 - `@inkoxide/wasm` is an optional peer dependency of `@inkoxide/render` and the front ends, for

@@ -1,6 +1,6 @@
 /**
- * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular) and
- * writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
+ * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json)
+ * and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
  * `exports` keep pointing at src/ and its workspace: links stay. Only the staged copies point at
  * dist/ and carry registry versions.
  * `inkoxide` and `@inkoxide/schema` are released by scripts/npm-release.mjs.
@@ -45,6 +45,7 @@ const PACKAGES = [
   { name: 'vue', extras: ['GUIDE.md'] },
   { name: 'svelte', svelte: true, extras: ['GUIDE.md'] },
   { name: 'angular', extras: ['GUIDE.md'] },
+  { name: 'json' },
 ];
 
 /** Licence files that must ship with the fonts. */

@@ -193,6 +193,8 @@ export interface DataIssue {
   path: string;
   message: string;
   code: string;
+  /** The component at the path (`Text`), for a problem of a document. */
+  component?: string;
 }
 
 export interface RenderErrorInit {
@@ -216,6 +218,10 @@ export class RenderError extends Error {
   readonly componentStack: string | undefined;
   readonly className: string | undefined;
   readonly engineCode: string | undefined;
+  /**
+   * Every problem found, when the check that failed looks for them all: the data of a template
+   * (`INVALID_DATA`), a JSON document (`@inkoxide/json`), a document the engine rejected.
+   */
   readonly issues: DataIssue[] | undefined;
 
   constructor(code: RenderErrorCode, message: string, init: RenderErrorInit = {}) {

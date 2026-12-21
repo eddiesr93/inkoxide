@@ -12,6 +12,13 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **`@inkoxide/json`**: documents as JSON, elements with a `type`, props and `children`, styled
+  with Tailwind classes or `style`. `checkDocument` gives every problem at once, each with its path
+  and what was probably meant. `documentReference` and `documentSchema` describe the format to a
+  model or an editor, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
+  PDFs, for any provider's SDK.
+- **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
+  only the first problem but all of them, with the component and the path of each.
 - **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,
   warnings, fonts and timings, as `generate` gives them, for any document. `RenderResult` and
   `Timings` are exported by the main entries.

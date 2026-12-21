@@ -311,6 +311,31 @@ importers:
         specifier: 8.20.0
         version: 8.20.0
 
+  packages/json:
+    dependencies:
+      '@inkoxide/render':
+        specifier: workspace:*
+        version: link:../render
+      '@inkoxide/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@inkoxide/tree':
+        specifier: workspace:*
+        version: link:../tree
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@inkoxide/tailwind':
+        specifier: workspace:*
+        version: link:../tailwind
+      '@inkoxide/wasm':
+        specifier: workspace:*
+        version: link:../wasm
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+
   packages/react:
     dependencies:
       '@inkoxide/render':

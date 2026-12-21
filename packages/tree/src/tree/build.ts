@@ -235,7 +235,7 @@ class Builder {
     message: string,
     init: ConstructorParameters<typeof TemplateError>[1] = {},
   ): never {
-    throw new TemplateError(message, { componentStack: componentStack(inst), ...init });
+    throw new TemplateError(message, { componentStack: componentStack(inst), path: inst?.path, ...init });
   }
 
   private mark<T extends object>(out: T, inst: Instance): T {

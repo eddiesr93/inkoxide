@@ -265,7 +265,10 @@ export function checkTree(container: Container): void {
         if (node.kind === 'text') checkText(ctx, node.text);
         else checkElement(ctx, node.type);
       } catch (e) {
-        if (e instanceof TemplateError) e.componentStack ??= componentStack(node);
+        if (e instanceof TemplateError) {
+          e.componentStack ??= componentStack(node);
+          e.path ??= node.path;
+        }
         throw e;
       }
       if (node.kind === 'element') walk(node.children, childContext(ctx, node.type));

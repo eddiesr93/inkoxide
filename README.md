@@ -139,6 +139,20 @@ it.
 
 ### With JSON
 
+[`@inkoxide/json`](packages/json) takes the components as data, with no framework:
+
+```js
+import { renderToFile } from '@inkoxide/json';
+
+const text = { type: 'Text', className: 'text-lg font-bold', children: 'Receipt' };
+await renderToFile({ type: 'Document', children: { type: 'Page', className: 'p-8', children: text } }, 'receipt.pdf');
+```
+
+A document that is wrong gives every problem at once, with its path, so an AI model that writes one
+fixes it in a single round; the package has the tools and the reference for it.
+
+The engine underneath takes a document tree:
+
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerFont, render } from 'inkoxide';
@@ -184,6 +198,7 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/vue`](packages/vue) | The same for Vue |
 | [`@inkoxide/svelte`](packages/svelte) | The same for Svelte |
 | [`@inkoxide/angular`](packages/angular) | The same for Angular |
+| [`@inkoxide/json`](packages/json) | The same for JSON documents, with every problem at once, a JSON Schema and tools for AI models |
 | [`@inkoxide/render`](packages/render) | The engine for every front end: `Font.register`, bundled fonts, images, `renderDocument` for a JSON document tree |
 | [`@inkoxide/tree`](packages/tree) | What the front ends share: the components' props, where each may go, and host nodes to the document tree |
 | [`@inkoxide/tailwind`](packages/tailwind) | Optional: Tailwind class strings (`className`) to engine styles, with the Tailwind v4 compiler, and a build plugin that puts a table of your classes in the browser bundle in its place |

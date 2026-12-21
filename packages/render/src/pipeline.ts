@@ -22,7 +22,7 @@ import {
   version,
 } from './engine.ts';
 import { fontsPending, loadRegisteredFonts } from './font.ts';
-import { engineHost } from './host.ts';
+import { type EngineIssue, engineHost } from './host.ts';
 import { type ImagePolicies, loadEmojiImages, loadImages } from './images.ts';
 import { checkImageLimits, checkOptionTypes, DEFAULT_IMAGE_TIMEOUT_MS, isProduction } from './policy.ts';
 import { REMOTE_IMAGES_VARIABLE, remotePolicy } from './remote.ts';
@@ -128,6 +128,7 @@ function fromTemplateError(e: unknown, id?: string): never {
       componentStack: e.componentStack,
       component: innermostComponent(e.componentStack),
       className: e.className,
+      issues: e.issues && [...e.issues],
       cause: e,
     });
   }
@@ -376,7 +377,7 @@ async function settle(
     try {
       return await renderPdf(tr.document, passOpts, all, tr.output);
     } catch (e) {
-      throw locateEngineError(e, tr);
+      throw await locateEngineError(e, tr, all);
     }
   };
   let tree = own(first);
@@ -467,21 +468,53 @@ function notIn<T>(from: Record<string, T>, have: Record<string, unknown>): Recor
 }
 
 /**
- * Adds the component that produced the node at the engine's error path. A render option's path
+ * Adds the component that produced the node at the engine's error path, and every problem the
+ * engine finds in the document, in `issues`: a render stops at the first. A render option's path
  * (`options.threads`) is in no component.
  */
-function locateEngineError(e: unknown, tree: TreeResult): unknown {
+async function locateEngineError(
+  e: unknown,
+  tree: TreeResult,
+  images: Record<string, Uint8Array>,
+): Promise<unknown> {
   if (!(e instanceof RenderError) || !e.path || e.path === 'options' || e.path.startsWith('options.'))
     return e;
   const at = tree.locate(e.path);
-  if (!at) return e;
-  return new RenderError(e.code, `${e.message} in <${at.component}>`, {
+  return new RenderError(e.code, at ? `${e.message} in <${at.component}>` : e.message, {
     status: e.status,
-    path: e.path,
-    component: at.component,
-    componentStack: at.componentStack,
+    path: at?.source ?? e.path,
+    component: at?.component,
+    componentStack: at?.componentStack,
     engineCode: e.engineCode,
+    issues: await engineIssues(e, e.path, tree, images),
     cause: e,
+  });
+}
+
+/** The problem `e` at the engine path `path`, then the others the engine finds in the document. */
+async function engineIssues(
+  e: RenderError,
+  path: string,
+  tree: TreeResult,
+  images: Record<string, Uint8Array>,
+): Promise<DataIssue[]> {
+  const cause = e.cause as Partial<EngineIssue> | undefined;
+  const first = { path, message: cause?.message ?? e.message, code: e.engineCode ?? e.code };
+  let found: EngineIssue[] = [];
+  try {
+    found = await engineHost().validate(JSON.stringify(tree.document), images);
+  } catch {}
+  const others = found.filter(
+    (i) => i.code !== 'FONT_NOT_REGISTERED' && !(i.path === path && i.code === first.code),
+  );
+  return [first, ...others].map((i) => {
+    const at = tree.locate(i.path);
+    return {
+      path: at?.source ?? i.path,
+      message: i.message,
+      code: i.code,
+      ...(at && { component: at.component }),
+    };
   });
 }
 
