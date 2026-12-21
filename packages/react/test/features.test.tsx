@@ -137,6 +137,22 @@ describe('paint styles', () => {
     });
   });
 
+  it('keeps the border of a side set beside one for every side', () => {
+    const style = { borderWidth: 1, borderColor: 'red', borderLeftWidth: 3, borderLeftColor: 'blue' };
+    const r = tree(
+      <>
+        <View style={style} />
+        <View style={{ borderLeftWidth: '3pt', borderWidth: { top: 1, left: 2 } }} />
+        <View style={[{ borderLeftWidth: 3 }, { borderWidth: 1 }]} />
+      </>,
+    );
+    const [a, b, c] = (body(r) as BoxNode[]).map((n) => n.style);
+    expect(a?.borderWidth).toEqual({ top: 1, right: 1, bottom: 1, left: 3 });
+    expect(a?.borderColor).toMatchObject({ top: parseColor('red'), left: parseColor('blue') });
+    expect(b?.borderWidth).toMatchObject({ top: 1, left: 3 });
+    expect(c?.borderWidth).toEqual({ top: 1, right: 1, bottom: 1, left: 1 });
+  });
+
   it('lets a later border style or radius for every side replace earlier per-side values', () => {
     const r = tree(
       <>
@@ -2791,7 +2807,7 @@ describe('props and style values that would do nothing', () => {
     expect(() =>
       tree(
         <Text>
-          <PageNumber /> of <TotalPages />
+          <PageNumber key="page" /> of <TotalPages />
         </Text>,
       ),
     ).not.toThrow();

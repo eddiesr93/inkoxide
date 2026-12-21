@@ -1313,6 +1313,9 @@ export const TAGS: ReadonlyMap<string, { type: HostType; kind?: FieldProps['kind
  */
 export const COMPONENTS: readonly string[] = [...Object.keys(HOST), ...Object.keys(FIELD_KINDS)];
 
+/** The props of an element that takes none. A `key` is the framework's, not a prop. */
+type NoProps = { [prop in never]: never };
+
 /**
  * The props of each component, by its name in `COMPONENTS` (`PropsByComponent['View']` is
  * `ViewProps`): the one list the components of every front end are typed from, each writing
@@ -1333,8 +1336,8 @@ export interface PropsByComponent {
   Table: TableProps;
   Row: RowProps;
   Cell: CellProps;
-  PageNumber: Record<string, never>;
-  TotalPages: Record<string, never>;
+  PageNumber: NoProps;
+  TotalPages: NoProps;
   PageRef: PageRefProps;
   BookmarkTitle: BookmarkTitleProps;
   Leader: LeaderProps;

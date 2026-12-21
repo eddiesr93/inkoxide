@@ -150,6 +150,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- **A border side set beside one for every side** keeps its own width, colour and style:
+  `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
+- **`<PageNumber>` and `<TotalPages>` take a `key`** in TypeScript.
 - **Tailwind's `2xl:` and other variants that start with a digit** are read: they were errors on every
   page size.
 - **`withInkoxideTailwind` takes Next.js's own `NextConfig`.** A `next.config.ts` typed with it

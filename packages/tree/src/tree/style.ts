@@ -549,7 +549,8 @@ function toColor(v: string | Color): ColorValue {
 
 /**
  * Writes an edge value, one for every side or `{ top, right, … }`, to the side keys
- * `<prefix><Side><suffix>` (`paddingTop`, `borderLeftColor`), through `map`.
+ * `<prefix><Side><suffix>` (`paddingTop`, `borderLeftColor`), through `map`. A side already in
+ * `out` stays: the style set it by itself.
  */
 function setEdges<T>(
   out: Record<string, unknown>,
@@ -559,13 +560,10 @@ function setEdges<T>(
   map = (x: T): unknown => x,
 ) {
   if (v === undefined) return;
-  if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
-    for (const [edge, cap] of EDGES) {
-      const x = (v as Record<Edge, T | undefined>)[edge];
-      if (x !== undefined) out[`${prefix}${cap}${suffix}`] = map(x);
-    }
-  } else {
-    for (const [, cap] of EDGES) out[`${prefix}${cap}${suffix}`] = map(v as T);
+  const perSide = typeof v === 'object' && v !== null && !Array.isArray(v);
+  for (const [edge, cap] of EDGES) {
+    const x = perSide ? (v as Record<Edge, T | undefined>)[edge] : (v as T);
+    if (x !== undefined) out[`${prefix}${cap}${suffix}`] ??= map(x);
   }
 }
 

@@ -968,7 +968,7 @@ const pdf = await renderToBuffer(<Contract />, { signature: { field: 'seller', r
 const signed = await signPdf(pdf, { certificate, privateKey });
 ```
 
-`signature` takes the `field` to sign (the name of a `SignatureField`; by default the first, or
+`signature` (a `SignaturePlace`) takes the `field` to sign (the name of a `SignatureField`; by default the first, or
 without one a field that no page shows), the `name`, `reason`, `location` and `contact` to write, a
 `date` (by default now, so two renders differ) and `reserve`, the bytes the signature may take
 (16,384). The signature draws nothing: put what should be seen on the page.
