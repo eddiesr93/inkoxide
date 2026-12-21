@@ -42,7 +42,7 @@ const EXAMPLE = {
       },
       {
         type: 'Footer',
-        className: 'px-12 pb-6 text-xs text-gray-500',
+        className: 'text-xs text-gray-500',
         children: {
           type: 'Text',
           children: ['Page ', { type: 'PageNumber' }, ' of ', { type: 'TotalPages' }],

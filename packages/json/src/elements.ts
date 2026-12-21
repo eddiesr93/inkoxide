@@ -316,7 +316,7 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
   } satisfies Spec<JsonProps<'Page'>>,
   Header: {
     description:
-      'Repeats at the top of every page, directly in a Page. It spans the page width, over the margin: give it padding, and the Page a top margin that leaves it room.',
+      'Repeats at the top of every page, in its margin, lined up with the content. Directly in a Page.',
     props: common,
     required: [],
   } satisfies Spec<JsonProps<'Header'>>,

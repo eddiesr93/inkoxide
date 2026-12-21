@@ -18,12 +18,12 @@ export const SAMPLES: Record<string, JsonDocument> = {
       children: [
         {
           type: 'Header',
-          className: 'px-8 pt-4 text-xs',
+          className: 'text-xs',
           children: { type: 'Text', children: { type: 'BookmarkTitle' } },
         },
         {
           type: 'Footer',
-          className: 'px-8 pb-4',
+          className: 'text-right',
           children: { type: 'Text', children: [{ type: 'PageNumber' }, '/', { type: 'TotalPages' }] },
         },
         { type: 'Text', children: ['Totals', { type: 'Leader' }, { type: 'PageRef', to: '#totals' }] },
