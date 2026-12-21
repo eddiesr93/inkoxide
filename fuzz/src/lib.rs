@@ -1544,10 +1544,10 @@ fn style(s: &mut Src, text: bool) -> Value {
 
 fn brk(s: &mut Src) -> Value {
     let mut m = Map::new();
-    let to = if s.columns != (s.chaos && s.chance(32)) {
-        "column"
-    } else {
+    let to = if s.columns == (s.chaos && s.chance(32)) {
         "page"
+    } else {
+        "column"
     };
     if s.chance(60) {
         m.insert("before".into(), json!(s.pick(&["auto", to])));
