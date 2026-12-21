@@ -22,6 +22,7 @@ python3 scripts/fixtures/emoji_fonts.py >/dev/null
 python3 scripts/fixtures/variable_fonts.py >/dev/null
 python3 scripts/fixtures/vertical_font.py >/dev/null
 python3 scripts/fixtures/accessible.py >/dev/null
+python3 scripts/fixtures/fragments.py >/dev/null
 generated=(
   docs/SCHEMA.md
   fuzz/render_json.dict
@@ -40,6 +41,8 @@ generated=(
   fixtures/fonts/limits/colr-fanout-empty.ttf
   fixtures/docs/variable-fonts.json
   fixtures/docs/accessible.json
+  fixtures/docs/columns.json
+  fixtures/docs/footnotes.json
   fixtures/fonts/VarTest-glyf.ttf
   fixtures/fonts/VarTest-CFF2.otf
   fixtures/fonts/VarTest-layout.ttf

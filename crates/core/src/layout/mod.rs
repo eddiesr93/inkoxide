@@ -11,6 +11,7 @@
 
 #![allow(clippy::needless_range_loop)]
 
+mod columns;
 mod fast;
 pub(crate) mod float;
 mod flow;
@@ -26,6 +27,7 @@ use std::sync::Arc;
 use taffy::prelude::Size as TSize;
 use taffy::{LayoutInput, LayoutOutput};
 
+pub(crate) use columns::{Columns, MAX_COLUMNS};
 pub(crate) use float::{LineBox, LineBoxes};
 pub(crate) use flow::Wrapped;
 pub(crate) use table::TableLayout;
@@ -213,6 +215,8 @@ pub(crate) struct Tree<'a> {
     /// and the lines and boxes beside them), which moves to a new page
     /// with it.
     pub float_groups: BTreeMap<NodeIdx, f32>,
+    /// The columns of the boxes with `columnCount` or `columnWidth`.
+    pub columns: BTreeMap<NodeIdx, Columns>,
 }
 
 impl<'a> Tree<'a> {
@@ -261,6 +265,7 @@ impl<'a> Tree<'a> {
             floats: Vec::new(),
             wraps: BTreeMap::new(),
             float_groups: BTreeMap::new(),
+            columns: BTreeMap::new(),
         };
         tree.floats = (0..tree.nodes.len())
             .map(|i| flow::holds_floats(&tree, i))
@@ -481,7 +486,7 @@ impl<'m> LayoutCtx<'m> {
         if self.flow_all && flow::column_box(tree, idx) {
             return true;
         }
-        tree.holds_floats(idx)
+        tree.holds_floats(idx) || columns::holds(tree, idx)
     }
 
     /// Content size of float container `idx` in `available` space.
@@ -495,6 +500,15 @@ impl<'m> LayoutCtx<'m> {
         let key = (idx, space_key(available.width));
         if let Some(s) = self.flow_sizes.get(&key) {
             return *s;
+        }
+        if columns::holds(tree, idx) {
+            let size = columns::size(self, tree, idx, available.width, parent_h);
+            let size = size.unwrap_or_else(|e| {
+                tracing::warn!("column layout failed: {e}");
+                Size::ZERO
+            });
+            self.flow_sizes.insert(key, size);
+            return size;
         }
         let size = match self.flow_width(tree, idx, available.width, parent_h) {
             Ok(w) => flow::layout(self, tree, idx, w, None, parent_h, false).map(|l| l.size),
@@ -965,7 +979,11 @@ fn lay_out_tree(
             } else {
                 flow::definite_content_height(tree, idx)
             };
-            let fl = flow::layout(ctx, tree, idx, cb.w, Some(cb.h), parent_h, true)?;
+            let fl = if columns::holds(tree, idx) {
+                columns::lay_out(ctx, tree, idx, cb.w, parent_h)?
+            } else {
+                flow::layout(ctx, tree, idx, cb.w, Some(cb.h), parent_h, true)?
+            };
             for (n, g) in fl.geos {
                 tree.nodes[n as usize].geo = g.offset(cb.x, cb.y);
             }

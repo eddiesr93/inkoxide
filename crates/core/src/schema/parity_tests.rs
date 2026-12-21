@@ -145,6 +145,16 @@ fn structs_match_schema() {
     );
     check(
         &s,
+        Some("ColumnRule"),
+        &node(r#"{"type":"box","style":{"columnCount":2,"columnRule":{@"width":1}}}"#),
+    );
+    check(
+        &s,
+        Some("FootnoteRule"),
+        &format!(r#"{{"version":2,"pages":[{{{PAGE},"footnoteRule":{{@"width":1}}}}]}}"#),
+    );
+    check(
+        &s,
         Some("EdgesLengthPercent"),
         &node(r#"{"type":"box","style":{"padding":{@"top":1}}}"#),
     );
@@ -428,13 +438,14 @@ type Make<'a> = Box<dyn Fn(f64) -> String + 'a>;
 #[allow(clippy::cast_precision_loss)]
 fn named_bounds_match_schema() {
     use crate::forms::format::{MAX_CURRENCY, MAX_DECIMALS, MAX_PATTERN};
+    use crate::layout::MAX_COLUMNS;
     use crate::validate::rules::{
         MAX_ALT, MAX_BOOKMARK_LEVEL, MAX_BOOKMARK_TITLE, MAX_BOOKMARK_ZOOM, MAX_BOX_SHADOWS,
         MAX_DECORATION_THICKNESS, MAX_FEATURE_VALUE, MAX_FIELD_NAME, MAX_FIELD_OPTIONS,
         MAX_FIELD_OPTION_LEN, MAX_FIELD_VALUE, MAX_FONT_FEATURES, MAX_FONT_SIZE,
         MAX_GRADIENT_STOPS, MAX_HYPHENATION_PENALTY, MAX_LINE_HEIGHT, MAX_LINK, MAX_NOTE,
-        MAX_NOTE_AUTHOR, MAX_NUMBER, MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS, MAX_STRETCH,
-        MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
+        MAX_NOTE_AUTHOR, MAX_NUMBER, MAX_ORPHANS, MAX_PAGE_EDGE, MAX_POLYGON_POINTS,
+        MAX_RULE_WIDTH, MAX_STRETCH, MAX_VARIATIONS, MAX_VARIATION_VALUE, MAX_WEIGHT, MIN_STRETCH,
     };
     let s = schema();
     let doc = |fonts: &str, child: &str| {
@@ -991,6 +1002,36 @@ fn named_bounds_match_schema() {
             format!("{style}.backgroundGradient.{kind}.stops"),
         ));
     }
+    cases.push((
+        "/$defs/Style/properties/columnCount/maximum",
+        f64::from(MAX_COLUMNS),
+        Box::new(move |n| boxed(&format!(r#""style":{{"columnCount":{n}}}"#))),
+        f64::from(MAX_COLUMNS) + 1.0,
+        "OUT_OF_RANGE",
+        format!("{style}.columnCount"),
+    ));
+    cases.push((
+        "/$defs/ColumnRule/properties/width/maximum",
+        f64::from(MAX_RULE_WIDTH),
+        Box::new(move |w| {
+            boxed(&format!(
+                r#""style":{{"columnCount":2,"columnRule":{{"width":{w}}}}}"#
+            ))
+        }),
+        f64::from(MAX_RULE_WIDTH) + 0.5,
+        "OUT_OF_RANGE",
+        format!("{style}.columnRule.width"),
+    ));
+    cases.push((
+        "/$defs/FootnoteRule/properties/width/maximum",
+        f64::from(MAX_RULE_WIDTH),
+        Box::new(|w| {
+            format!(r#"{{"version":2,"pages":[{{{PAGE},"footnoteRule":{{"width":{w}}}}}]}}"#)
+        }),
+        f64::from(MAX_RULE_WIDTH) + 0.5,
+        "OUT_OF_RANGE",
+        "pages[0].footnoteRule.width".into(),
+    ));
     for (pointer, bound, make, past, code, path) in cases {
         let stated = s
             .pointer(pointer)

@@ -314,8 +314,20 @@ pub struct PageSpec {
     pub debug: bool,
     pub header: Option<Box<Node>>,
     pub footer: Option<Box<Node>>,
+    /// The line above the footnotes of a page.
+    pub footnote_rule: Option<FootnoteRule>,
     #[serde(default, deserialize_with = "de::shrunk")]
     pub children: Vec<Node>,
+}
+
+/// `footnoteRule`: the line above the footnotes of a page.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct FootnoteRule {
+    pub width: f32,
+    /// Default black.
+    #[serde(default, deserialize_with = "de::opt_color")]
+    pub color: Option<Color>,
 }
 
 impl PageSpec {
@@ -336,6 +348,15 @@ pub enum BreakMode {
     #[default]
     Auto,
     Page,
+    /// The next column of the box with columns it is in.
+    Column,
+}
+
+impl BreakMode {
+    /// Whether it breaks, whatever room there is.
+    pub fn forced(self) -> bool {
+        self != Self::Auto
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -468,6 +489,15 @@ impl Node {
             .iter()
             .chain(cells.flat_map(|c| &c.children))
             .filter(|n| !n.hidden())
+    }
+
+    /// The footnotes of a text node's runs; other nodes have none.
+    pub fn footnotes(&self) -> impl Iterator<Item = &Node> {
+        let runs: &[TextRun] = match &self.kind {
+            NodeKind::Text { runs } => runs,
+            _ => &[],
+        };
+        runs.iter().filter_map(|r| r.footnote.as_deref())
     }
 
     /// A box's children, or a table's rows.
@@ -947,6 +977,9 @@ pub struct TextRun {
     pub note: Option<Box<Note>>,
     /// An attachment's icon in the line, as a `note` is.
     pub attachment: Option<Box<Attachment>>,
+    /// A footnote its text is the mark of: what it says, at the bottom of
+    /// the page.
+    pub footnote: Option<Box<Node>>,
 }
 
 impl TextRun {
@@ -1497,6 +1530,26 @@ impl<'de> Deserialize<'de> for NodeStyle {
     }
 }
 
+/// `boxDecorationBreak`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BoxDecorationBreak {
+    Slice,
+    Clone,
+}
+
+/// `columnRule`: a line down the middle of the gap between two columns.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ColumnRule {
+    pub width: f32,
+    /// Default black.
+    #[serde(default, deserialize_with = "de::opt_color")]
+    pub color: Option<Color>,
+    /// Default `solid`.
+    pub style: Option<BorderStyle>,
+}
+
 /// Every style property; `None` means "not set" (engine default applies).
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -1514,6 +1567,15 @@ pub struct Style {
     pub gap: Option<LengthPercent>,
     pub row_gap: Option<LengthPercent>,
     pub column_gap: Option<LengthPercent>,
+    /// Sets the children in this many columns, one after the other, of the
+    /// same height.
+    #[serde(default, deserialize_with = "de::opt_int")]
+    pub column_count: Option<u32>,
+    /// The narrowest a column may be, points: as many as fit, at most
+    /// `columnCount`.
+    pub column_width: Option<f32>,
+    /// A line between the columns.
+    pub column_rule: Option<Box<ColumnRule>>,
     pub width: Option<Length>,
     pub height: Option<Length>,
     pub min_width: Option<Length>,
@@ -1561,6 +1623,9 @@ pub struct Style {
     pub border_color: Option<OptEdges<Color>>,
     pub border_radius: Option<BorderRadius>,
     pub border_style: Option<BorderStyles>,
+    /// How a box split across pages paints its edges: cut (`slice`), or as
+    /// a whole box on each page (`clone`).
+    pub box_decoration_break: Option<BoxDecorationBreak>,
     /// CSS-style transform functions, applied left to right as in CSS
     /// (the leftmost is outermost).
     pub transform: Option<Box<[TransformOp]>>,
@@ -1609,6 +1674,17 @@ impl Style {
     /// The side the box floats to, when it floats.
     pub fn floats(&self) -> Option<Float> {
         self.float.filter(|f| *f != Float::None)
+    }
+
+    /// Whether its children are set in columns.
+    pub fn columns(&self) -> bool {
+        self.column_count.is_some() || self.column_width.is_some()
+    }
+
+    /// Whether each part of the box, split across pages, has its own
+    /// padding, border and background.
+    pub fn clones(&self) -> bool {
+        self.box_decoration_break == Some(BoxDecorationBreak::Clone)
     }
 
     /// Whether a box with this style lays its children out in one column,

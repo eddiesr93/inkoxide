@@ -40,6 +40,7 @@ export const HOST = {
   PageRef: 'ink-page-ref',
   BookmarkTitle: 'ink-bookmark-title',
   Leader: 'ink-leader',
+  Footnote: 'ink-footnote',
   PageBreak: 'ink-page-break',
   Spacer: 'ink-spacer',
   Field: 'ink-field',
@@ -135,6 +136,8 @@ export interface StyleProp extends Omit<
   | 'flexBasis'
   | 'rowGap'
   | 'columnGap'
+  | 'columnWidth'
+  | 'columnRule'
   | 'borderSpacing'
   | 'textIndent'
   | 'textDecoration'
@@ -186,7 +189,13 @@ export interface StyleProp extends Omit<
   flexBasis?: LengthAuto;
   gap?: LengthPercent;
   rowGap?: LengthPercent;
+  /** In a `View` with columns, by default as wide as the text is high, as in CSS. */
   columnGap?: LengthPercent;
+  /** CSS `columns`: how many (`2`), the least width of one (`'200pt'`), or both (`'3 200pt'`). */
+  columns?: number | string;
+  columnWidth?: Length | 'auto';
+  /** A line between columns, as CSS writes a border (`'0.5pt solid #d1d5db'`). */
+  columnRule?: string | number;
   padding?: Edges<LengthPercent>;
   /** Per side, and `paddingHorizontal` / `paddingVertical`; these win over `padding`. */
   paddingTop?: LengthPercent;
@@ -344,9 +353,10 @@ export type FontWeightName =
  * `break="avoid"` keeps the element on one page; `"page-before"` / `"page-after"` start a new page
  * when content follows. They are errors inside a `flex-row`, grid, wrapping or reversed `View` and
  * inside an absolutely positioned, rotated or transformed element. On the element itself only
- * absolute positioning makes them an error: on a rotated or transformed element they work.
+ * absolute positioning makes them an error: on a rotated or transformed element they work. In a
+ * `View` with columns, `"column-before"` and `"column-after"` start a new column in their place.
  */
-export type BreakProp = 'avoid' | 'page-before' | 'page-after' | Break;
+export type BreakProp = 'avoid' | 'page-before' | 'page-after' | 'column-before' | 'column-after' | Break;
 
 /**
  * An entry of the PDF outline at this element: its title, or `{ title, level, expanded, zoom }`.
@@ -566,6 +576,11 @@ export interface PageProps {
    */
   className?: string;
   style?: Style;
+  /**
+   * The line above the page's footnotes: by default black and 0.5 points thick; `false` for none.
+   * It is 30% as wide as the content.
+   */
+  footnoteRule?: false | { width?: Length; color?: string | Color };
   /** Outlines the page's margins and the boxes of every element on it, header and footer included. */
   debug?: boolean;
   children?: unknown;
@@ -665,6 +680,16 @@ export interface BookmarkTitleProps {
 export interface LeaderProps {
   /** What it repeats: 1 to 8 characters, by default a dot and a space (`'. '`). */
   pattern?: string;
+}
+
+/** A `Footnote` is a mark in a line of text and the note itself, at the bottom of the page. */
+export interface FootnoteProps extends Common {
+  /** The mark, in place of the number of the note: `'*'`. Such a note is not counted. */
+  mark?: string;
+  /** Language of the note, when it differs from the document's. */
+  lang?: string;
+  /** The note: what a `Text` holds. */
+  children?: unknown;
 }
 
 /**
@@ -1287,6 +1312,7 @@ export interface PropsByComponent {
   PageRef: PageRefProps;
   BookmarkTitle: BookmarkTitleProps;
   Leader: LeaderProps;
+  Footnote: FootnoteProps;
   PageBreak: PageBreakProps;
   Spacer: SpacerProps;
   Field: FieldProps;

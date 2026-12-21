@@ -71,6 +71,7 @@ export const ENUMS = {
   overflow: ['visible', 'hidden'],
   float: ['left', 'right', 'none'],
   clear: ['left', 'right', 'both', 'none'],
+  boxDecorationBreak: ['slice', 'clone'],
   borderStyle: BORDER_STYLES,
   gridAutoFlow: ['row', 'column', 'row dense', 'column dense'],
   whiteSpace: ['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line'],

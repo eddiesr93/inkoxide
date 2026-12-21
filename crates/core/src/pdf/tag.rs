@@ -160,10 +160,11 @@ struct Tree<'p> {
 
 /// Puts the elements inside an element that holds content (the links and
 /// images of a paragraph) where their content is among its own: kids in
-/// order of their first marked content, the rest after, as they were.
+/// order of their first marked content, the rest after, as they were. A
+/// footnote is after its mark, though it is drawn at the bottom of the page.
 /// Elements of other kinds keep document order, whatever the order they
 /// are drawn in.
-fn interleave(kids: &mut [Vec<Kid>]) {
+fn interleave(elems: &[std::borrow::Cow<'_, Elem>], kids: &mut [Vec<Kid>]) {
     let mut first = vec![None; kids.len()];
     for id in (0..kids.len()).rev() {
         first[id] = kids[id]
@@ -177,11 +178,16 @@ fn interleave(kids: &mut [Vec<Kid>]) {
     for k in kids.iter_mut() {
         if k.iter().any(|k| matches!(k, Kid::Mcid(..))) {
             k.sort_by_key(|k| {
+                let mut after = false;
                 match *k {
-                    Kid::Elem(c) => first[c],
+                    Kid::Elem(c) => {
+                        let mark = elems[c].cites.filter(|_| elems[c].kind.is_note());
+                        after = mark.is_some();
+                        first[mark.map_or(c, |m| m as usize)]
+                    }
                     k => k.at(),
                 }
-                .map_or((1, (0, 0)), |at| (0, at))
+                .map_or((1, (0, 0), after), |at| (0, at, after))
             });
         }
     }
@@ -204,6 +210,54 @@ fn place(tree: &mut Tree<'_>, tags: &FormTags, base: usize, p: usize, placed: &m
 /// 32000-2, 14.8.6).
 const NS_PDF_2: &str = "http://iso.org/pdf2/ssn";
 const NS_PDF_1_7: &str = "http://iso.org/pdf/ssn";
+
+/// The `/ID` of the `n`th `Note` (PDF/UA-1 has every one take its own), in
+/// the order of the tree that finds them.
+fn note_id(n: usize) -> String {
+    format!("note-{n:08}")
+}
+
+/// Writes the tree that finds elements by their `/ID`, `ids`, as `root`.
+fn write_ids(w: &mut Writer, root: Ref, ids: &[(String, Ref)], profile: Profile) {
+    let per_leaf = profile.max_array().map_or(ids.len(), |m| m / 2).max(1);
+    let written: Vec<_> = ids
+        .iter()
+        .map(|(id, r)| (w.packable_text(id), *r))
+        .collect();
+    if written.len() <= per_leaf {
+        w.packable(root, |o| {
+            let mut d = o.dict();
+            let mut names = d.insert(Name(b"Names")).array();
+            for (id, r) in &written {
+                names.item(Str(id)).item(*r);
+            }
+        });
+        return;
+    }
+    let leaves: Vec<_> = written
+        .chunks(per_leaf)
+        .map(|ids| (ids, w.alloc.next()))
+        .collect();
+    w.packable(root, |o| {
+        o.dict()
+            .insert(Name(b"Kids"))
+            .array()
+            .items(leaves.iter().map(|l| l.1));
+    });
+    for (ids, r) in &leaves {
+        w.packable(*r, |o| {
+            let mut d = o.dict();
+            d.insert(Name(b"Limits"))
+                .array()
+                .item(Str(&ids[0].0))
+                .item(Str(&ids[ids.len() - 1].0));
+            let mut names = d.insert(Name(b"Names")).array();
+            for (id, r) in *ids {
+                names.item(Str(id)).item(*r);
+            }
+        });
+    }
+}
 
 /// Writes the structure tree of `pages` (each with its tags) and `annots`
 /// with root `root`, within the limits of `profile`. Elements without
@@ -284,7 +338,7 @@ pub(super) fn write_tree(
     }
     last.sort_by_key(|&(page, _)| page);
     tree.kids[0].extend(last.into_iter().map(|(_, k)| k));
-    interleave(&mut tree.kids);
+    interleave(&tree.elems, &mut tree.kids);
     let mut kept = vec![false; tree.elems.len()];
     for id in (0..tree.elems.len()).rev() {
         kept[id] = tree.kids[id].iter().any(|k| match *k {
@@ -333,12 +387,26 @@ pub(super) fn write_tree(
         .collect();
     let namespaces = pdf_2.then(|| (w.alloc.next(), (!old.is_empty()).then(|| w.alloc.next())));
 
+    let notes: Vec<(String, Ref)> = tree
+        .elems
+        .iter()
+        .zip(&refs)
+        .filter(|(e, _)| e.kind == Kind::Note)
+        .filter_map(|(_, r)| *r)
+        .enumerate()
+        .map(|(n, r)| (note_id(n), r))
+        .collect();
+    let id_tree = (!notes.is_empty()).then(|| w.alloc.next());
+
     let doc = refs[0].unwrap_or(root);
     let mut d = w.pdf.indirect(root).dict();
     d.pair(Name(b"Type"), Name(b"StructTreeRoot"))
         .pair(Name(b"K"), doc)
         .pair(Name(b"ParentTree"), parent_tree)
         .pair(Name(b"ParentTreeNextKey"), annots.peek());
+    if let Some(r) = id_tree {
+        d.pair(Name(b"IDTree"), r);
+    }
     if let Some((ns2, ns17)) = namespaces {
         d.insert(Name(b"Namespaces"))
             .array()
@@ -365,6 +433,10 @@ pub(super) fn write_tree(
                     .item(ns2);
             }
         }
+    }
+
+    if let Some(r) = id_tree {
+        write_ids(w, r, &notes, profile);
     }
 
     let forms = pages.len();
@@ -452,8 +524,14 @@ pub(super) fn write_tree(
         Vec::new()
     };
 
+    let mut ids = notes.iter();
     for (id, e) in tree.elems.iter().enumerate() {
         let Some(r) = refs[id] else { continue };
+        let note = if e.kind == Kind::Note {
+            ids.next().map(|(id, _)| w.packable_text(id))
+        } else {
+            None
+        };
         let kids: Vec<Kid> = tree.kids[id]
             .iter()
             .copied()
@@ -500,6 +578,18 @@ pub(super) fn write_tree(
             }
             if let Some(l) = &lang {
                 d.pair(Name(b"Lang"), Str(l));
+            }
+            if let Some(id) = &note {
+                d.pair(Name(b"ID"), Str(id));
+            }
+            if let Some(to) = e.cites.filter(|_| pdf_2).and_then(|c| refs[c as usize]) {
+                d.insert(Name(b"Ref")).array().item(to);
+            }
+            if e.kind == Kind::FENote {
+                d.insert(Name(b"A"))
+                    .dict()
+                    .pair(Name(b"O"), Name(b"FENote"))
+                    .pair(Name(b"NoteType"), Name(b"Footnote"));
             }
             let area = pg.and_then(|p| Some((areas.get(&(id as StructId, p))?, pages[p].height)));
             if let Some((&r, page_h)) = area.filter(|_| e.kind == Kind::Figure) {

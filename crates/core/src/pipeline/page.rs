@@ -1,5 +1,6 @@
 //! Painting one page: its flow, header, footer and overlays.
 
+use super::footnotes::foot;
 use super::{relayout, Cache, Laid, Leaves};
 use crate::fonts::FontSet;
 use crate::geom::Rect;
@@ -155,7 +156,7 @@ pub(super) fn paint_page(
     let under_boxes = std::mem::take(&mut debug.boxes);
 
     let dy = m.top - k as f32 * h;
-    let band = Rect::new(0.0, m.top, pw, h);
+    let band = Rect::new(0.0, m.top, pw, h - l.placement.frames.foot(k));
     paint::paint_flow(
         &l.flow,
         FlowPart::Page {
@@ -170,6 +171,24 @@ pub(super) fn paint_page(
         &mut debug,
     );
     let flow_boxes = std::mem::take(&mut debug.boxes);
+    if let Some(foot) = foot(l, k) {
+        if let Some((r, color)) = foot.rule {
+            let rect = Rect::new(r.x + m.left, r.y + m.top, r.w, r.h);
+            page.ops.push(Op::FillRect { rect, color });
+        }
+        for (n, top) in foot.notes {
+            paint::paint_flow(
+                &l.footnotes[n],
+                FlowPart::All,
+                m.left,
+                m.top + top,
+                &mut painter,
+                &mut page.ops,
+                &mut debug,
+            );
+        }
+    }
+    let foot_boxes = std::mem::take(&mut debug.boxes);
     debug.boxes = std::mem::take(&mut debug.fixed);
     painter.text.page = Some(&page_text);
     paint_overlays(over, &mut painter, &mut page.ops, &mut debug);
@@ -213,6 +232,7 @@ pub(super) fn paint_page(
         paint::draw_debug(&flow_boxes, &mut page.ops, &mut labels);
         page.ops.push(Op::Restore);
     }
+    paint::draw_debug(&foot_boxes, &mut page.ops, &mut labels);
     paint::draw_debug(&debug.boxes, &mut page.ops, &mut labels);
     Ok(page)
 }

@@ -36,6 +36,8 @@ export function toBreak(b: BreakProp | undefined): Break | undefined {
   if (b === 'avoid') return { inside: 'avoid' };
   if (b === 'page-before') return { before: 'page' };
   if (b === 'page-after') return { after: 'page' };
+  if (b === 'column-before') return { before: 'column' };
+  if (b === 'column-after') return { after: 'column' };
   return b;
 }
 

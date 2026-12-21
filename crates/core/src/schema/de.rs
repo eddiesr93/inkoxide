@@ -1337,7 +1337,7 @@ impl RunKind {
     /// The keys a run of this kind takes besides those of every run.
     pub(super) fn fields(self) -> &'static [&'static str] {
         match self {
-            Self::Text => &["text"],
+            Self::Text => &["text", "footnote"],
             Self::PageNumber => &["of"],
             Self::TotalPages => &[],
             Self::BookmarkTitle => &["level"],
@@ -1421,6 +1421,7 @@ pub struct RawRun {
     #[serde(default, deserialize_with = "opt_int")]
     level: Option<u8>,
     pattern: Option<String>,
+    footnote: Option<Box<Node>>,
     link: Option<String>,
     #[serde(default, deserialize_with = "opt_boxed_edges")]
     link_slop: Option<Box<Edges<f32>>>,
@@ -1469,6 +1470,7 @@ fn run(mut r: RawRun, payload_keys: Payload) -> Result<TextRun, String> {
         ("of", r.of.is_some()),
         ("level", r.level.is_some()),
         ("pattern", r.pattern.is_some()),
+        ("footnote", r.footnote.is_some()),
     ] {
         if set && !kind.fields().contains(&key) {
             return Err(format!(
@@ -1507,6 +1509,7 @@ fn run(mut r: RawRun, payload_keys: Payload) -> Result<TextRun, String> {
         image: None,
         note: None,
         attachment: None,
+        footnote: r.footnote,
     };
     match kind {
         RunKind::Text => out.text = Some(r.text.ok_or_else(|| requires("text"))?),

@@ -1167,3 +1167,24 @@ fn captions_under_pdf_ua_2_are_tagged_in_linear_time() {
         t.elapsed()
     });
 }
+
+/// Columns are filled, and room for footnotes kept on each page, in one
+/// pass over the content.
+#[test]
+fn columns_with_footnotes_are_laid_out_in_linear_time() {
+    let line = "Every field was measured by hand before the first frost of the season.";
+    let text = format!(
+        r#"{{"type":"text","font":"Inter-Regular","size":10,"runs":[{{"text":"{line}"}},{{"text":"1","footnote":{{"type":"text","font":"Inter-Regular","size":8,"runs":[{{"text":"{line}"}}]}}}}]}}"#
+    );
+    assert_linear("columns with footnotes", 500, |n| {
+        let d = format!(
+            r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],
+               "pages":[{{"size":{{"width":595,"height":842}},"children":[
+               {{"type":"box","style":{{"columnCount":3,"columnGap":10}},"children":[{}]}}]}}]}}"#,
+            vec![text.as_str(); n].join(",")
+        );
+        let t = Instant::now();
+        render(&d, Some(1)).unwrap();
+        t.elapsed()
+    });
+}

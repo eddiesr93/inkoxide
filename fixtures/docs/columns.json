@@ -1,0 +1,1099 @@
+{
+ "version": 2,
+ "meta": {
+  "title": "Columns",
+  "lang": "en"
+ },
+ "fonts": [
+  {
+   "id": "Inter-Regular",
+   "family": "Inter"
+  },
+  {
+   "id": "Inter-Bold",
+   "family": "Inter",
+   "weight": 700
+  }
+ ],
+ "pages": [
+  {
+   "size": {
+    "width": 360,
+    "height": 300
+   },
+   "margin": {
+    "top": 24,
+    "right": 24,
+    "bottom": 24,
+    "left": 24
+   },
+   "children": [
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "Columns",
+       "font": "Inter-Bold",
+       "size": 13,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "top": 2,
+       "bottom": 4
+      }
+     },
+     "role": "h1"
+    },
+    {
+     "type": "box",
+     "style": {
+      "columnCount": 3,
+      "columnGap": 12,
+      "columnRule": {
+       "width": 0.5,
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ]
+      },
+      "margin": {
+       "bottom": 10
+      }
+     },
+     "children": [
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A heading",
+         "font": "Inter-Bold",
+         "size": 12,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "top": 2,
+         "bottom": 4
+        }
+       },
+       "role": "h2"
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "box",
+       "style": {
+        "padding": {
+         "top": 6,
+         "right": 6,
+         "bottom": 6,
+         "left": 6
+        },
+        "margin": {
+         "bottom": 5
+        },
+        "borderRadius": 4,
+        "backgroundColor": [
+         0.91,
+         0.94,
+         1,
+         1
+        ]
+       },
+       "children": [
+        {
+         "type": "text",
+         "runs": [
+          {
+           "text": "A card stays whole in its column.",
+           "font": "Inter-Regular",
+           "size": 8,
+           "color": [
+            0.1,
+            0.11,
+            0.14,
+            1
+           ]
+          }
+         ]
+        }
+       ],
+       "break": {
+        "inside": "avoid"
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "table",
+       "columns": [
+        {
+         "width": "1fr"
+        },
+        {
+         "width": "1fr"
+        }
+       ],
+       "headerRows": 1,
+       "rows": [
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Item",
+               "font": "Inter-Bold",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Amount",
+               "font": "Inter-Bold",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 1",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "12.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 2",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "24.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 3",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "36.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 4",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "48.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 5",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "60.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 6",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "72.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 7",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "84.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "cells": [
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "Row 8",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "style": {
+            "padding": {
+             "top": 3,
+             "right": 3,
+             "bottom": 3,
+             "left": 3
+            },
+            "borderWidth": {
+             "top": 0.5,
+             "right": 0.5,
+             "bottom": 0.5,
+             "left": 0.5
+            }
+           },
+           "children": [
+            {
+             "type": "text",
+             "runs": [
+              {
+               "text": "96.00",
+               "font": "Inter-Regular",
+               "size": 8,
+               "color": [
+                0.1,
+                0.11,
+                0.14,
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "style": {
+      "columnWidth": 120,
+      "columnGap": 16,
+      "columnRule": {
+       "width": 1,
+       "style": "dashed"
+      },
+      "padding": {
+       "top": 8,
+       "right": 8,
+       "bottom": 8,
+       "left": 8
+      },
+      "borderWidth": {
+       "top": 1,
+       "right": 1,
+       "bottom": 1,
+       "left": 1
+      }
+     },
+     "children": [
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "The first column ends here.",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "The second starts with this.",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "break": {
+        "before": "column"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "size": {
+    "width": 360,
+    "height": 300
+   },
+   "margin": {
+    "top": 24,
+    "right": 24,
+    "bottom": 24,
+    "left": 24
+   },
+   "children": [
+    {
+     "type": "box",
+     "style": {
+      "boxDecorationBreak": "clone",
+      "padding": {
+       "top": 10,
+       "right": 10,
+       "bottom": 10,
+       "left": 10
+      },
+      "borderWidth": {
+       "top": 1.5,
+       "right": 1.5,
+       "bottom": 1.5,
+       "left": 1.5
+      },
+      "borderColor": [
+       0.16,
+       0.36,
+       0.86,
+       1
+      ],
+      "borderRadius": 8
+     },
+     "children": [
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "box",
+       "style": {
+        "boxDecorationBreak": "clone",
+        "padding": {
+         "top": 8,
+         "right": 8,
+         "bottom": 8,
+         "left": 8
+        },
+        "backgroundColor": [
+         1,
+         0.96,
+         0.85,
+         1
+        ]
+       },
+       "children": [
+        {
+         "type": "text",
+         "runs": [
+          {
+           "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+           "font": "Inter-Regular",
+           "size": 8,
+           "color": [
+            0.1,
+            0.11,
+            0.14,
+            1
+           ]
+          }
+         ],
+         "style": {
+          "margin": {
+           "bottom": 5
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

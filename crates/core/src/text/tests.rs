@@ -1293,6 +1293,7 @@ fn vertical_text_shapes_top_to_bottom_with_vertical_forms() {
         image: None,
         note: None,
         attachment: None,
+        footnote: None,
     };
     let mut style = ParaStyle::from_style(&crate::schema::Style::default(), None);
     style.white_space = WhiteSpace::Pre;

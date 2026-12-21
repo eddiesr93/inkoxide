@@ -20,6 +20,7 @@ export type {
   FontStretch,
   FontWeightName,
   FooterProps,
+  FootnoteProps,
   GradientProps,
   HeaderProps,
   HyphenationCallback,

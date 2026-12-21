@@ -1,3 +1,4 @@
+export { type Columns, parseColumns } from './columns.ts';
 export { parseBoxShadow, parseGradient } from './effects.ts';
 export {
   FONT_STRETCHES,

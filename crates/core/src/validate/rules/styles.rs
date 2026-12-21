@@ -3,9 +3,10 @@
 
 use super::{
     Alpha, Checker, Len, MAX_BOX_SHADOWS, MAX_GRADIENT_STOPS, MAX_HYPHENATION_PENALTY,
-    MAX_LINE_HEIGHT, MAX_NUMBER, MAX_ORPHANS, MAX_PERCENT, MAX_POLYGON_POINTS,
+    MAX_LINE_HEIGHT, MAX_NUMBER, MAX_ORPHANS, MAX_PERCENT, MAX_POLYGON_POINTS, MAX_RULE_WIDTH,
 };
 use crate::error::ValidationCode as Code;
+use crate::layout::MAX_COLUMNS;
 use crate::schema::{
     is_area_name, parse_areas, BorderRadius, BoxShadow, Color, Gradient, GridTrack, LengthPercent,
     OptEdges, RepeatCount, ShapeOutside, Style, TrackBreadth, TrackSize, TransformOp,
@@ -124,6 +125,54 @@ impl Checker<'_> {
         }
     }
 
+    /// The width of a line between columns or above footnotes.
+    pub(super) fn rule_width(&mut self, width: f32) {
+        if !(0.0..=MAX_RULE_WIDTH).contains(&width) {
+            self.err(
+                Code::OutOfRange,
+                Some("width"),
+                format!("must be within [0, {MAX_RULE_WIDTH}]"),
+            );
+        }
+    }
+
+    /// How many columns a box has, how wide, and the line between them.
+    fn column_props(&mut self, s: &Style) {
+        if s.column_count
+            .is_some_and(|n| !(1..=MAX_COLUMNS).contains(&n))
+        {
+            self.err(
+                Code::OutOfRange,
+                Some("columnCount"),
+                format!("must be within 1..={MAX_COLUMNS}"),
+            );
+        }
+        if s.column_width
+            .is_some_and(|w| !(w > 0.0 && w <= MAX_NUMBER))
+        {
+            self.err(
+                Code::OutOfRange,
+                Some("columnWidth"),
+                format!("must be within (0, {MAX_NUMBER}] points"),
+            );
+        }
+        if let Some(rule) = &s.column_rule {
+            self.at("columnRule", |c| {
+                c.rule_width(rule.width);
+                if let Some(color) = &rule.color {
+                    c.color(Some("color"), color);
+                }
+            });
+            if !s.columns() {
+                self.err(
+                    Code::InvalidValue,
+                    Some("columnRule"),
+                    "`columnRule` requires `columnCount` or `columnWidth`",
+                );
+            }
+        }
+    }
+
     pub(super) fn style(&mut self, s: &Style, is_text: bool, is_cell: bool) {
         if !is_text {
             let props: Vec<_> = s.text_props_set().collect();
@@ -151,8 +200,11 @@ impl Checker<'_> {
             }
             None => {}
         }
+        self.column_props(s);
         if is_cell {
+            self.box_only(s, "boxes");
             for (name, set) in [
+                ("boxDecorationBreak", s.box_decoration_break.is_some()),
                 ("transform", s.transform.is_some()),
                 ("transformOrigin", s.transform_origin.is_some()),
                 ("zIndex", s.z_index.is_some()),

@@ -14,6 +14,12 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
 
 - **`backgroundGradient`:** a linear or radial gradient behind a box, of 2 to 256 colours.
 - **`boxShadow`:** up to 16 shadows of a box, outside it or `inset`.
+- **`columnCount`, `columnWidth` and `columnRule`:** a box whose children flow in columns, and a
+  break to the next `column`.
+- **`footnote`** of a run: a node at the bottom of the page the run is on, and a page's
+  `footnoteRule`, the line above.
+- **`boxDecorationBreak: "clone"`:** each part of a box split across pages has its own padding,
+  border and corners.
 - **`kind: "signature"`:** an empty signature field (`/FT /Sig`), signed later in a PDF
   viewer. It takes no `value`.
 - **`borderSpacing: [x, y]`:** a separated table's spacing between columns and between rows

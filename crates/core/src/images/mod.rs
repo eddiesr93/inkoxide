@@ -298,6 +298,7 @@ impl ImageSet {
                             runs.push((crate::text::run_key(r), source_data(&image.source)?));
                         }
                     }
+                    stack.extend(n.footnotes());
                 }
                 _ => stack.extend(n.children()),
             }

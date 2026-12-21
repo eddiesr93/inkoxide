@@ -305,6 +305,7 @@ A page template. Its content flows across as many physical pages as needed.
 | `debug` | [`Debug`](#debug) |  | Draws the boxes of the page (its margins and content area) and of every element on it, the header and footer included. |
 | `header` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
 | `footer` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
+| `footnoteRule` | [`FootnoteRule`](#footnoterule) |  | The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none. |
 | `children` | array of [`Node`](#node) |  |  |
 
 ### Break
@@ -313,11 +314,11 @@ Pagination controls. They apply to flowing content only: on a header or footer, 
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `before` | `"auto"` \| `"page"` |  | default `"auto"`; `page` starts a new page before the node, unless it is at the top of one already. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. |
-| `after` | `"auto"` \| `"page"` |  | default `"auto"`; `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page. Allowed where `before` is. |
+| `before` | `"auto"` \| `"page"` \| `"column"` |  | default `"auto"`; `page` starts a new page before the node, unless it is at the top of one already; `column`, in a box with columns, the next column. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. So is `page` in a box with columns, and `column` outside one. |
+| `after` | `"auto"` \| `"page"` \| `"column"` |  | default `"auto"`; `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page; `column`, in a box with columns, the next column. Allowed where `before` is. |
 | `inside` | `"auto"` \| `"avoid"` |  | default `"auto"`; `avoid` keeps the node on one page: it moves to the next page whole when it does not fit. A node taller than a page splits anyway, and a forced page break inside it still starts a new page; the part before the break moves whole. |
 | `minPresenceAhead` | [`NonNegative`](#nonnegative) |  | Points of room the node needs from its top: when less is left on the page than this (or than its first unbreakable piece, when taller), the node moves to the next page. The node's own height counts, and nothing needs to follow it. On a box's first in-flow child it applies to the box too, so a box never leaves its top padding behind. `break.before: "page"` on a first child moves the box the same way. |
-| `fixed` | `boolean` |  | default `false`; Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. |
+| `fixed` | `boolean` |  | default `false`; Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. A node in a box with columns cannot be fixed. |
 
 ### GridPlacement
 
@@ -402,6 +403,25 @@ A shadow, in points.
 | `color` | [`Color`](#color) | yes |  |
 | `inset` | `boolean` |  | default `false`; Inside the box, under its content. |
 
+### ColumnRule
+
+A line between columns.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `width` | `number` | yes | ≥ 0, ≤ 1000; Points. The line takes no room: it is in the middle of the gap. |
+| `color` | [`Color`](#color) |  | Default black. |
+| `style` | `"solid"` \| `"dashed"` \| `"dotted"` |  | default `"solid"` |
+
+### FootnoteRule
+
+The line above footnotes.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `width` | `number` | yes | ≥ 0, ≤ 1000; Points. |
+| `color` | [`Color`](#color) |  | Default black. |
+
 ### ShapeOutside
 
 A float's shape, as an object with exactly one key, in its margin box: lengths are points, percentages are of the margin box's width (`x`, `rx`, `left`, `right`) or height (`y`, `ry`, `top`, `bottom`). The shape is clipped to the margin box.
@@ -456,6 +476,9 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `gap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  | Sets both rowGap and columnGap; either of those, when present, wins. |
 | `rowGap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  | A percentage is of the box's own content height, as in CSS. In a box whose height is not set, it is of the height of the content without the gaps, so it adds little: use points. |
 | `columnGap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
+| `columnCount` | `integer` |  | ≥ 1, ≤ 100; Sets the children of a box in this many columns, `columnGap` apart (with `columnWidth`, at most this many). The columns of a box are as high as each other, and as low as the children fit in them; a box taller than the room left on the page fills its columns down to the end of the page and goes on on the next. Only on a box whose children are one under the other, in content cut into pages (not in a header, a footer, a footnote or an overlay), and not inside another box with columns. Its children take no `flexBasis`, it no `alignContent`. |
+| `columnWidth` | `number` |  | > 0, ≤ 1000000; As `columnCount`, with as many columns as fit at least this many points wide. |
+| `columnRule` | [`ColumnRule`](#columnrule) |  | A line in the middle of the gaps between columns with content. Requires `columnCount` or `columnWidth`. |
 | `width` | [`NonNegativeLength`](#nonnegativelength) |  |  |
 | `height` | [`NonNegativeLength`](#nonnegativelength) |  |  |
 | `minWidth` | [`NonNegativeLength`](#nonnegativelength) |  |  |
@@ -486,6 +509,7 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `backgroundColor` | [`Color`](#color) |  |  |
 | `backgroundGradient` | [`Gradient`](#gradient) |  | A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells. |
 | `boxShadow` | array of [`BoxShadow`](#boxshadow) |  | min items 1, max items 16; Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells. |
+| `boxDecorationBreak` | `"slice"` \| `"clone"` |  | default `"slice"`; What a box, a text or a table split across pages looks like where it is split. `slice`: cut, as if the page ended there. `clone`: each part has the padding, the border with its corners, and the background of a whole one, when that leaves the content at least half of the page. Not on table cells. |
 | `opacity` | `number` |  | ≥ 0, ≤ 1; Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are. |
 | `borderWidth` | [`EdgesNumber`](#edgesnumber) |  |  |
 | `borderColor` | [`EdgesColor`](#edgescolor) |  |  |
@@ -524,6 +548,7 @@ Text: a run with `kind` `"text"`, or without a `kind`.
 |---|---|---|---|
 | `kind` | `"text"` |  |  |
 | `text` | `string` | yes | The run's text. |
+| `footnote` | [`Node`](#node) |  | Makes the text the mark of a footnote, this node: it is laid out as wide as the page's content, at the bottom of the page the mark is on (or of the next, when a page has no room for both). Marks are not numbered: write the number in the run and in the footnote. Only in content cut into pages (not in a header, a footer, a fixed node, the header rows of a table or a footnote); a footnote takes no `break`, `bookmark` or absolute position. |
 | `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
 | `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
 | `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |

@@ -795,6 +795,10 @@ export interface PageSpec {
    * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
    */
   footer?: Node;
+  /**
+   * The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none.
+   */
+  footnoteRule?: FootnoteRule;
   children?: Node[];
 }
 /**
@@ -875,6 +879,18 @@ export interface Style {
    */
   rowGap?: NonNegativeLengthPercent;
   columnGap?: NonNegativeLengthPercent;
+  /**
+   * Sets the children of a box in this many columns, `columnGap` apart (with `columnWidth`, at most this many). The columns of a box are as high as each other, and as low as the children fit in them; a box taller than the room left on the page fills its columns down to the end of the page and goes on on the next. Only on a box whose children are one under the other, in content cut into pages (not in a header, a footer, a footnote or an overlay), and not inside another box with columns. Its children take no `flexBasis`, it no `alignContent`.
+   */
+  columnCount?: number;
+  /**
+   * As `columnCount`, with as many columns as fit at least this many points wide.
+   */
+  columnWidth?: number;
+  /**
+   * A line in the middle of the gaps between columns with content. Requires `columnCount` or `columnWidth`.
+   */
+  columnRule?: ColumnRule;
   width?: NonNegativeLength;
   height?: NonNegativeLength;
   minWidth?: NonNegativeLength;
@@ -1072,6 +1088,10 @@ export interface Style {
         BoxShadow
       ];
   /**
+   * What a box, a text or a table split across pages looks like where it is split. `slice`: cut, as if the page ended there. `clone`: each part has the padding, the border with its corners, and the background of a whole one, when that leaves the content at least half of the page. Not on table cells.
+   */
+  boxDecorationBreak?: 'slice' | 'clone';
+  /**
    * Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are.
    */
   opacity?: number;
@@ -1157,6 +1177,23 @@ export interface Style {
    * Tables with `borderCollapse: separate` only: space between cells and around them, in points. Default 0. One length for both directions, or `[x, y]`: between columns (and before the first and after the last), then between rows (and above the first and below the last), as CSS `border-spacing`.
    */
   borderSpacing?: NonNegative | [NonNegative, NonNegative];
+}
+/**
+ * A line between columns.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ColumnRule".
+ */
+export interface ColumnRule {
+  /**
+   * Points. The line takes no room: it is in the middle of the gap.
+   */
+  width: number;
+  /**
+   * Default black.
+   */
+  color?: Color;
+  style?: 'solid' | 'dashed' | 'dotted';
 }
 /**
  * 1-based CSS grid line placement. Negative lines count from the end; there is no line 0. Use `span` alone, with `start` or with `end`. With both `start` and `end`, `span` is ignored.
@@ -1330,13 +1367,13 @@ export interface BoxShadow {
  */
 export interface Break {
   /**
-   * `page` starts a new page before the node, unless it is at the top of one already. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing.
+   * `page` starts a new page before the node, unless it is at the top of one already; `column`, in a box with columns, the next column. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. So is `page` in a box with columns, and `column` outside one.
    */
-  before?: 'auto' | 'page';
+  before?: 'auto' | 'page' | 'column';
   /**
-   * `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page. Allowed where `before` is.
+   * `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page; `column`, in a box with columns, the next column. Allowed where `before` is.
    */
-  after?: 'auto' | 'page';
+  after?: 'auto' | 'page' | 'column';
   /**
    * `avoid` keeps the node on one page: it moves to the next page whole when it does not fit. A node taller than a page splits anyway, and a forced page break inside it still starts a new page; the part before the break moves whole.
    */
@@ -1346,7 +1383,7 @@ export interface Break {
    */
   minPresenceAhead?: NonNegative;
   /**
-   * Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out.
+   * Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. A node in a box with columns cannot be fixed.
    */
   fixed?: boolean;
 }
@@ -1427,6 +1464,10 @@ export interface TextRunText {
    * The run's text.
    */
   text: string;
+  /**
+   * Makes the text the mark of a footnote, this node: it is laid out as wide as the page's content, at the bottom of the page the mark is on (or of the next, when a page has no room for both). Marks are not numbered: write the number in the run and in the footnote. Only in content cut into pages (not in a header, a footer, a fixed node, the header rows of a table or a footnote); a footnote takes no `break`, `bookmark` or absolute position.
+   */
+  footnote?: Node;
   /**
    * The run's font: a declared font id. Default the text node's `font`.
    */
@@ -1550,6 +1591,7 @@ export interface TextRunPageNumber {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   level?: never;
   pattern?: never;
   src?: never;
@@ -1621,6 +1663,7 @@ export interface TextRunTotalPages {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1697,6 +1740,7 @@ export interface TextRunBookmarkTitle {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   pattern?: never;
   src?: never;
@@ -1772,6 +1816,7 @@ export interface TextRunLeader {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   src?: never;
@@ -1856,6 +1901,7 @@ export interface TextRunImage {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1937,6 +1983,7 @@ export interface TextRunNote {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -2017,6 +2064,7 @@ export interface TextRunAttachment {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -2365,6 +2413,22 @@ export interface AttachmentNode {
    * The text viewers show for the icon; default the file's `description`, else its name.
    */
   contents?: string;
+}
+/**
+ * The line above footnotes.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "FootnoteRule".
+ */
+export interface FootnoteRule {
+  /**
+   * Points.
+   */
+  width: number;
+  /**
+   * Default black.
+   */
+  color?: Color;
 }
 
 /** The document `version` this schema describes. */

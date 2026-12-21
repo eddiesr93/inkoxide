@@ -33,7 +33,7 @@ how each writes them (`class` for `className`, a slot or a template for a `rende
 Components take `className`, `style` and `id`, and those with a box also take `debug`
 ([Debugging layout](#debugging-layout)), with these exceptions: `Document` takes only `debug`;
 `Page` has no `id`; `PageBreak` takes only `id`; `PageNumber` and `TotalPages`
-take no props, `PageRef` only `to`, `BookmarkTitle` only `level` and `Leader` only `pattern`; the shapes inside an `Svg` take SVG attributes (`fill`, `stroke`,
+take no props, `PageRef` only `to`, `BookmarkTitle` only `level` and `Leader` only `pattern`; `Footnote` also takes `mark` and `lang`; the shapes inside an `Svg` take SVG attributes (`fill`, `stroke`,
 `transform`, `id`), and their `className` and `style` set SVG presentation
 ([Drawing](#drawing-svg-and-canvas)); and a `Text` or `Link` inside a `Text`,
 a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or `'sub'`),
@@ -53,6 +53,7 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `PageRef` | The number of the page another element is on (`to="#id"`), inside a `Text` ([table of contents](#table-of-contents)). |
 | `Leader` | Dots that fill the room its line has left (`pattern`, default `'. '`), inside a `Text` ([table of contents](#table-of-contents)). |
 | `BookmarkTitle` | The title of the current bookmark (of `level`, default 1), inside a `Text` in a `Header` or `Footer` ([running titles](#pages-headers-and-footers)). |
+| `Footnote` | A numbered mark in a `Text` and its note, at the bottom of the page ([footnotes](#footnotes)). |
 | `Table`, `Row`, `Cell` | A table that splits across pages. |
 | `PageBreak`, `Spacer` | A forced page break; empty space. |
 | `Svg`, `Path`, `Rect`, `Circle`, `Ellipse`, `Line`, `Polyline`, `Polygon`, `G`, `Defs`, `ClipPath`, `Marker`, `LinearGradient`, `RadialGradient`, `Stop`, `Tspan`, `TextPath` | Vector drawing in JSX; a `Text` in an `Svg` is SVG text. |
@@ -63,7 +64,7 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `Note` | A text note: an icon that opens its text in the viewer. |
 | `Attachment` | An icon that opens one of the document's [attachments](#attachments) (`file`). |
 
-**The one rule:** a `Text` contains strings, numbers, `PageNumber`, `TotalPages`, `PageRef`, `BookmarkTitle`, `Leader`, `Link`,
+**The one rule:** a `Text` contains strings, numbers, `PageNumber`, `TotalPages`, `PageRef`, `BookmarkTitle`, `Leader`, `Footnote`, `Link`,
 `Image` (an image in the line), `Note`, `Attachment` and other `Text`, and nothing else. A `View` inside a `Text` is an error that names the component.
 
 ## Styling
@@ -516,11 +517,16 @@ await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com
   reversed `View` and inside an absolutely positioned, rotated or transformed element, where
   they would do nothing. On an element, `break="page-before"` and `break="page-after"` are
   errors only when it is absolutely positioned (it is out of the flow); on a rotated or
-  transformed element they work.
+  transformed element they work. The CSS properties do the same: `break-before-page`,
+  `break-after-page` and `break-inside-avoid`, or `breakBefore`, `breakAfter` and `breakInside` in
+  a `style`; the `break` prop wins over them.
 - **Keeping together.** `break="avoid"` (`wrap={false}`) moves an element to the next page whole
   when it does not fit; a `PageBreak` inside it still breaks, and the part before it moves whole.
   A `flex-row`, grid or wrapping `View` moves whole too. Taller than a page, both split: a row
   between the lines of its children, each column continuing on the next page.
+- **Boxes across pages.** A `View` with a border, padding or rounded corners that is split is cut
+  where the page ends. With `box-decoration-clone` (`boxDecorationBreak: 'clone'`) each part is
+  whole: its own padding, border and corners.
 - **Running titles.** `<BookmarkTitle />` in a `Text` of a header or footer shows the title of
   the current bookmark: the last one that starts on the page or on an earlier one, so the header
   names the chapter the page is in.
@@ -555,6 +561,48 @@ await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com
     <View render={() => <Folio />} />
   </Footer>
   ```
+
+### Columns
+
+```tsx
+<View className="columns-2 gap-x-6 gap-y-2" style={{ columnRule: '0.5pt solid #d1d5db' }}>
+  <Text className="text-justify" hyphenate>{first}</Text>
+  <Text className="text-justify" hyphenate>{second}</Text>
+  <Text className="break-before-column font-bold">Method</Text>
+</View>
+```
+
+The content of a `View` with `columns-*` fills one column after another, page after page, and the
+columns of the last page are about as long as each other. `columns-3` is how many there are;
+`columns-[200pt]` is how wide they are at least, with as many as fit; `style={{ columns: '3 200pt' }}`
+is both. `gap-x-*` is the room between them (by default the size of the text), and `columnRule` a
+line in its middle.
+
+In columns a break goes to the next column: `break="column-before"` or `break-before-column`, and
+`"column-after"`. A break to the next page in them is an error, as are columns in a row, a grid, a
+table cell, a header, a footer or other columns. A heading over all the columns goes before the
+`View`.
+
+### Footnotes
+
+```tsx
+<Text>
+  Yields rose by a tenth<Footnote>Average of both years, in tonnes a hectare.</Footnote> in the
+  second harvest<Footnote mark="*">Without the flooded plots.</Footnote>.
+</Text>
+```
+
+A `Footnote` puts a small mark in the line, and the note at the bottom of the page the mark is on.
+Marks are numbered through the document; `mark` sets another, which is not counted. A note that
+does not fit on the page takes its line to the next one, or goes there itself when the page holds
+nothing else. In columns, the notes are below all of them, as wide as the page's content.
+
+A note holds what a `Text` does. It has the text styles of its `Page`, at 80% of the size, whatever
+those of the text around the mark; `className` and `style` change them (`mt-1` sets notes apart).
+The line above the notes is the page's: `<Page footnoteRule={{ width: 1, color: '#9ca3af' }}>`, or
+`footnoteRule={false}` for none. A `Footnote` is an error in a header, a footer, a `fixed` element,
+the header rows of a table and a `render` prop, which are painted on several pages. In
+[tagged output](#accessibility) the note is read after its mark.
 
 ### On every page: `fixed`
 

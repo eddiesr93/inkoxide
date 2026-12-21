@@ -65,6 +65,13 @@ export const BookmarkTitle = host('BookmarkTitle');
  */
 export const Leader = host('Leader');
 /**
+ * A footnote, only inside `Text`: `the trial<Footnote>Conducted in 2024.</Footnote>` puts a small
+ * number after "trial" and the note at the bottom of the page it is on. Notes are numbered through
+ * the document; `mark` sets another mark (`"*"`). It contains what a `Text` does, and its styles
+ * start from those of the page, at 80% of the size.
+ */
+export const Footnote = host('Footnote');
+/**
  * Starts a new page when content follows it, at any depth of the body. An error inside a
  * `flex-row`, grid, wrapping or reversed `View` and inside an absolutely positioned, rotated or
  * transformed element.

@@ -27,7 +27,7 @@ import type {
   TextRunPageNumber,
   TextRunTotalPages,
 } from '@inkoxide/schema';
-import { round, SVG_ONLY, type FlatStyle, type Units } from '@inkoxide/style';
+import { parseColor, round, SVG_ONLY, type FlatStyle, type Units } from '@inkoxide/style';
 
 /** What a note holds, as a `note` node or run takes it. */
 type Note = Pick<NoteNode, 'contents' | 'author' | 'color' | 'open' | 'icon'>;
@@ -61,6 +61,7 @@ import {
   type HyphenationCallback,
   type Length,
   type PageInfo,
+  type PageProps,
   type PageSize,
   type Style as StyleInput,
 } from '../components/index.ts';
@@ -99,6 +100,7 @@ import {
   onWhite,
   resolveColor,
   runAlignOf,
+  styleBreaks,
   type TextCtx,
   textNodeStyle,
   styleFontSize,
@@ -196,6 +198,20 @@ const TAKES_BETWEEN: ReadonlySet<string> = new Set([
 /** A page's margin as the builder writes it: one value per side. */
 type PageMargin = Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 
+/** The size of a footnote, to the text of its page. */
+const FOOTNOTE_SIZE = 0.8;
+/** The size of a footnote's mark, to the text around it. */
+const MARK_SIZE = 0.7;
+/** How thick the line above footnotes is by default, in points. */
+const FOOTNOTE_RULE = 0.5;
+
+/** The text styles of a footnote's mark in text in `ctx`. */
+const markOf = (ctx: TextCtx): TextCtx => ({
+  ...ctx,
+  fontSize: round(ctx.fontSize * MARK_SIZE),
+  verticalAlign: 'super',
+});
+
 /** An emoji sequence (Unicode's RGI emoji); the `v` flag is built at run time for the ES2023 target. */
 const EMOJI = new RegExp('\\p{RGI_Emoji}', 'gv');
 
@@ -229,6 +245,14 @@ class Builder {
   private band: string | undefined;
   /** The fixed element being built (`'View'`, `'Text'`, …), if any. */
   private fixedEl: string | undefined;
+  /** Whether the content of a `render` prop is being built, which each page has its own. */
+  private inRender = false;
+  /** Whether a footnote is being built. */
+  private inFootnote = false;
+  /** How many footnotes have a number so far. */
+  private footnotes = 0;
+  /** The text styles of the page being built, which its footnotes start from. */
+  private pageText: TextCtx | undefined;
   /** How many table cells the element being built is in. */
   private inCell = 0;
   /** The names of the `<FieldSet>`s being built, each followed by `.`: `address.`. */
@@ -451,6 +475,18 @@ class Builder {
     this.fail(inst, `<${name}> does not take \`${shown}\`: ${why}`, { kind: 'props' });
   }
 
+  /** Fails on a break in the style `s` of an element that takes no `break` prop. */
+  private noBreaks(inst: Instance, s: FlatStyle): void {
+    const key = (['breakBefore', 'breakAfter', 'breakInside'] as const).find((k) => s[k] !== undefined);
+    if (key === undefined) return;
+    const { init, from } = this.source(inst, s, key);
+    this.fail(
+      inst,
+      `<${HOST_NAME[inst.type]}> does not take ${key} (from ${from}): put it on an element inside it.`,
+      init,
+    );
+  }
+
   /** `<PageNumber>` and `<TotalPages>` take no props: style the `<Text>` around them. */
   private noProps(inst: Instance): void {
     const key = Object.keys(inst.props).find((k) => k !== 'children' && inst.props[k] !== undefined);
@@ -612,8 +648,11 @@ class Builder {
       'A Page takes text styles, a background and padding (its margin).',
     );
     const ctx = inherit(parent, own);
+    this.pageText = ctx;
     const units = this.units(own, parent);
     const spec: PageSpec = { size };
+    const rule = this.footnoteRule(inst, ctx, units);
+    if (rule) spec.footnoteRule = rule;
     const m = inst.props.margin as
       | Length
       | Partial<Record<'top' | 'right' | 'bottom' | 'left', Length>>
@@ -670,6 +709,26 @@ class Builder {
     const children = this.children(flow, ctx, inst);
     if (children.length > 0) spec.children = children;
     return this.mark(spec, inst);
+  }
+
+  /** A `<Page footnoteRule>`: `false` draws none, and what it leaves out is as by default. */
+  private footnoteRule(inst: Instance, ctx: TextCtx, units: Units): PageSpec['footnoteRule'] {
+    const v = inst.props.footnoteRule as PageProps['footnoteRule'] | null;
+    if (v === undefined || v === null) return undefined;
+    if (v === false) return { width: 0 };
+    const fail = (why: string): never => this.fail(inst, `<Page footnoteRule>: ${why}`, { kind: 'props' });
+    if (typeof v !== 'object') return fail('use { width, color }, or false for no line.');
+    const out: NonNullable<PageSpec['footnoteRule']> = {
+      width: v.width === undefined ? FOOTNOTE_RULE : this.length(inst, 'footnoteRule', v.width, units),
+    };
+    try {
+      if (v.color !== undefined) {
+        out.color = resolveColor(typeof v.color === 'string' ? parseColor(v.color) : v.color, ctx.color);
+      }
+    } catch (e) {
+      return fail(`${(e as Error).message}.`);
+    }
+    return out;
   }
 
   /**
@@ -762,12 +821,15 @@ class Builder {
   private flowProps(
     node: Partial<Pick<BoxNode, FlowKey>> & { style?: Style; debug?: boolean },
     inst: Instance,
+    own: FlatStyle,
   ): void {
     const p = inst.props;
     commonProps(node, inst);
     if (p.pages !== undefined) node.pages = p.pages as PageFilter;
     const br = p.break === true ? 'page-before' : p.break === false ? undefined : p.break;
     let b = toBreak(br as BreakProp | undefined);
+    const styled = styleBreaks(own);
+    if (styled) b = { ...styled, ...b };
     if (p.wrap === false) b = { ...b, inside: 'avoid' };
     if (typeof p.minPresenceAhead === 'number') b = { ...b, minPresenceAhead: p.minPresenceAhead };
     const name = HOST_NAME[inst.type];
@@ -1030,7 +1092,7 @@ class Builder {
           s.width = this.length(inst, 'width', inst.props.width as Length, units);
         const n: SchemaNode = { type: 'spacer' };
         if (Object.keys(s).length > 0) n.style = s;
-        this.flowProps(n, inst);
+        this.flowProps(n, inst, own);
         return this.mark(n, inst);
       }
       default:
@@ -1050,7 +1112,10 @@ class Builder {
     this.noCellAlign(inst, own);
     const ctx = inherit(parent, own);
     const node: BoxNode = { type: 'box' };
-    const style = boxStyle(own, ctx.color);
+    let style = boxStyle(own, ctx.color);
+    if (style && (style.columnCount ?? style.columnWidth) !== undefined && own.columnGap === undefined) {
+      style = { ...style, columnGap: ctx.fontSize };
+    }
     if (style) node.style = style;
     if (inst.type === HOST.ImageBackground) node.backgroundImage = this.backgroundImage(inst, own);
     if (
@@ -1059,7 +1124,7 @@ class Builder {
       inst.type === HOST.Link ||
       inst.type === HOST.FieldSet
     ) {
-      this.flowProps(node, inst);
+      this.flowProps(node, inst, own);
       this.role(node, inst);
       if (typeof inst.props.alt === 'string') node.alt = inst.props.alt;
     } else {
@@ -1070,6 +1135,7 @@ class Builder {
         });
       }
       this.noFlowProps(inst);
+      this.noBreaks(inst, own);
       commonProps(node, inst);
     }
     const children = this.children(content, ctx, inst);
@@ -1096,7 +1162,7 @@ class Builder {
     this.runs(content, ctx, node.runs, inst);
     const style = textNodeStyle(boxStyle(own, ctx.color), own, ctx, this.docLang);
     if (style) node.style = style;
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     this.role(node, inst);
     return this.mark(node, inst);
   }
@@ -1215,10 +1281,64 @@ class Builder {
             level: this.bookmarkLevel(n),
           });
           break;
+        case HOST.Footnote:
+          this.footnote(n, ctx, out);
+          break;
         default:
           throw new Error(`Internal error: the reconciler let <${n.type}> into a <Text>.`);
       }
     }
+  }
+
+  /**
+   * A `<Footnote>` in a `<Text>`: a run with its mark, a number unless it has its own, which holds
+   * the note. The note is a paragraph that starts with the mark. It has the text styles of the
+   * page, smaller, whatever those of the text it is in.
+   */
+  private footnote(n: Instance, ctx: TextCtx, out: TextRun[]): void {
+    const init = { kind: 'props' } as const;
+    if (this.inFootnote) this.fail(n, 'A <Footnote> cannot be inside another.', init);
+    if (this.inRender) {
+      this.fail(
+        n,
+        'A <Footnote> cannot be inside a render prop, whose content is made again for each page. Put it in the text of the page.',
+        init,
+      );
+    }
+    const within = this.repeatedContainer();
+    if (within) this.fail(n, `A <Footnote> cannot be inside ${within}.`, init);
+    this.noFlowProps(n);
+    const given = n.props.mark;
+    if (given !== undefined && (typeof given !== 'string' || given.trim() === '')) {
+      this.fail(n, '<Footnote mark> is a string that is not empty, such as "*".', init);
+    }
+    const mark = given === undefined ? String(++this.footnotes) : (given as string);
+
+    const page = this.pageText ?? ctx;
+    const base: TextCtx = { ...page, fontSize: round(page.fontSize * FOOTNOTE_SIZE) };
+    if (page.lineHeight && 'pt' in page.lineHeight) {
+      base.lineHeight = { pt: round(page.lineHeight.pt * FOOTNOTE_SIZE) };
+    }
+    const own = this.styleOf(n, base);
+    this.noCellAlign(n, own);
+    this.noBreaks(n, own);
+    const text = inherit(base, own, { lang: n.props.lang as string | undefined });
+    this.checkHyphenateLang(text, n);
+    const note: TextNode = { type: 'text', runs: [] };
+    this.push(note.runs, mark, markOf(text), n);
+    this.inFootnote = true;
+    try {
+      this.runs([{ kind: 'text', text: ' ' } as Node, ...n.children], text, note.runs, n);
+    } finally {
+      this.inFootnote = false;
+    }
+    const style = textNodeStyle(boxStyle(own, text.color), own, text, this.docLang);
+    if (style) note.style = style;
+    commonProps(note, n);
+
+    const last = out.at(-1);
+    if (last?.footnote) this.push(out, ',', markOf(ctx), n);
+    this.push(out, mark, markOf(ctx), n, undefined, undefined, this.mark(note, n));
   }
 
   /**
@@ -1358,6 +1478,8 @@ class Builder {
     hyphenate?: boolean,
     /** What the run shows in place of text. */
     shows?: Shows,
+    /** The note the run is the mark of. */
+    footnote?: SchemaNode,
   ): void {
     if (text !== undefined) this.emojiOf(text, owner);
     const font = this.font(ctx, owner);
@@ -1373,7 +1495,9 @@ class Builder {
     const last = out[out.length - 1];
     if (
       text !== undefined &&
+      footnote === undefined &&
       last &&
+      last.footnote === undefined &&
       last.text !== undefined &&
       last.font === font &&
       last.size === size &&
@@ -1404,6 +1528,7 @@ class Builder {
     if (hyphenate !== undefined) run.hyphenate = hyphenate;
     if (verticalAlign !== undefined) run.verticalAlign = verticalAlign;
     if (features !== undefined) run.fontFeatures = features;
+    if (footnote) run.footnote = footnote;
     out.push(this.mark(run, owner));
   }
 
@@ -1421,7 +1546,7 @@ class Builder {
     if (style) node.style = style;
     const headerRows = inst.props.headerRows as number | undefined;
     if (headerRows !== undefined) node.headerRows = headerRows;
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     const rowAllowed = new Set(['backgroundColor', 'minHeight']);
     for (const r of inst.children) {
       if (r.kind !== 'element') continue;
@@ -1464,6 +1589,7 @@ class Builder {
     this.noFlowProps(inst);
     const own = this.styleOf(inst, parent);
     this.noTextOnly(inst, own);
+    this.noBreaks(inst, own);
     const ctx = inherit(parent, own);
     const cell: TableCell = {};
     const p = inst.props;
@@ -1532,7 +1658,7 @@ class Builder {
     );
     this.alt(node, inst);
     this.role(node, inst);
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     return this.mark(node, inst);
   }
 
@@ -1610,7 +1736,7 @@ class Builder {
     if (!sameColor(ctx.color, [0, 0, 0, 1])) node.color = ctx.color;
     const style = boxStyle(own, ctx.color);
     if (style) node.style = style;
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     return this.mark(node, inst);
   }
 
@@ -1664,7 +1790,7 @@ class Builder {
     const { backgroundColor, ...style } = boxStyle(own, ctx.color) ?? {};
     const node = make(backgroundColor);
     if (Object.keys(style).length > 0) node.style = style;
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     return this.mark(node, inst);
   }
 
@@ -1782,7 +1908,7 @@ class Builder {
     node.style = style;
     this.alt(node, inst);
     this.role(node, inst);
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     return this.mark(node, inst);
   }
 
@@ -1827,7 +1953,7 @@ class Builder {
     node.style = { width: w, height: h, ...boxStyle(own, around.color) };
     node.alt = typeof p.alt === 'string' ? p.alt : (p.value as string);
     this.role(node, inst);
-    this.flowProps(node, inst);
+    this.flowProps(node, inst, own);
     return this.mark(node, inst);
   }
 
@@ -1845,7 +1971,14 @@ class Builder {
     const groups = new Map<string, { node: SchemaNode; pages: number[] }>();
     for (let n = 1; n <= total; n++) {
       const content = renderPage(inst, { pageNumber: n, totalPages: total });
-      const node = inst.type === HOST.Text ? this.text(inst, ctx, content) : this.box(inst, ctx, content);
+      const outer = this.inRender;
+      this.inRender = true;
+      let node: SchemaNode;
+      try {
+        node = inst.type === HOST.Text ? this.text(inst, ctx, content) : this.box(inst, ctx, content);
+      } finally {
+        this.inRender = outer;
+      }
       const key = JSON.stringify(node);
       const g = groups.get(key);
       if (g) g.pages.push(n);

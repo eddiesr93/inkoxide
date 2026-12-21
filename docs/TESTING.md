@@ -41,6 +41,14 @@ only on demand, from the Actions tab, with the ID of that release run.
   profile for its level. The fixtures that
   carry files render only as PDF/A-3b, and the other levels reject them
   with `PDFA_CONFLICT` at the first file (`ONLY_PDF_A_3B`).
+- `crates/core/src/pipeline/fragment_tests.rs`: hundreds of random
+  documents of columns, footnotes, tables and boxes split across pages.
+  Every word is drawn once and inside its page; each footnote is whole
+  on one page, below its text and not before the page of its mark; and
+  no long run of blank pages appears. A failure prints the shortest
+  document found. `fixtures/docs/columns.json`
+  and `footnotes.json` (from `scripts/fixtures/fragments.py`) are the
+  same as pictures.
 - `crates/core/tests/accessibility.rs`: `fixtures/docs/accessible.json`
   (from `scripts/fixtures/accessible.py`) as PDF/UA-1, PDF/UA-2 and
   PDF/A-2a and 3a passes veraPDF, and so does a PDF/UA-2 document with

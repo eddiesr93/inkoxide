@@ -1,7 +1,7 @@
 /**
  * A document that uses what the examples leave out: per-page content, `@media` blocks in a style,
  * Canvas, SVG text, an image by id, a note, form fields, a link, a page reference after a leader and a
- * bookmark title in the header. Each front end writes it again.
+ * bookmark title in the header, columns and footnotes. Each front end writes it again.
  */
 import {
   BookmarkTitle,
@@ -10,6 +10,7 @@ import {
   Circle,
   Document,
   Footer,
+  Footnote,
   Header,
   Image,
   Leader,
@@ -55,6 +56,14 @@ export default function Features({ title, items }: typeof sample) {
           </Link>{' '}
           and a note <Note>Read me</Note>.
         </Text>
+        <View className="columns-2 gap-x-4">
+          <Text>
+            One<Footnote>The first note.</Footnote>
+          </Text>
+          <Text className="break-before-column">
+            Two<Footnote mark="*">Another note.</Footnote>
+          </Text>
+        </View>
         <Text>
           The logo
           <Leader />

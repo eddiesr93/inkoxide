@@ -116,15 +116,17 @@ pub(super) fn leader_glyphs(
 ) -> Result<(), InkoxideError> {
     let mut total: u64 = 0;
     for l in laid {
-        for (i, ln) in l.flow.nodes.iter().enumerate() {
-            let Some(n) = ln
-                .node()
-                .filter(|n| matches!(n.kind, NodeKind::Text { .. }))
-            else {
-                continue;
-            };
-            let glyphs = text.leader_glyphs(n, &l.flow.line_boxes(i as NodeIdx));
-            total = total.saturating_add(glyphs.iter().sum());
+        for tree in std::iter::once(&l.flow).chain(&l.footnotes) {
+            for (i, ln) in tree.nodes.iter().enumerate() {
+                let Some(n) = ln
+                    .node()
+                    .filter(|n| matches!(n.kind, NodeKind::Text { .. }))
+                else {
+                    continue;
+                };
+                let glyphs = text.leader_glyphs(n, &tree.line_boxes(i as NodeIdx));
+                total = total.saturating_add(glyphs.iter().sum());
+            }
         }
     }
     if total > MAX_LEADER_GLYPHS {

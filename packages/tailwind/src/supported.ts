@@ -206,6 +206,44 @@ export const SUPPORTED: readonly SupportedFamily[] = [
     },
   },
   {
+    group: 'Layout',
+    utilities: '`columns-*`',
+    maps: '`columnCount`, `columnWidth`',
+    notes:
+      'On a column `View` in the flow of a page: its content fills one column after another. The gap is `gap-x-*`, by default the text size.',
+    examples: {
+      'columns-2': { columnCount: 2, columnWidth: 'auto' },
+      'columns-3xs': { columnCount: 'auto', columnWidth: 192 },
+      'columns-[200pt]': { columnCount: 'auto', columnWidth: 200 },
+      'columns-auto': { columnCount: 'auto', columnWidth: 'auto' },
+    },
+  },
+  {
+    group: 'Layout',
+    utilities: '`break-before-*`, `break-after-*`, `break-inside-*`',
+    maps: 'the `break` prop',
+    notes:
+      'On an element that takes `break`: `page` (or `all`), `column` in a `View` with columns, and `avoid` (or `avoid-page`, `avoid-column`) inside. `break-before-avoid`, `-left` and `-right` are not supported.',
+    examples: {
+      'break-before-page': { breakBefore: 'page' },
+      'break-before-all': { breakBefore: 'page' },
+      'break-after-column': { breakAfter: 'column' },
+      'break-after-auto': { breakAfter: 'auto' },
+      'break-inside-avoid': { breakInside: 'avoid' },
+      'break-inside-avoid-column': { breakInside: 'avoid' },
+    },
+  },
+  {
+    group: 'Layout',
+    utilities: '`box-decoration-clone`, `box-decoration-slice`',
+    maps: '`boxDecorationBreak`',
+    notes: 'Whether each part of a box split across pages or columns has its own padding and border.',
+    examples: {
+      'box-decoration-clone': { boxDecorationBreak: 'clone' },
+      'box-decoration-slice': { boxDecorationBreak: 'slice' },
+    },
+  },
+  {
     group: 'Spacing',
     utilities: '`space-x-*`, `space-y-*`, `space-x-reverse`, `space-y-reverse`',
     maps: '`margin` of every child but the last',
@@ -1039,5 +1077,9 @@ export const UNSUPPORTED: ReadonlyArray<{ example: string; why: string }> = [
   },
   { example: 'object-scale-down', why: '`object-fit: scale-down`.' },
   { example: 'object-[right_1rem_top]', why: '`object-position` with edge offsets.' },
+  {
+    example: 'break-before-avoid',
+    why: '`break-before-*` and `break-after-*` with `avoid`, `left` or `right`.',
+  },
   { example: 'not-a-class', why: 'Classes Tailwind does not know.' },
 ];

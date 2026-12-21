@@ -28,6 +28,9 @@ that are supported and tested; each example is a unit test.
 | `float-left`, `float-right`, `float-none`, `clear-left`, `clear-right`, `clear-both`, `clear-none` | `float`, `clear` | `float-left` → `{"float":"left"}` | In a column `View`, a `Page` or a table cell (not in a row or a grid, and not on a cell itself): text after a float wraps beside it, and so does the text of a column `View` after it; an `overflow-hidden` box, a row, a grid or an image after it is narrowed beside it or moved below it. `float-start`, `float-end`, `clear-start` and `clear-end` are not supported. |
 | `[shape-outside:…]`, `[shape-margin:…]` | `shapeOutside`, `shapeMargin` | `[shape-outside:circle(50%)]` → `{"shapeOutside":{"circle":{"radius":"50%"}}}` | Arbitrary properties on a float, as Tailwind has no utilities for them: `circle()`, `ellipse()`, `inset()` and `polygon()`, with `_` for spaces. Lines beside the float wrap around the shape; the float is placed, and boxes beside it narrowed, by its margin box. |
 | `overflow-hidden`, `overflow-visible`, `overflow-clip` | `overflow` | `overflow-hidden` → `{"overflow":"hidden"}` |  |
+| `columns-*` | `columnCount`, `columnWidth` | `columns-2` → `{"columnCount":2,"columnWidth":"auto"}` | On a column `View` in the flow of a page: its content fills one column after another. The gap is `gap-x-*`, by default the text size. |
+| `break-before-*`, `break-after-*`, `break-inside-*` | the `break` prop | `break-before-page` → `{"breakBefore":"page"}` | On an element that takes `break`: `page` (or `all`), `column` in a `View` with columns, and `avoid` (or `avoid-page`, `avoid-column`) inside. `break-before-avoid`, `-left` and `-right` are not supported. |
+| `box-decoration-clone`, `box-decoration-slice` | `boxDecorationBreak` | `box-decoration-clone` → `{"boxDecorationBreak":"clone"}` | Whether each part of a box split across pages or columns has its own padding and border. |
 | `align-top`, `align-middle`, `align-bottom` | `verticalAlign` (on `Cell`) | `align-top` → `{"verticalAlign":"top"}` |  |
 
 ## Flexbox
@@ -167,6 +170,7 @@ that are supported and tested; each example is a unit test.
 | `clear-end` | `clear-start` and `clear-end`; use `clear-left`, `clear-right` or `clear-both`. |
 | `object-scale-down` | `object-fit: scale-down`. |
 | `object-[right_1rem_top]` | `object-position` with edge offsets. |
+| `break-before-avoid` | `break-before-*` and `break-after-*` with `avoid`, `left` or `right`. |
 | `not-a-class` | Classes Tailwind does not know. |
 
 Missing something? [Open an issue](https://github.com/eddiesr93/inkoxide/issues) with the class and the

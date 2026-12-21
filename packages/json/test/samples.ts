@@ -27,6 +27,11 @@ export const SAMPLES: Record<string, JsonDocument> = {
           children: { type: 'Text', children: [{ type: 'PageNumber' }, '/', { type: 'TotalPages' }] },
         },
         { type: 'Text', children: ['Totals', { type: 'Leader' }, { type: 'PageRef', to: '#totals' }] },
+        {
+          type: 'View',
+          className: 'columns-2',
+          children: { type: 'Text', children: ['Sum', { type: 'Footnote', children: 'In euros.' }] },
+        },
         { type: 'PageBreak' },
         { type: 'Text', role: 'h1', id: 'totals', bookmark: 'Totals', children: 'Totals' },
         { type: 'Spacer', height: '1cm' },

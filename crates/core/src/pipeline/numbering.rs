@@ -52,7 +52,7 @@ pub(super) fn number_flows(
         }
         for (l, _) in laid.iter_mut().zip(changed).filter(|(_, c)| *c) {
             let _span = tracing::debug_span!("layout+paginate with page numbers").entered();
-            (l.flow, l.placement) = lay_out_flow(l.spec, text, images)?;
+            (l.flow, l.placement, l.footnotes) = lay_out_flow(l.spec, text, images)?;
         }
     }
     Ok(())
@@ -109,11 +109,13 @@ pub(super) fn numbered_text<'a>(
         };
         let i = i as NodeIdx;
         let top = content.y + lines.lines[li].top + pl.line_shift(i, li);
-        let page = pl.page_of(top);
-        out.push((
-            node,
-            page.clamp(pl.first_page(i), pl.pages.saturating_sub(1)),
-        ));
+        let page = pl.locate_paged(tree, i, top).0;
+        let first = if pl.columns.is_empty() {
+            pl.first_page(i)
+        } else {
+            0
+        };
+        out.push((node, page.max(first)));
     }
     out
 }

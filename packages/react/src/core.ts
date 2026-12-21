@@ -12,6 +12,7 @@ export {
   Field,
   FieldSet,
   Footer,
+  Footnote,
   G,
   Header,
   Image,

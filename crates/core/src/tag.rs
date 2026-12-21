@@ -41,6 +41,11 @@ pub(crate) enum Kind {
     Form,
     Annot,
     Link,
+    /// The mark of a footnote.
+    Reference,
+    Note,
+    /// A `Note` in PDF 2.0.
+    FENote,
 }
 
 impl Kind {
@@ -99,12 +104,20 @@ impl Kind {
             Self::Form => b"Form",
             Self::Annot => b"Annot",
             Self::Link => b"Link",
+            Self::Reference => b"Reference",
+            Self::Note => b"Note",
+            Self::FENote => b"FENote",
         }
     }
 
     /// The structure types that PDF 1.7 has and PDF 2.0 lacks: in PDF 2.0
     /// they are in PDF 1.7's namespace, mapped to a `Div`.
     pub const ONLY_PDF_1_7: [Self; 3] = [Self::BlockQuote, Self::Toc, Self::TocItem];
+
+    /// Whether it is a footnote.
+    pub fn is_note(self) -> bool {
+        matches!(self, Self::Note | Self::FENote)
+    }
 
     /// Whether what is inside it is its own content, without elements of
     /// its own: text in a figure or a paragraph box.
@@ -137,6 +150,8 @@ pub(crate) struct Elem {
     pub col_span: u32,
     /// A list with labels: how they number its items.
     pub numbering: Option<Numbering>,
+    /// A footnote's mark: the footnote; a footnote: its mark.
+    pub cites: Option<StructId>,
 }
 
 impl Elem {
@@ -152,6 +167,7 @@ impl Elem {
             row_span: 1,
             col_span: 1,
             numbering: None,
+            cites: None,
         }
     }
 }
@@ -435,10 +451,20 @@ impl Plan {
     /// Plans the runs of a text whose content belongs to element `id`: a
     /// `Link` for each stretch of runs with one target, holding their
     /// text and annotations, and a `Figure` for each image with
-    /// alternative text (ISO 14289-1, 7.3 and 7.18.5). A figure's
+    /// alternative text (ISO 14289-1, 7.3 and 7.18.5). A footnote is after
+    /// its mark, which has an element of its own. A figure's
     /// alternative text says all of it: nothing inside one gets an element.
-    fn runs_of(&mut self, node: &Node, runs: &[crate::schema::TextRun], id: StructId) {
+    fn runs_of(
+        &mut self,
+        node: &Node,
+        runs: &[crate::schema::TextRun],
+        id: StructId,
+        lang: Option<&str>,
+    ) {
         if self.elems[id as usize].kind == Kind::Figure {
+            for note in node.footnotes() {
+                self.node(note, id, Some(id), lang);
+            }
             return;
         }
         let mut tags = vec![RunTag::default(); runs.len()];
@@ -456,6 +482,19 @@ impl Plan {
                     e.alt = Some(alt.to_string());
                     tag.content = Some(self.push(e));
                 }
+            }
+            if let Some(note) = r.footnote.as_deref().filter(|n| !n.hidden()) {
+                let (mark, body) = if self.pdf_2 {
+                    (Kind::Lbl, Kind::FENote)
+                } else {
+                    (Kind::Reference, Kind::Note)
+                };
+                let mark = self.push(Elem::new(mark, Some(tag.link.unwrap_or(id))));
+                let body = self.push(Elem::new(body, Some(id)));
+                self.elems[mark as usize].cites = Some(body);
+                self.elems[body as usize].cites = Some(mark);
+                tag.content = Some(mark);
+                self.node(note, body, None, lang);
             }
         }
         if tags.iter().any(|t| t.content.is_some()) {
@@ -507,7 +546,7 @@ impl Plan {
                     }
                 });
                 self.content.insert(key(node), id);
-                self.runs_of(node, runs, id);
+                self.runs_of(node, runs, id, own_lang.or(lang));
                 id
             }
             NodeKind::Image { alt, .. } => {

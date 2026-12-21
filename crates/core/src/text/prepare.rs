@@ -975,6 +975,7 @@ mod tests {
             image: None,
             note: None,
             attachment: None,
+            footnote: None,
             text: Some(text.into()),
             font: "f".into(),
             size: 10.0,

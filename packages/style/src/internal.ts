@@ -8,6 +8,7 @@ export {
   MAX_Z_INDEX,
   MIN_Z_INDEX,
 } from './bounds.ts';
+export { parseBreak, parseBreakInside } from './columns.ts';
 export { ENUMS, type EnumKey, Reader } from './reader.ts';
 export { DEFAULT_SANS, type Dim, evalDim, parseFontFamily, substituteVars, UNITS_UNKNOWN } from './values.ts';
 export { type MediaQuery, parseMedia } from './media.ts';

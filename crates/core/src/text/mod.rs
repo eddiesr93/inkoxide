@@ -60,7 +60,9 @@ pub(crate) fn font_asks(
         if let NodeKind::Text { runs } = &node.kind {
             out.extend(runs.iter().map(|r| r.size.to_bits()));
         }
-        node.shown_children().for_each(|c| sizes(c, out));
+        node.shown_children()
+            .chain(node.footnotes())
+            .for_each(|c| sizes(c, out));
     }
     let variable: Vec<FontKey> = fonts.variable().collect();
     if variable.is_empty() {
@@ -933,6 +935,25 @@ impl<'s, S: TextShaper> TextCache<'s, S> {
             .iter()
             .find(|s| runs[s.run as usize].shows_number())
             .map(|s| s.glyphs.start)
+    }
+
+    /// The line of text node `node`, broken in `boxes`, where run `run`
+    /// starts, and how far below the node's content top the line ends;
+    /// `None` when it is on none.
+    pub fn line_of_run(
+        &mut self,
+        node: &Node,
+        run: u32,
+        boxes: &LineBoxes,
+    ) -> Option<(usize, f32)> {
+        let lines = self.layout_in(node, boxes)?;
+        let e = self.entries.get(&node_key(node))?;
+        let glyph = (e.prepared.segments.iter())
+            .find(|s| s.run == run)?
+            .glyphs
+            .start;
+        let i = lines.lines.iter().position(|l| glyph < l.end)?;
+        Some((i, lines.lines[i].top + lines.lines[i].height))
     }
 
     /// Lays out flow paragraph `node` with `numbers` in place of its

@@ -1,15 +1,17 @@
-import type { EdgesNumber, LinearGradient, Style, TransformOp } from '@inkoxide/schema';
+import type { Break, EdgesNumber, LinearGradient, Style, TransformOp } from '@inkoxide/schema';
 import {
   BORDER_STYLES,
   type FontStretch,
   type FontVariationSettings,
   type BorderStyle,
   type ColorValue,
+  type ColumnRule,
   type Gradient,
   type GradientStop,
   type ObjectPosition,
   parseBoxShadow,
   parseColor,
+  parseColumns,
   parseFlex,
   parseGradient,
   parseObjectPosition,
@@ -31,7 +33,14 @@ import {
   type FlatStyle,
   type Units,
 } from '@inkoxide/style';
-import { type MediaQuery, parseMedia, Reader, verticalAlignKeyword } from '@inkoxide/style/internal';
+import {
+  type MediaQuery,
+  parseBreak,
+  parseBreakInside,
+  parseMedia,
+  Reader,
+  verticalAlignKeyword,
+} from '@inkoxide/style/internal';
 
 import type {
   Edges,
@@ -210,6 +219,7 @@ const SIMPLE_KEYS = [
   'shapeOutside',
   'shapeMargin',
   'opacity',
+  'boxDecorationBreak',
   'transformOrigin',
   'zIndex',
 ] as const satisfies ReadonlyArray<keyof FlatStyle & keyof Style>;
@@ -226,6 +236,12 @@ export const BOX_KEYS: ReadonlySet<string> = new Set<string>([
   ...SIMPLE_KEYS,
   'rowGap',
   'columnGap',
+  'columnCount',
+  'columnWidth',
+  'columnRule',
+  'breakBefore',
+  'breakAfter',
+  'breakInside',
   'backgroundColor',
   'backgroundGradient',
   'boxShadow',
@@ -316,6 +332,7 @@ function resolveGradient(g: Gradient, current: Color): Style['backgroundGradient
 function usesCurrentColor(s: FlatStyle): boolean {
   if (s.backgroundColor === 'currentColor') return true;
   if (s.boxShadow?.some((x) => x.color === 'currentColor')) return true;
+  if (typeof s.columnRule === 'object' && s.columnRule.color === 'currentColor') return true;
   const gradient = s.backgroundGradient;
   if (gradient && gradient !== 'none' && stopsOf(gradient).some((x) => x.color === 'currentColor'))
     return true;
@@ -373,6 +390,18 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
       out.columnGap = s.columnGap;
       any = true;
     }
+  }
+  if (typeof s.columnCount === 'number') {
+    out.columnCount = s.columnCount;
+    any = true;
+  }
+  if (typeof s.columnWidth === 'number') {
+    out.columnWidth = s.columnWidth;
+    any = true;
+  }
+  if (s.columnRule && s.columnRule !== 'none') {
+    out.columnRule = { ...s.columnRule, color: resolveColor(s.columnRule.color, currentColor) };
+    any = true;
   }
   const padding = edgeObject<number | `${number}%`>(s, PADDING);
   if (padding) {
@@ -467,6 +496,15 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
     any = true;
   }
   return any ? out : undefined;
+}
+
+/** The breaks a style asks for, as the `break` prop of its element writes them. */
+export function styleBreaks(s: FlatStyle): Break | undefined {
+  const out: Break = {};
+  if (s.breakBefore !== undefined && s.breakBefore !== 'auto') out.before = s.breakBefore;
+  if (s.breakAfter !== undefined && s.breakAfter !== 'auto') out.after = s.breakAfter;
+  if (s.breakInside !== undefined && s.breakInside !== 'auto') out.inside = s.breakInside;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** Adds the text-node properties (alignment, line height, clamping, hyphenation) to a style. */
@@ -877,6 +915,13 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
     fontVariantNumeric,
     verticalAlign,
     textWrap,
+    columns,
+    columnCount,
+    columnWidth,
+    columnRule,
+    breakBefore,
+    breakAfter,
+    breakInside,
     translate,
     transform,
     transformOrigin,
@@ -934,6 +979,16 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   for (const [k, kind] of LENGTH_KEYS) if (out[k] !== undefined) out[k] = lengthOf(kind, k, out[k], units);
   if (out.borderSpacing !== undefined) out.borderSpacing = spacingOf(out.borderSpacing, units);
   if (gap !== undefined) out.rowGap = out.columnGap = lengthOf('lenPercent', 'gap', gap, units);
+  if (columns !== undefined) Object.assign(out, parseColumns('columns', String(columns), units));
+  if (columnCount !== undefined) out.columnCount = columnCount;
+  if (columnWidth !== undefined) {
+    out.columnWidth =
+      columnWidth === 'auto' ? columnWidth : lengthOf('points', 'columnWidth', columnWidth, units);
+  }
+  if (columnRule !== undefined) out.columnRule = ruleOf(columnRule, units);
+  if (breakBefore !== undefined) out.breakBefore = parseBreak('breakBefore', String(breakBefore));
+  if (breakAfter !== undefined) out.breakAfter = parseBreak('breakAfter', String(breakAfter));
+  if (breakInside !== undefined) out.breakInside = parseBreakInside('breakInside', String(breakInside));
   if (color !== undefined) {
     const c = toColor(color);
     if (c !== 'currentColor') out.color = c;
@@ -1159,6 +1214,13 @@ function borderShorthand(
     style: (style ?? 'solid') as BorderStyle,
     color: color ?? 'currentColor',
   };
+}
+
+/** CSS `column-rule`, as a border of one side. */
+function ruleOf(v: string | number, units: Units | undefined): ColumnRule | 'none' {
+  const { width, style, color = 'currentColor' } = borderShorthand('columnRule', v, units);
+  if (width === 0) return 'none';
+  return { width, color, ...(style !== undefined && style !== 'solid' && { style }) };
 }
 
 /** `flexGrow` or `flexShrink`: a number that is not negative, as `flex` takes them. */

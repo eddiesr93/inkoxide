@@ -2,6 +2,7 @@ import {
   type FlatStyle,
   type FontStretch,
   parseBoxShadow,
+  parseColumns,
   parseFlex,
   parseFontFeatureSettings,
   parseFontStretch,
@@ -26,6 +27,8 @@ import {
   MAX_WIDOW_LINES,
   MAX_Z_INDEX,
   MIN_Z_INDEX,
+  parseBreak,
+  parseBreakInside,
   parseFontFamily,
   Reader,
   substituteVars,
@@ -265,6 +268,23 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       return;
     case 'column-gap':
       s.columnGap = unsigned(r, v, r.lenPercent(v));
+      return;
+    case 'columns':
+      Object.assign(s, parseColumns(prop, v, units));
+      return;
+    case 'break-before':
+      s.breakBefore = parseBreak(prop, v);
+      return;
+    case 'break-after':
+      s.breakAfter = parseBreak(prop, v);
+      return;
+    case 'break-inside':
+      s.breakInside = parseBreakInside(prop, v);
+      return;
+    case 'box-decoration-break':
+      s.boxDecorationBreak = r.oneOf('boxDecorationBreak', v);
+      return;
+    case '-webkit-box-decoration-break':
       return;
     case 'width':
     case 'height':

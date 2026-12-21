@@ -30,6 +30,18 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   stay vectors in the PDF.
 - **Shadows:** `boxShadow` as in CSS, with blur, spread and `inset`, and Tailwind's `shadow-*`,
   `inset-shadow-*`, `ring-*` and `inset-ring-*`. Boxes of the same size share one small image.
+- **Columns:** `columns-2` or `columns-[200pt]` of Tailwind, `columns`, `columnGap` and
+  `columnRule` in a `style`, and `columnCount`, `columnWidth` and `columnRule` in documents. The
+  content of a `View` flows from column to column and from page to page, with even columns at the
+  end; `break="column-before"` starts a new one.
+- **Footnotes:** `<Footnote>` (`<ink-footnote>` in Angular) in a `Text` puts a numbered mark in the
+  line and its note at the bottom of the page the mark is on, also from columns and tables;
+  `<Page footnoteRule>` is the line above them. In documents, the `footnote` of a run. They are
+  tagged as notes under PDF/UA.
+- **`box-decoration-clone`** (`boxDecorationBreak`): each part of a box split across pages has its
+  own padding, border and corners.
+- **Breaks as in CSS:** `break-before-page`, `break-after-page` and `break-inside-avoid` of
+  Tailwind, and `breakBefore`, `breakAfter` and `breakInside` in a `style`.
 - **`space-x-*`, `space-y-*` and `divide-*`** of Tailwind, on every element that holds boxes.
 - **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
   only the first problem but all of them, with the component and the path of each.

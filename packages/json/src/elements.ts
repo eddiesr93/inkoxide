@@ -10,7 +10,7 @@ import type { AllKeys, JsonComponent, JsonProps } from './types.ts';
 /** The part of JSON Schema the props are described with. */
 export interface PropSchema {
   type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
-  enum?: readonly (string | number)[];
+  enum?: readonly (string | number | boolean)[];
   anyOf?: readonly PropSchema[];
   items?: PropSchema;
   minItems?: number;
@@ -85,10 +85,10 @@ const debug = about(boolean, 'Outlines the boxes, to see the layout.');
 
 const common = { className, style, id, debug };
 const breaks = either(
-  oneOf('avoid', 'page-before', 'page-after'),
+  oneOf('avoid', 'page-before', 'page-after', 'column-before', 'column-after'),
   object({
-    before: oneOf('auto', 'page'),
-    after: oneOf('auto', 'page'),
+    before: oneOf('auto', 'page', 'column'),
+    after: oneOf('auto', 'page', 'column'),
     inside: oneOf('auto', 'avoid'),
     minPresenceAhead: number,
   }),
@@ -308,6 +308,10 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
       ),
       orientation: oneOf('portrait', 'landscape'),
       margin: either(length, sides(length)),
+      footnoteRule: about(
+        either({ enum: [false] }, object({ width: length, color: string })),
+        'The line above footnotes; false for none.',
+      ),
       className: about(string, 'Text classes, a background and padding (the page margin) only.'),
       style,
       debug,
@@ -409,6 +413,12 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
     props: { pattern: string },
     required: [],
   } satisfies Spec<JsonProps<'Leader'>>,
+  Footnote: {
+    description:
+      'A small number in a Text, and the note it holds at the bottom of the page. Holds what a Text does. Numbered by itself.',
+    props: { ...common, mark: about(string, 'Another mark than the number: "*".'), lang: string },
+    required: [],
+  } satisfies Spec<JsonProps<'Footnote'>>,
   PageBreak: {
     description: 'Starts a new page.',
     props: { id },

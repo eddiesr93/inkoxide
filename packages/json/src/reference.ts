@@ -87,7 +87,7 @@ export function documentReference(): string {
       '- The top element is a Document. It holds Page elements, and nothing else.',
       '- Style with Tailwind classes in `className`. What has no meaning in a PDF is an error: hover and other states, animations, filters, outlines.',
       '- A View is a flex column. Rows need `flex-row`. Put `gap-*`, `flex` and `grid` on a View, not on a Page.',
-      '- A Text holds strings and runs: Text, Link, Image, PageNumber, TotalPages, PageRef, BookmarkTitle, Leader. A View cannot be in a Text.',
+      '- A Text holds strings and runs: Text, Link, Image, PageNumber, TotalPages, PageRef, BookmarkTitle, Leader, Footnote. A View cannot be in a Text.',
       '- Content flows onto new pages by itself. `"wrap": false` keeps an element on one page.',
       '- Lengths are points (72 to an inch, A4 is 595 × 842), or strings with a unit ("20mm").',
       '- Text size, colour and font come from the elements around it, as in CSS. The font families are `font-sans` (Inter) and `font-mono` (Roboto Mono).',
