@@ -76,6 +76,7 @@ const MAIN_VALUES = [
   'renderTemplate',
   'renderToBuffer',
   'renderToFile',
+  'renderToResult',
   'renderToStream',
   'renderToTree',
   'usePage',
@@ -155,8 +156,10 @@ const MAIN_TYPES = [
   'RectProps',
   'RemoteImageOptions',
   'RenderErrorCode',
+  'RenderResult',
   'RenderProp',
   'RenderToBufferOptions',
+  'Timings',
   'Role',
   'RowProps',
   'SelectProps',
@@ -216,9 +219,7 @@ const BROWSER_TYPES = [
   'PdfDownloadLinkProps',
   'PdfViewerProps',
   'RenderOpts',
-  'RenderResult',
   'TemplateLike',
-  'Timings',
   'UsePdfResult',
 ];
 

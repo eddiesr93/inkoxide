@@ -138,7 +138,7 @@ render functions.
   `<PdfDownloadLink :document file-name="…">` is a link that downloads it, its default slot given
   the render's state; `<BlobProvider :document v-slot="{ blob, url, loading, error }">` hands the
   state to its slot.
-- `renderToBlob` and `renderToStream` (a web stream).
+- `renderToBlob`, `renderToResult` and `renderToStream` (a web stream).
 
 They render again only when the document is another one: a VNode of another component or key, or
 with other prop values (arrays and plain objects are compared by their contents, so data made
@@ -169,7 +169,7 @@ const { pdf } = await generate(invoice, { number: '2026-001', total: 120 });
 
 | Name | What it does |
 |---|---|
-| `renderToBuffer(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A VNode or a component to a PDF (Node). |
+| `renderToBuffer(input, options?)`, `renderToResult(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A VNode or a component to a PDF (Node); `renderToResult` gives it with its page count, warnings and `Timings` (a `RenderResult`). |
 | `renderTemplate(input, options?)`, `renderToTree(input)` | A template to its document tree, without the engine; the tree's `dispose()` releases what the template rendered. |
 | `usePage()` | The page, in a `render` slot. |
 | `Renderable`, `VueProps`, `VueSlots` | What renders to a document (a VNode or a component), and a component's props and slots in Vue. |

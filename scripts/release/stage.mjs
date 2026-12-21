@@ -204,6 +204,8 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
     name: pkg.name,
     version: pkg.version,
     description: pkg.description,
+    keywords: pkg.keywords,
+    homepage: pkg.homepage,
     license: 'MIT',
     repository: { type: 'git', url: REPOSITORY_GIT_URL, directory: `packages/${name}` },
     type: 'module',

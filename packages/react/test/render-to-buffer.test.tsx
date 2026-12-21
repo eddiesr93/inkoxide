@@ -29,6 +29,7 @@ import {
   RenderError,
   type RenderToBufferOptions,
   renderToBuffer,
+  renderToResult,
   renderToFile,
   renderToStream,
   StyleSheet,
@@ -105,6 +106,30 @@ describe('renderToBuffer', () => {
     const lines = Array.from({ length: 200 }, (_, i) => ({ name: `Item ${i + 1}`, amount: i * 1.25 }));
     const pdf = await renderToBuffer(<Receipt customer="Ada" lines={lines} />);
     expect(countPages(pdf)).toBeGreaterThan(3);
+  });
+
+  it('gives the PDF with its page count, warnings, fonts and timings', async () => {
+    const lines = Array.from({ length: 200 }, (_, i) => ({ name: `Item ${i + 1}`, amount: i }));
+    const receipt = <Receipt customer="Ada" lines={lines} />;
+    const result = await renderToResult(receipt);
+    expect(result.pages).toBe(countPages(result.pdf));
+    expect(result.pages).toBeGreaterThan(3);
+    expect(result.bytes).toBe(result.pdf.byteLength);
+    expect(result.fonts).toContain('Inter-Regular');
+    expect(result.warnings).toEqual([]);
+    expect(result.timings.totalMs).toBeGreaterThanOrEqual(result.timings.engineMs);
+    expect(result.pdf).toEqual(await renderToBuffer(receipt));
+  });
+
+  it('warns of a font family that is not registered', async () => {
+    const { warnings } = await renderToResult(
+      <Document>
+        <Page>
+          <Text style={{ fontFamily: 'Nowhere' }}>Hello</Text>
+        </Page>
+      </Document>,
+    );
+    expect(warnings).toEqual([expect.stringContaining('Nowhere')]);
   });
 
   it('writes a file', async () => {

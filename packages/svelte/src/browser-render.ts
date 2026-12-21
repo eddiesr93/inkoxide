@@ -5,4 +5,4 @@ import { svelteFrontEnd } from './front-end.ts';
 
 export const browserRenderer = createRenderer(svelteFrontEnd(templates));
 
-export const { renderToBuffer, renderToBlob, renderToStream, generate } = browserRenderer;
+export const { renderToBuffer, renderToBlob, renderToResult, renderToStream, generate } = browserRenderer;

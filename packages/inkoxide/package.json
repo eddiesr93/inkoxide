@@ -2,6 +2,20 @@
   "name": "inkoxide",
   "version": "1.2.0",
   "description": "Native PDF layout and rendering engine: declarative document tree in, PDF bytes out.",
+  "keywords": [
+    "pdf",
+    "pdf-generation",
+    "pdf-generator",
+    "pdf-engine",
+    "layout-engine",
+    "typesetting",
+    "rust",
+    "napi",
+    "tagged-pdf",
+    "pdf-a",
+    "pdf-ua"
+  ],
+  "homepage": "https://inkoxide.dev",
   "license": "MIT",
   "repository": {
     "type": "git",

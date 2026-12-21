@@ -22,7 +22,7 @@ def cell(t, align="left", font="Inter-Regular"):
                           "runs": [run(t, font, 8)]}]}
 
 
-head = {"backgroundColor": [0.93, 0.95, 0.99, 1],
+head = {"style": {"backgroundColor": [0.93, 0.95, 0.99, 1]},
         "cells": [cell(h, a, "Inter-Bold") for h, a in [("ID", "right"), ("Name", "left"), ("Region", "left"),
                                                          ("Quantity", "right"), ("Total", "right")]]}
 regions = ["North", "South", "East", "West", "Central"]

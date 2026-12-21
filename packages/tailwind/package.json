@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Tailwind class strings to Inkoxide styles, using the real Tailwind v4 compiler.",
+  "keywords": [
+    "tailwindcss",
+    "tailwind",
+    "pdf",
+    "pdf-generation",
+    "css"
+  ],
+  "homepage": "https://inkoxide.dev",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",

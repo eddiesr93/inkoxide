@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "What every Inkoxide front end shares: the components' host types and props, where each may go, and the conversion of host nodes into an Inkoxide document tree.",
+  "keywords": [
+    "pdf",
+    "pdf-generation",
+    "document-tree",
+    "inkoxide"
+  ],
+  "homepage": "https://inkoxide.dev",
   "exports": {
     ".": "./src/index.ts",
     "./common": "./src/common.ts",

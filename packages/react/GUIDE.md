@@ -1443,6 +1443,7 @@ so remove it before you ship.
 
 ```ts
 renderToBuffer(element, options?): Promise<Uint8Array>   // the PDF bytes
+renderToResult(element, options?): Promise<RenderResult>  // the PDF, its page count and warnings
 renderToFile(element, path, options?): Promise<void>      // renders, then writes the file
 renderToStream(element, options?): Promise<Readable>     // the PDF as a Node stream
 ```
@@ -1453,11 +1454,16 @@ what the template rendered, when you are done with the tree), and `renderToTree(
 to the document alone, after loading Tailwind; a problem in the template throws a `TemplateError`,
 with its `componentStack`.
 
+`renderToResult` gives the PDF with what the render found: `{ pdf, pages, warnings, fonts, timings,
+… }`, the `RenderResult` that `generate` gives too. `warnings` lists what does not fail a render but
+is worth a look, such as a font family that is not registered, so another was used; `timings` are
+the milliseconds of each stage (`Timings`).
+
 `renderToStream` returns a stream to pipe into an HTTP response:
 `(await renderToStream(<Invoice />)).pipe(res)`. The stream starts once the PDF is ready, and a
 failed render rejects the promise.
 
-All three take the same options:
+All four take the same options:
 
 | Option | Default | What it does |
 |---|---|---|
@@ -1465,7 +1471,7 @@ All three take the same options:
 | `localImages` | off | `{ root: '/srv/app/images' }` or `{ root: [dirA, dirB] }`: folders `<Image src="./logo.png">` may read files from. A relative path is resolved against the first. `maxBytes` (20 MiB) limits each file. The `INKOXIDE_LOCAL_IMAGES` environment variable (folders separated by `:`, `;` on Windows) sets it for every render. |
 | `remoteImages` | off | `{ allow: ['https://cdn.example.com/', '*.example.org'] }`: hosts `<Image src="https://…">` and `<Image src={{ uri }}>` may load from. A URL entry allows its origin (scheme, host and port), and, with a path, that path and the paths under it: `https://cdn.example.com/img` allows `/img/logo.png`, not `/imgs/logo.png`. A host entry allows `https:` at that host, or with `*.` at its subdomains. Ports must match: an entry without a port allows only its scheme's default port (443 for `https:`, 80 for `http:`), and `cdn.example.com:8443` or `https://cdn.example.com:8443` only port 8443. `timeoutMs` (10 000; `Infinity` for no limit) and `maxBytes` (20 MiB, 20 971 520 bytes) limit each image, and redirects are not followed. The `INKOXIDE_REMOTE_IMAGES` environment variable (comma-separated) sets it for every render. |
 | `imageTimeoutMs` | `10000` | How long a function or promise `<Image src>` may take to settle; `Infinity` waits without a limit |
-| `pdfA` | `false` | Write PDF/A, for archiving: `true` or `'2b'`, `'3b'`, `'1b'`, `'2a'` or `'3a'` (see [PDF/A](#pdfa)). Wins over `<Document conformance>`. |
+| `pdfA` | `false` | Write PDF/A, for archiving: `true` or `'2b'`, `'3b'`, `'1b'`, `'2a'` or `'3a'` (see [PDF/A](#pdfa)). Wins over `<Document pdfA>`. |
 | `tagged` | `false` | Write tagged PDF (see [Accessibility](#accessibility)). Wins over `<Document tagged>`. |
 | `pdfUA` | `false` | Write PDF/UA: `true` or `'1'` for part 1, `'2'` for part 2 (see [Accessibility](#accessibility)). Wins over `<Document pdfUA>`. |
 | `flattenAlpha` | `false` | At PDF/A-1b, draw images with partial alpha on white instead of failing (see [PDF/A](#pdfa)). Wins over `<Document flattenAlpha>`. |
@@ -1565,7 +1571,7 @@ RenderError: <View> cannot be inside <Text>. A Text contains only strings, numbe
     in Receipt
 ```
 
-Every error of `renderToBuffer`, `renderToStream`, `renderToFile` and `init` is a `RenderError`
+Every error of `renderToBuffer`, `renderToResult`, `renderToStream`, `renderToFile` and `init` is a `RenderError`
 with a `code` and an HTTP `status`, and with `path`, `component` and `componentStack` where they
 apply:
 
@@ -1737,8 +1743,8 @@ function InvoicePage({ invoice }: { invoice: InvoiceData }) {
   `invoice={{ ...invoice }}`: arrays and plain objects are compared by their contents). A render that starts stops the one still
   running, and the last PDF stays until the next one is ready. Their props are
   `PdfDownloadLinkProps`, `PdfViewerProps` and `BlobProviderProps`.
-- **`renderToBuffer`**, **`renderToBlob`** and **`renderToStream`** render outside React
-  components, and **`generate`** renders a [template](#serving-templates). Their options (`BrowserRenderOptions`, and
+- **`renderToBuffer`**, **`renderToResult`**, **`renderToBlob`** and **`renderToStream`** render
+  outside React components, and **`generate`** renders a [template](#serving-templates). Their options (`BrowserRenderOptions`, and
   `GenerateOptions` for `generate`) are those of the Node entry, with a `signal` or `timeoutMs`
   (a time in ms) that stops a render: its worker ends, and the next render starts a new one.
   `timeoutMs` counts the whole render, the loading of its images and every pass; `0` has passed

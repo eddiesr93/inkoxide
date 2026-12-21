@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "The Inkoxide engine with its bundled fonts, for every front end: renderDocument, Font.register, and the renderer a front end (React, Vue, Svelte, Angular) exports.",
+  "keywords": [
+    "pdf",
+    "pdf-generation",
+    "typesetting",
+    "rust",
+    "renderer"
+  ],
+  "homepage": "https://inkoxide.dev",
   "exports": {
     ".": "./src/index.ts",
     "./templates": "./src/templates.ts",

@@ -12,6 +12,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,
+  warnings, fonts and timings, as `generate` gives them, for any document. `RenderResult` and
+  `Timings` are exported by the main entries.
 - **Starters** in `examples/starters/`, each with a StackBlitz link: Next.js, React Router, Astro,
   Nuxt, SvelteKit, Cloudflare Workers and AWS Lambda render an invoice with a QR code and a
   signature field. `scripts/test-starters.mjs` installs them with the packages of the checkout,

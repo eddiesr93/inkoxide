@@ -15,8 +15,10 @@ export {
   type RemoteImageOptions,
   RenderError,
   type RenderErrorCode,
+  type RenderResult,
   type RenderToBufferOptions,
+  type Timings,
   version,
 } from '@inkoxide/render';
-export { renderToBuffer, renderToFile, renderToStream } from './node-render.ts';
+export { renderToBuffer, renderToFile, renderToResult, renderToStream } from './node-render.ts';
 export { renderTemplate, renderToTree } from './server.ts';

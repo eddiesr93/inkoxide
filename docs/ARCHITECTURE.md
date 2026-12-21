@@ -58,7 +58,7 @@ as JSX does (`trimTemplateText`), so that a document gives the same nodes in eve
 keeps an `origin` and a `trace` that names the components above it, for the component stacks of
 errors, and a `render` prop is rendered for each page by the front end (`renderPage`).
 
-`buildDocument` then converts the nodes into a schema v1 document: `className`
+`buildDocument` then converts the nodes into a schema v2 document: `className`
 strings go through `@inkoxide/tailwind` when it is installed (the real
 Tailwind compiler turns classes into CSS, and the CSS declarations are
 mapped to engine styles; in a browser bundle built with its plugin, a

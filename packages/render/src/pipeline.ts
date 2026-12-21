@@ -256,16 +256,31 @@ export async function generate<S extends z.ZodType, Input, Component>(
   const parsed = parseData(t, data);
   const policies = imagePolicies(opts);
   const first = templateTree(fe, t, parsed, opts, policies);
+  return finish(first, { ...t.images }, t.meta.id, opts, policies, t0);
+}
+
+/**
+ * Renders the tree `first` of the template `name`, with `images` besides the options' and the
+ * tree's own, and releases it. The render started at `t0`.
+ */
+async function finish(
+  first: TreeResult,
+  images: Record<string, Uint8Array>,
+  name: string,
+  opts: RenderToBufferOptions,
+  policies: ImagePolicies,
+  t0: number,
+): Promise<RenderResult> {
   try {
     let validateMs = 0;
     if (opts.validate ?? !isProduction()) {
       const v0 = performance.now();
-      assertValid(first, t.meta.id);
+      assertValid(first, name);
       validateMs = performance.now() - v0;
     }
 
     const e0 = performance.now();
-    const settled = await settle(first, { ...t.images }, opts, policies);
+    const settled = await settle(first, images, opts, policies);
     const { tree, pdf, pages, passes, fetchMs } = settled;
     const e1 = performance.now();
     const v = version();
@@ -476,34 +491,28 @@ export interface RenderToBufferOptions extends RenderOpts {
 }
 
 /**
- * A document straight to PDF bytes, rendered by the front end `fe`: no template registry, schema
- * or sample data. A template is any component and its data are its props.
+ * A document rendered by the front end `fe`, with its page count, warnings, fonts and timings: no
+ * template registry, schema or sample data. A template is any component and its data are its props.
  */
-export async function renderToBuffer<Input, Component>(
+export async function renderToResult<Input, Component>(
   fe: FrontEnd<Input, Component>,
   input: Input,
   opts: RenderToBufferOptions = {},
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<RenderResult> {
+  const t0 = performance.now();
   await init();
   const name = fe.componentName(input);
   const policies = imagePolicies(opts);
-  const imageOptions = treeImageOptions(policies);
   let tree: TreeResult;
   try {
     tree = fe.renderTemplate(input, {
-      ...imageOptions,
+      ...treeImageOptions(policies),
       imageIds: Object.keys(opts.images ?? {}),
     });
   } catch (e) {
     fromTemplateError(e, name);
   }
-  try {
-    if (opts.validate ?? !isProduction()) assertValid(tree, name);
-    const { pdf } = await settle(tree, {}, opts, policies);
-    return pdf;
-  } finally {
-    tree.dispose();
-  }
+  return finish(tree, {}, name, opts, policies, t0);
 }
 
 /**
