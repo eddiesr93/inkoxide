@@ -14,7 +14,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { assetsDir } from '../../render/src/node-host.ts';
 import { renderTemplate } from '../src/index.ts';
-import { countPages, Document, Font, Page, RenderError, renderToBuffer, Svg, Text } from '../src/index.ts';
+import { countPages, Document, Font, Page, RenderError, renderToBuffer, renderToResult, Svg, Text } from '../src/index.ts';
 
 const file = (name: string) => join(assetsDir(), 'fonts', name);
 
@@ -62,6 +62,51 @@ afterAll(() => {
 });
 
 describe('Font.register', () => {
+  it('takes a face in several files, each for the characters the ones before it lack', async () => {
+    const font = (file: string) => new URL(`../../../fixtures/fonts/${file}`, import.meta.url);
+    const fonts = [
+      { src: [font('VarTest-glyf.ttf'), font('Inter-Bold.ttf')], fontWeight: 700 },
+      { src: [font('RobotoMono-Regular.ttf'), font('NotoSansHebrew-Regular.ttf')], fontWeight: 400 },
+      {
+        src: [font('VarTest-glyf.ttf'), font('VarTest-layout.ttf')],
+        fontWeight: [100, 300] as const,
+        fontStyle: 'italic' as const,
+      },
+    ];
+    Font.register({ family: 'Split', fonts });
+    Font.register({ family: 'Split', fonts });
+    const el = (
+      <Document fallbackFonts={[]}>
+        <Page style={{ fontFamily: 'Split' }}>
+          <Text style={{ fontWeight: 700 }}>HOTEL ș</Text>
+          <Text>
+            a א<Text style={{ fontStyle: 'italic', fontWeight: 200 }}>H</Text>
+          </Text>
+        </Page>
+      </Document>
+    );
+    const { pdf, warnings } = await renderToResult(el);
+    expect(warnings).toEqual([]);
+    const text = Buffer.from(pdf).toString('latin1');
+    for (const name of ['Inter-Bold', 'NotoSansHebrew', 'RobotoMono']) expect(text).toContain(name);
+    expect(treeFonts(el).fonts).toMatchObject([
+      { id: 'Split-700', fallbackFonts: ['Split-700+2'] },
+      { id: 'Split-700+2', family: 'Split+2', weight: 700 },
+      { id: 'Split-400', fallbackFonts: ['Split-400+2'] },
+      { id: 'Split-400+2' },
+      { id: 'Split-100-300-italic@wght=200', fallbackFonts: ['Split-100-300-italic+2@wght=200'] },
+      {
+        id: 'Split-100-300-italic+2@wght=200',
+        source: 'Split-100-300-italic+2',
+        variations: { wght: 200 },
+      },
+    ]);
+    expect(() => Font.register({ family: 'Split', src: font('Inter-Bold.ttf'), fontWeight: 700 })).toThrow(
+      /already registered from .*VarTest-glyf\.ttf, .*Inter-Bold\.ttf/,
+    );
+    expect(() => Font.register({ family: 'None', src: [] })).toThrow('every face needs a src');
+  });
+
   it('draws a variable font at each weight of its range, and at its fontVariationSettings', async () => {
     const varFont = new URL('../../../fixtures/fonts/VarTest-glyf.ttf', import.meta.url);
     Font.register({ family: 'Var Test', src: varFont, fontWeight: [100, 900] });

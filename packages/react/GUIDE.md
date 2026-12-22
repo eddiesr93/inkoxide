@@ -255,6 +255,21 @@ Then use it with `style={{ fontFamily: 'Lora' }}`, or with `className="font-[Lor
   next render, as a path is). Prefer `https:`: a font fetched over `http:` can be changed on
   the way. Formats are TrueType (`.ttf`), OpenType (`.otf`), WOFF (`.woff`) and WOFF2
   (`.woff2`). Font collections (`.ttc`) are not supported: register each font as its own file.
+- **A face in several files.** `src` takes a list, as the `@fontsource` packages split each face by
+  script. Each character is drawn with the first file that has it, in its own weight and style:
+
+  ```ts
+  const file = (subset: string, weight: number) =>
+    `./node_modules/@fontsource/lato/files/lato-${subset}-${weight}-normal.woff2`;
+
+  Font.register({
+    family: 'Lato',
+    fonts: [400, 700].map((fontWeight) => ({
+      src: [file('latin', fontWeight), file('latin-ext', fontWeight)],
+      fontWeight,
+    })),
+  });
+  ```
 - **Loading.** `register` is synchronous. The file is read or fetched just before the next
   render, and a font that cannot be loaded fails that render with `INVALID_FONT`. The fonts
   registered with it still load, and later renders can use them. The face that failed is then

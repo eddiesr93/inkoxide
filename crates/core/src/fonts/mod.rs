@@ -1085,6 +1085,8 @@ pub(crate) struct FontSet<'a> {
     pub fonts: Vec<LoadedFont<'a>>,
     by_id: BTreeMap<&'a str, FontKey>,
     fallbacks: Vec<FontKey>,
+    /// By key, the fallbacks of a declaration's own, which come first.
+    own_fallbacks: Vec<Vec<FontKey>>,
     /// The declarations, by key: family, weight and style for `select`.
     decls: &'a [FontDecl],
     /// The variants: a declaration's key and the axis values asked of it.
@@ -1162,18 +1164,25 @@ impl<'a> FontSet<'a> {
                 deferred: is_deferred.then(|| needed.clone()),
             });
         }
-        let mut fallbacks: Vec<FontKey> = Vec::new();
-        for id in &doc.fallback_fonts {
-            if let Some(&key) = by_id.get(id.as_str()) {
-                if !fallbacks.contains(&key) {
-                    fallbacks.push(key);
+        let keys = |ids: &[String]| {
+            let mut keys: Vec<FontKey> = Vec::new();
+            for id in ids {
+                if let Some(&key) = by_id.get(id.as_str()) {
+                    if !keys.contains(&key) {
+                        keys.push(key);
+                    }
                 }
             }
-        }
+            keys
+        };
+        let fallbacks = keys(&doc.fallback_fonts);
+        let own = |d: &FontDecl| keys(&d.fallback_fonts);
+        let own_fallbacks = doc.fonts.iter().map(own).collect();
         Ok(Self {
             fonts,
             by_id,
             fallbacks,
+            own_fallbacks,
             decls: &doc.fonts,
             variants: BTreeMap::new(),
             late,
@@ -1285,14 +1294,17 @@ impl<'a> FontSet<'a> {
             self.variants
                 .insert((key, bits), self.fonts.len() as FontKey);
             self.fonts.push(variant);
+            self.own_fallbacks
+                .push(self.own_fallbacks[key as usize].clone());
         }
     }
 
-    /// The first fallback font, in the listed order, that `want` accepts. A
-    /// deferred one on the way is noted as needed and passed over: with it
+    /// The first fallback font of text in `primary` that `want` accepts, its
+    /// own before the document's, each in the listed order. A deferred one on the way is noted as needed and passed over: with it
     /// registered, the render tries it.
-    pub fn fallback(&self, want: impl Fn(FontKey) -> bool) -> Option<FontKey> {
-        self.fallbacks.iter().copied().find(|&f| {
+    pub fn fallback(&self, primary: FontKey, want: impl Fn(FontKey) -> bool) -> Option<FontKey> {
+        let own = &self.own_fallbacks[primary as usize];
+        own.iter().chain(&self.fallbacks).copied().find(|&f| {
             let font = self.get(f);
             if font.is_deferred() {
                 font.note_needed();
@@ -1409,6 +1421,38 @@ mod tests {
         let set = FontSet::load(&doc, &store).unwrap();
         let ids: Vec<_> = set.fallbacks.iter().map(|&k| set.get(k).id).collect();
         assert_eq!(ids, ["NotoSans-Regular", "Inter-Regular"]);
+    }
+
+    /// A font's own `fallbackFonts` come before the document's, for text in
+    /// that font alone, and an instance of it has them too.
+    #[test]
+    fn a_font_tries_its_own_fallback_fonts_first() {
+        let store =
+            crate::test_fixtures::fonts(&["Inter-Regular", "Inter-Bold", "NotoSans-Regular"]);
+        let json = r#"{"version":2,
+            "fonts":[
+                {"id":"Inter-Regular","family":"Inter"},
+                {"id":"bold","family":"Inter","weight":700,"source":"Inter-Bold","fallbackFonts":["NotoSans-Regular"]},
+                {"id":"NotoSans-Regular","family":"Noto Sans"}],
+            "fallbackFonts":["Inter-Regular"],
+            "pages":[{"size":{"width":10,"height":10}}]}"#;
+        let doc = crate::validate::parse(json.as_bytes(), crate::InputFormat::Json).unwrap();
+        let set = FontSet::load(&doc, &store).unwrap();
+        let first = |id: &str| {
+            let found = set.fallback(set.key(id).unwrap(), |_| true).unwrap();
+            set.get(found).id
+        };
+        assert_eq!(first("bold"), "NotoSans-Regular");
+        assert_eq!(first("NotoSans-Regular"), "Inter-Regular");
+
+        let unknown = json.replace(r#"["NotoSans-Regular"]"#, r#"["Nowhere"]"#);
+        let errors = crate::validate(
+            unknown.as_bytes(),
+            crate::InputFormat::Json,
+            &store,
+            &crate::ImageStore::new(),
+        );
+        assert_eq!(errors[0].path, "fonts[1].fallbackFonts[0]");
     }
 
     /// A `COLR` glyph's colours are in `CPAL`: without the table, the font

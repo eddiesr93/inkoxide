@@ -202,6 +202,9 @@ pub struct FontDecl {
     /// The registered font it draws with; `id` when absent. One variable
     /// font can then serve several declarations.
     pub source: Option<String>,
+    /// The ids of the fonts tried first for characters it lacks.
+    #[serde(default)]
+    pub fallback_fonts: Vec<String>,
     /// A variable font's axis values (user space), in the order written:
     /// the static instance it draws with.
     #[serde(default, deserialize_with = "de::font_variations")]

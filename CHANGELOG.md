@@ -98,6 +98,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
 - **One bound for lengths** in documents: `letterSpacing`, `textIndent`, inline image sizes and
   positions in points go to ±1000000, as other lengths do. A page's size keeps its 14400.
+- **A font face in several files:** `src` in `Font.register` takes a list, as the `@fontsource`
+  packages split a face by script (`fallbackFonts` of a font in the document).
 - **`<Header reserve>` and `<Footer reserve>`** keep room for themselves on every page, however high
   they are, so the page's margin need not be sized for them (`headerReserve` and `footerReserve` in
   the document).

@@ -122,6 +122,7 @@ function exported(file: URL): string[] {
 const INTERNAL = [
   'assignProp',
   'componentAndValues',
+  'fontPartId',
   'listenerError',
   'namesInTrace',
   'nodeLinks',

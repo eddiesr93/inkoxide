@@ -721,6 +721,12 @@ export interface FontDecl {
    */
   source?: Id;
   /**
+   * Font ids tried, in order, before the document's `fallbackFonts` for characters this font lacks: the other files of a face split by script, say. Every id must be declared in `fonts`.
+   *
+   * @maxItems 256
+   */
+  fallbackFonts?: Id[];
+  /**
    * A variable font's axis values, by tag, as CSS `font-variation-settings` (`{"wght": 650, "wdth": 75}`): text in this font is drawn and measured at that instance, and the PDF embeds the instance, never the variable font. A value is clamped to its axis; an axis the font lacks is ignored, with a warning, as every axis of a static font is. Tags are four printable ASCII characters; at most 16 axes, and at most 64 declarations with `variations` in a document.
    */
   variations?: {

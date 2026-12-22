@@ -269,6 +269,14 @@
           "$ref": "#/$defs/Id",
           "description": "The registered font it draws with; `id` when absent. One variable font can then serve several declarations, each with its own `variations`."
         },
+        "fallbackFonts": {
+          "description": "Font ids tried, in order, before the document's `fallbackFonts` for characters this font lacks: the other files of a face split by script, say. Every id must be declared in `fonts`.",
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
         "variations": {
           "type": "object",
           "maxProperties": 16,

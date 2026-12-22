@@ -295,7 +295,7 @@ fn itemize(
                 _ if fonts.get(primary).glyph(c).is_some() || neutral => primary,
                 _ if fonts.get(primary).is_deferred() => primary,
                 _ => fonts
-                    .fallback(|f| fonts.get(f).glyph(c).is_some())
+                    .fallback(primary, |f| fonts.get(f).glyph(c).is_some())
                     .unwrap_or(primary),
             };
             match current {

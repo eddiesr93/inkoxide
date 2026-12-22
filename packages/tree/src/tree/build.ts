@@ -635,7 +635,8 @@ class Builder {
     return fonts
       .ids()
       .flatMap((id) => [id, ...fonts.instancesOf(id).sort()])
-      .filter((id) => this.used.has(id));
+      .filter((id) => this.used.has(id))
+      .flatMap((id) => [id, ...fonts.partsOf(id)]);
   }
 
   private page(inst: Instance, parent: TextCtx): PageSpec {

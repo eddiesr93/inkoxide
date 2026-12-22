@@ -55,6 +55,12 @@ export interface ResolvedFont {
   wanted?: string;
 }
 
+/** A file of a face split into several, after its first (`Font.register` with a list of `src`). */
+interface Part {
+  face: Face;
+  bytes: Uint8Array;
+}
+
 interface Face extends Required<Omit<FontFace, 'file' | 'weightRange' | 'stretchRange' | 'variations'>> {
   bytes: Uint8Array | undefined;
   /** The weights it draws: one, or a variable font's range. */
@@ -63,6 +69,8 @@ interface Face extends Required<Omit<FontFace, 'file' | 'weightRange' | 'stretch
   widths: Widths;
   variable: boolean;
   variations: Readonly<Record<string, number>>;
+  /** The ids of its other files, tried in order for characters the first lacks. */
+  parts: readonly string[];
 }
 
 /** An instance of a variable face: the face, at these axis values. */
@@ -92,6 +100,7 @@ const MAX_KEPT_FONTS = 4096;
 export class FontRegistry {
   private readonly faces: Face[] = [];
   private readonly byId = new Map<string, Face>();
+  private readonly parts = new Map<string, Part>();
   private readonly memo = new Map<string, ResolvedFont>();
   private readonly instances = new Map<string, Instance>();
   /** Splits words into syllables in every `Text` without its own `hyphenationCallback`. */
@@ -99,7 +108,8 @@ export class FontRegistry {
   /** Draws the emoji of every `Text` as images from here. */
   emojiSource: EmojiSource | undefined;
 
-  register(face: FontFace, bytes?: Uint8Array): this {
+  /** Adds a face; `more` are its other files, when it is split into several (by script, say). */
+  register(face: FontFace, bytes?: Uint8Array, more: readonly Uint8Array[] = []): this {
     if (this.byId.has(face.id)) throw new Error(`Font id "${face.id}" is already registered`);
     if (face.id.includes('@')) throw new Error(`Font id "${face.id}" has an @, which instances use`);
     const range = face.weightRange;
@@ -118,7 +128,9 @@ export class FontRegistry {
       variable: range !== undefined || widths !== undefined || face.variations !== undefined,
       variations: face.variations ?? {},
       bundled: face.bundled ?? false,
+      parts: more.map((_, i) => fontPartId(face.id, i)),
     };
+    more.forEach((part, i) => this.parts.set(fontPartId(f.id, i), { face: f, bytes: part }));
     const before = f.bundled ? -1 : this.faces.findIndex((x) => x.bundled && sameFamily(x.family, f.family));
     this.faces.splice(before < 0 ? this.faces.length : before, 0, f);
     this.byId.set(f.id, f);
@@ -136,7 +148,15 @@ export class FontRegistry {
   }
 
   bytes(id: string): Uint8Array | undefined {
-    return this.byId.get(id)?.bytes;
+    return (this.byId.get(id) ?? this.parts.get(id))?.bytes;
+  }
+
+  /** The ids of the other files of a face, or of an instance of it, as `decl` takes them. */
+  partsOf(id: string): string[] {
+    const instance = this.instances.get(id);
+    const face = instance?.face ?? this.byId.get(id);
+    const axes = instance ? id.slice(instance.face.id.length) : '';
+    return (face?.parts ?? []).map((part) => part + axes);
   }
 
   ids(): string[] {
@@ -147,6 +167,11 @@ export class FontRegistry {
   decl(id: string): FontDecl {
     const instance = this.instances.get(id);
     const f = instance?.face ?? this.byId.get(id);
+    if (!f) {
+      const at = id.indexOf('@');
+      const part = this.parts.get(at < 0 ? id : id.slice(0, at));
+      if (part) return this.partDecl(id, part.face, at < 0 ? '' : id.slice(at));
+    }
     if (!f) throw new Error(`Font "${id}" is not registered`);
     const d: FontDecl = { id, family: f.family };
     const weight = instance?.weight ?? f.weight;
@@ -160,6 +185,19 @@ export class FontRegistry {
     } else if (Object.keys(f.variations).length > 0) {
       d.variations = { ...f.variations };
     }
+    if (f.parts.length > 0) d.fallbackFonts = this.partsOf(id);
+    return d;
+  }
+
+  /**
+   * The declaration of part `id` of `face`, or of its instance at `axes`: as the face's, with a
+   * family of its own, which SVG text does not match.
+   */
+  private partDecl(id: string, face: Face, axes: string): FontDecl {
+    const { fallbackFonts: _, ...of } = this.decl(face.id + axes);
+    const file = axes ? id.slice(0, -axes.length) : id;
+    const d: FontDecl = { ...of, id, family: file.replace(face.id, face.family) };
+    if (axes) d.source = file;
     return d;
   }
 
@@ -256,6 +294,9 @@ export class FontRegistry {
     return id;
   }
 }
+
+/** The id of the file at `i` among the other files of face `id`: `Lato-400+2` is its second. */
+export const fontPartId = (id: string, i: number): string => `${id}+${i + 2}`;
 
 /** `n` within `lo` and `hi`. */
 const clamp = (n: number, [lo, hi]: readonly [number, number]): number => Math.min(Math.max(n, lo), hi);

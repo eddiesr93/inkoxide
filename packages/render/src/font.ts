@@ -15,6 +15,7 @@ import {
   fontWeightValue,
   type HyphenationCallback,
 } from '@inkoxide/tree';
+import { fontPartId } from '@inkoxide/tree/internal';
 
 import { sameBytes } from './bytes.ts';
 import { registerEngineFont } from './engine.ts';
@@ -34,7 +35,12 @@ export type FontSrc = string | URL | Uint8Array | ArrayBuffer | Blob;
 export type FontWeight = number | FontWeightName;
 
 export interface FontSource {
-  src: FontSrc;
+  /**
+   * A list is one face in several files, as the `@fontsource` packages split them by script
+   * (`…-latin-400-normal.woff2`, `…-latin-ext-400-normal.woff2`): each character is drawn with the
+   * first file that has it.
+   */
+  src: FontSrc | readonly FontSrc[];
   /**
    * 1–1000 or a CSS name (`'bold'`); default 400. A variable font takes a range,
    * `[100, 900]`: each weight in it draws an instance of the font at that `wght`.
@@ -73,7 +79,8 @@ interface Face {
   variations?: Readonly<Record<string, number>>;
   /** The engine's font id, made from the family, weight and style. */
   id: string;
-  src: FontSrc;
+  /** Its files: one, or several that split it. */
+  src: readonly FontSrc[];
 }
 
 /** What names a face: its family, weight, width and style, and a variable face's ranges. */
@@ -173,7 +180,7 @@ const isFontSrc = (src: unknown): src is FontSrc =>
 const bytesView = (src: FontSrc): Uint8Array | undefined =>
   src instanceof Uint8Array ? src : src instanceof ArrayBuffer ? new Uint8Array(src) : undefined;
 
-/** Whether two sources are the same font: the same bytes, or the same path or URL. */
+/** Whether two sources are the same file: the same bytes, or the same path or URL. */
 function sameSource(a: FontSrc, b: FontSrc): boolean {
   if (a === b) return true;
   if (isBlob(a) || isBlob(b)) return false;
@@ -182,6 +189,12 @@ function sameSource(a: FontSrc, b: FontSrc): boolean {
   if (x || y) return x !== undefined && y !== undefined && sameBytes(x, y);
   return describe(a) === describe(b);
 }
+
+/** Whether two faces have the same files. */
+const sameSources = (a: readonly FontSrc[], b: readonly FontSrc[]): boolean =>
+  a.length === b.length && a.every((src, i) => sameSource(src, b[i] as FontSrc));
+
+const describeAll = (src: readonly FontSrc[]): string => src.map(describe).join(', ');
 
 async function bytesOf(src: FontSrc): Promise<Uint8Array> {
   if (src instanceof Uint8Array) return src;
@@ -225,10 +238,14 @@ export const Font = {
     if (faces.length === 0) throw new Error(`Font "${family}": fonts is empty.`);
     const added: Face[] = [];
     for (const face of faces) {
-      const { src } = face as { src: unknown };
-      if (src === undefined) throw new Error(`Font "${family}": every face needs a src.`);
-      if (!isFontSrc(src)) {
-        const what = src === null ? 'null' : typeof src === 'object' ? 'an object' : `a ${typeof src}`;
+      const given = (face as { src: unknown }).src;
+      const src = Array.isArray(given) ? (given as unknown[]) : [given];
+      if (given === undefined || src.length === 0) {
+        throw new Error(`Font "${family}": every face needs a src.`);
+      }
+      if (!src.every(isFontSrc)) {
+        const wrong = src.find((s) => !isFontSrc(s));
+        const what = wrong === null ? 'null' : typeof wrong === 'object' ? 'an object' : `a ${typeof wrong}`;
         throw new Error(
           `Font "${family}": src must be a path, a URL, the bytes (Uint8Array or ArrayBuffer) or a Blob, not ${what}.`,
         );
@@ -261,8 +278,8 @@ export const Font = {
       }
       const before = known.get(faceKey(f)) ?? added.find((a) => faceKey(a) === faceKey(f));
       if (before) {
-        if (sameSource(before.src, src)) continue;
-        throw new Error(`Font ${faceLabel(f)} is already registered from ${describe(before.src)}.`);
+        if (sameSources(before.src, src)) continue;
+        throw new Error(`Font ${faceLabel(f)} is already registered from ${describeAll(before.src)}.`);
       }
       const clash = [...known.values(), ...added].find((k) => k.id === id);
       if (clash) {
@@ -330,15 +347,19 @@ export function loadRegisteredFonts(): Promise<void> {
     let failed: RenderError | undefined;
     try {
       for (const f of batch) {
-        let bytes: Uint8Array;
+        const files: Uint8Array[] = [];
+        let file = f.src[0] as FontSrc;
         try {
-          bytes = await bytesOf(f.src);
-          await registerEngineFont(f.id, bytes);
+          for (file of f.src) files.push(await bytesOf(file));
+          for (const [i, bytes] of files.entries()) {
+            file = f.src[i] as FontSrc;
+            await registerEngineFont(i === 0 ? f.id : fontPartId(f.id, i - 1), bytes);
+          }
         } catch (e) {
           known.delete(faceKey(f));
           failed ??= new RenderError(
             'INVALID_FONT',
-            `Font ${faceLabel(f)} (${describe(f.src)}) could not be loaded: ${(e as Error).message}`,
+            `Font ${faceLabel(f)} (${describe(file)}) could not be loaded: ${(e as Error).message}`,
             { cause: e },
           );
           continue;
@@ -354,7 +375,8 @@ export function loadRegisteredFonts(): Promise<void> {
             ...(f.stretchRange ? { stretchRange: f.stretchRange } : {}),
             ...(f.variations ? { variations: f.variations } : {}),
           },
-          bytes,
+          files[0],
+          files.slice(1),
         );
       }
     } finally {

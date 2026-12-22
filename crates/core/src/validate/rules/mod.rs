@@ -414,6 +414,23 @@ impl<'a> Checker<'a> {
         ok
     }
 
+    /// Checks `fallbackFonts`, the document's or a font's own.
+    fn fallback_fonts(&mut self, ids: &[String]) {
+        if ids.len() > MAX_FALLBACK_FONTS {
+            self.err(
+                Code::OutOfRange,
+                Some("fallbackFonts"),
+                format!("at most {MAX_FALLBACK_FONTS} fallback fonts"),
+            );
+            return;
+        }
+        for (i, id) in ids.iter().enumerate() {
+            self.at("fallbackFonts", |c| {
+                c.at_index(i, |c| c.font_ref(None, id));
+            });
+        }
+    }
+
     /// Checks a reference to a font: an `Id` that `fonts` declares.
     fn font_ref(&mut self, field: Option<&str>, id: &str) {
         if self.id(field, id) && !self.declared.contains_key(id) {
@@ -511,6 +528,13 @@ impl<'a> Checker<'a> {
             });
             self.declared.insert(&f.id, f.source());
         }
+        for (i, f) in doc.fonts.iter().enumerate() {
+            if !f.fallback_fonts.is_empty() {
+                self.at("fonts", |c| {
+                    c.at_index(i, |c| c.fallback_fonts(&f.fallback_fonts));
+                });
+            }
+        }
         let instances = doc.fonts.iter().filter(|f| f.variations.is_some()).count();
         if instances > MAX_FONT_INSTANCES {
             self.err(
@@ -529,19 +553,7 @@ impl<'a> Checker<'a> {
                 ),
             );
         }
-        if doc.fallback_fonts.len() > MAX_FALLBACK_FONTS {
-            self.err(
-                Code::OutOfRange,
-                Some("fallbackFonts"),
-                format!("at most {MAX_FALLBACK_FONTS} fallback fonts"),
-            );
-        } else {
-            for (i, id) in doc.fallback_fonts.iter().enumerate() {
-                self.at("fallbackFonts", |c| {
-                    c.at_index(i, |c| c.font_ref(None, id));
-                });
-            }
-        }
+        self.fallback_fonts(&doc.fallback_fonts);
         if doc.emoji_images.len() > MAX_EMOJI_IMAGES {
             self.err(
                 Code::OutOfRange,

@@ -90,7 +90,7 @@ async function startEngine(): Promise<EngineStatus> {
     );
   }
   if (missing.length > 0) warnings.push(`Fonts missing from ${fontsDir}: ${missing.join(', ')}`);
-  for (const id of fonts.ids()) {
+  for (const id of fonts.ids().flatMap((face) => [face, ...fonts.partsOf(face)])) {
     const bytes = fonts.bytes(id);
     if (bytes) await host.registerFont(id, bytes);
   }
