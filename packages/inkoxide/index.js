@@ -205,6 +205,15 @@ export const render = async (doc, options) => {
     throw wrapError(e);
   }
 };
+export const renderReport = async (doc, options) => {
+  try {
+    checkOptions(options);
+    const report = await native().renderReport(doc, resolveEntropy(options) ?? undefined);
+    return { ...report, pdf: toUint8Array(report.pdf) };
+  } catch (e) {
+    throw wrapError(e);
+  }
+};
 export const renderSync = (doc, options) => {
   checkOptions(options);
   return toUint8Array(call(native().renderSync, [doc, resolveEntropy(options) ?? undefined]));

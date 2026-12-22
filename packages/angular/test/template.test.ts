@@ -64,7 +64,27 @@ class Doc {
   @Input() note?: string;
 }
 
+@Component({
+  selector: 'app-bare',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <ink-document pdfA>
+      <ink-page>
+        <ink-header reserve><ink-text>x</ink-text></ink-header>
+        <ink-footer reserve><ink-text>x</ink-text></ink-footer>
+      </ink-page>
+    </ink-document>
+  `,
+})
+class Bare {}
+
 describe('templates', () => {
+  it('takes a bare reserve on a header or footer and a bare pdfA on the document', () => {
+    const tree = renderTemplate({ component: Bare }, { fonts });
+    expect(tree.output.pdfA).toBe('2b');
+    expect(tree.document.pages[0]).toMatchObject({ headerReserve: true, footerReserve: true });
+  });
+
   it('reads attributes, property bindings, classes, styles, blocks and component hosts', () => {
     const tree = renderTemplate({ component: Doc, inputs: { note: 'Note' } }, { fonts, pageCount: 2 });
     const page = tree.document.pages[0];

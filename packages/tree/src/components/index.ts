@@ -678,6 +678,10 @@ export type LinkProps = Flow & {
   hitSlop?: number | { top?: number; right?: number; bottom?: number; left?: number };
   /** A URL, `mailto:` address or `#id` of an element in the document. */
   href: string;
+  /** What a link outside a `Text` is in tagged output, as a `View`'s `role`. */
+  role?: Role;
+  /** A `role="figure"` link's alternative text: what screen readers say for it. */
+  alt?: string;
 };
 
 /** A `PageRef` names the element whose page number it shows. */
@@ -1285,6 +1289,7 @@ export const BOOLEAN_PROPS: ReadonlySet<string> = new Set([
   'break',
   'checked',
   'edit',
+  'entropy',
   'debug',
   'fixed',
   'flattenAlpha',
@@ -1295,9 +1300,11 @@ export const BOOLEAN_PROPS: ReadonlySet<string> = new Set([
   'noSpell',
   'open',
   'password',
+  'pdfA',
   'pdfUA',
   'readOnly',
   'required',
+  'reserve',
   'sort',
   'tagged',
   'wrap',

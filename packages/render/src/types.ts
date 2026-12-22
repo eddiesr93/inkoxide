@@ -175,8 +175,8 @@ export interface RenderResult {
   /** Font ids the document uses. */
   fonts: string[];
   /**
-   * Non-fatal problems of this document: font fallbacks, `hyphenate` with no language, and `render` props that did not settle
-   * on a page count. Start-up problems, such as missing hyphenation patterns, are in
+   * Non-fatal problems of this document: font fallbacks, characters no font has, `hyphenate` with
+   * no language, and `render` props that did not settle on a page count. Start-up problems, such as missing hyphenation patterns, are in
    * `engineStatus().warnings`.
    */
   warnings: string[];

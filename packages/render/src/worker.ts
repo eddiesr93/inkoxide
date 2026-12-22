@@ -12,7 +12,7 @@ const OPS = {
   registerFont: engine.registerFont,
   registerHyphenationPatterns: engine.registerHyphenationPatterns,
   validate: engine.validate,
-  render: engine.render,
+  renderReport: engine.renderReport,
   version: engine.version,
   threadCount: engine.threadCount,
   clearCaches: engine.clearCaches,
@@ -44,7 +44,8 @@ async function answer({ id, op, args }: Request): Promise<void> {
   try {
     const f = OPS[op] as (...a: unknown[]) => unknown;
     const value = await f(...args);
-    scope.postMessage({ id, value }, value instanceof Uint8Array ? [value.buffer as ArrayBuffer] : []);
+    const pdf = op === 'renderReport' ? (value as engine.RenderReport).pdf : undefined;
+    scope.postMessage({ id, value }, pdf ? [pdf.buffer as ArrayBuffer] : []);
   } catch (e) {
     const {
       name = 'Error',

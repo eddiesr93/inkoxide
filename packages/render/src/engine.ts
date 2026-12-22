@@ -5,7 +5,7 @@ import type { RenderOptions } from 'inkoxide';
 
 import { latin1 } from './bytes.ts';
 import { DEFAULT_FACES } from './fonts.ts';
-import { type EngineIssue, engineHost, type EngineVersion } from './host.ts';
+import { type EngineIssue, engineHost, type EngineVersion, type RenderReport } from './host.ts';
 import { HYPHENATION_FILES } from './hyphenation.ts';
 import { checkEncryptionTypes, checkOptionTypes, timerMs } from './policy.ts';
 import { type Abortable, RenderError, type RenderOpts } from './types.ts';
@@ -263,7 +263,7 @@ export async function refusedEmoji(
 }
 
 /**
- * Renders a document tree to PDF bytes, off the calling thread. `output` holds the render options its
+ * Renders a document tree to PDF bytes, off the calling thread, with the characters no font has. `output` holds the render options its
  * `<Document>` set (`pdfA`, the passwords and permissions); `opts` wins over them.
  */
 export async function renderPdf(
@@ -271,7 +271,7 @@ export async function renderPdf(
   opts: RenderOpts & Abortable,
   images: Record<string, Uint8Array>,
   output: OutputOptions = {},
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<RenderReport & { pdf: Uint8Array<ArrayBuffer> }> {
   checkOptionTypes(opts);
   checkEncryptionTypes(opts.encryption ?? output.encryption);
   const options: RenderOptions = { images };
@@ -298,8 +298,8 @@ export async function renderPdf(
   signal?.throwIfAborted();
   try {
     const deferredFonts = await untilAborted(loadDocumentFonts(doc), signal);
-    const pdf = await engineHost().render(JSON.stringify(doc), options, signal, deferredFonts);
-    return pdf as Uint8Array<ArrayBuffer>;
+    const report = await engineHost().render(JSON.stringify(doc), options, signal, deferredFonts);
+    return report as RenderReport & { pdf: Uint8Array<ArrayBuffer> };
   } catch (e) {
     if (signal?.aborted && e === signal.reason) throw e;
     throw toRenderError(e);

@@ -1141,6 +1141,22 @@ describe('pages, images and structure', () => {
     expect(background('bg-black')).toEqual([0, 0, 0, 1]);
   });
 
+  it('names the side a page size leaves out', () => {
+    const sized = (size: unknown) => () =>
+      renderTemplate(
+        <Document>
+          <Page size={size as [number]} />
+        </Document>,
+        { fonts },
+      );
+    expect(sized({ width: 200 })).toThrow(
+      '<Page size>: { width, height } needs both, and height is missing.',
+    );
+    expect(sized({ height: 200 })).toThrow('and width is missing');
+    expect(sized(null)).not.toThrow();
+    expect(sized({ width: 200, height: 100 })().document.pages[0].size).toEqual({ width: 200, height: 100 });
+  });
+
   it('reads percentage padding on a page as a share of the page width, on every side', () => {
     const page = (props: { className?: string; style?: object }) =>
       renderTemplate(

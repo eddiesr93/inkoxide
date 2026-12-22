@@ -50,7 +50,9 @@ export const Image = host('Image');
  */
 export const ImageBackground = host('ImageBackground');
 export const Table = host('Table');
+/** A row of a `Table`, only inside one: it holds `Cell`s. Borders go on the cells. */
 export const Row = host('Row');
+/** A cell of a `Row`. `colSpan` and `rowSpan` make it cover more columns and rows. */
 export const Cell = host('Cell');
 /** The current page number. Only inside `Text`. */
 export const PageNumber = host('PageNumber');
@@ -86,6 +88,7 @@ export const Footnote = host('Footnote');
  * transformed element.
  */
 export const PageBreak = host('PageBreak');
+/** Empty room of a set `height` or `width`, between the elements beside it. */
 export const Spacer = host('Spacer');
 export const QRCode = host('QRCode');
 export const Barcode = host('Barcode');

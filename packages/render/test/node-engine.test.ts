@@ -86,6 +86,31 @@ describe('the Node engine', () => {
   });
 });
 
+describe('both entries in one process', () => {
+  it.each([
+    ['../src/index.ts', '../src/browser.ts'],
+    ['../src/browser.ts', '../src/index.ts'],
+  ])('render with the engine of Node: %s, then %s', async (first, second) => {
+    vi.resetModules();
+    await import(first);
+    await import(second);
+    const { renderDocument } = await import('../src/browser.ts');
+    const { engineKind } = await import('../src/node-host.ts');
+    expect(engineKind).toBeUndefined();
+    await renderDocument(doc);
+    expect((await import('../src/node-host.ts')).engineKind).toBe('native');
+  });
+
+  it('keeps the engine that has rendered', async () => {
+    vi.resetModules();
+    const { renderDocument } = await import('../src/browser.ts');
+    await renderDocument(doc);
+    await import('../src/index.ts');
+    await renderDocument(doc);
+    expect((await import('../src/node-host.ts')).engineKind).toBeUndefined();
+  });
+});
+
 describe('the bundled assets', () => {
   it('are found in the installed package when a bundler moved the code away from them', async () => {
     const { locateAssets } = await import('../src/node-host.ts');

@@ -157,7 +157,9 @@ pub(super) fn paint_page(
     let content_at = page.ops.len();
 
     let dy = m.top - k as f32 * h;
-    let band = Rect::new(0.0, m.top, pw, h - l.placement.frames.foot(k));
+    let frames = &l.placement.frames;
+    let above = frames.above(k);
+    let band = Rect::new(0.0, m.top - above, pw, h - frames.foot(k) + above);
     paint::paint_flow(
         &l.flow,
         FlowPart::Page {

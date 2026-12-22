@@ -34,6 +34,7 @@ versions; removing or renaming any of them is a major version.
 | Validate for a render with its options | `validate_with_options(doc, format, &options, &fonts, Option<&images>) -> Vec<ValidationError>` | `validate(doc, format?, images?, options?)`, with the render's options |
 | Render | `render(doc, format, &options, &fonts, &images) -> Result<Vec<u8>, InkoxideError>` | `render(doc, options?): Promise<Uint8Array>` (libuv pool) |
 | Render, blocking | (same `render`) | `renderSync(doc, options?): Uint8Array` |
+| Render, with the characters no font has | `render_report(doc, format, &options, &fonts, &images) -> Result<RenderReport, InkoxideError>`, `RenderReport { pdf, missing_characters: Vec<MissingCharacters { font, characters }> }` | `renderReport(doc, options?): Promise<{ pdf, missingCharacters: { font, characters }[] }>` |
 | Input format | `InputFormat::Json` (default), `InputFormat::MessagePack` (cargo feature `msgpack`, on by default; without it, `PARSE_ERROR`) | `options.format` / `format`: `'json'` (default) or `'msgpack'` |
 | Empty the caches renders share (decoded images, font subsets, SVG with its text, CMYK JPEGs converted for PDF/A) | `clear_caches()` | (not available) |
 | Version | `ENGINE_VERSION`, `SCHEMA_VERSION` | `version(): { engine, schema, gitSha }` |

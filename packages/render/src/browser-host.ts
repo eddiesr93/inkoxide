@@ -7,7 +7,13 @@
 import * as wasm from '@inkoxide/wasm';
 import type { InitOptions, WasmSource } from '@inkoxide/wasm';
 
-import { type EngineHost, type EngineIssue, type EngineVersion, setEngineHost } from './host.ts';
+import {
+  type EngineHost,
+  type EngineIssue,
+  type EngineVersion,
+  type RenderReport,
+  setEngineHost,
+} from './host.ts';
 import { nodeProcess, onPage } from './runtime.ts';
 import type { Op, Request, Response } from './worker.ts';
 
@@ -428,7 +434,7 @@ const browserHost: EngineHost = {
       }),
     );
     const withDeferred = Object.keys(urls).length > 0 ? { ...options, deferredFonts: urls } : options;
-    return (await current().call('render', [doc, withDeferred], signal)) as Uint8Array;
+    return (await current().call('renderReport', [doc, withDeferred], signal)) as RenderReport;
   },
   isEngineError: (e): e is Error & EngineIssue =>
     e instanceof Error &&
@@ -443,4 +449,4 @@ const browserHost: EngineHost = {
   defersFonts: true,
 };
 
-setEngineHost(browserHost);
+setEngineHost(browserHost, { fallback: true });

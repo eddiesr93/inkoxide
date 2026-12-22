@@ -10,7 +10,7 @@ import { documentReference } from '../../json/src/reference.ts';
 import { documentSchema } from '../../json/src/schema.ts';
 import type { JsonDocument } from '../../json/src/types.ts';
 import { Font, type FontRegistration, loadRegisteredFonts } from '../../render/src/font.ts';
-import { type EngineHost, setEngineHost } from '../../render/src/host.ts';
+import { type EngineHost, type RenderReport, setEngineHost } from '../../render/src/host.ts';
 import { init, type RenderToBufferOptions, renderToResult } from '../../render/src/pipeline.ts';
 import { RenderError } from '../../render/src/types.ts';
 import { type EngineFailure, native } from './native.ts';
@@ -31,7 +31,7 @@ function check(failure: string | undefined): void {
 }
 
 interface Ticket {
-  resolve(pdf: Uint8Array): void;
+  resolve(report: RenderReport): void;
   reject(e: EngineError): void;
 }
 const tickets = new Map<number, Ticket>();
@@ -57,12 +57,17 @@ const host: EngineHost = {
 };
 setEngineHost(host);
 
-/** The end of the render `ticket`: its PDF, or its failure as JSON. */
-export function settle(ticket: number, failure: string | undefined, pdf: Uint8Array | undefined): void {
+/** The end of the render `ticket`: its PDF and the characters no font has (JSON), or its failure as JSON. */
+export function settle(
+  ticket: number,
+  failure: string | undefined,
+  pdf: Uint8Array | undefined,
+  missing: string | undefined,
+): void {
   const waiting = tickets.get(ticket);
   tickets.delete(ticket);
   if (failure !== undefined) waiting?.reject(new EngineError(JSON.parse(failure) as EngineFailure));
-  else waiting?.resolve(pdf as Uint8Array);
+  else waiting?.resolve({ pdf: pdf as Uint8Array, missingCharacters: JSON.parse(missing as string) });
 }
 
 /** What the calls that render take; `entropy` is random. */
