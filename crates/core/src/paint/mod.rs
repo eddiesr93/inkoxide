@@ -7,12 +7,14 @@
 mod boxes;
 pub(crate) mod debug;
 mod effects;
+mod extent;
 mod shapes;
 
 pub(crate) use boxes::{content_radii, paint_flow, ContentCtx, ContentPainter, FlowPart};
 pub(crate) use debug::{draw as draw_debug, page_box as debug_page_box};
 pub(crate) use debug::{DebugBoxes, DebugLine, Labels as DebugLabels};
 pub(crate) use effects::{FillStop, GradientFill, GradientOp, ShadowMask, ShadowOp};
+pub(crate) use extent::meet;
 pub(crate) use shapes::{is_square, polygon, rounded_rect, Radii, KAPPA, NO_RADII};
 
 use crate::geom::Rect;

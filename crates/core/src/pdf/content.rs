@@ -7,7 +7,7 @@ use pdf_writer::types::{LineCapStyle, TextRenderingMode};
 use pdf_writer::{Content, Name, Str};
 
 use crate::fonts::{FontKey, FontSet};
-use crate::geom::{apply, mul, Rect};
+use crate::geom::{apply, bounds, mul};
 use crate::images::ImageKey;
 use crate::paint::{
     FillRule, InvisibleGlyph, Op, PageBand, PageContent, PathSeg, TextGlyph, TextOp,
@@ -298,17 +298,6 @@ impl Marker<'_> {
             self.tag = Some((id, false));
         }
     }
-}
-
-/// The upright rectangle that `rect` covers once transformed by `m`.
-pub(super) fn bounds(m: [f32; 6], rect: Rect) -> Rect {
-    let Rect { x, y, w, h } = rect;
-    let corners = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)].map(|p| apply(m, p));
-    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-    for (px, py) in corners {
-        (x0, y0, x1, y1) = (x0.min(px), y0.min(py), x1.max(px), y1.max(py));
-    }
-    Rect::new(x0, y0, x1 - x0, y1 - y0)
 }
 
 /// Opacity quantised to 1/1000: the key of its shared graphics state.

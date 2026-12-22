@@ -154,6 +154,7 @@ pub(super) fn paint_page(
     paint_overlays(under, &mut painter, &mut page.ops, &mut debug);
     painter.text.page = None;
     let under_boxes = std::mem::take(&mut debug.boxes);
+    let content_at = page.ops.len();
 
     let dy = m.top - k as f32 * h;
     let band = Rect::new(0.0, m.top, pw, h - l.placement.frames.foot(k));
@@ -193,17 +194,20 @@ pub(super) fn paint_page(
     painter.text.page = Some(&page_text);
     paint_overlays(over, &mut painter, &mut page.ops, &mut debug);
     if let Some(header) = header {
-        page.ops.push(Op::Band(Some(PageBand::Header)));
+        let mut ops = vec![Op::Band(Some(PageBand::Header))];
         paint::paint_flow(
             header,
             FlowPart::All,
             0.0,
             0.0,
             &mut painter,
-            &mut page.ops,
+            &mut ops,
             &mut debug,
         );
-        page.ops.push(Op::Band(None));
+        ops.push(Op::Band(None));
+        let covers = paint::meet(&page.ops[content_at..], &ops, fonts);
+        let at = if covers { page.ops.len() } else { content_at };
+        page.ops.splice(at..at, ops);
     }
     if let Some(footer) = footer {
         let fh = footer.nodes[0].geo.h;

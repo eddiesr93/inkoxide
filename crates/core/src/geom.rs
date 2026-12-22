@@ -38,6 +38,23 @@ impl Rect {
             || self.y + self.h > outer.y + outer.h + CLIP_EPS
     }
 
+    /// Whether this and `o` have an area in common, by more than
+    /// [`CLIP_EPS`].
+    pub fn overlaps(self, o: Rect) -> bool {
+        self.x + CLIP_EPS < o.x + o.w
+            && o.x + CLIP_EPS < self.x + self.w
+            && self.y + CLIP_EPS < o.y + o.h
+            && o.y + CLIP_EPS < self.y + self.h
+    }
+
+    /// What of this is in `o`: nothing of it leaves an empty rectangle.
+    pub fn clipped(self, o: Rect) -> Self {
+        let (x0, y0) = (self.x.max(o.x), self.y.max(o.y));
+        let x1 = (self.x + self.w).min(o.x + o.w);
+        let y1 = (self.y + self.h).min(o.y + o.h);
+        Self::new(x0, y0, (x1 - x0).max(0.0), (y1 - y0).max(0.0))
+    }
+
     /// Grown by `e` on each side (shrunk where negative, to no less than
     /// nothing).
     pub fn outset(self, e: Edges<f32>) -> Self {
@@ -92,6 +109,17 @@ pub(crate) fn invert(m: [f32; 6]) -> Option<[f32; 6]> {
 /// Point `(x, y)` transformed by `m`.
 pub(crate) fn apply(m: [f32; 6], (x, y): (f32, f32)) -> (f32, f32) {
     (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
+}
+
+/// The upright rectangle that `rect` covers once transformed by `m`.
+pub(crate) fn bounds(m: [f32; 6], rect: Rect) -> Rect {
+    let Rect { x, y, w, h } = rect;
+    let corners = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)].map(|p| apply(m, p));
+    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for (px, py) in corners {
+        (x0, y0, x1, y1) = (x0.min(px), y0.min(py), x1.max(px), y1.max(py));
+    }
+    Rect::new(x0, y0, x1 - x0, y1 - y0)
 }
 
 /// The sine and cosine of `degrees`, exact for quarter turns (sideways

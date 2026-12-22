@@ -26,7 +26,7 @@ use rayon::prelude::*;
 
 use crate::date::Timestamp;
 use crate::fonts::{FontKey, FontSet};
-use crate::geom::Rect;
+use crate::geom::{bounds, Rect};
 use crate::images::{ImageKey, ImageSet};
 use crate::paint::PageContent;
 use crate::pipeline::Marks;
@@ -37,8 +37,8 @@ pub(crate) use font::SUBSETS;
 pub(crate) use image::CMYK_AS_RGB;
 
 use content::{
-    alpha_key, bounds, clip, fill, font_name, gs_name, image_name, invisible_glyph, key_alpha,
-    path, placement_name, set_fill, show_kerned, show_text, type3_name,
+    alpha_key, clip, fill, font_name, gs_name, image_name, invisible_glyph, key_alpha, path,
+    placement_name, set_fill, show_kerned, show_text, type3_name,
 };
 pub(crate) use image::transparency as image_transparency;
 pub(crate) use nav::written_uri_len;

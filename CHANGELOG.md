@@ -160,6 +160,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- The text of a repeated `Header` comes before the content of its page when a PDF is copied, searched
+  or read by a program, not after it. The page looks the same.
 - Zero-width spaces and word joiners (`\u200B`, `\u2060`) take no letter spacing and write no glyph:
   a reader no longer finds a space or a stray character where they stand.
 - **A border side set beside one for every side** keeps its own width, colour and style:

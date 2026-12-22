@@ -320,7 +320,10 @@ same maps when the PDF is written (`FontPrograms::field_text`).
 overlays), paginates each flow, then paints page by page: background →
 overlays with a negative `zIndex` → flow (clipped to the content band,
 only nodes and lines on the page) → the other overlays → header →
-footer. The flow's fixed nodes are painted in it, where its paint order
+footer. A header that meets nothing painted after the first overlays
+(`paint::meet`) is written before the flow instead: the page looks the
+same, and its text is read, copied and searched from the top. The flow's
+fixed nodes are painted in it, where its paint order
 puts them (by `zIndex`, then document order), at their place on their
 first page: `BoxPainter::fixed` paints each without the band clip and
 the opacity, transform and clip of the nodes around it, and sets those
