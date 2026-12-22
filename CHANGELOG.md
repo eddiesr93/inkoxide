@@ -172,6 +172,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   `serverExternalPackages`, and `usePdf`, `<PdfViewer>`, `<PdfDownloadLink>` and `<BlobProvider>`
   no longer fail with "Cannot read properties of null (reading 'useState')" while the page is
   rendered on the server. A route handler without the setting says which one it needs.
+- **`data-*` attributes** on `<PageNumber>`, `<TotalPages>`, `<PageRef>`, `<Leader>` and
+  `<BookmarkTitle>` are let through, as on the other elements. Build tools write them on every
+  element of a file: Sentry's component annotation made every document with a page number fail.
 
 ## 1.2.0 - 2026-12-13
 

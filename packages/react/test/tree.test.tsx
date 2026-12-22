@@ -19,9 +19,11 @@ import {
   Page,
   PageNumber,
   PageRef,
+  Rect,
   Row,
   renderTemplate,
   Spacer,
+  Svg,
   Table,
   Text,
   TotalPages,
@@ -520,6 +522,24 @@ describe('placeholders', () => {
     const runs = first<TextNode>(r).runs;
     expect(runs.map((x) => x.pattern ?? x.of ?? x.text)).toEqual(['Summary', '. ', 'summary', '_']);
     expect(runs[1]).not.toHaveProperty('text');
+  });
+
+  it('lets the data-* attributes through that build tools write on every element', () => {
+    const page = (data: object) =>
+      render(
+        <View {...data}>
+          <Text {...data} bookmark={{ title: 'Summary' }}>
+            <PageNumber {...data} /> <TotalPages {...data} /> <Leader {...data} />
+            <BookmarkTitle {...data} />
+          </Text>
+          <Svg {...data} viewBox="0 0 10 10" width={10} height={10}>
+            <Rect {...data} width={10} height={10} />
+          </Svg>
+        </View>,
+      ).document;
+    expect(page({ 'data-sentry-element': 'PageNumber', 'data-sentry-source-file': 'a.tsx' })).toEqual(
+      page({}),
+    );
   });
 
   it('rejects a Leader with a bad pattern, other props or outside Text', () => {

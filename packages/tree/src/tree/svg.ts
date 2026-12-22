@@ -88,7 +88,7 @@ function attrs(props: Record<string, unknown>, skip: ReadonlySet<string>): strin
   let out = '';
   for (const k of Object.keys(props).sort()) {
     const v = props[k];
-    if (skip.has(k) || v === undefined || v === null || v === false) continue;
+    if (skip.has(k) || k.startsWith('data-') || v === undefined || v === null || v === false) continue;
     const value = Array.isArray(v) ? v.join(' ') : String(v);
     out += ` ${attrName(k)}="${escapeXml(value)}"`;
   }

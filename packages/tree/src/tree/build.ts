@@ -493,13 +493,19 @@ class Builder {
     );
   }
 
-  /** `<PageNumber>` and `<TotalPages>` take no props: style the `<Text>` around them. */
-  private noProps(inst: Instance): void {
-    const key = Object.keys(inst.props).find((k) => k !== 'children' && inst.props[k] !== undefined);
+  /**
+   * The elements that stand for a text take one prop at most: the `<Text>` around them has the
+   * style. A `data-*` attribute is let through, as on every element: build tools (Sentry's, say)
+   * write them on each element of a file.
+   */
+  private onlyProp(inst: Instance, prop?: string): void {
+    const key = Object.keys(inst.props).find(
+      (k) => k !== prop && k !== 'children' && !k.startsWith('data-') && inst.props[k] !== undefined,
+    );
     if (key === undefined) return;
     this.fail(
       inst,
-      `<${HOST_NAME[inst.type]}> takes no props, so \`${key}\` has no effect. Style the <Text> around it.`,
+      `<${HOST_NAME[inst.type]}> takes ${prop ? `only \`${prop}\`` : 'no props'}, so \`${key}\` has no effect. Style the <Text> around it.`,
       { kind: 'props' },
     );
   }
@@ -968,16 +974,7 @@ class Builder {
 
   /** The id a `<PageRef>` names: its `to`, the `#id` a link to the same element has. */
   private pageOf(inst: Instance): string {
-    const key = Object.keys(inst.props).find(
-      (k) => k !== 'to' && k !== 'children' && inst.props[k] !== undefined,
-    );
-    if (key !== undefined) {
-      this.fail(
-        inst,
-        `<PageRef> takes only \`to\`, so \`${key}\` has no effect. Style the <Text> around it.`,
-        { kind: 'props' },
-      );
-    }
+    this.onlyProp(inst, 'to');
     const to = inst.props.to;
     if (typeof to !== 'string' || !to.startsWith('#') || to.length < 2) {
       this.fail(
@@ -993,16 +990,7 @@ class Builder {
 
   /** What a `<Leader>` repeats: its `pattern`, or a dot and a space. */
   private leaderPattern(inst: Instance): string {
-    const key = Object.keys(inst.props).find(
-      (k) => k !== 'pattern' && k !== 'children' && inst.props[k] !== undefined,
-    );
-    if (key !== undefined) {
-      this.fail(
-        inst,
-        `<Leader> takes only \`pattern\`, so \`${key}\` has no effect. Style the <Text> around it.`,
-        { kind: 'props' },
-      );
-    }
+    this.onlyProp(inst, 'pattern');
     const pattern = inst.props.pattern ?? '. ';
     if (
       typeof pattern !== 'string' ||
@@ -1019,16 +1007,7 @@ class Builder {
 
   /** The level of the bookmarks whose title a `<BookmarkTitle>` shows: its `level`, or 1. */
   private bookmarkLevel(inst: Instance): number {
-    const key = Object.keys(inst.props).find(
-      (k) => k !== 'level' && k !== 'children' && inst.props[k] !== undefined,
-    );
-    if (key !== undefined) {
-      this.fail(
-        inst,
-        `<BookmarkTitle> takes only \`level\`, so \`${key}\` has no effect. Style the <Text> around it.`,
-        { kind: 'props' },
-      );
-    }
+    this.onlyProp(inst, 'level');
     const level = inst.props.level ?? 1;
     if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 32) {
       this.fail(inst, '<BookmarkTitle> takes a `level` from 1 to 32: the level of the bookmarks it shows.', {
@@ -1294,7 +1273,7 @@ class Builder {
           break;
         case HOST.PageNumber:
         case HOST.TotalPages:
-          this.noProps(n);
+          this.onlyProp(n);
           this.push(out, undefined, ctx, n, undefined, {
             kind: n.type === HOST.PageNumber ? 'pageNumber' : 'totalPages',
           });
