@@ -302,6 +302,11 @@ jobs:
         run: pnpm lint
       - name: Format
         run: pnpm format:check
+      - name: Install pdfsig
+        # For the tests of @inkoxide/sign, with the runner's openssl.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends poppler-utils
       - name: Test
         run: pnpm test
         env:

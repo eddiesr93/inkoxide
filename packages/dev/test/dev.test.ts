@@ -27,6 +27,9 @@ if (!built && process.env.CI) {
   throw new Error('inkoxide-preview.wasm is missing: run scripts/build-preview.sh');
 }
 
+/** For `expect.poll`, whose second is shorter than one render on a busy CI runner. */
+const SLOW = { timeout: 20_000 };
+
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'inkoxide-dev-')));
 cpSync(fileURLToPath(new URL('./project', import.meta.url)), root, { recursive: true });
 symlinkSync(fileURLToPath(new URL('../node_modules', import.meta.url)), join(root, 'node_modules'));
@@ -95,7 +98,7 @@ describe.runIf(built)('startDev', () => {
     expect(error.stack[0]).toMatch(/total\.ts:2:\d+\)?$/);
 
     writeFileSync(file, before);
-    await expect.poll(async () => (await render('invoice.tsx')).ok).toBe(true);
+    await expect.poll(async () => (await render('invoice.tsx')).ok, SLOW).toBe(true);
     await reader?.cancel();
   });
 
@@ -104,7 +107,9 @@ describe.runIf(built)('startDev', () => {
     const before = readFileSync(file, 'utf8');
     writeFileSync(file, before.replace('<Text ', '<Text < '));
     try {
-      await expect.poll(async () => (await render('invoice.tsx')).error?.frame).toContain('invoice.tsx:9:');
+      await expect
+        .poll(async () => (await render('invoice.tsx')).error?.frame, SLOW)
+        .toContain('invoice.tsx:9:');
     } finally {
       writeFileSync(file, before);
     }
