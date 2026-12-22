@@ -206,8 +206,14 @@ def test_registers_fonts():
     assert "Own-400" in result.fonts and result.warnings == []
     with pytest.raises(InkoxideError, match="could not be loaded"):
         register_font("Bad", b"not a font")
-    with pytest.raises(InkoxideError, match="bundled"):
-        register_font("Inter", font)
+
+
+def test_a_registered_font_takes_the_place_of_a_bundled_one():
+    document = doc(Text("mono", class_name="font-mono"))
+    names = [render(document, compress=False)]
+    register_font("Roboto Mono", FONTS / "Inter-Regular.ttf")
+    names.append(render(document, compress=False))
+    assert [b"+Inter-Regular" in pdf for pdf in names] == [False, True]
 
 
 def test_describes_the_format():
