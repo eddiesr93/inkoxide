@@ -160,6 +160,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- Zero-width spaces and word joiners (`\u200B`, `\u2060`) take no letter spacing and write no glyph:
+  a reader no longer finds a space or a stray character where they stand.
 - **A border side set beside one for every side** keeps its own width, colour and style:
   `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
 - **What a box with `overflow: 'hidden'` hides** no longer adds a page: an absolutely positioned

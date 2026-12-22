@@ -24,10 +24,11 @@ use crate::InkoxideError;
 /// Soft hyphen: an invisible break opportunity that shows `-` when used.
 pub(crate) const SHY: char = '\u{00AD}';
 
-/// A character with no text of its own: a soft hyphen, or a control
-/// character such as a newline. Its glyphs draw nothing.
+/// A character with no text of its own: a soft hyphen, a zero-width space
+/// (U+200B), a word joiner (U+2060, U+FEFF), or a control character such as a
+/// newline. Its glyphs draw nothing.
 pub(super) fn no_text(c: char) -> bool {
-    c == SHY || c.is_control()
+    matches!(c, SHY | '\u{200B}' | '\u{2060}' | '\u{FEFF}') || c.is_control()
 }
 
 /// The text glyph `k` of `glyphs` stands for, on the first glyph of its

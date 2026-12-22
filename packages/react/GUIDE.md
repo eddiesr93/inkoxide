@@ -1030,6 +1030,9 @@ The key can stay in a key service, and a timestamp server can attest the time: s
   `hyphenationCallback`. A soft hyphen
   (`\u00AD`) in the text is a possible break with or without `hyphenate`, unless
   `hyphenationPenalty` is 10 000 or the text does not wrap (`whitespace-nowrap`, `whitespace-pre`).
+- **Where a line may end.** Lines also end after the hyphens in a word (`BAT-LIION`). A zero-width
+  space (`\u200B`) lets a line end where it stands, with no hyphen, and a word joiner (`\u2060`)
+  keeps it from ending there. Neither is drawn, nor part of the text a reader copies.
 - **Words wider than the line.** A word that does not fit its line is broken between any two
   characters, hyphenated or not, as CSS does with `overflow-wrap: break-word` (never inside a
   grapheme cluster, such as a letter with its accent or an emoji); the word still counts whole

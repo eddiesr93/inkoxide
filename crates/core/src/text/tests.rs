@@ -181,6 +181,37 @@ fn falls_back_for_missing_glyphs() {
     }
 }
 
+/// A zero-width space or a word joiner has no width, with letter spacing too,
+/// and is not drawn; it only says where a line may end.
+#[test]
+fn zero_width_break_characters_draw_nothing() {
+    let s = store();
+    let shape = |text: &str| {
+        let d = doc(&para(text, "").replace(r#""size":10"#, r#""size":10,"letterSpacing":2"#));
+        let fonts = FontSet::load(&d, &s).unwrap();
+        let mut shaper = HarfRustShaper::new(&fonts);
+        let crate::schema::NodeKind::Text { runs } = &d.pages[0].children[0].kind else {
+            panic!()
+        };
+        shaper.prepare(
+            runs,
+            &ParaStyle::from_style(&crate::schema::Style::default(), None),
+        )
+    };
+    let width = |p: &super::Prepared| p.glyphs.iter().map(|g| g.advance).sum::<f32>();
+    let plain = shape("AB");
+    for c in ['\u{200B}', '\u{2060}', '\u{FEFF}'] {
+        let p = shape(&format!("A{c}B"));
+        assert!(p.glyphs[1].is_invisible(), "{c:?}");
+        assert!((width(&p) - width(&plain)).abs() < 1e-3, "{c:?}");
+        assert_eq!(
+            p.breaks.iter().any(|b| b.glyph == 2),
+            c == '\u{200B}',
+            "{c:?}"
+        );
+    }
+}
+
 #[test]
 fn placeholder_reserves_width_of_999() {
     let s = store();
