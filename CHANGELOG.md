@@ -34,6 +34,9 @@ Python package `inkoxide`. The document schema has its own version and
   and `@inkoxide/render` had the same fault.
 - **zod** is 4.6.7, without [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5),
   which `npm install` reported as a high severity vulnerability of the front ends.
+- **`@inkoxide/dev`:** Vite is 8.3.7, without
+  [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), which `npm install`
+  reported as critical.
 
 ## 2.0.0 - 2026-12-22
 

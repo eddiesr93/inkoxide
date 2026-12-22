@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@inkoxide/preview": "workspace:*",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   },
   "devDependencies": {
     "@inkoxide/json": "workspace:*",
