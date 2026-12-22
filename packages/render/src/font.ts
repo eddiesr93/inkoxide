@@ -18,7 +18,6 @@ import {
 
 import { sameBytes } from './bytes.ts';
 import { registerEngineFont } from './engine.ts';
-import { DEFAULT_FACES } from './fonts.ts';
 import { engineHost, NO_FILES } from './host.ts';
 import { FONT_TIMEOUT_MS, MAX_FONT_BYTES } from './policy.ts';
 import { fetchBytes } from './remote.ts';
@@ -214,9 +213,9 @@ export const Font = {
    * faces at once with `fonts: [{ src, fontWeight: 'bold' }, { src, fontStyle: 'italic' }]`.
    * Use it with `fontFamily: 'Roboto'` in a style or `font-[Roboto]` in a class. Registering the
    * same face (family, weight and style) again with the same source does nothing; with another
-   * source it throws, and so does a face the bundled fonts have, or a face whose font id a face
-   * of another family has (`Brand Two` and `Brand-Two`, same weight and style). A registration
-   * that throws adds no face.
+   * source it throws, and so does a face whose font id a face of another family has (`Brand Two`
+   * and `Brand-Two`, same weight and style). A registration that throws adds no face. A face of a
+   * bundled family (your own `Inter`) is used in place of the bundled one.
    */
   register(registration: FontRegistration): void {
     const { family } = registration;
@@ -259,18 +258,6 @@ export const Font = {
         } catch (e) {
           throw new Error(`Font ${faceLabel(f)}: ${(e as Error).message}.`);
         }
-      }
-      const bundled = DEFAULT_FACES.find(
-        (d) =>
-          familyKey(d.family) === familyKey(family) &&
-          d.weight === weight &&
-          (d.style ?? 'normal') === style &&
-          stretch === 100,
-      );
-      if (bundled) {
-        throw new Error(
-          `Font ${faceLabel(f)} is bundled (${bundled.id}). Register yours under another family name.`,
-        );
       }
       const before = known.get(faceKey(f)) ?? added.find((a) => faceKey(a) === faceKey(f));
       if (before) {

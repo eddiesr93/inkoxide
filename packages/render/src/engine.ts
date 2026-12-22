@@ -72,7 +72,7 @@ async function startEngine(): Promise<EngineStatus> {
   for (const { file, ...face } of DEFAULT_FACES) {
     if (fonts.has(face.id)) continue;
     if (host.defersFonts) {
-      fonts.register(face);
+      fonts.register({ ...face, bundled: true });
       lazyFaces.set(face.id, file);
       continue;
     }
@@ -81,7 +81,7 @@ async function startEngine(): Promise<EngineStatus> {
       missing.push(face.id);
       continue;
     }
-    fonts.register(face, bytes);
+    fonts.register({ ...face, bundled: true }, bytes);
   }
   const warnings: string[] = [];
   if (fonts.ids().length === 0) {

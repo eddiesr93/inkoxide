@@ -264,6 +264,8 @@ Then use it with `style={{ fontFamily: 'Lora' }}`, or with `className="font-[Lor
   30-second limit for the whole download and a 50 MiB size limit, and redirects are followed;
   renders wait for it, so for a font over that size or from a slow host, read the bytes
   yourself and register them.
+- **Your own Inter.** A face of a family that ships with the package takes the place of the bundled
+  one, in documents that name no font too; its other weights and styles stay available.
 - **Weights.** Weights are numbers (1–1000, as in CSS) or names (`'light'`, `'medium'`,
   `'bold'`). Missing weights and styles fall back to the nearest one, as in CSS.
 - **Widths.** `fontStretch` picks a face by width, a percentage of the normal one (`75`,

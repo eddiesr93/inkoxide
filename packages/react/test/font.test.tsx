@@ -302,7 +302,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'BRAND', src: file('Inter-Regular.ttf'), fontWeight: 700 })).toThrow(
       'already registered',
     );
-    expect(() => Font.register({ family: 'inter', src: file('Inter-Regular.ttf') })).toThrow('is bundled');
     expect(() => Font.register({ family: 'Brand', src, fontWeight: 'heavyish' as never })).toThrow(
       'not 1–1000 or a CSS weight name',
     );
@@ -331,15 +330,29 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Id-Clash', src, fontWeight: 700 })).not.toThrow();
   });
 
-  it('refuses a face the bundled fonts already have, and adds the faces they lack', async () => {
-    expect(() => Font.register({ family: 'Inter', src: file('RobotoMono-Regular.ttf') })).toThrow(
-      'Font "Inter" 400 is bundled (Inter-Regular). Register yours under another family name.',
-    );
-    expect(() =>
-      Font.register({ family: 'Inter', src: file('Inter-Bold.ttf'), fontWeight: 700, fontStyle: 'italic' }),
-    ).not.toThrow();
-    await renderToBuffer(<Doc family="Inter" weight={700} italic />);
+  it('uses a registered face in place of the bundled one, and adds the faces the family lacks', async () => {
+    const fontOf = (weight: number, italic = false) =>
+      treeFonts(<Doc family="Inter" weight={weight} italic={italic} />).fonts?.[0]?.id;
+    await renderToBuffer(<Doc family="Inter" />);
+    expect(fontOf(400)).toBe('Inter-Regular');
+    Font.register({
+      family: 'Inter',
+      fonts: [
+        { src: file('Inter-Regular.ttf') },
+        { src: file('Inter-Bold.ttf'), fontWeight: 600 },
+        { src: file('Inter-Bold.ttf'), fontWeight: 700, fontStyle: 'italic' },
+      ],
+    });
+    await renderToBuffer(<Doc family="Inter" />);
+    expect(fontOf(400)).toBe('Inter-400');
+    expect(fontOf(600)).toBe('Inter-600');
+    expect(fontOf(700)).toBe('Inter-Bold');
+    expect(fontOf(700, true)).toBe('Inter-700-italic');
     expect(treeFonts(<Doc family="Inter" weight={700} italic />).warnings).toEqual([]);
+    Font.register({ family: 'Inter', src: file('Inter-Regular.ttf') });
+    expect(() => Font.register({ family: 'Inter', src: file('RobotoMono-Regular.ttf') })).toThrow(
+      'already registered',
+    );
   });
 
   it('refuses a src that is not a path, a URL or bytes when it is registered', async () => {

@@ -154,6 +154,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
 - **What a box with `overflow: 'hidden'` hides** no longer adds a page: an absolutely positioned
   child past the end of the page added an empty one.
+- **Your own Inter:** `Font.register` takes a face of a family that ships with the package, and uses
+  it in place of the bundled one. It was an error.
 - **A list of styles inside a list** is merged with it, so a component passes its `style` prop on:
   `style={[base, props.style]}`.
 - **`@inkoxide/react` installs with any React 19.** Its peer was `^19.3.0`, so `npm install` failed

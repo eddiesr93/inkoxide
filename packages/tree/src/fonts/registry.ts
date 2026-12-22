@@ -42,6 +42,8 @@ export interface FontFace {
   stretchRange?: Widths;
   /** Axis values every use of the face draws with (`{ ital: 1 }`), as CSS `@font-face` takes them. */
   variations?: Readonly<Record<string, number>>;
+  /** Ships with the package: where a registered face of its family matches as well, that one is used. */
+  bundled?: boolean;
 }
 
 export interface ResolvedFont {
@@ -115,8 +117,10 @@ export class FontRegistry {
       widths: widths ? [widths[0], widths[1]] : [stretch, stretch],
       variable: range !== undefined || widths !== undefined || face.variations !== undefined,
       variations: face.variations ?? {},
+      bundled: face.bundled ?? false,
     };
-    this.faces.push(f);
+    const before = f.bundled ? -1 : this.faces.findIndex((x) => x.bundled && sameFamily(x.family, f.family));
+    this.faces.splice(before < 0 ? this.faces.length : before, 0, f);
     this.byId.set(f.id, f);
     this.memo.clear();
     return this;
