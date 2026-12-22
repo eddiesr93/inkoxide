@@ -32,7 +32,7 @@
     "@inkoxide/render": "workspace:*",
     "@inkoxide/schema": "workspace:*",
     "@inkoxide/tree": "workspace:*",
-    "react-reconciler": "0.34.0",
+    "scheduler": "0.28.0",
     "zod": "4.6.5"
   },
   "devDependencies": {
@@ -42,12 +42,14 @@
     "@types/react-dom": "19.3.0",
     "@types/react-reconciler": "0.33.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-reconciler": "0.34.0",
+    "react-reconciler-18": "npm:react-reconciler@0.29.2"
   },
   "peerDependencies": {
     "@inkoxide/tailwind": "workspace:*",
     "@inkoxide/wasm": "workspace:*",
-    "react": "^19.0.0"
+    "react": "^18.2.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
     "@inkoxide/tailwind": {

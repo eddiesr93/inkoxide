@@ -32,6 +32,8 @@ const fail = failer('stage');
  * - `svelte`: the package ships Svelte components (`.svelte` files and their `.svelte.d.ts`,
  *   copied as they are, with their imports of `.ts` files pointed at the emitted `.js`);
  * - `built`: files of `src` that a build writes, not in the repository, which must be there;
+ * - `vendored`: development dependencies whose code is published inside the package, because their
+ *   peer dependencies would limit the versions a project may use;
  * - `extras`: files and directories of packages/<name> published next to `dist`, which its
  *   README links through jsDelivr.
  *
@@ -42,7 +44,11 @@ const PACKAGES = [
   { name: 'tailwind' },
   { name: 'tree', sideEffects: false },
   { name: 'render', assets: true },
-  { name: 'react', extras: ['media', 'GUIDE.md'] },
+  {
+    name: 'react',
+    vendored: ['react-reconciler', 'react-reconciler-18'],
+    extras: ['media', 'GUIDE.md'],
+  },
   { name: 'vue', extras: ['GUIDE.md'] },
   { name: 'svelte', svelte: true, extras: ['GUIDE.md'] },
   { name: 'angular', extras: ['GUIDE.md'] },
@@ -125,6 +131,34 @@ function build(name, svelte = false) {
     fail(`@inkoxide/${name}: the build produced no dist/index.js and dist/index.d.ts.`);
   }
   return dist;
+}
+
+/**
+ * Copies the CommonJS builds of React packages (`vendored`) into dist/vendor/<package>, and points
+ * the emitted imports of them there. Their `index.js` picks the build by `NODE_ENV`, as bundlers
+ * expect; the files are named `.cjs` in a package of ES modules.
+ */
+function vendor(name, dist, packages) {
+  for (const dep of packages) {
+    const from = join(ROOT, 'packages', name, 'node_modules', dep);
+    const to = join(dist, 'vendor', dep);
+    mkdirSync(to, { recursive: true });
+    cpSync(join(from, 'LICENSE'), join(to, 'LICENSE'));
+    const index = readFileSync(join(from, 'index.js'), 'utf8');
+    const renamed = index.replace(/'\.\/cjs\/([\w.-]+)\.js'/g, (_, file) => {
+      cpSync(join(from, 'cjs', `${file}.js`), join(to, `${file}.cjs`));
+      return `'./${file}.cjs'`;
+    });
+    if (renamed === index) fail(`${dep}: index.js requires no file of cjs/.`);
+    writeFileSync(join(to, 'index.cjs'), renamed);
+  }
+  const spec = new RegExp(`(\\bfrom\\s*)(['"])(${packages.join('|')})\\2`, 'g');
+  for (const file of walk(dist).filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(file, 'utf8');
+    const up = relative(dirname(file), join(dist, 'vendor')).replaceAll('\\', '/');
+    const out = src.replace(spec, (_, lead, q, dep) => `${lead}${q}${up}/${dep}/index.cjs${q}`);
+    if (out !== src) writeFileSync(file, out);
+  }
 }
 
 /** Bare package names that a package's emitted JS and declarations import. */
@@ -302,7 +336,7 @@ function readme({ name, extras = [] }, pkg) {
 const PUBLISHABLE = ['media', 'GUIDE.md'];
 
 async function stage(entry) {
-  const { name, assets, extras = [], svelte = false, built = [] } = entry;
+  const { name, assets, extras = [], svelte = false, built = [], vendored = [] } = entry;
   const pkgDir = join(ROOT, 'packages', name);
   const pkg = readJson(join(pkgDir, 'package.json'));
   readmePath(name);
@@ -316,6 +350,7 @@ async function stage(entry) {
       fail(`packages/${name}/src/${f} is not built: run scripts/build-${name}.sh.`);
   }
   const dist = build(name, svelte);
+  if (vendored.length > 0) vendor(name, dist, vendored);
   const stageDir = join(OUT, name);
   rmSync(stageDir, { recursive: true, force: true });
   mkdirSync(stageDir, { recursive: true });

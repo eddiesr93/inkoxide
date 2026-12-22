@@ -5,53 +5,18 @@ import {
   hostName,
   TemplateError,
   templateError,
-  withoutRepeats,
 } from '@inkoxide/tree';
-import type { ReactNode } from 'react';
-import Reconciler from 'react-reconciler';
-import { ConcurrentRoot } from 'react-reconciler/constants.js';
+import { type ReactNode, version } from 'react';
 
 import { RenderCall } from '../page.ts';
 import { fiberNames, nameOf } from './fiber.ts';
-import { hostConfig } from './host-config.ts';
+import { renderRoot18 } from './react-18.ts';
+import { renderRoot19 } from './react-19.ts';
+import type { Fiber, RenderedRoot } from './root.ts';
 
-// oxlint-disable-next-line typescript/no-explicit-any -- the reconciler's generic host-config typing is not worth replicating.
-const reconciler = Reconciler(hostConfig as any);
+export { normalizeStack } from './root.ts';
 
-/**
- * React 19 prints component stacks V8-style (`\n    at Field (/path/Template.tsx:12:3)`).
- * Normalise them to the `\n    in Field` form used everywhere else, with host types shown as
- * component names (`ink-view` → `View`).
- */
-export function normalizeStack(stack: string | null | undefined): string | undefined {
-  if (!stack) return undefined;
-  const names: string[] = [];
-  for (const line of stack.split('\n')) {
-    const m = /^\s*(?:at|in)\s+([^\s(]+)/.exec(line);
-    if (!m?.[1]) continue;
-    names.push(hostName(m[1]));
-  }
-  return names.length ? formatStack(withoutRepeats(names)) : undefined;
-}
-
-interface Captured {
-  error: unknown;
-  componentStack: string | undefined;
-}
-
-interface Fiber {
-  tag: number;
-  type: unknown;
-  elementType: unknown;
-  flags: number;
-  memoizedState: unknown;
-  child: Fiber | null;
-  sibling: Fiber | null;
-}
-
-interface FiberRoot {
-  current: Fiber & { alternate: Fiber | null; memoizedState: { element?: unknown } | null };
-}
+const renderRoot = version.startsWith('18.') ? renderRoot18 : renderRoot19;
 
 const SUSPENSE_COMPONENT = 13;
 const LAZY_COMPONENT = 16;
@@ -89,12 +54,24 @@ function suspender(f: Fiber, parent: HostType | undefined): { what: string; miss
  * trace of the component that suspended. `parent` is the host type a `render` prop renders into.
  */
 function suspension(
-  root: FiberRoot,
-  element: ReactNode,
+  { root, element, suspended }: RenderedRoot,
   parent: HostType | undefined,
 ): TemplateError | undefined {
   const advice =
     'Suspense, use() with a promise and lazy components are not supported: a template renders once, synchronously. Load the data first and pass it in as props.';
+  if (suspended) {
+    const [name = 'A component'] = suspended;
+    const inRender = name === RenderCall.name && parent !== undefined;
+    const what = inRender
+      ? `The render prop of <${hostName(parent)}>`
+      : name === 'Lazy'
+        ? 'A lazy component'
+        : name;
+    return new TemplateError(`${what} suspended. ${advice}`, {
+      kind: 'render',
+      componentStack: formatStack(suspended),
+    });
+  }
   if (root.current.memoizedState?.element !== element) {
     const at = innermost(root.current.alternate?.child ?? null, (f) => (f.flags & INCOMPLETE) !== 0);
     if (!at) return undefined;
@@ -125,38 +102,16 @@ function suspension(
  */
 export function renderToInstances(element: ReactNode, parent?: HostType): Container {
   const container: Container = parent === undefined ? { children: [] } : { children: [], parent };
-  let captured: Captured | undefined;
-  const onUncaughtError = (error: unknown, info: { componentStack?: string | null }) => {
-    captured ??= { error, componentStack: normalizeStack(info.componentStack) };
-  };
-  const noop = () => {};
-  const root = reconciler.createContainer(
-    container,
-    ConcurrentRoot,
-    null,
-    false,
-    null,
-    '',
-    onUncaughtError,
-    noop,
-    noop,
-    noop,
-    null,
-  );
-  const unmount = () => {
-    reconciler.updateContainerSync(null, root, null, null);
-    reconciler.flushSyncWork();
-  };
-  reconciler.updateContainerSync(element, root, null, null);
-  reconciler.flushSyncWork();
-  const suspended = captured ? undefined : suspension(root as unknown as FiberRoot, element, parent);
-  if (suspended) {
-    unmount();
-    throw suspended;
-  }
+  const rendered = renderRoot(element, container);
+  const { captured, unmount } = rendered;
   if (captured) {
     unmount();
     throw templateError(captured.error, captured.componentStack);
+  }
+  const suspended = suspension(rendered, parent);
+  if (suspended) {
+    unmount();
+    throw suspended;
   }
   container.dispose = unmount;
   return container;

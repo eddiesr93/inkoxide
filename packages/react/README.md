@@ -1032,6 +1032,7 @@ times, on the server and in the browser, and how they were measured.
 ## Requirements
 
 - **Node.js 24 or later**, ES modules.
+- **React 18.2 or later, or 19.**
 - **Platforms:** npm installs the prebuilt engine for the current platform; see
   [Platforms](https://github.com/eddiesr93/inkoxide#platforms).
 - **Browsers:** `@inkoxide/react/browser`, with `@inkoxide/wasm` installed, renders in a Web
@@ -1039,6 +1040,6 @@ times, on the server and in the browser, and how they were measured.
 
 ## Licence
 
-MIT, for this package and for the Inkoxide engine. The bundled fonts (Inter, Inter Display,
+MIT, for this package, for React's reconciler inside it (`dist/vendor`) and for the Inkoxide engine. The bundled fonts (Inter, Inter Display,
 Noto Sans, Roboto Mono) are under the SIL Open Font License 1.1, and the US English hyphenation
 patterns keep the licence in their file header; `assets/NOTICE.md` lists them.

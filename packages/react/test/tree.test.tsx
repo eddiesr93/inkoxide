@@ -3,7 +3,8 @@ import { inspect } from 'node:util';
 
 import type { BoxNode, TableNode, TextNode } from '@inkoxide/schema';
 import { FontRegistry } from '@inkoxide/tree';
-import { createContext, createElement, lazy, type ReactNode, Suspense, use, useContext } from 'react';
+import * as React from 'react';
+import { createContext, createElement, lazy, type ReactNode, Suspense, useContext, version } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { transformText } from '../../tree/src/tree/text.ts';
@@ -35,6 +36,14 @@ import { body, first, registry, setup, thrown } from './helpers.ts';
 beforeAll(setup);
 
 const fonts = registry();
+const on18 = version.startsWith('18.');
+/** `use` of a promise; React 18 has none, and a component throws the promise to suspend. */
+const use = on18
+  ? (p: Promise<string>): string => {
+      throw p;
+    }
+  : (React as { use: (p: Promise<string>) => string }).use;
+
 const render = (children: ReactNode, pageClass = 'text-[10pt]') =>
   renderTemplate(
     <Document lang="en-US">
@@ -1332,8 +1341,10 @@ describe('errors carry component stacks', () => {
       { displayName: 'Chart' },
     );
     const lazyChart = thrown(() => render(<Chart p={settled} />));
-    expect(lazyChart.message).toMatch(/^Chart suspended\. /);
-    expect(lazyChart.componentStack).toBe('\n    in Chart\n    in Page\n    in Document');
+    expect(lazyChart.message).toMatch(on18 ? /^A lazy component suspended\. / : /^Chart suspended\. /);
+    expect(lazyChart.componentStack).toBe(
+      `\n    in ${on18 ? 'Lazy' : 'Chart'}\n    in Page\n    in Document`,
+    );
     const renderProp = thrown(() =>
       render(
         <View>

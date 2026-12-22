@@ -98,6 +98,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
 - **One bound for lengths** in documents: `letterSpacing`, `textIndent`, inline image sizes and
   positions in points go to ±1000000, as other lengths do. A page's size keeps its 14400.
+- **React 18:** `@inkoxide/react` runs on React 18.2 and later, with the same PDFs, errors and
+  helpers as on React 19.
 
 ### Changed
 
@@ -158,8 +160,9 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   it in place of the bundled one. It was an error.
 - **A list of styles inside a list** is merged with it, so a component passes its `style` prop on:
   `style={[base, props.style]}`.
-- **`@inkoxide/react` installs with any React 19.** Its peer was `^19.3.0`, so `npm install` failed
-  next to React 19.2 or older; the tests run with 19.0.0 too.
+- **`@inkoxide/react` installs with any React 19.** Its peer was `^19.3.0`, as is that of
+  `react-reconciler`, now published inside the package instead of a dependency: `npm install`
+  failed next to React 19.2 or older, or replaced it. The tests run with 19.0.0 too.
 - **A bundle without `@inkoxide/tailwind` installed** builds with webpack and Turbopack (Next.js):
   the package is optional, but its import failed the build.
 - **`<PageNumber>` and `<TotalPages>` take a `key`** in TypeScript.

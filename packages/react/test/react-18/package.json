@@ -1,0 +1,10 @@
+{
+  "name": "react-18-tests",
+  "private": true,
+  "description": "React 18, on which vitest.config.ts runs the tests of @inkoxide/react a second time.",
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-reconciler": "0.29.2"
+  }
+}

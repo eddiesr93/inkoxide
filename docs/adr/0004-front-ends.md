@@ -53,7 +53,9 @@ names (`usePage` in React, Vue and Svelte; Angular's are `injectPage` and `injec
 `createPdf`). What a front end's users render is what the framework renders: an element in React,
 a VNode or a component in Vue, a component with its props or inputs in Svelte and Angular. Only
 `@inkoxide/react` reports its version, to React's DevTools through the reconciler; the other
-frameworks have no such place.
+frameworks have no such place. React's reconciler is made for one major version of React and has a
+peer dependency on it: the package holds the ones of 18 and 19 (`src/reconciler/react-18.ts`,
+`react-19.ts`), copied into it at release, and `React.version` picks one.
 
 **What a render leaves.** A container may keep `dispose`, which releases what the front end
 rendered into it: Vue unmounts its app, Angular destroys its component or the view of a `render`
