@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Vue templates to PDF with the Inkoxide engine, in Node and in the browser: components, renderToBuffer, renderToFile, Font.register.",
+  "description": "Generate PDFs from Vue components: invoices, reports, tickets and forms, with Tailwind classes and tables that split across pages. A Rust layout engine for Node.js, Nuxt and the browser, without a headless browser.",
   "keywords": [
     "vue",
     "nuxt",
@@ -14,9 +14,12 @@
     "typesetting",
     "invoice",
     "report",
-    "rust"
+    "rust",
+    "vue3",
+    "tailwind",
+    "pdf-invoice"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/vue",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",

@@ -11,7 +11,7 @@
     "pdf-generation",
     "css"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/tailwind",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",

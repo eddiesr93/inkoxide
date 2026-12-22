@@ -10,7 +10,7 @@
     "style",
     "inkoxide"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/style",
   "exports": {
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts"

@@ -15,7 +15,7 @@
     "vue",
     "svelte"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/dev",
   "bin": {
     "inkoxide-dev": "./src/cli.ts"
   },

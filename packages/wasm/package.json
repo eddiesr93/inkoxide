@@ -13,7 +13,7 @@
     "cloudflare-workers",
     "edge"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/wasm",
   "license": "MIT",
   "repository": {
     "type": "git",

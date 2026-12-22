@@ -10,7 +10,7 @@
     "document-tree",
     "inkoxide"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/tree",
   "exports": {
     ".": "./src/index.ts",
     "./common": "./src/common.ts",

@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "React templates to PDF with the Inkoxide engine, in Node and in the browser: components, renderToBuffer, renderToFile, Font.register.",
+  "description": "Generate PDFs from React components: invoices, reports, tickets and forms, with Tailwind classes and tables that split across pages. A Rust layout engine for Node.js, Next.js and the browser, without a headless browser.",
   "keywords": [
     "react",
     "jsx",
@@ -16,9 +16,11 @@
     "typesetting",
     "invoice",
     "report",
-    "rust"
+    "rust",
+    "tailwind",
+    "pdf-invoice"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/react",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",

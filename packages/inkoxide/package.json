@@ -1,7 +1,7 @@
 {
   "name": "inkoxide",
   "version": "2.0.0",
-  "description": "Native PDF layout and rendering engine: declarative document tree in, PDF bytes out.",
+  "description": "PDF layout engine for Node.js, written in Rust: a JSON document tree in, PDF bytes out. No headless browser.",
   "keywords": [
     "pdf",
     "pdf-generation",
@@ -13,9 +13,11 @@
     "napi",
     "tagged-pdf",
     "pdf-a",
-    "pdf-ua"
+    "pdf-ua",
+    "nodejs",
+    "json-to-pdf"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/node",
   "license": "MIT",
   "repository": {
     "type": "git",
