@@ -29,33 +29,37 @@ let tailwind: Tailwind | null | undefined;
  * resolves to whether it is. `renderToTree` and `@inkoxide/render` call it; call it once before
  * `renderTemplate`, which is synchronous, when templates use `className`. A theme set up with
  * `initTailwind` beforehand is kept.
+ *
+ * The `import()` is inside a `try` for the bundlers: webpack and Turbopack then leave a package
+ * that is not installed to fail when it is imported, and not the build.
  */
 export function loadTailwind(): Promise<boolean> {
-  return loadWith(() => import('@inkoxide/tailwind'));
+  return loadWith(async () => {
+    try {
+      return await import('@inkoxide/tailwind');
+    } catch (e) {
+      return missing(e);
+    }
+  });
 }
 
-/** `loadTailwind` with the module from `load` (tests stand in a missing package). */
-export async function loadWith(load: () => Promise<Tailwind>): Promise<boolean> {
-  if (tailwind === undefined) {
-    try {
-      tailwind = await load();
-    } catch (e) {
-      if (!isMissing(e)) throw e;
-      tailwind = null;
-    }
-  }
+/** `loadTailwind` with the module from `load`, `null` when it is not installed. */
+export async function loadWith(load: () => Promise<Tailwind | null>): Promise<boolean> {
+  if (tailwind === undefined) tailwind = await load();
   await tailwind?.initTailwind();
   return tailwind != null;
 }
 
-/** Whether `e` says that `@inkoxide/tailwind` itself is not installed (not one of its imports). */
-function isMissing(e: unknown): boolean {
-  const { code, message } = (e ?? {}) as { code?: unknown; message?: unknown };
-  return (
-    code === 'ERR_MODULE_NOT_FOUND' &&
-    typeof message === 'string' &&
-    /['"]@inkoxide\/tailwind['"]/.test(message)
-  );
+/**
+ * `null` when `e` says that `@inkoxide/tailwind` itself is not installed, as Node, webpack,
+ * Turbopack and Vite say it; throws `e` otherwise (one of its own imports is missing, say).
+ */
+export function missing(e: unknown): null {
+  const message = e instanceof Error ? e.message : '';
+  if (/(?:Cannot find (?:package|module)|Could not resolve) ['"]@inkoxide\/tailwind['"]/.test(message)) {
+    return null;
+  }
+  throw e;
 }
 
 /**
