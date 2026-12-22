@@ -61,7 +61,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::geom::Rect;
 use crate::layout::{LineBoxes, NodeIdx, Tree};
-use crate::schema::{Display, InsideMode, Node, NodeKind, Position};
+use crate::schema::{Display, InsideMode, Node, NodeKind, Overflow, Position};
 use crate::text::{LineLayout, TextCache, TextShaper};
 
 mod columns;
@@ -375,6 +375,31 @@ fn forced_breaks(tree: &Tree<'_>) -> (Vec<bool>, Vec<bool>) {
     (forced, leads)
 }
 
+/// Per node: the paged y below which the boxes around it with `overflow:
+/// hidden` cut it, so that what they hide adds no page. Empty when no box
+/// has it.
+fn shown_to(tree: &Tree<'_>, placed: &Placement) -> Vec<f32> {
+    let clips = |i: usize| {
+        tree.nodes[i]
+            .node()
+            .is_some_and(|nd| nd.style.overflow == Some(Overflow::Hidden))
+    };
+    let n = tree.nodes.len();
+    if !(1..n).any(clips) {
+        return Vec::new();
+    }
+    let mut cut = vec![f32::INFINITY; n];
+    for i in 1..n {
+        let p = tree.nodes[i].parent as usize;
+        cut[i] = cut[p];
+        if p != 0 && clips(p) {
+            let (top, h) = placed.paged_rect(tree, p as NodeIdx);
+            cut[i] = cut[i].min(top + h);
+        }
+    }
+    cut
+}
+
 impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
     fn new(
         tree: &'t Tree<'a>,
@@ -434,6 +459,7 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
             }
         }
         let inside = |i: usize| inside.get(i).copied().unwrap_or(0);
+        let shown_to = shown_to(tree, out);
         let mut last_page = self.feet.last_page().unwrap_or(0);
         for i in (0..n).rev() {
             let (top, h) = out.paged_rect(tree, i as NodeIdx);
@@ -445,7 +471,11 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
             let first = frames.page_of(top);
             let last = frames.page_of_bottom(top + h).max(first);
             if i != 0 && within == 0 && h > 0.0 {
-                last_page = last_page.max(last);
+                let shown = match shown_to.get(i) {
+                    Some(y) if y.is_finite() => last.min(frames.page_of_bottom(*y)),
+                    _ => last,
+                };
+                last_page = last_page.max(shown);
             }
             let mut range = (first, last);
             if !out.columns.contains_key(&(i as NodeIdx)) {

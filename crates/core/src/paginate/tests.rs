@@ -529,6 +529,19 @@ fn a_trailing_forced_break_adds_no_page() {
 }
 
 #[test]
+fn content_a_box_hides_adds_no_page() {
+    let page = |overflow: &str| {
+        let d = doc(&format!(
+            r#"{{"type":"box","style":{{"height":100,"overflow":"{overflow}"}},"children":[{{"type":"box","style":{{"position":"absolute","inset":{{"bottom":-10}},"height":20,"width":20}},"children":[{}]}}]}}"#,
+            boxes(&[20.0])
+        ));
+        run(&d).1.pages
+    };
+    assert_eq!(page("visible"), 2);
+    assert_eq!(page("hidden"), 1);
+}
+
+#[test]
 fn absolute_page_children_stay_at_the_flow_top() {
     let abs = r#"{"type":"box","style":{"position":"absolute","inset":{"top":5},"height":10,"width":10}}"#;
     let d = doc(&format!(

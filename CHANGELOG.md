@@ -152,6 +152,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 - **A border side set beside one for every side** keeps its own width, colour and style:
   `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
+- **What a box with `overflow: 'hidden'` hides** no longer adds a page: an absolutely positioned
+  child past the end of the page added an empty one.
 - **`<PageNumber>` and `<TotalPages>` take a `key`** in TypeScript.
 - **Tailwind's `2xl:` and other variants that start with a digit** are read: they were errors on every
   page size.
