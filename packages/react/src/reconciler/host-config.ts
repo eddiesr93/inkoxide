@@ -9,9 +9,9 @@ import {
   rootContext,
   type TextInstance,
 } from '@inkoxide/tree';
-import { createContext } from 'react';
 import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants.js';
 
+import { contextOf } from '../context.ts';
 import { VERSION } from '../version.ts';
 import { fiberNames } from './fiber.ts';
 
@@ -49,7 +49,7 @@ export const hostConfig = {
   cancelTimeout: clearTimeout,
   noTimeout: -1,
   NotPendingTransition: null,
-  HostTransitionContext: createContext(null),
+  HostTransitionContext: contextOf(null),
 
   getRootHostContext: (root: Container): HostContext => rootContext(root.parent),
   getChildHostContext: childContext,

@@ -23,10 +23,12 @@ function platformTriple() {
 
 function loadNative() {
   const triple = platformTriple();
-  const local = fileURLToPath(new URL(`inkoxide.${triple}.node`, import.meta.url));
-  if (existsSync(local)) return require(local);
+  const local = fileURLToPath(
+    new URL(/* turbopackIgnore: true */ `inkoxide.${triple}.node`, import.meta.url),
+  );
+  if (existsSync(local)) return require(/* turbopackIgnore: true */ local);
   try {
-    return require(`@inkoxide/${triple}`);
+    return require(/* turbopackIgnore: true */ `@inkoxide/${triple}`);
   } catch (e) {
     throw new Error(
       `inkoxide: no native binary for ${triple}. ` +

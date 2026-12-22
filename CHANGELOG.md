@@ -168,6 +168,10 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 - **`withInkoxideTailwind` takes Next.js's own `NextConfig`.** A `next.config.ts` typed with it
   no longer fails to typecheck (its `webpack` may be `null`, and its `turbopack` has no index
   signature); the wrapper returns the config's own type.
+- **Next.js:** a client component that imports `@inkoxide/react` builds with Turbopack without
+  `serverExternalPackages`, and `usePdf`, `<PdfViewer>`, `<PdfDownloadLink>` and `<BlobProvider>`
+  no longer fail with "Cannot read properties of null (reading 'useState')" while the page is
+  rendered on the server. A route handler without the setting says which one it needs.
 
 ## 1.2.0 - 2026-12-13
 

@@ -1871,6 +1871,8 @@ function InvoicePage({ invoice }: { invoice: InvoiceData }) {
   `invoice={{ ...invoice }}`: arrays and plain objects are compared by their contents). A render that starts stops the one still
   running, and the last PDF stays until the next one is ready. Their props are
   `PdfDownloadLinkProps`, `PdfViewerProps` and `BlobProviderProps`.
+  In a page rendered on the server they show the state before the first render (`loading`, no
+  `url`), and render in the browser.
 - **`renderToBuffer`**, **`renderToResult`**, **`renderToBlob`** and **`renderToStream`** render
   outside React components, and **`generate`** renders a [template](#serving-templates). Their options (`BrowserRenderOptions`, and
   `GenerateOptions` for `generate`) are those of the Node entry, with a `signal` or `timeoutMs`
@@ -2045,6 +2047,20 @@ the code. Where there is no native binary at all (StackBlitz's WebContainers, a 
 a package), install `@inkoxide/wasm`: Node then renders with WebAssembly, the same PDFs, slower.
 `INKOXIDE_ENGINE=wasm` picks WebAssembly where the binary loads too, and `INKOXIDE_ENGINE=native`
 fails rather than fall back.
+
+**What does Next.js need?**
+For PDFs made on the server, in a route handler, a server action or a server component, keep the
+package out of the server bundle, in `next.config.ts`:
+
+```ts
+const nextConfig: NextConfig = {
+  serverExternalPackages: ['@inkoxide/react'],
+};
+```
+
+Without it the build or the route fails with "React has no contexts there", because the bundle
+gets the React of server components. PDFs made in the browser, in a component with
+`'use client'`, need `@inkoxide/wasm` and no setting.
 
 **Every render fails with "No fonts found … Set INKOXIDE_ASSETS_DIR".**
 The bundled fonts and hyphenation patterns are files in the package's `assets/` folder
