@@ -304,8 +304,10 @@ A page template. Its content flows across as many physical pages as needed. With
 | `margin` | [`EdgesNumber`](#edgesnumber) |  | `left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`. |
 | `backgroundColor` | [`Color`](#color) |  | Fills the whole page behind its content. The fill is opaque: the alpha of the colour is ignored, so `[1, 0, 0, 0]` paints solid red. |
 | `debug` | [`Debug`](#debug) |  | Draws the boxes of the page (its margins and content area) and of every element on it, the header and footer included. |
-| `header` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
+| `header` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it, or set `headerReserve`. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
 | `footer` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
+| `headerReserve` | `boolean` |  | default `false`; Grows the top margin to the height of `header` when the header is higher, so the content starts under it on every page. The height is the one of its first layout, with stand-in page numbers and no bookmark titles. A header and a footer that leave no room for content are a `LAYOUT_ERROR`. |
+| `footerReserve` | `boolean` |  | default `false`; As `headerReserve`: grows the bottom margin to the height of `footer`. |
 | `footnoteRule` | [`FootnoteRule`](#footnoterule) |  | The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none. |
 | `children` | array of [`Node`](#node) |  |  |
 

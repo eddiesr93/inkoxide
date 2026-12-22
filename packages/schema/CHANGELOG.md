@@ -18,6 +18,8 @@ only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.
   break to the next `column`.
 - **`footnote`** of a run: a node at the bottom of the page the run is on, and a page's
   `footnoteRule`, the line above.
+- **`headerReserve` and `footerReserve`** of a page: its margin grows to the height of the header or
+  the footer.
 - **`pdf`** of a page, in place of `size`: the pages of a PDF file, `from` one `to` another, each a
   page; and **`page`** of an image whose source is a PDF.
 - **`boxDecorationBreak: "clone"`:** each part of a box split across pages has its own padding,

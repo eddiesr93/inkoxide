@@ -73,7 +73,7 @@ pub(super) fn lay_out_footnotes<'a>(
                 continue;
             };
             let mut leaves = Leaves { text, images };
-            let tree = layout_fixed(body, spec.content_size().0, 0.0, &mut leaves)?;
+            let tree = layout_fixed(body, spec.content_size(spec.margin).0, 0.0, &mut leaves)?;
             notes.calls.entry(i).or_default().push(Call {
                 line: line.0,
                 bottom: top + line.1,
@@ -101,7 +101,7 @@ pub(super) fn foot(l: &Laid<'_>, page: u32) -> Option<Foot> {
     let (width, color) = rule(l.spec);
     let gaps = GAP * of.len().saturating_sub(1) as f32;
     let mut y = l.placement.page_h - of.iter().map(height).sum::<f32>() - gaps;
-    let length = l.spec.content_size().0 * RULE_LENGTH;
+    let length = l.spec.content_size(l.margin).0 * RULE_LENGTH;
     let rule = Rect::new(0.0, y - BELOW - width, length, width);
     let notes = of
         .iter()

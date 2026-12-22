@@ -52,7 +52,7 @@ pub(super) fn number_flows(
         }
         for (l, _) in laid.iter_mut().zip(changed).filter(|(_, c)| *c) {
             let _span = tracing::debug_span!("layout+paginate with page numbers").entered();
-            (l.flow, l.placement, l.footnotes) = lay_out_flow(l.spec, text, images)?;
+            (l.flow, l.placement, l.footnotes) = lay_out_flow(l.spec, l.margin, text, images)?;
         }
     }
     Ok(())

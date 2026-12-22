@@ -789,13 +789,21 @@ export interface PageSpec {
    */
   debug?: Debug;
   /**
-   * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
+   * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it, or set `headerReserve`. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
    */
   header?: Node;
   /**
    * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
    */
   footer?: Node;
+  /**
+   * Grows the top margin to the height of `header` when the header is higher, so the content starts under it on every page. The height is the one of its first layout, with stand-in page numbers and no bookmark titles. A header and a footer that leave no room for content are a `LAYOUT_ERROR`.
+   */
+  headerReserve?: boolean;
+  /**
+   * As `headerReserve`: grows the bottom margin to the height of `footer`.
+   */
+  footerReserve?: boolean;
   /**
    * The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none.
    */

@@ -101,6 +101,7 @@ import {
   onWhite,
   resolveColor,
   runAlignOf,
+  sidesOf,
   styleBreaks,
   type TextCtx,
   textNodeStyle,
@@ -665,18 +666,13 @@ class Builder {
     const spec: PageSpec = { size };
     const rule = this.footnoteRule(inst, ctx, units);
     if (rule) spec.footnoteRule = rule;
-    const m = inst.props.margin as
-      | Length
-      | Partial<Record<'top' | 'right' | 'bottom' | 'left', Length>>
-      | undefined;
+    const m = inst.props.margin as PageProps['margin'];
     let margin: PageMargin | undefined;
-    if (typeof m === 'number' || typeof m === 'string') {
-      const v = this.length(inst, 'margin', m, units);
-      margin = { top: v, right: v, bottom: v, left: v };
-    } else if (m) {
+    if (m !== undefined && m !== null) {
       margin = {};
+      const sides = sidesOf(m);
       for (const k of ['top', 'right', 'bottom', 'left'] as const) {
-        const v = m[k];
+        const v = sides[k];
         if (v !== undefined) margin[k] = this.length(inst, 'margin', v, units);
       }
     }
@@ -718,8 +714,22 @@ class Builder {
       }
       this.band = HOST_NAME[child.type];
       try {
-        const defaults = bandDefaults(margin, key, this.styleOf(child, ctx));
-        spec[key] = this.box(child, ctx, child.children, defaults);
+        const reserve = child.props.reserve === true;
+        if (reserve && spec.pdf) {
+          this.fail(
+            child,
+            `<${HOST_NAME[child.type]} reserve>: the pages of a PDF have no content to make room in.`,
+            {
+              kind: 'props',
+            },
+          );
+        }
+        if (reserve) spec[`${key}Reserve`] = true;
+        const own = this.styleOf(child, ctx);
+        const placed = reserve
+          ? reservedPlace(margin, key, own)
+          : { ...bandDefaults(margin, key, own), ...own };
+        spec[key] = this.box(child, ctx, child.children, placed);
       } finally {
         this.band = undefined;
       }
@@ -1114,10 +1124,8 @@ class Builder {
     inst: Instance,
     parent: TextCtx,
     content: Node[] = inst.children,
-    defaults?: FlatStyle,
+    own: FlatStyle = this.styleOf(inst, parent),
   ): SchemaNode {
-    const set = this.styleOf(inst, parent);
-    const own = defaults ? { ...defaults, ...set } : set;
     this.noTextOnly(inst, own);
     this.noCellAlign(inst, own);
     const ctx = inherit(parent, own);
@@ -2019,6 +2027,23 @@ export function buildTree(container: Container, opts: BuildOptions): BuildResult
     remote: b.imageTable.remote,
     pending: b.imageTable.pending,
   };
+}
+
+/**
+ * The style `own` of a header or a footer that reserves its room: inside the page's margins, with
+ * its own margins added to them, so that the content starts after it.
+ */
+function reservedPlace(margin: PageMargin | undefined, key: 'header' | 'footer', own: FlatStyle): FlatStyle {
+  const out: FlatStyle = { ...own };
+  const add = (side: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft', page = 0) => {
+    const v = own[side] ?? 0;
+    if (page && typeof v === 'number') out[side] = page + v;
+  };
+  add('marginLeft', margin?.left);
+  add('marginRight', margin?.right);
+  if (key === 'header') add('marginTop', margin?.top);
+  else add('marginBottom', margin?.bottom);
+  return out;
 }
 
 /**

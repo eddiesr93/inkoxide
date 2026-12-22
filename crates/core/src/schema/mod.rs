@@ -333,6 +333,12 @@ pub struct PageSpec {
     pub debug: bool,
     pub header: Option<Box<Node>>,
     pub footer: Option<Box<Node>>,
+    /// Whether the top margin grows to the height of `header`.
+    #[serde(default)]
+    pub header_reserve: bool,
+    /// Whether the bottom margin grows to the height of `footer`.
+    #[serde(default)]
+    pub footer_reserve: bool,
     /// The line above the footnotes of a page.
     pub footnote_rule: Option<FootnoteRule>,
     #[serde(default, deserialize_with = "de::shrunk")]
@@ -362,13 +368,13 @@ pub struct FootnoteRule {
 }
 
 impl PageSpec {
-    /// Width and height of the content box: the page less its margins.
+    /// Width and height of the content box: the page less `margin`, its own
+    /// or, when it reserves room for a header or a footer, the grown one.
     /// The flow and the overlays are laid out against it.
-    pub fn content_size(&self) -> (f32, f32) {
-        let m = self.margin;
+    pub fn content_size(&self, margin: Edges<f32>) -> (f32, f32) {
         (
-            self.size.width - m.left - m.right,
-            self.size.height - m.top - m.bottom,
+            self.size.width - margin.left - margin.right,
+            self.size.height - margin.top - margin.bottom,
         )
     }
 }

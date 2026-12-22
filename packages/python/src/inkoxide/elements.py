@@ -259,6 +259,7 @@ def PdfPages(
 
 def Header(
     *children: Child,
+    reserve: bool | None = None,
     class_name: str | None = None,
     style: Style | None = None,
     id: str | None = None,
@@ -266,6 +267,7 @@ def Header(
 ) -> Element:
     """Repeats at the top of every page, in its margin, lined up with the content. Directly in a Page.
 
+    reserve: Keeps room for it on every page, however high it is; without it, size the page margin for it.
     class_name: Tailwind CSS classes.
     style: CSS properties in camelCase, applied after class_name: { "fontSize": 12, "color": "#1e40af" }.
     id: Names the element, for links ("#id") and PageRef.
@@ -276,6 +278,7 @@ def Header(
 
 def Footer(
     *children: Child,
+    reserve: bool | None = None,
     class_name: str | None = None,
     style: Style | None = None,
     id: str | None = None,
@@ -283,6 +286,7 @@ def Footer(
 ) -> Element:
     """As Header, at the bottom of every page.
 
+    reserve: Keeps room for it on every page, however high it is; without it, size the page margin for it.
     class_name: Tailwind CSS classes.
     style: CSS properties in camelCase, applied after class_name: { "fontSize": 12, "color": "#1e40af" }.
     id: Names the element, for links ("#id") and PageRef.

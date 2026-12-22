@@ -98,6 +98,11 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
 - **One bound for lengths** in documents: `letterSpacing`, `textIndent`, inline image sizes and
   positions in points go to ±1000000, as other lengths do. A page's size keeps its 14400.
+- **`<Header reserve>` and `<Footer reserve>`** keep room for themselves on every page, however high
+  they are, so the page's margin need not be sized for them (`headerReserve` and `footerReserve` in
+  the document).
+- **Sides in one string:** `padding`, `margin`, `inset`, `borderWidth` and `borderStyle` take two to
+  four values in the order of CSS (`padding: '10pt 16pt 36pt'`).
 - **React 18:** `@inkoxide/react` runs on React 18.2 and later, with the same PDFs, errors and
   helpers as on React 19.
 

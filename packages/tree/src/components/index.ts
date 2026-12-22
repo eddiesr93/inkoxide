@@ -77,8 +77,14 @@ export const HOST_NAME = Object.fromEntries(
   Object.entries(HOST).map(([name, type]) => [type, name]),
 ) as Record<HostType, string>;
 
-/** A value for every side, or one per side (`{ top: 8, bottom: 4 }`). */
-export type Edges<T> = T | { top?: T; right?: T; bottom?: T; left?: T };
+/**
+ * A value for every side, one per side (`{ top: 8, bottom: 4 }`), or two to four in a string, in the
+ * order of CSS (`'10pt 16pt'`).
+ */
+export type Edges<T> =
+  | T
+  | `${Extract<T, string | number>} ${string}`
+  | { top?: T; right?: T; bottom?: T; left?: T };
 
 /**
  * A length that needs no context: points as a number, or a string with a unit (`'20mm'`,
@@ -590,8 +596,14 @@ export interface PageProps {
   children?: unknown;
 }
 
-export type HeaderProps = Common;
-export type FooterProps = Common;
+export interface HeaderProps extends Common {
+  /**
+   * Keeps room for it on every page: it starts at the page's margin, and the content after it,
+   * however high it is. Without it, it is drawn in the margin, which is sized for it.
+   */
+  reserve?: boolean;
+}
+export type FooterProps = HeaderProps;
 
 /** What a `render` prop receives. */
 export interface PageInfo {

@@ -548,9 +548,21 @@ function toColor(v: string | Color): ColorValue {
 }
 
 /**
- * Writes an edge value, one for every side or `{ top, right, … }`, to the side keys
- * `<prefix><Side><suffix>` (`paddingTop`, `borderLeftColor`), through `map`. A side already in
- * `out` stays: the style set it by itself.
+ * The sides of an edge value: one for every side, `{ top, right, … }`, or two to four in a string,
+ * in the order of CSS (`'10pt 16pt'`).
+ */
+export function sidesOf<T>(v: Edges<T>): Partial<Record<Edge, T>> {
+  if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Partial<Record<Edge, T>>;
+  const parts = typeof v === 'string' ? splitTopLevel(v.trim(), ' ') : [];
+  if (parts.length < 2 || parts.length > 4)
+    return { top: v, right: v, bottom: v, left: v } as Record<Edge, T>;
+  const [top, right, bottom = top, left = right] = parts;
+  return { top, right, bottom, left } as Record<Edge, T>;
+}
+
+/**
+ * Writes an edge value (see `sidesOf`) to the side keys `<prefix><Side><suffix>` (`paddingTop`,
+ * `borderLeftColor`), through `map`. A side already in `out` stays: the style set it by itself.
  */
 function setEdges<T>(
   out: Record<string, unknown>,
@@ -560,9 +572,9 @@ function setEdges<T>(
   map = (x: T): unknown => x,
 ) {
   if (v === undefined) return;
-  const perSide = typeof v === 'object' && v !== null && !Array.isArray(v);
+  const sides = sidesOf(v);
   for (const [edge, cap] of EDGES) {
-    const x = perSide ? (v as Record<Edge, T | undefined>)[edge] : (v as T);
+    const x = sides[edge];
     if (x !== undefined) out[`${prefix}${cap}${suffix}`] ??= map(x);
   }
 }

@@ -426,3 +426,49 @@ fn the_line_above_footnotes_can_be_changed() {
     assert_eq!(heights(r#""footnoteRule":{"width":2},"#), [2.0]);
     assert_eq!(heights(r#""footnoteRule":{"width":0},"#), [] as [f32; 0]);
 }
+
+/// Under `headerReserve` and `footerReserve` the content of every page is
+/// between the header and the footer, however high they are, and margins
+/// higher than they are stay.
+#[test]
+fn a_page_reserves_room_for_its_header_and_footer() {
+    let band = |n: usize, color: &str| lines(n, color, "");
+    let bands = |header: usize, more: &str| {
+        let json = document(H, &lines(20, "#000001", ""));
+        let (header, footer) = (band(header, "#000002"), band(2, "#000003"));
+        json.replacen(
+            r#""margin""#,
+            &format!(r#""header":{header},"footer":{footer},{more}"margin""#),
+            1,
+        )
+    };
+    let both = r#""headerReserve":true,"footerReserve":true,"#;
+    let tops = |json: &str, color: u32| {
+        let mut first: BTreeMap<usize, (f32, f32)> = BTreeMap::new();
+        for g in &painted(json)[&color] {
+            let e = first.entry(g.0).or_insert((f32::MAX, 0.0));
+            *e = (e.0.min(g.1), e.1.max(g.1));
+        }
+        first.into_values().collect::<Vec<_>>()
+    };
+    let grown = tops(&bands(4, both), 1);
+    let plain = tops(&bands(4, ""), 1);
+    assert_eq!((grown.len(), plain.len()), (2, 2));
+    for (page, at) in grown.iter().enumerate() {
+        assert_eq!(at.0, plain[page].0 + 30.0, "page {page}");
+    }
+    assert_eq!(grown[0].1, plain[0].0 + 30.0 + 90.0);
+    assert_eq!(tops(&bands(1, r#""headerReserve":true,"#), 1), plain);
+
+    let doc = bands(15, both);
+    let store = crate::test_fixtures::fonts(&["Inter-Regular"]);
+    let failed = crate::render(
+        doc.as_bytes(),
+        crate::InputFormat::Json,
+        &crate::RenderOptions::default(),
+        &store,
+        &crate::ImageStore::default(),
+    );
+    let message = failed.err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(message.contains("leave no room for content"), "{message}");
+}

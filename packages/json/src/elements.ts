@@ -83,6 +83,10 @@ const className = about(string, 'Tailwind CSS classes.');
 const id = about(string, 'Names the element, for links ("#id") and PageRef.');
 const debug = about(boolean, 'Outlines the boxes, to see the layout.');
 
+const reserve = about(
+  boolean,
+  'Keeps room for it on every page, however high it is; without it, size the page margin for it.',
+);
 const common = { className, style, id, debug };
 const breaks = either(
   oneOf('avoid', 'page-before', 'page-after', 'column-before', 'column-after'),
@@ -334,12 +338,12 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
   Header: {
     description:
       'Repeats at the top of every page, in its margin, lined up with the content. Directly in a Page.',
-    props: common,
+    props: { reserve, ...common },
     required: [],
   } satisfies Spec<JsonProps<'Header'>>,
   Footer: {
     description: 'As Header, at the bottom of every page.',
-    props: common,
+    props: { reserve, ...common },
     required: [],
   } satisfies Spec<JsonProps<'Footer'>>,
   View: {

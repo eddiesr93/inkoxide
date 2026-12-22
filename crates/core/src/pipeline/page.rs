@@ -96,7 +96,7 @@ pub(super) fn paint_page(
 ) -> Result<PageContent, InkoxideError> {
     let spec = l.spec;
     let (pw, ph) = (spec.size.width, spec.size.height);
-    let m = spec.margin;
+    let m = l.margin;
     let h = l.placement.page_h;
     let mut page = PageContent::new(pw, ph);
     if let Some(bg) = spec.background_color {
@@ -222,7 +222,7 @@ pub(super) fn paint_page(
 
     let mut labels = paint::DebugLabels::default();
     if spec.debug {
-        let page_box = paint::debug_page_box(spec);
+        let page_box = paint::debug_page_box(spec, m);
         paint::draw_debug(std::slice::from_ref(&page_box), &mut page.ops, &mut labels);
     }
     paint::draw_debug(&under_boxes, &mut page.ops, &mut labels);

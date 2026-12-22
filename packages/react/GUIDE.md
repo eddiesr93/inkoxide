@@ -98,7 +98,9 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
   `borderBottom`, `borderLeft` take CSS strings (`'1px solid #e5e7eb'`, `'2pt dashed red'`,
   `'none'`); a missing style is solid and a missing colour is the text colour. A side wins over
   `border`, and `borderWidth`, `borderColor`, `borderStyle` and the per-side keys win over both.
-  `inset` sets `top`, `right`, `bottom` and `left` at once (one value, or
+  `padding`, `margin`, `inset`, `borderWidth` and `borderStyle` take two to four values in a
+  string, in the order of CSS: `'10pt 16pt'`, `'10pt 16pt 36pt'`.
+  `inset` sets `top`, `right`, `bottom` and `left` at once (as `padding` its sides, or
   `{ top, right, bottom, left }`), and those keys win over it.
 - **Indents.** `textIndent` (`indent-*`) indents the first line of a `Text`. A negative value is
   a hanging indent: the first line starts that far before the others, so give the `Text` as
@@ -544,6 +546,21 @@ An `Image` shows one page in the flow, sized as other images are:
 - **Header and footer.** They sit in the page margin, line up with the content and are centred
   vertically. Their own vertical padding or alignment (`items-*` in a `flex-row`, `justify-*` in a
   column) overrides that.
+- **As high as it needs.** `<Header reserve>` keeps room for itself: it starts at the page's top
+  margin, and the content of every page starts under it, however many lines it has. Its own
+  bottom margin (`mb-4`) sets the content apart. `<Footer reserve>` does the same at the bottom.
+  Without `reserve` the page's margin is their room, so size it for them.
+
+  ```tsx
+  <Page style={{ padding: 24 }}>
+    <Header reserve className="mb-4 border-b border-gray-200 pb-2">
+      <Text>{company.name}</Text>
+      {company.addressLines.map((line) => <Text key={line}>{line}</Text>)}
+    </Header>
+    {/* starts under the header on every page */}
+  </Page>
+  ```
+
 - **Showing on some pages.** `pages="first" | "notFirst" | "last" | "notLast" | "odd" | "even"`,
   or a list of page numbers, shows an element in a header, a footer or a
   [fixed element](#on-every-page-fixed) only on those pages. Page numbers count from 1 across
@@ -688,7 +705,7 @@ on every page of its `Page`, over the content or, with a negative `zIndex`, unde
   page background: a watermark that text and filled boxes cover. Fixed elements stack among
   themselves by `zIndex`, then in the order they are written.
 - **Space.** It takes none: the content flows under it. Content that needs room on every page
-  belongs in a `Header` or `Footer`, with a margin sized for it.
+  belongs in a `Header` or `Footer`: with `reserve`, or with a margin sized for it.
 - **Page numbers.** `render`, `<PageNumber />` and `<TotalPages />` show each page its own
   numbers, and `pages` chooses the pages it appears on.
 - **Links, ids and bookmarks.** An `href` makes a link on every page. An `id` (the target of

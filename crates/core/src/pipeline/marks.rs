@@ -105,7 +105,7 @@ pub(super) fn subtree_marks<'d>(
     at: impl Fn(NodeIdx, f32) -> (u32, f32, f32),
     out: &mut Marks<'d>,
 ) {
-    let m = l.spec.margin;
+    let m = l.margin;
     let mut stack = vec![root];
     while let Some(i) = stack.pop() {
         let ln = &tree.nodes[i as usize];

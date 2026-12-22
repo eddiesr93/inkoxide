@@ -29,6 +29,8 @@ impl Checker<'_> {
             ("size", !page.size.is_missing()),
             ("margin", [m.top, m.right, m.bottom, m.left] != [0.0; 4]),
             ("backgroundColor", page.background_color.is_some()),
+            ("headerReserve", page.header_reserve),
+            ("footerReserve", page.footer_reserve),
             ("footnoteRule", page.footnote_rule.is_some()),
             ("children", !page.children.is_empty()),
         ];
