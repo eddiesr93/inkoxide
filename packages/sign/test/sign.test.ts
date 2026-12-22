@@ -158,7 +158,7 @@ describe.runIf(tools)('signPdf', () => {
     );
   });
 
-  it('takes keys in the older PEM forms and in DER', async () => {
+  it('takes keys in the older forms, in PEM and in DER', async () => {
     openssl('pkey -in rsa.key -traditional -out rsa1.key');
     openssl('pkey -in p384.key -traditional -out sec1.key');
     openssl('pkey -in p256.key -outform DER -out p256.key.der');
@@ -167,6 +167,9 @@ describe.runIf(tools)('signPdf', () => {
     expect(text('sec1.key')).toContain('BEGIN EC PRIVATE KEY');
     check(await signPdf(await place(), { certificate: text('rsa.crt'), privateKey: text('rsa1.key') }));
     check(await signPdf(await place(), { certificate: text('p384.crt'), privateKey: text('sec1.key') }));
+    const der = (name: string) => Buffer.from(text(name).replace(/-----.*-----|\s/g, ''), 'base64');
+    check(await signPdf(await place(), { certificate: text('rsa.crt'), privateKey: der('rsa1.key') }));
+    check(await signPdf(await place(), { certificate: text('p384.crt'), privateKey: der('sec1.key') }));
     check(
       await signPdf(await place(), {
         certificate: readFileSync(at('p256.crt.der')),
@@ -214,12 +217,15 @@ describe.runIf(tools)('signPdf', () => {
 
   it('says what is wrong with a key or a certificate, and never shows the key', async () => {
     openssl('pkey -in rsa.key -aes256 -passout pass:secret -out encrypted.key');
+    openssl('pkcs8 -topk8 -in rsa.key -passout pass:secret -outform DER -out encrypted.der');
     openssl('genpkey -algorithm ED25519 -out ed.key');
     openssl('req -new -x509 -key ed.key -out ed.crt -days 2 -subj /CN=ed');
     const pdf = await place();
     const good = identity('rsa');
     for (const [options, code, message] of [
       [{ ...good, privateKey: text('encrypted.key') }, 'BAD_KEY', 'openssl pkey'],
+      [{ ...good, privateKey: readFileSync(at('encrypted.der')) }, 'BAD_KEY', 'openssl pkey'],
+      [{ ...good, privateKey: new Uint8Array([0x30, 5, 1]) }, 'BAD_KEY', 'could not be read'],
       [{ ...good, privateKey: text('p256.key') }, 'BAD_KEY', 'RSA key'],
       [{ ...good, privateKey: text('rsa.crt') }, 'BAD_KEY', 'BEGIN PRIVATE KEY'],
       [{ ...good, privateKey: text('tsa.key') }, 'KEY_MISMATCH', 'does not verify'],

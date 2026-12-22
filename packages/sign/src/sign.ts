@@ -11,9 +11,8 @@ export interface SignOptions {
    */
   certificate: string | Uint8Array;
   /**
-   * The key of the certificate: PEM or DER (PKCS #8, and in PEM also PKCS #1 and SEC 1), not
-   * encrypted; a `CryptoKey`; or a function that signs, for a key that stays in a key service or a
-   * card.
+   * The key of the certificate: PEM or DER (PKCS #8, PKCS #1 or SEC 1), not encrypted; a
+   * `CryptoKey`; or a function that signs, for a key that stays in a key service or a card.
    */
   privateKey: string | Uint8Array | CryptoKey | SignFunction;
   /** A timestamp server, or its URL. It gets a hash of the signature, nothing of the PDF. */

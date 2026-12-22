@@ -1,4 +1,16 @@
-import { concat, integer, NULL, octets, oid, read, readOne, sameBytes, sequence, TAG } from './der.ts';
+import {
+  concat,
+  type Element,
+  integer,
+  NULL,
+  octets,
+  oid,
+  read,
+  readOne,
+  sameBytes,
+  sequence,
+  TAG,
+} from './der.ts';
 import { SignError } from './error.ts';
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -186,26 +198,41 @@ async function importKey(
 /** A private key as PKCS #8, from PEM or DER. */
 function pkcs8(input: string | Uint8Array): Bytes {
   const text = pemText(input);
-  if (text === undefined) return new Uint8Array(input as Uint8Array);
+  if (text === undefined) return wrapped(new Uint8Array(input as Uint8Array));
   const blocks = pem(text);
   const key = blocks.find((b) => b.label.endsWith('PRIVATE KEY'));
   if (!key) throw new SignError('BAD_KEY', 'There is no private key: expected PEM, with BEGIN PRIVATE KEY.');
-  if (key.label === 'ENCRYPTED PRIVATE KEY' || /^DEK-Info:/m.test(text)) {
-    throw new SignError(
-      'BAD_KEY',
-      'The private key is encrypted. Decrypt it first: openssl pkey -in key.pem -out plain.pem',
-    );
+  if (/^DEK-Info:/m.test(text)) throw encrypted();
+  return wrapped(key.bytes);
+}
+
+const encrypted = (): SignError =>
+  new SignError(
+    'BAD_KEY',
+    'The private key is encrypted. Decrypt it first: openssl pkey -in key.pem -out plain.pem',
+  );
+
+/**
+ * `key` as PKCS #8, told apart by what it holds: PKCS #8 names its algorithm after the version,
+ * PKCS #1 goes on with a number and SEC 1 with the key itself. OpenSSL 3.0 writes the older two
+ * when it is asked for DER.
+ */
+function wrapped(key: Bytes): Bytes {
+  let parts: Element[];
+  try {
+    parts = read(readOne(key, TAG.sequence).content);
+  } catch {
+    return key;
   }
+  if (parts[0]?.tag === TAG.sequence) throw encrypted();
   const version = integer(new Uint8Array(1));
-  if (key.label === 'RSA PRIVATE KEY') {
-    return sequence(version, sequence(RSA, NULL), octets(key.bytes));
-  }
-  if (key.label === 'EC PRIVATE KEY') {
-    const curve = read(readOne(key.bytes, TAG.sequence).content).find((e) => e.tag === TAG.context0);
+  if (parts[1]?.tag === TAG.integer) return sequence(version, sequence(RSA, NULL), octets(key));
+  if (parts[1]?.tag === TAG.octets) {
+    const curve = parts.find((e) => e.tag === TAG.context0);
     if (!curve) throw new SignError('BAD_KEY', 'The EC private key does not name its curve.');
-    return sequence(version, sequence(EC, curve.content), octets(key.bytes));
+    return sequence(version, sequence(EC, curve.content), octets(key));
   }
-  return key.bytes;
+  return key;
 }
 
 /** An ECDSA signature as WebCrypto gives it, two numbers, in the form a CMS signature has. */
