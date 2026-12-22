@@ -131,3 +131,81 @@ fn an_axis_the_font_lacks_warns() {
         ["font `Inter-Regular`: `Inter-Regular` has no `wght` axis; the value is ignored"]
     );
 }
+
+/// The characters `render_report` says no font has, by font.
+fn missing(doc: &str, options: &RenderOptions) -> Vec<(String, String)> {
+    let mut fonts = FontStore::new();
+    for id in ["Inter-Regular", "NotoSansHebrew-Regular"] {
+        let path = format!(
+            "{}/../../fixtures/fonts/{id}.ttf",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        fonts.register(id, std::fs::read(path).unwrap()).unwrap();
+    }
+    let mut images = ImageStore::new();
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 20'>\
+               <text y='15' font-family='Inter'>字</text></svg>";
+    images.insert("svg", svg.as_bytes().to_vec());
+    let report =
+        inkoxide::render_report(doc.as_bytes(), InputFormat::Json, options, &fonts, &images)
+            .unwrap();
+    let pdf = inkoxide::render(doc.as_bytes(), InputFormat::Json, options, &fonts, &images);
+    assert_eq!(report.pdf, pdf.unwrap());
+    let missing = report.missing_characters.into_iter();
+    missing.map(|m| (m.font, m.characters)).collect()
+}
+
+/// A document whose fonts are Inter, which falls back to Noto Sans Hebrew,
+/// with `children`.
+fn two_fonts(children: &str) -> String {
+    format!(
+        r#"{{"version":2,"fonts":[
+          {{"id":"Inter-Regular","family":"Inter"}},
+          {{"id":"NotoSansHebrew-Regular","family":"Noto Sans Hebrew"}}],
+        "fallbackFonts":["NotoSansHebrew-Regular"],
+        "pages":[{{"size":{{"width":595,"height":842}},"children":[{children}]}}]}}"#
+    )
+}
+
+fn text(text: &str) -> String {
+    format!(r#"{{"type":"text","runs":[{{"text":"{text}","font":"Inter-Regular","size":12}}]}}"#)
+}
+
+#[test]
+fn characters_no_font_has_are_reported_once_in_order() {
+    let found = |children: &str| missing(&two_fonts(children), &RenderOptions::default());
+    let both = [text("漢字 and 字 a漢"), text("漢")].join(",");
+    let expected = [("Inter-Regular".to_string(), "字漢".to_string())];
+    assert_eq!(found(&both), expected);
+    assert_eq!(
+        found(&text(r"Hi, שלום e\u0301 a\u200db\ufe0f\u00a0\u00ad\u2060")),
+        []
+    );
+    let svg = r#"{"type":"image","src":"svg","style":{"width":50}}"#;
+    for _ in 0..2 {
+        assert_eq!(
+            found(svg),
+            [("Inter-Regular".to_string(), "字".to_string())]
+        );
+    }
+}
+
+#[test]
+fn characters_no_font_has_do_not_depend_on_the_threads() {
+    let many: Vec<String> = (0..400u32)
+        .map(|i| text(&format!("{} {}", i, char::from_u32(0x4E00 + i).unwrap())))
+        .collect();
+    let doc = two_fonts(&many.join(","));
+    let one = missing(&doc, &RenderOptions::default().with_threads(1));
+    assert_eq!(one[0].1.chars().count(), 400);
+    assert_eq!(
+        missing(&doc, &RenderOptions::default().with_threads(4)),
+        one
+    );
+}
+
+#[test]
+fn characters_no_font_has_warn() {
+    let d = doc("", "", "").replace("documentation", "字");
+    assert_eq!(warnings(&d), ["no font has these characters"]);
+}

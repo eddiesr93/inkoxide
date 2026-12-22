@@ -907,6 +907,8 @@ Font.register({ family: 'Noto Sans Arabic', src: './fonts/NotoSansArabic-Regular
 ```
 
 An id that is not registered is skipped, and `fallbackFonts={[]}` turns the fallback off.
+A character that none of these fonts has shows as an empty box, or as nothing in PDF/A and PDF/UA,
+and the `warnings` of `renderToResult` and `generate` name it.
 
 ### PDF/A
 
@@ -1618,8 +1620,8 @@ with its `componentStack`.
 
 `renderToResult` gives the PDF with what the render found: `{ pdf, pages, warnings, fonts, timings,
 … }`, the `RenderResult` that `generate` gives too. `warnings` lists what does not fail a render but
-is worth a look, such as a font family that is not registered, so another was used; `timings` are
-the milliseconds of each stage (`Timings`).
+is worth a look, such as a font family that is not registered, so another was used, or a character
+no font has; `timings` are the milliseconds of each stage (`Timings`).
 
 `renderToStream` returns a stream to pipe into an HTTP response:
 `(await renderToStream(<Invoice />)).pipe(res)`. The stream starts once the PDF is ready, and a
@@ -1822,8 +1824,8 @@ options under the same id replaces the template's.
   `{ pdf, pages, passes, bytes, timings, fonts, warnings, document, images, schemaVersion,
   engineVersion }`. `timings` has the milliseconds of each stage, each counted once: `templateMs`,
   `treeMs` (with the rebuilds for the page count), `validateMs` (0 when `validate` is off),
-  `engineMs`, `fetchMs` and `totalMs`. `warnings` are the document's font fallbacks, `hyphenate` with no
-  language, and `render` props that did not settle; start-up warnings are in `engineStatus()`. `document` is the tree that was rendered,
+  `engineMs`, `fetchMs` and `totalMs`. `warnings` are the document's font fallbacks, the characters no font
+  has, `hyphenate` with no language, and `render` props that did not settle; start-up warnings are in `engineStatus()`. `document` is the tree that was rendered,
   and `images` the images it was rendered with, by id: the tree names an image given as bytes,
   a file, a URL or a function by an id it made up (`image-0`, `remote-0`), and `images` has the
   bytes behind those ids. The options are those of `renderToBuffer`.
@@ -1868,7 +1870,8 @@ npm install @inkoxide/react @inkoxide/wasm
 In a browser bundle, `@inkoxide/react` is its browser entry (the `browser` condition of its
 `exports`, which Vite, webpack, Rollup and esbuild follow), so a template imports its components
 the same in Node and in the browser, without an alias. The helpers below are in
-`@inkoxide/react/browser`, which names that entry:
+`@inkoxide/react/browser`, which names that entry. A server that renders such a page loads both
+entries, and its own PDFs still come from the native engine:
 
 ```tsx
 import { PdfDownloadLink, PdfViewer, usePdf } from '@inkoxide/react/browser';
@@ -2085,11 +2088,11 @@ fails rather than fall back.
 
 **What does Next.js need?**
 For PDFs made on the server, in a route handler, a server action or a server component, keep the
-package out of the server bundle, in `next.config.ts`:
+packages out of the server bundle, in `next.config.ts`:
 
 ```ts
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['@inkoxide/react'],
+  serverExternalPackages: ['inkoxide', '@inkoxide/react', '@inkoxide/tailwind'],
 };
 ```
 

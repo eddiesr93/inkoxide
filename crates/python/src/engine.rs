@@ -6,7 +6,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
 use inkoxide::{AttachmentStore, FontStore, HyphenationStore, ImageStore, InputFormat};
-use inkoxide_binding::{json, validation_json, Failure};
+use inkoxide_binding::{json, missing_json, validation_json, Failure};
 
 /// Largest `threads`: the engine's own cap on a pool size.
 const MAX_THREADS: u32 = 256;
@@ -82,18 +82,20 @@ impl Engine {
 }
 
 impl Render {
-    pub fn run(self) -> Result<Vec<u8>, String> {
+    /// The PDF, and the characters no font has, as JSON.
+    pub fn run(self) -> Result<(Vec<u8>, String), String> {
         guarded(|| {
             let parsed = json::parse(self.options.as_bytes())?;
             let (format, options) = parsed.options.into_core(self.hyphenation, MAX_THREADS)?;
             let options = options.with_attachments(self.attachments);
-            Ok(inkoxide::render(
+            let report = inkoxide::render_report(
                 self.doc.as_bytes(),
                 format,
                 &options,
                 &self.fonts,
                 &self.images,
-            )?)
+            )?;
+            Ok((report.pdf, missing_json(&report.missing_characters)))
         })
     }
 }

@@ -602,6 +602,7 @@ describe('Font.registerEmojiSource', () => {
     expect(pageImages(settled.pdf)).toEqual([[PALETTE, LOGO]]);
     expect(settled.tree.warnings).toEqual([
       expect.stringMatching(/^The image of the emoji 👍 could not be loaded, so a font draws it: .*404/),
+      expect.stringMatching(/^No font has 👍 \(U\+1F44D\), in text in Inter-Regular/),
     ]);
     expect(Object.keys(first.document.emojiImages ?? {})).toEqual(['😀', '🇫🇷', '👍']);
     expect(first.warnings).toEqual([]);
@@ -634,6 +635,7 @@ describe('Font.registerEmojiSource', () => {
       expect.stringMatching(
         /^The image of the emoji 🎉 cannot be drawn, so a font draws it: .*the limit is 50 megapixels/,
       ),
+      expect.stringMatching(/^No font has 🎉 \(U\+1F389\), in text in Inter-Regular/),
     ]);
   });
 

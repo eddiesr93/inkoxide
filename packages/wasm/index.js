@@ -611,7 +611,8 @@ function renderOnce(doc, options) {
   return call((e) => {
     const status = e.ink_render(...put(e, bytes), ...put(e, json), ...put(e, buf), ...put(e, files));
     if (status === 2) return { needs: JSON.parse(decoder.decode(result(e))) };
-    return { pdf: outcome(e, status) };
+    const pdf = outcome(e, status);
+    return { pdf, missingCharacters: JSON.parse(decoder.decode(outcome(e, e.ink_missing_characters()))) };
   });
 }
 
@@ -640,12 +641,17 @@ export function renderSync(doc, options) {
  * document needs: those of its `deferredFonts` it draws with, and built-in hyphenation patterns.
  */
 export async function render(doc, options) {
+  return (await renderReport(doc, options)).pdf;
+}
+
+/** `render`, with the characters no font has. */
+export async function renderReport(doc, options) {
   checkOptions(options);
   options = resolveEntropy(options);
   const loaded = new Set();
   for (;;) {
-    const { pdf, needs } = renderOnce(doc, options);
-    if (!needs) return pdf;
+    const { needs, ...report } = renderOnce(doc, options);
+    if (!needs) return report;
     const fonts = needs.fonts.filter((id) => !loaded.has(id));
     if (fonts.length === 0 && needs.hyphenation.every((file) => builtins.has(file))) throw notLoaded(needs);
     await Promise.all([loadFonts(fonts, options?.deferredFonts), loadFiles(needs.hyphenation)]);

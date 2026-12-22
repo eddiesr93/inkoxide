@@ -12,6 +12,9 @@ pub(crate) struct Frames {
     pub h: f32,
     /// The room kept at the bottom of the first frames, for footnotes.
     pub feet: Vec<f32>,
+    /// How far above the first frame its content reaches, pulled there by a
+    /// negative margin or offset.
+    pub above: f32,
 }
 
 impl Frames {
@@ -32,6 +35,7 @@ impl Frames {
             tops,
             h,
             feet: Vec::new(),
+            above: 0.0,
         }
     }
 
@@ -79,10 +83,19 @@ impl Frames {
         self.feet.get(f as usize).copied().unwrap_or(0.0)
     }
 
+    /// How far above its top frame `f` shows content.
+    pub fn above(&self, f: u32) -> f32 {
+        if f == 0 {
+            self.above
+        } else {
+            0.0
+        }
+    }
+
     /// The paged y range frame `f` shows.
     pub fn window(&self, f: u32) -> PageWindow {
         PageWindow {
-            top: self.top(f),
+            top: self.top(f) - self.above(f),
             bottom: self.top(f.saturating_add(1)) - self.foot(f),
         }
     }

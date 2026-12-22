@@ -28,6 +28,9 @@
 //!   overlap), each child paginating from the band top like a table cell.
 //!   A forced break inside an `inside: avoid` box wins (as in CSS); the
 //!   part before it moves whole.
+//! - What a negative margin or offset pulls above the flow's start is on
+//!   the first page, over its top margin; on later pages, content starts
+//!   at the page's top at the highest.
 //! - Atomic nodes (images, spacers, form fields, empty boxes, and
 //!   absolutely positioned, rotated, transformed, floated or fixed nodes) move whole;
 //!   taller than a page, they are sliced (with a warning). A form field's
@@ -461,9 +464,13 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
         let inside = |i: usize| inside.get(i).copied().unwrap_or(0);
         let shown_to = shown_to(tree, out);
         let mut last_page = self.feet.last_page().unwrap_or(0);
+        let mut above = 0.0f32;
         for i in (0..n).rev() {
             let (top, h) = out.paged_rect(tree, i as NodeIdx);
             let within = inside(i);
+            if within == 0 && h > 0.0 && top < -PAGED_EPS {
+                above = above.max(-top);
+            }
             let frames = match out.columns.get(&within) {
                 Some(c) if within != 0 => &c.frames,
                 _ => &out.frames,
@@ -486,6 +493,7 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
             }
             out.page_range[i] = range;
         }
+        out.frames.above = above;
         let (rt, rh) = out.paged_rect(tree, 0);
         last_page = last_page.max(out.frames.page_of_bottom(rt + rh));
         out.pages = last_page.saturating_add(1);
@@ -645,9 +653,13 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
 
     /// Moves everything from flow `y` on below the room kept at the top of
     /// the frame it is on, if any, and not over its edge: a page holds what
-    /// starts a hair above it.
+    /// starts a hair above it. What a negative margin pulls above the first
+    /// page's content stays there ([`Frames::above`]).
     fn settle(&mut self, y: f32) {
         let top = y + self.run.shift;
+        if top < 0.0 && !self.run.nested {
+            return;
+        }
         let start = self.page_start(self.run.frames.page_of(top));
         if top < start - PAGED_EPS {
             self.run.shift += start - top;

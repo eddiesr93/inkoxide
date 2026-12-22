@@ -22,7 +22,7 @@ import {
   version,
 } from './engine.ts';
 import { fontsPending, loadRegisteredFonts } from './font.ts';
-import { type EngineIssue, engineHost } from './host.ts';
+import { type EngineIssue, engineHost, type RenderReport } from './host.ts';
 import { type ImagePolicies, loadEmojiImages, loadImages } from './images.ts';
 import { checkImageLimits, checkOptionTypes, DEFAULT_IMAGE_TIMEOUT_MS, isProduction } from './policy.ts';
 import { REMOTE_IMAGES_VARIABLE, remotePolicy } from './remote.ts';
@@ -351,7 +351,7 @@ async function settle(
   const registered = { ...images, ...opts.images };
   const all: Record<string, Uint8Array> = { ...registered };
   let fetchMs = 0;
-  const render = async (tr: TreeResult): Promise<Uint8Array<ArrayBuffer>> => {
+  const render = async (tr: TreeResult): ReturnType<typeof renderPdf> => {
     checkIds(tr, registered);
     Object.assign(all, tr.images);
     const missing = { remote: notIn(tr.remote, all), pending: notIn(tr.pending, all) };
@@ -381,7 +381,7 @@ async function settle(
     }
   };
   let tree = own(first);
-  let pdf = await render(tree);
+  let { pdf, missingCharacters } = await render(tree);
   let pages = countPages(pdf);
   let passes = 1;
   let treeMs = 0;
@@ -393,7 +393,7 @@ async function settle(
       fromTemplateError(e);
     }
     treeMs += performance.now() - r0;
-    pdf = await render(tree);
+    ({ pdf, missingCharacters } = await render(tree));
     pages = countPages(pdf);
     passes++;
   }
@@ -402,7 +402,22 @@ async function settle(
       `render props did not settle on a page count after ${MAX_PASSES} passes; page numbers they show may be off.`,
     );
   }
+  tree.warnings.push(...missingCharacters.map(missingWarning));
   return { tree, pdf, pages, passes, images: all, fetchMs, treeMs };
+}
+
+/** Most characters the warning about missing ones names. */
+const MAX_NAMED = 10;
+
+/** The warning about characters no font has. */
+function missingWarning({ font, characters }: RenderReport['missingCharacters'][number]): string {
+  const all = [...characters];
+  const named = all.slice(0, MAX_NAMED).map((c) => {
+    const code = (c.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, '0');
+    return `${c} (U+${code})`;
+  });
+  if (all.length > MAX_NAMED) named.push(`${all.length - MAX_NAMED} more`);
+  return `No font has ${named.join(', ')}, in text in ${font}: the PDF shows an empty box or nothing there. Register a font that has ${all.length === 1 ? 'it' : 'them'} and add its id to the fallbackFonts of the Document.`;
 }
 
 /**
@@ -560,6 +575,6 @@ export async function renderDocument(
 ): Promise<{ pdf: Uint8Array<ArrayBuffer>; pages: number; engineMs: number }> {
   await init();
   const t0 = performance.now();
-  const pdf = await renderPdf(doc, opts, { ...images, ...opts.images });
+  const { pdf } = await renderPdf(doc, opts, { ...images, ...opts.images });
   return { pdf, pages: countPages(pdf), engineMs: performance.now() - t0 };
 }

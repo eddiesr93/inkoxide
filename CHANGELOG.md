@@ -10,6 +10,29 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 Python package `inkoxide`. The document schema has its own version and
 [changelog](packages/schema/CHANGELOG.md).
 
+## Unreleased
+
+### Added
+
+- **Missing characters:** a render warns of the characters no font has, with their code points and
+  the font of their text, in the `warnings` of `renderToResult` and `generate` and in Python's
+  `render_to_result`. They were an empty box in the PDF, with no word of it. In `inkoxide` and
+  `@inkoxide/wasm`, `renderReport` gives them with the PDF, and in Rust `render_report`.
+- **`Link`:** its types have `role` and `alt`, which a link outside a `Text` already took, and
+  `@inkoxide/json` accepts them.
+
+### Fixed
+
+- **Negative top margin:** the first element of a page with one (`-mt-9`, to reach the edge of the
+  paper) is painted over the page's margin. It was cut off at the margin and could add an empty page. What an
+  absolute position puts above the content of the first page is shown too.
+- **Vue and Angular:** a bare `reserve` on a `Header` or `Footer`, `pdfA` on the `Document` and `entropy`
+  are `true`, as every other attribute without a value. `reserve` was ignored, and `pdfA` refused.
+- **`Page`:** a `size` with only a `width` or only a `height` says which one is missing.
+- **`@inkoxide/react/browser` in Node:** importing it beside `@inkoxide/react`, as a server does with
+  a page that shows a PDF, no longer moves the server's renders to WebAssembly. The other front ends
+  and `@inkoxide/render` had the same fault.
+
 ## 2.0.0 - 2026-12-22
 
 The document schema is 3.0.0, for documents of version 2. What to change in a project on 1.x is in the

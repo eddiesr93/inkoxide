@@ -1952,3 +1952,35 @@ fn a_header_clear_of_the_page_is_written_first() {
     let under = over(r#""inset":{"top":-30,"left":0},"zIndex":-1"#);
     assert!(header_first(r#""height":50"#, &under));
 }
+
+#[test]
+fn a_negative_margin_paints_over_the_top_margin_of_the_first_page() {
+    let band = |inner: &str| {
+        with_fixed(
+            1,
+            &format!(r#"{{"type":"box","style":{{"height":0}},"children":[{inner}]}}"#),
+        )
+    };
+    let style =
+        format!(r#""height":30,"flexShrink":0,"margin":{{"top":-{M},"left":-{M},"right":-{M}}}"#);
+    let direct = with_fixed(1, &red_box("", &style)).replace(
+        &format!(r#""height":{}"#, H - 2.0 * M - 1.0),
+        r#""height":20"#,
+    );
+    let nested = band(&red_box("", &style));
+    for json in [direct, nested] {
+        let boxes = red_boxes(&json);
+        assert_eq!(boxes.len(), 1, "{boxes:?}");
+        assert!(
+            boxes[0].len() == 1 && close_bounds(boxes[0][0], (0.0, 0.0, W, 30.0)),
+            "{boxes:?}"
+        );
+        render_doc(&json, |pages, _| {
+            let clip = pages[0].ops.iter().find_map(|op| match op {
+                Op::ClipRect(r) => Some(*r),
+                _ => None,
+            });
+            assert!(clip.is_some_and(|r| close(r.y, 0.0) && close(r.y + r.h, H - M)));
+        });
+    }
+}

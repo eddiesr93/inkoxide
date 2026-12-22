@@ -36,7 +36,7 @@ pub enum Message {
     Call(Call),
     Rendered {
         ticket: u32,
-        result: std::result::Result<Vec<u8>, String>,
+        result: std::result::Result<(Vec<u8>, String), String>,
     },
 }
 
@@ -143,12 +143,12 @@ fn handle(ctx: &Ctx<'_>, shared: &Shared, message: Message, id: u32) -> Result<(
             run.call((id, call.name, call.args, files))
         }
         Message::Rendered { ticket, result } => {
-            let (pdf, failure) = match result {
-                Ok(pdf) => (Some(Bytes::new(ctx.clone(), pdf)?), None),
-                Err(failure) => (None, Some(failure)),
+            let (pdf, missing, failure) = match result {
+                Ok((pdf, missing)) => (Some(Bytes::new(ctx.clone(), pdf)?), Some(missing), None),
+                Err(failure) => (None, None, Some(failure)),
             };
             let settle: Function = exports.get("settle")?;
-            settle.call((ticket, failure, pdf))
+            settle.call((ticket, failure, pdf, missing))
         }
     }
 }

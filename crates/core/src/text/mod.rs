@@ -22,7 +22,7 @@ mod romanian;
 mod svg;
 mod vertical;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -900,6 +900,11 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
             .shapes
             .failure()
             .map(prepare::ShapingFailure::error)
+    }
+
+    /// The characters no font had, by the font of their text.
+    pub fn missing(&self) -> BTreeMap<FontKey, BTreeSet<char>> {
+        self.shaper.shapes.missing()
     }
 
     /// The glyph → text mappings of every paragraph shaped, for the PDF.

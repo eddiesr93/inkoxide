@@ -65,7 +65,7 @@ export async function instrumentWorkers(page: Page): Promise<() => Promise<numbe
         scope.workers++;
       }
       override postMessage(message: unknown, options?: Transferable[] | StructuredSerializeOptions) {
-        const render = (message as { op?: string }).op === 'render';
+        const render = (message as { op?: string }).op === 'renderReport';
         const stop = render && scope.inkoxideStop === true;
         if (stop) {
           scope.inkoxideStop = false;

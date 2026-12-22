@@ -102,6 +102,13 @@ const TYPES = [
   'TreeResult',
 ];
 
+/** The names of the props that take `true`, of any component. */
+type TakesTrue = PropsByComponent[keyof PropsByComponent] extends infer P
+  ? P extends unknown
+    ? { [K in keyof P]-?: unknown extends P[K] ? never : true extends P[K] ? K : never }[keyof P]
+    : never
+  : never;
+
 const SRC = new URL('../src/', import.meta.url);
 
 /**
@@ -180,6 +187,34 @@ describe('exports', () => {
   it('types the props of every component, and of nothing else', () => {
     expectTypeOf<keyof PropsByComponent>().toEqualTypeOf<keyof typeof HOST | keyof typeof FIELD_KINDS>();
     expect(main.COMPONENTS).toEqual([...Object.keys(main.HOST), ...Object.keys(main.FIELD_KINDS)]);
+  });
+
+  it('lists every prop that takes true, for a bare attribute of a template language', () => {
+    const props: Record<TakesTrue, true> = {
+      break: true,
+      checked: true,
+      debug: true,
+      edit: true,
+      entropy: true,
+      fixed: true,
+      flattenAlpha: true,
+      header: true,
+      hyphenate: true,
+      multiline: true,
+      multiSelect: true,
+      noSpell: true,
+      open: true,
+      password: true,
+      pdfA: true,
+      pdfUA: true,
+      readOnly: true,
+      required: true,
+      reserve: true,
+      sort: true,
+      tagged: true,
+      wrap: true,
+    };
+    expect(sorted(main.BOOLEAN_PROPS)).toEqual(sorted(Object.keys(props)));
   });
 
   it('@inkoxide/tree/props lists only types the main entry exports', () => {

@@ -497,6 +497,28 @@ def Link(
     pages: Literal["first", "last", "notFirst", "notLast", "odd", "even"] | Sequence[int] | None = None,
     bookmark: str | Mapping[str, Any] | None = None,
     hit_slop: float | Mapping[str, Any] | None = None,
+    role: Literal[
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "p",
+        "section",
+        "blockQuote",
+        "caption",
+        "figure",
+        "list",
+        "listItem",
+        "label",
+        "listBody",
+        "toc",
+        "tocItem",
+        "artifact",
+    ]
+    | None = None,
+    alt: str | None = None,
 ) -> Element:
     """A clickable box, or a run of a Text.
 
@@ -510,6 +532,8 @@ def Link(
     fixed: Repeats an absolutely positioned child of a Page on every page.
     pages: The pages that paint the element: page numbers, negative from the end.
     bookmark: An entry of the PDF outline.
+    role: What it is, for screen readers.
+    alt: The text screen readers say for it; "" for decoration.
     """
     return _element("Link", locals())
 

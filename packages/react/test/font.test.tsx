@@ -117,6 +117,24 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'None', src: [] })).toThrow('every face needs a src');
   });
 
+  it('warns of the characters no font has', async () => {
+    const doc = (text: string) => (
+      <Document>
+        <Page>
+          <Text>{text}</Text>
+        </Page>
+      </Document>
+    );
+    expect((await renderToResult(doc('a字b'))).warnings).toEqual([
+      'No font has 字 (U+5B57), in text in Inter-Regular: the PDF shows an empty box or nothing there. Register a font that has it and add its id to the fallbackFonts of the Document.',
+    ]);
+    const many = Array.from({ length: 12 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join('');
+    const [warning] = (await renderToResult(doc(many))).warnings;
+    expect(warning).toContain('一 (U+4E00)');
+    expect(warning).toContain('(U+4E09), 2 more, in text in Inter-Regular');
+    expect((await renderToResult(doc('a ș \u200d'))).warnings).toEqual([]);
+  });
+
   it('draws a variable font at each weight of its range, and at its fontVariationSettings', async () => {
     const varFont = new URL('../../../fixtures/fonts/VarTest-glyf.ttf', import.meta.url);
     Font.register({ family: 'Var Test', src: varFont, fontWeight: [100, 900] });

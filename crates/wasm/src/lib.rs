@@ -34,7 +34,7 @@ mod threads;
 
 use std::cell::RefCell;
 
-use inkoxide::{FontStore, HyphenationStore, InkoxideError, InputFormat};
+use inkoxide::{FontStore, HyphenationStore, InkoxideError, InputFormat, MissingCharacters};
 use inkoxide_binding::{json, Failure};
 
 thread_local! {
@@ -44,6 +44,8 @@ thread_local! {
     static HYPHENATION: RefCell<HyphenationStore> = RefCell::default();
     /// The result of the last call.
     static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    /// What no font had in the last PDF rendered.
+    static MISSING: RefCell<Vec<MissingCharacters>> = const { RefCell::new(Vec::new()) };
 }
 
 fn text(bytes: &[u8], path: &str) -> Result<String, Failure> {
@@ -174,8 +176,11 @@ pub fn render(
     if format == InputFormat::MessagePack {
         return Err(Failure::new("PARSE_ERROR", "", inkoxide::JSON_ONLY).into());
     }
-    match FONTS.with(|f| inkoxide::render(doc, format, &core, &f.borrow(), &images)) {
-        Ok(pdf) => Ok(pdf),
+    match FONTS.with(|f| inkoxide::render_report(doc, format, &core, &f.borrow(), &images)) {
+        Ok(report) => {
+            MISSING.with(|m| *m.borrow_mut() = report.missing_characters);
+            Ok(report.pdf)
+        }
         Err(InkoxideError::NotLoaded(missing)) => Err(NotRendered::Needs(missing)),
         Err(e) => Err(NotRendered::Failed(e.into())),
     }
@@ -411,6 +416,14 @@ pub unsafe extern "C" fn ink_register_builtin_hyphenation(
 pub unsafe extern "C" fn ink_hyphenation_file(lang: *mut u8, lang_len: usize) -> u32 {
     let lang = unsafe { take(lang, lang_len) };
     finish(Ok(hyphenation_file(&lang).into_bytes()))
+}
+
+/// The characters no font had in the last PDF rendered, as JSON, as the
+/// result.
+#[unsafe(no_mangle)]
+pub extern "C" fn ink_missing_characters() -> u32 {
+    let json = MISSING.with(|m| inkoxide_binding::missing_json(&m.borrow()));
+    finish(Ok(json.into_bytes()))
 }
 
 /// [`version`] as the result.

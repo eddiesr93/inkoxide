@@ -872,3 +872,30 @@ fn a_nested_table_continues_below_the_repeated_outer_header() {
         check_invariants(&t, &p);
     }
 }
+
+#[test]
+fn a_negative_top_margin_pulls_the_first_node_above_the_first_page() {
+    let d = doc(
+        r#"{"type":"box","style":{"height":40,"margin":{"top":-20}}},
+           {"type":"box","style":{"height":80}}"#,
+    );
+    let (t, p) = run(&d);
+    assert_eq!(p.pages, 1);
+    assert_eq!(rect(&t, &p, 1), (-20.0, 20.0));
+    assert_eq!(rect(&t, &p, 2), (20.0, 100.0));
+    assert_eq!(p.frames.above, 20.0);
+    assert_eq!(p.frames.window(0).top, -20.0);
+    assert_eq!(p.frames.window(1).top, 100.0);
+}
+
+#[test]
+fn a_negative_top_margin_stops_at_the_top_of_later_pages() {
+    let d = doc(
+        r#"{"type":"box","style":{"height":90}},{"type":"pageBreak"},
+           {"type":"box","style":{"height":40,"margin":{"top":-20}}}"#,
+    );
+    let (t, p) = run(&d);
+    assert_eq!(p.pages, 2);
+    assert_eq!(rect(&t, &p, 3), (100.0, 140.0));
+    assert_eq!(p.frames.above, 0.0);
+}

@@ -367,7 +367,7 @@ export const ELEMENTS: Readonly<Record<JsonComponent, ElementSpec>> = {
   } satisfies Spec<FlowText>,
   Link: {
     description: 'A clickable box, or a run of a Text.',
-    props: { ...flow, hitSlop: either(number, sides(number)) },
+    props: { ...flow, hitSlop: either(number, sides(number)), role, alt },
     required: ['href'],
   } satisfies Spec<JsonProps<'Link'>>,
   Image: {

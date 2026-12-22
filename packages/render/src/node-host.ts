@@ -58,7 +58,7 @@ function installed(from: string, name: string): string | undefined {
 
 type Binding = Pick<
   typeof native,
-  'version' | 'registerFont' | 'registerHyphenationPatterns' | 'validate' | 'render' | 'InkoxideError'
+  'version' | 'registerFont' | 'registerHyphenationPatterns' | 'validate' | 'renderReport' | 'InkoxideError'
 >;
 
 let ink: Binding = native;
@@ -107,7 +107,7 @@ export const nodeHost: EngineHost = {
   registerFont: async (id, bytes) => ink.registerFont(id, bytes),
   registerHyphenationPatterns: async (lang, bytes) => ink.registerHyphenationPatterns(lang, bytes),
   validate: async (doc, images) => ink.validate(doc, 'json', images),
-  render: (doc, options) => ink.render(doc, options),
+  render: (doc, options) => ink.renderReport(doc, options),
   isEngineError: (e): e is native.InkoxideError =>
     e instanceof native.InkoxideError || e instanceof ink.InkoxideError,
   readAsset: async (path) => {
