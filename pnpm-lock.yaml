@@ -205,8 +205,8 @@ importers:
         specifier: workspace:*
         version: link:../tree
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@angular/common':
         specifier: 22.2.3
@@ -348,8 +348,8 @@ importers:
         specifier: 3.5.44
         version: 3.5.44(typescript@7.0.2)
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/inkoxide:
     devDependencies:
@@ -369,8 +369,8 @@ importers:
         specifier: workspace:*
         version: link:../tree
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@inkoxide/tailwind':
         specifier: workspace:*
@@ -431,8 +431,8 @@ importers:
         specifier: 0.28.0
         version: 0.28.0
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@inkoxide/tailwind':
         specifier: workspace:*
@@ -486,8 +486,8 @@ importers:
         specifier: workspace:*
         version: link:../inkoxide
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@inkoxide/tailwind':
         specifier: workspace:*
@@ -535,8 +535,8 @@ importers:
         specifier: workspace:*
         version: link:../tree
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@inkoxide/tailwind':
         specifier: workspace:*
@@ -613,8 +613,8 @@ importers:
         specifier: workspace:*
         version: link:../tree
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@inkoxide/tailwind':
         specifier: workspace:*
@@ -3859,8 +3859,8 @@ packages:
   zimmerframe@1.1.5:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
 
-  zod@4.6.5:
-    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
 
@@ -4365,17 +4365,17 @@ snapshots:
       eventsource-parser: 3.1.1
       jose: 6.3.1
       pkce-challenge: 5.0.2
-      zod: 4.6.5
+      zod: 4.6.7
 
   '@modelcontextprotocol/core@2.6.0':
     dependencies:
-      zod: 4.6.5
+      zod: 4.6.7
 
   '@modelcontextprotocol/server@2.6.0':
     dependencies:
       '@modelcontextprotocol/core': 2.6.0
       '@opentelemetry/api': 1.9.1
-      zod: 4.6.5
+      zod: 4.6.7
 
   '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.4':
     optional: true
@@ -6688,4 +6688,4 @@ snapshots:
 
   zimmerframe@1.1.5: {}
 
-  zod@4.6.5: {}
+  zod@4.6.7: {}
