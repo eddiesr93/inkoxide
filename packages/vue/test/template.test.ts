@@ -4,6 +4,8 @@ import { defineAsyncComponent, defineComponent, h, Suspense } from 'vue';
 
 import {
   Document,
+  Footer,
+  Header,
   Image,
   Page,
   type PageInfo,
@@ -45,6 +47,16 @@ describe('props', () => {
       type: 'text',
       style: { lineHeight: 1.555556, hyphenate: true, hyphenationPenalty: 900 },
     });
+  });
+
+  it('takes a bare reserve on a header or footer and a bare pdfA on the document', () => {
+    const band = (type: typeof Header) => h(type, { reserve: '' } as never, () => [h(Text, null, () => 'x')]);
+    const tree = renderTemplate(
+      h(Document, { 'pdf-a': '' }, () => [h(Page, null, () => [band(Header), band(Footer)])]),
+      { fonts },
+    );
+    expect(tree.output.pdfA).toBe('2b');
+    expect(tree.document.pages[0]).toMatchObject({ headerReserve: true, footerReserve: true });
   });
 
   it('refuses a listener, with the components above the element', () => {

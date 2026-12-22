@@ -126,6 +126,8 @@ def test_counts_pages_and_warns():
     assert "Inter-Regular" in result.fonts
     assert result.warnings == []
     assert render_to_result(doc(Text("x", class_name="font-[Nowhere]"))).warnings
+    [missing] = render_to_result(doc(Text("字"))).warnings
+    assert missing.startswith("No font has 字 (U+5B57), in text in Inter-Regular:")
 
 
 def test_finds_every_problem():

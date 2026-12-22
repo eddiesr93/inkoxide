@@ -49,10 +49,11 @@ pub use signature::Signature;
 pub use text::{builtin_hyphenation_file, HyphenationStore};
 
 use std::any::Any;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
-use fonts::FontSet;
+use fonts::{FontKey, FontSet};
 use pdf::{DocumentOut, PdfWriterSink, Profile};
 use text::{HarfRustShaper, TextCache, UnicodeMap};
 
@@ -649,6 +650,44 @@ pub fn render(
     fonts: &FontStore,
     images: &ImageStore,
 ) -> Result<Vec<u8>, InkoxideError> {
+    render_report(doc, format, options, fonts, images).map(|r| r.pdf)
+}
+
+/// A PDF, and what its render found that is not an error:
+/// [`render_report`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RenderReport {
+    /// The PDF.
+    pub pdf: Vec<u8>,
+    /// The characters no font has, by the font of their text.
+    pub missing_characters: Vec<MissingCharacters>,
+}
+
+/// Characters of the document's text that neither its font nor a fallback
+/// has. The page shows the font's empty box in their place, or nothing in
+/// PDF/A and PDF/UA.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct MissingCharacters {
+    /// The id of the text's font in the document.
+    pub font: String,
+    /// The characters, each once, in code point order.
+    pub characters: String,
+}
+
+/// [`render`], with what the render found that is not an error.
+///
+/// # Errors
+///
+/// As [`render`].
+pub fn render_report(
+    doc: &[u8],
+    format: InputFormat,
+    options: &RenderOptions,
+    fonts: &FontStore,
+    images: &ImageStore,
+) -> Result<RenderReport, InkoxideError> {
     let _span = tracing::debug_span!("render", bytes = doc.len()).entered();
     catch_unwind(AssertUnwindSafe(|| match options.threads {
         None => render_inner(doc, format, options, fonts, images, true),
@@ -679,7 +718,7 @@ fn render_inner(
     fonts: &FontStore,
     images: &ImageStore,
     parallel: bool,
-) -> Result<Vec<u8>, InkoxideError> {
+) -> Result<RenderReport, InkoxideError> {
     let profile = options.profile();
     let mut document = validate::parse(doc, format)?;
     let checked = validate::check(
@@ -759,6 +798,7 @@ fn render_inner(
         return Err(InkoxideError::NotLoaded(not_loaded));
     }
     let (pages, marks, colors) = laid_out?;
+    let missing_characters = missing_characters(text.missing(), &font_set);
     let unicode: UnicodeMap = text.into_unicode();
     let files = attachments::prepare(
         &document.attachments,
@@ -768,7 +808,7 @@ fn render_inner(
         parallel,
     )?;
 
-    sink.write(&DocumentOut {
+    let pdf = sink.write(&DocumentOut {
         pages: &pages,
         meta: &document.meta,
         creation_date,
@@ -779,5 +819,32 @@ fn render_inner(
         marks: &marks,
         files: &files,
         plan: plan.as_ref(),
+    })?;
+    Ok(RenderReport {
+        pdf,
+        missing_characters,
     })
+}
+
+/// The characters no font has, by font id: a variable font has a key for
+/// each instance.
+fn missing_characters(
+    text: BTreeMap<FontKey, BTreeSet<char>>,
+    fonts: &FontSet<'_>,
+) -> Vec<MissingCharacters> {
+    let mut found: BTreeMap<&str, BTreeSet<char>> = BTreeMap::new();
+    for (key, chars) in text {
+        found.entry(fonts.get(key).id).or_default().extend(chars);
+    }
+    found
+        .into_iter()
+        .map(|(font, chars)| {
+            let characters: String = chars.into_iter().collect();
+            tracing::warn!(font, characters, "no font has these characters");
+            MissingCharacters {
+                font: font.to_string(),
+                characters,
+            }
+        })
+        .collect()
 }

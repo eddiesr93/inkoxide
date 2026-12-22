@@ -545,6 +545,31 @@ test('an error has only the documented own enumerable properties', () => {
   }
 });
 
+test('renderReport names the characters no font has, once each', async () => {
+  const run = (text) => ({ text, font: 'Inter-Regular', size: 12 });
+  const doc = JSON.stringify({
+    version: 2,
+    fonts: [{ id: 'Inter-Regular', family: 'Inter' }],
+    pages: [
+      {
+        size: { width: 200, height: 100 },
+        children: [
+          { type: 'text', runs: [run('字 a 漢'), run('字')] },
+          { type: 'text', runs: [run('plain')] },
+        ],
+      },
+    ],
+  });
+  const opts = { creationDate: '2026-10-08T00:00:00Z' };
+  const { pdf, ...found } = await ink.renderReport(doc, opts);
+  assert.ok(pdf instanceof Uint8Array);
+  assert.deepStrictEqual(Buffer.from(pdf), Buffer.from(await ink.render(doc, opts)));
+  assert.deepStrictEqual(found, { missingCharacters: [{ font: 'Inter-Regular', characters: '字漢' }] });
+  const plain = await ink.renderReport(doc.replace(/[字漢]/g, 'b'), opts);
+  assert.deepStrictEqual(plain.missingCharacters, []);
+  await assert.rejects(() => ink.renderReport('{'), { code: 'PARSE_ERROR' });
+});
+
 test('the module exports only the public API', () => {
   const extra = wasm ? ['clearCaches', 'init', 'loadHyphenation', 'threadCount'] : [];
   assert.deepStrictEqual(
@@ -555,6 +580,7 @@ test('the module exports only the public API', () => {
       'registerFont',
       'registerHyphenationPatterns',
       'render',
+      'renderReport',
       'renderSync',
       'unregisterFont',
       'unregisterHyphenationPatterns',

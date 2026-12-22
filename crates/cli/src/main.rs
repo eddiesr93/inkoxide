@@ -337,15 +337,20 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                 .with_tagged(out.tagged);
             opts.creation_date = creation_date;
             let start = Instant::now();
-            let pdf =
-                match inkoxide::render(&bytes, format_of(&doc, &input), &opts, &fonts, &images) {
-                    Ok(pdf) => pdf,
-                    Err(e) => {
-                        eprintln!("{}", describe(&e));
-                        return Ok(ExitCode::from(1));
-                    }
-                };
+            let format = format_of(&doc, &input);
+            let report = match inkoxide::render_report(&bytes, format, &opts, &fonts, &images) {
+                Ok(report) => report,
+                Err(e) => {
+                    eprintln!("{}", describe(&e));
+                    return Ok(ExitCode::from(1));
+                }
+            };
             let elapsed = start.elapsed();
+            let pdf = report.pdf;
+            for missing in report.missing_characters {
+                let (font, characters) = (missing.font, missing.characters);
+                eprintln!("warning: no font has {characters:?}, in text in {font}");
+            }
             let path = output.unwrap_or_else(|| doc.with_extension("pdf"));
             fs::write(&path, &pdf).map_err(|e| format!("{}: {e}", path.display()))?;
             eprintln!(

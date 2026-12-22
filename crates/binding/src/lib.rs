@@ -97,6 +97,21 @@ pub fn validation_json(errors: &[inkoxide::ValidationError]) -> String {
     out
 }
 
+/// The characters no font has as a JSON array of `{ font, characters }`.
+pub fn missing_json(missing: &[inkoxide::MissingCharacters]) -> String {
+    let items: Vec<String> = missing
+        .iter()
+        .map(|m| {
+            format!(
+                "{{\"font\":{},\"characters\":{}}}",
+                json_string(&m.font),
+                json_string(&m.characters)
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
 /// A JavaScript number that must be an integer within `min..=max` (NaN,
 /// fractions and infinities are not).
 pub fn integer(path: &str, v: f64, min: u32, max: u32) -> Result<u32, Failure> {

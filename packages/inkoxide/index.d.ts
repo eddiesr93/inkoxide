@@ -246,6 +246,23 @@ export function validate(
 ): ValidationError[];
 /** Renders to PDF on the libuv thread pool; never blocks the event loop. */
 export function render(doc: Uint8Array | string, options?: RenderOptions): Promise<Uint8Array>;
+/** What {@link renderReport} gives. */
+export interface RenderReport {
+  pdf: Uint8Array;
+  /**
+   * The characters that neither the font of their text nor a fallback has. The page shows the
+   * font's empty box in their place, or nothing in PDF/A and PDF/UA.
+   */
+  missingCharacters: MissingCharacters[];
+}
+export interface MissingCharacters {
+  /** The id of the text's font in the document. */
+  font: string;
+  /** The characters, each once, in code point order. */
+  characters: string;
+}
+/** `render`, with what the render found that is not an error. */
+export function renderReport(doc: Uint8Array | string, options?: RenderOptions): Promise<RenderReport>;
 /** Renders on the calling thread (CLIs, tests). */
 export function renderSync(doc: Uint8Array | string, options?: RenderOptions): Uint8Array;
 export interface Version {

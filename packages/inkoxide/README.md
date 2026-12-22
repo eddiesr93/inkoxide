@@ -46,6 +46,9 @@ try {
 console.log(validate(JSON.stringify(doc)));
 ```
 
+`renderReport` takes what `render` takes and gives `{ pdf, missingCharacters }`: the characters no
+font of the document has, by the font of their text. The PDF shows an empty box for them, or nothing in PDF/A and PDF/UA.
+
 Options, defaults and error codes are typed in `index.d.ts` and described in the
 [API reference](https://github.com/eddiesr93/inkoxide/blob/main/docs/API.md). The document
 format is in the [schema reference](https://github.com/eddiesr93/inkoxide/blob/main/docs/SCHEMA.md)

@@ -244,8 +244,12 @@ impl RenderJob {
     }
 
     fn run(&self) -> Result<Vec<u8>> {
+        self.report().map(|r| r.pdf)
+    }
+
+    fn report(&self) -> Result<inkoxide::RenderReport> {
         catch_panic(|| {
-            inkoxide::render(
+            inkoxide::render_report(
                 &self.doc,
                 self.format,
                 &self.options,
@@ -267,6 +271,45 @@ impl Task for RenderJob {
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
         Ok(output.into())
+    }
+}
+
+/// A [`RenderJob`] that gives the whole report.
+pub struct ReportJob(RenderJob);
+
+/// Characters no font has, by the id of the font of their text.
+#[napi(object)]
+pub struct MissingCharacters {
+    pub font: String,
+    pub characters: String,
+}
+
+/// Mirrors Rust `RenderReport`.
+#[napi(object)]
+pub struct RenderReport {
+    pub pdf: Buffer,
+    pub missing_characters: Vec<MissingCharacters>,
+}
+
+impl Task for ReportJob {
+    type Output = inkoxide::RenderReport;
+    type JsValue = RenderReport;
+
+    fn compute(&mut self) -> Result<Self::Output> {
+        self.0.report()
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
+        let missing = output.missing_characters.into_iter();
+        Ok(RenderReport {
+            pdf: output.pdf.into(),
+            missing_characters: missing
+                .map(|m| MissingCharacters {
+                    font: m.font,
+                    characters: m.characters,
+                })
+                .collect(),
+        })
     }
 }
 
@@ -368,6 +411,15 @@ pub fn render(
     options: Option<RenderOptions>,
 ) -> Result<AsyncTask<RenderJob>> {
     Ok(AsyncTask::new(RenderJob::new(doc, options)?))
+}
+
+/// [`render`], with what the render found that is not an error.
+#[napi(ts_return_type = "Promise<RenderReport>")]
+pub fn render_report(
+    doc: Either<Uint8Array, String>,
+    options: Option<RenderOptions>,
+) -> Result<AsyncTask<ReportJob>> {
+    Ok(AsyncTask::new(ReportJob(RenderJob::new(doc, options)?)))
 }
 
 /// Renders on the calling thread (CLIs, tests).

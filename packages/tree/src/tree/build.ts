@@ -812,6 +812,15 @@ class Builder {
         { kind: 'props' },
       );
     }
+    for (const side of ['width', 'height'] as const) {
+      if (size?.[side] == null) {
+        this.fail(
+          inst,
+          `<Page size>: { width, height } needs both, and ${side} is missing. A square page takes one length: size={200}.`,
+          { kind: 'props' },
+        );
+      }
+    }
     return { width: this.length(inst, 'size', size.width), height: this.length(inst, 'size', size.height) };
   }
 

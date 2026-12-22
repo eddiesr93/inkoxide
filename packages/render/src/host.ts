@@ -4,9 +4,11 @@
  * (`node-host.ts`, the `inkoxide` binding and `node:fs`) for the main entry and `/templates`. The
  * rest of the package imports neither the engine nor Node modules; it goes through `engineHost()`.
  */
-import type { RenderOptions } from 'inkoxide';
+import type { RenderOptions, RenderReport } from 'inkoxide';
 
 import type { LocalImageOptions } from './types.ts';
+
+export type { RenderReport };
 
 export interface EngineVersion {
   engine: string;
@@ -33,7 +35,7 @@ export interface EngineHost {
   /** The problems of a JSON document, its image references checked against `images`. */
   validate(doc: string, images: Record<string, Uint8Array>): Promise<EngineIssue[]>;
   /**
-   * The PDF of a JSON document. A host that can stop a render does when `signal` aborts.
+   * The PDF of a JSON document, with the characters no font has. A host that can stop a render does when `signal` aborts.
    * `deferredFonts` are bundled fonts the document declares and the engine does not have, by
    * their asset paths: a host that `defersFonts` fetches each only when the render needs it.
    */
@@ -42,7 +44,7 @@ export interface EngineHost {
     options: RenderOptions,
     signal?: AbortSignal,
     deferredFonts?: Record<string, string>,
-  ): Promise<Uint8Array>;
+  ): Promise<RenderReport>;
   /** Whether `e` is an error of the engine, with its code and path. */
   isEngineError(e: unknown): e is Error & EngineIssue;
   /** A bundled asset by its path in `assets/` (`fonts/Inter-Regular.ttf`); undefined when missing. */
@@ -72,14 +74,21 @@ export interface FileAccess {
 export const NO_FILES = 'files cannot be read here (no file system): pass the bytes or a URL.';
 
 let host: EngineHost | undefined;
+let used = false;
 
-/** Installs the host of the entry being loaded. */
-export function setEngineHost(h: EngineHost): void {
+/**
+ * Installs the host of the entry being loaded. Where both entries are loaded (a server that
+ * imports a component whose module imports `/browser`), Node's stays, whichever comes first: the
+ * browser's is a `fallback`. A host that has been used is not replaced.
+ */
+export function setEngineHost(h: EngineHost, { fallback = false } = {}): void {
+  if (host && (fallback || used)) return;
   host = h;
 }
 
 export function engineHost(): EngineHost {
   if (!host)
     throw new Error('@inkoxide/render: no engine host installed; import the package through an entry.');
+  used = true;
   return host;
 }

@@ -4,10 +4,10 @@
 //! The only user of the shaping library (harfrust): its fonts, plans and
 //! buffers stay private to this file.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use unicode_linebreak::{linebreaks, BreakOpportunity};
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
@@ -29,6 +29,25 @@ pub(crate) const SHY: char = '\u{00AD}';
 /// newline. Its glyphs draw nothing.
 pub(super) fn no_text(c: char) -> bool {
     matches!(c, SHY | '\u{200B}' | '\u{2060}' | '\u{FEFF}') || c.is_control()
+}
+
+/// A character whose glyph draws nothing whether or not the font has one:
+/// white space, one with [no text](no_text), a joiner, a direction mark or a
+/// variation selector.
+fn invisible(c: char) -> bool {
+    no_text(c)
+        || c.is_whitespace()
+        || matches!(
+            c,
+            '\u{034F}'
+                | '\u{061C}'
+                | '\u{180B}'..='\u{180F}'
+                | '\u{200C}'..='\u{200F}'
+                | '\u{202A}'..='\u{202E}'
+                | '\u{2061}'..='\u{206F}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{E0000}'..='\u{E0FFF}'
+        )
 }
 
 /// The text glyph `k` of `glyphs` stands for, on the first glyph of its
@@ -412,6 +431,9 @@ pub(super) struct ShapeCache {
     extra: Arc<AtomicU64>,
     /// The first [`ShapingFailure`] of the render, shared like `extra`.
     failure: Arc<OnceLock<ShapingFailure>>,
+    /// The characters of the render's text that were shaped to `.notdef`, by
+    /// the font of their text, shared like `extra`.
+    missing: Arc<Mutex<BTreeMap<FontKey, BTreeSet<char>>>>,
     plans: HashMap<
         (
             FontKey,
@@ -437,6 +459,7 @@ impl ShapeCache {
             faces,
             extra: Arc::default(),
             failure: Arc::default(),
+            missing: Arc::default(),
             plans: HashMap::new(),
             words: HashMap::new(),
             features: vec![Box::default()],
@@ -477,6 +500,7 @@ impl ShapeCache {
         Self {
             extra: self.extra.clone(),
             failure: self.failure.clone(),
+            missing: self.missing.clone(),
             ..Self::new(self.faces.clone())
         }
     }
@@ -484,6 +508,32 @@ impl ShapeCache {
     /// The first failure shaping the render's text, if any.
     pub fn failure(&self) -> Option<&ShapingFailure> {
         self.failure.get()
+    }
+
+    /// The characters no font had, by the font of their text.
+    pub fn missing(&self) -> BTreeMap<FontKey, BTreeSet<char>> {
+        self.missing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Records the characters of `word` that `font` drew as `.notdef`.
+    fn miss(&self, key: FontKey, font: &LoadedFont<'_>, word: &str, glyphs: &[UnitGlyph]) {
+        if font.is_deferred() || glyphs.iter().all(|g| g.id != 0) {
+            return;
+        }
+        let mut missing = self.missing.lock().unwrap_or_else(PoisonError::into_inner);
+        for (k, _) in glyphs.iter().enumerate().filter(|(_, g)| g.id == 0) {
+            let start = glyphs[k].cluster as usize;
+            let next = glyphs[k..].iter().map(|g| g.cluster as usize);
+            let end = next.into_iter().find(|&n| n > start).unwrap_or(word.len());
+            let lacks = |c: &char| !invisible(*c) && font.glyph(*c).is_none();
+            let chars: Vec<char> = word[start..end].chars().filter(lacks).collect();
+            if !chars.is_empty() {
+                missing.entry(key).or_default().extend(chars);
+            }
+        }
     }
 
     /// Keeps `cause` as the render's failure, unless it has one already.
@@ -509,6 +559,7 @@ impl ShapeCache {
     /// `None` when the shaper refuses it.
     fn word(
         &mut self,
+        fonts: &FontSet<'_>,
         key: FontKey,
         word: &str,
         dir: Option<harfrust::Direction>,
@@ -557,6 +608,7 @@ impl ShapeCache {
             glyphs.reverse();
         }
         let glyphs: Arc<[UnitGlyph]> = glyphs.into();
+        self.miss(key, fonts.get(key), word, &glyphs);
         for (k, g) in glyphs.iter().enumerate() {
             if let Some(text) = cluster_text(word, &glyphs[..], |u| u.cluster, k, word.len()) {
                 unicode.record(key, g.id, text);
@@ -678,7 +730,7 @@ pub(crate) fn prepare(
                 break;
             }
             let shaped = catch_unwind(AssertUnwindSafe(|| {
-                cache.word(seg.font, word, dir, set, unicode)
+                cache.word(fonts, seg.font, word, dir, set, unicode)
             }));
             let shaped = match shaped {
                 Ok(Some(g)) if cache.spend(g.len(), word.len()) => g,
