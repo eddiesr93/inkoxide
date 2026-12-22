@@ -49,6 +49,7 @@ import {
   PageBreak,
   PageNumber,
   type Painter,
+  type Style,
   Path,
   Polyline,
   RadialGradient,
@@ -135,6 +136,14 @@ describe('paint styles', () => {
       bottom: 'dashed',
       left: 'dotted',
     });
+  });
+
+  it('merges a list of styles inside a list, as a component passes its style prop on', () => {
+    const Box = ({ style }: { style?: Style }) => <View style={[{ borderWidth: 1, opacity: 0.5 }, style]} />;
+    const node = tree(<Box style={[{ borderWidth: 2 }, [false, { height: 9 }]]} />).document;
+    expect(node.pages[0]?.children?.[0]).toEqual(
+      tree(<View style={{ borderWidth: 2, opacity: 0.5, height: 9 }} />).document.pages[0]?.children?.[0],
+    );
   });
 
   it('keeps the border of a side set beside one for every side', () => {

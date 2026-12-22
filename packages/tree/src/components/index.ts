@@ -320,8 +320,11 @@ export interface StyleProp extends Omit<
  */
 export type MediaStyle = StyleProp & { [query: `@media ${string}`]: MediaStyle | undefined };
 
-/** One style object, or a list of them merged left to right (falsy entries are skipped). */
-export type Style = StyleProp | MediaStyle | ReadonlyArray<StyleProp | MediaStyle | false | null | undefined>;
+/**
+ * One style object, or a list merged left to right: of style objects, of lists such as a `style`
+ * prop passed on, and of falsy entries, which are skipped.
+ */
+export type Style = StyleProp | MediaStyle | ReadonlyArray<Style | false | null | undefined>;
 
 /** Named styles, typed once (`StyleSheet.create({ title: { fontSize: 18 } })`). */
 export const StyleSheet = {

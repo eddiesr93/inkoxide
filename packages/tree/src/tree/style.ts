@@ -776,7 +776,10 @@ function styleList(
     else checked.push({ query: query?.source ?? '', style: props });
     for (const [block, value] of blocks) add(value, block, matches && block.matches(page), depth + 1);
   };
-  for (const p of Array.isArray(style) ? style : [style]) if (p) add(p as StyleProp, undefined, true, 0);
+  const list = (Array.isArray(style) ? style.flat(Infinity) : [style]) as Array<
+    StyleProp | false | null | undefined
+  >;
+  for (const p of list) if (p) add(p, undefined, true, 0);
   return { applied, checked };
 }
 
