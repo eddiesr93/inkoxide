@@ -242,7 +242,7 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
     : undefined;
   const bin = Object.entries(pkg.bin ?? {}).map(([command, target]) => [
     command,
-    `./dist/${built(command, target)}.js`,
+    `dist/${built(command, target)}.js`,
   ]);
   const out = {
     name: pkg.name,

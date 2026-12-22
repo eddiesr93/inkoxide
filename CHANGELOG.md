@@ -5,18 +5,23 @@ All notable changes to the packages in this repository. The format follows
 [Semantic Versioning](https://semver.org/). Since 0.7.0, `inkoxide`, `@inkoxide/render`,
 `@inkoxide/react`, `@inkoxide/tailwind` and `@inkoxide/style` share one version and are released
 together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
-`@inkoxide/tree`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular`. The document
-schema has its own version and [changelog](packages/schema/CHANGELOG.md).
+`@inkoxide/tree`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular`, and from 2.0.0
+`@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp`, `@inkoxide/dev` and the
+Python package `inkoxide`. The document schema has its own version and
+[changelog](packages/schema/CHANGELOG.md).
 
-## Unreleased
+## 2.0.0 - 2026-12-22
+
+The document schema is 3.0.0, for documents of version 2. What to change in a project on 1.x is in the
+[upgrade guide](UPGRADING.md#from-1x-to-20).
 
 ### Added
 
 - **`@inkoxide/json`**: documents as JSON, elements with a `type`, props and `children`, styled
   with Tailwind classes or `style`. `checkDocument` gives every problem at once, each with its path
   and what was probably meant. `documentReference` and `documentSchema` describe the format to a
-  model or an editor, `encoding: 'base64'` on an attachment gives its bytes, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
-  PDFs, for any provider's SDK.
+  model or an editor, `encoding: 'base64'` on an attachment gives its bytes, and `pdfTools`
+  (`@inkoxide/json/tools`) are the tools for a model that writes PDFs, for any provider's SDK.
 - **Python:** `pip install inkoxide` gives the components as functions (`Text("Hi",
   class_name="font-bold")`), `render`, and `check`, which finds every problem of a document. One wheel
   has the engine, the fonts and the Tailwind compiler, and needs neither Node nor a browser. Python

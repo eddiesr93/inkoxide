@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -230,20 +231,27 @@ def test_threads_render_side_by_side():
 
 
 def test_leaves_the_gil():
-    ticks = 0
+    document = doc([Text(f"Line {i} " + "word " * 60) for i in range(4000)])
+    stopped = 0.0
     done = threading.Event()
 
-    def tick() -> None:
-        nonlocal ticks
-        while not done.wait(0.001):
-            ticks += 1
+    def run() -> None:
+        nonlocal stopped
+        last = time.perf_counter()
+        while not done.is_set():
+            now = time.perf_counter()
+            if now - last > 0.02:
+                stopped += now - last
+            last = now
 
-    ticker = threading.Thread(target=tick)
-    ticker.start()
-    render(doc([Text(f"Line {i} " + "word " * 60) for i in range(4000)]))
+    other = threading.Thread(target=run)
+    other.start()
+    start = time.perf_counter()
+    render(document)
+    took = time.perf_counter() - start
     done.set()
-    ticker.join()
-    assert ticks > 20
+    other.join()
+    assert stopped < took / 2
 
 
 def _in_child(connection) -> None:

@@ -9,12 +9,12 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "1.2.0",
+  "version": "2.0.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@inkoxide/mcp",
-      "version": "1.2.0",
+      "version": "2.0.0",
       "transport": { "type": "stdio" },
       "packageArguments": [
         {
