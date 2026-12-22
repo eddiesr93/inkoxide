@@ -18,8 +18,8 @@ published to crates.io.
 
 ## Steps
 
-1. **Bump the versions** of the packages and crates above together: the Cargo workspace and the
-   ten `package.json` files. Run `node scripts/gen-react-version.mjs`, which writes the version
+1. **Bump the versions** of the packages and crates above together: the Cargo workspace, the
+   `package.json` files and `packages/mcp/server.json`. Run `node scripts/gen-react-version.mjs`, which writes the version
    `@inkoxide/react` reports. Bump `@inkoxide/schema` only if the schema changed.
 2. **Move the "Unreleased" entries** in [CHANGELOG.md](../CHANGELOG.md) and
    [packages/schema/CHANGELOG.md](../packages/schema/CHANGELOG.md) under the new versions.

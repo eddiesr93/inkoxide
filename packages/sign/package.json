@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/sign",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Digital signatures for PDFs made with Inkoxide: PAdES, with a key of yours or one in a key service, and timestamps. No dependency.",

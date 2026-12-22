@@ -5,7 +5,7 @@ documents that were valid stay valid and render the same way, except to fix beha
 clearly wrong; such fixes are listed under **Fixed**. A breaking change starts a new schema
 version.
 
-## Unreleased
+## 3.0.0 - 2026-12-22
 
 Document schema version 2 ([ADR 5](../../docs/adr/0005-schema-v2.md)). The engine reads version 2
 only; a version 1 document is `UNSUPPORTED_VERSION`, and needs Inkoxide 1.x.

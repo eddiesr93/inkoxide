@@ -994,7 +994,7 @@ dependencies = [
 
 [[package]]
 name = "inkoxide"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "aes",
  "criterion",
@@ -1029,7 +1029,7 @@ dependencies = [
 
 [[package]]
 name = "inkoxide-binding"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "inkoxide",
  "serde_json",
@@ -1037,7 +1037,7 @@ dependencies = [
 
 [[package]]
 name = "inkoxide-cli"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "clap",
  "inkoxide",
@@ -1046,7 +1046,7 @@ dependencies = [
 
 [[package]]
 name = "inkoxide-node"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "inkoxide",
  "inkoxide-binding",
@@ -1057,14 +1057,14 @@ dependencies = [
 
 [[package]]
 name = "inkoxide-preview"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "hayro",
 ]
 
 [[package]]
 name = "inkoxide-python"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "base64",
  "icu_casemap",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "inkoxide-wasm"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "inkoxide",
  "inkoxide-binding",

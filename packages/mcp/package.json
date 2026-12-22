@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/mcp",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "An MCP server that gives AI assistants a PDF tool: documents with Tailwind classes, tables, forms and barcodes, rendered locally with the Inkoxide engine.",
