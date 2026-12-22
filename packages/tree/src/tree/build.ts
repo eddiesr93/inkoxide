@@ -471,6 +471,11 @@ class Builder {
         'the content of a page flows onto as many pages as it needs. To keep an element on one page, give it wrap={false} or break="avoid".';
     } else if (band && (prop === 'break' || prop === 'wrap' || prop === 'minPresenceAhead')) {
       why = `a <${name}> is painted whole on every page. Remove it.`;
+    } else if (
+      inst.type === HOST.Row &&
+      (prop === 'wrap' || prop === 'break' || prop === 'minPresenceAhead')
+    ) {
+      why = 'a row that does not fit moves to the next page whole. Remove it, or put breaks on the <Table>.';
     }
     const shown = prop === 'wrap' ? 'wrap={false}' : prop;
     this.fail(inst, `<${name}> does not take \`${shown}\`: ${why}`, { kind: 'props' });

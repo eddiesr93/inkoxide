@@ -2912,6 +2912,9 @@ describe('props and style values that would do nothing', () => {
         `<Row> does not take \`${key}\`: put it on an element inside it.`,
       );
     }
+    expect(thrown(table({ wrap: false }, {})).message).toBe(
+      '<Row> does not take `wrap={false}`: a row that does not fit moves to the next page whole. Remove it, or put breaks on the <Table>.',
+    );
     expect(() => table({}, { wrap: true, break: false })()).not.toThrow();
   });
 
