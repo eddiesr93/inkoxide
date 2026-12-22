@@ -12,7 +12,7 @@ import {
   type TreeResult,
 } from '@inkoxide/tree';
 
-import { base64Bytes } from './bytes.ts';
+import { dataUrlBytes } from './bytes.ts';
 import { engineHost, NO_FILES } from './host.ts';
 import { DEFAULT_IMAGE_TIMEOUT_MS, maxImageBytes, timerMs } from './policy.ts';
 import { fetchImage, REMOTE_IMAGES_VARIABLE } from './remote.ts';
@@ -293,18 +293,6 @@ async function fetchAllowed(
     throw new RenderError('TEMPLATE_ERROR', remoteRefused(`src="${url}"`, REMOTE_IMAGES_VARIABLE));
   }
   return fetchImage(src, policy);
-}
-
-/**
- * The bytes of a `data:` URL, decoded as the engine decodes one written in `src`: base64 only,
- * ASCII whitespace ignored, padding optional. Undefined for a URL the engine refuses.
- */
-function dataUrlBytes(url: string): Uint8Array | undefined {
-  const at = url.indexOf(';base64,');
-  if (at < 0) return undefined;
-  const body = url.slice(at + ';base64,'.length).replace(/[ \t\n\f\r]/g, '');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(body) || body.replace(/=+$/, '').length % 4 === 1) return undefined;
-  return base64Bytes(body);
 }
 
 /** Reads an image file, when the render allows local images. */

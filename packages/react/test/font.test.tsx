@@ -14,7 +14,17 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { assetsDir } from '../../render/src/node-host.ts';
 import { renderTemplate } from '../src/index.ts';
-import { countPages, Document, Font, Page, RenderError, renderToBuffer, renderToResult, Svg, Text } from '../src/index.ts';
+import {
+  countPages,
+  Document,
+  Font,
+  Page,
+  RenderError,
+  renderToBuffer,
+  renderToResult,
+  Svg,
+  Text,
+} from '../src/index.ts';
 
 const file = (name: string) => join(assetsDir(), 'fonts', name);
 
@@ -303,6 +313,21 @@ describe('Font.register', () => {
     expect(text).toContain('/Name /EmojiTestCBDT-Regular-Color0');
     expect(text.match(/\/FontFile/g)).toHaveLength(1);
     expect(text).toContain('/ActualText ( )');
+  });
+
+  it('reads a font from a data: URL, and names one it cannot read without its text', async () => {
+    const src = `data:font/ttf;base64,${readFileSync(file('Inter-Regular.ttf')).toString('base64')}`;
+    Font.register({ family: 'Data', src });
+    Font.register({ family: 'Data', src });
+    await expect(renderToBuffer(<Doc family="Data" />)).resolves.toBeInstanceOf(Uint8Array);
+    expect(treeFonts(<Doc family="Data" />).warnings).toEqual([]);
+    expect(() => Font.register({ family: 'Data', src: 'data:font/ttf;base64,AAAA' })).toThrow(
+      /already registered from a data: URL of \d+ characters\.$/,
+    );
+    Font.register({ family: 'Data Bad', src: 'data:font/ttf,abc' });
+    await expect(renderToBuffer(<Doc family="Data" />)).rejects.toThrow(
+      'Font "Data Bad" 400 (a data: URL of 17 characters) could not be loaded: its data: URL is not valid base64',
+    );
   });
 
   it('fails the render with the family and source when a font cannot be loaded, once', async () => {

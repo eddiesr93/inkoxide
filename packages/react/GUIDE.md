@@ -250,7 +250,7 @@ Font.register({
 
 Then use it with `style={{ fontFamily: 'Lora' }}`, or with `className="font-[Lora]"`.
 
-- **Sources.** `src` is a file path, a `file:`, `https:` or `http:` URL, the bytes
+- **Sources.** `src` is a file path, a `file:`, `https:`, `http:` or base64 `data:` URL, the bytes
   (`Uint8Array` or `ArrayBuffer`), or a `Blob`, such as a `File` the user picked (read before the
   next render, as a path is). Prefer `https:`: a font fetched over `http:` can be changed on
   the way. Formats are TrueType (`.ttf`), OpenType (`.otf`), WOFF (`.woff`) and WOFF2

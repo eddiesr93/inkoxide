@@ -17,7 +17,7 @@ import {
 } from '@inkoxide/tree';
 import { fontPartId } from '@inkoxide/tree/internal';
 
-import { sameBytes } from './bytes.ts';
+import { dataUrlBytes, sameBytes } from './bytes.ts';
 import { registerEngineFont } from './engine.ts';
 import { engineHost, NO_FILES } from './host.ts';
 import { FONT_TIMEOUT_MS, MAX_FONT_BYTES } from './policy.ts';
@@ -26,9 +26,9 @@ import { onPage, pageUrl } from './runtime.ts';
 import { RenderError } from './types.ts';
 
 /**
- * A TrueType, CFF OpenType, WOFF or WOFF2 font: a file path, a `file:`, `https:` or `http:` URL,
- * its bytes, or a `Blob` (a `File` the page's user picked, say). In a browser, text is a URL,
- * relative to the page.
+ * A TrueType, CFF OpenType, WOFF or WOFF2 font: a file path, a `file:`, `https:`, `http:` or
+ * base64 `data:` URL, its bytes, or a `Blob` (a `File` the page's user picked, say). In a
+ * browser, text is a URL, relative to the page.
  */
 export type FontSrc = string | URL | Uint8Array | ArrayBuffer | Blob;
 
@@ -159,11 +159,14 @@ function rangeOf(range: readonly unknown[], family: string): readonly [number, n
 /** Whether `src` is a `Blob` (a `File` too), where there are blobs. */
 const isBlob = (src: unknown): src is Blob => typeof Blob === 'function' && src instanceof Blob;
 
+const describeUrl = (src: string): string =>
+  /^data:/i.test(src) ? `a data: URL of ${src.length} characters` : src;
+
 const describe = (src: FontSrc): string =>
   typeof src === 'string'
-    ? src
+    ? describeUrl(src)
     : src instanceof URL
-      ? src.href
+      ? describeUrl(src.href)
       : isBlob(src)
         ? 'name' in src && typeof src.name === 'string' && src.name !== ''
           ? `the file ${src.name}`
@@ -187,6 +190,7 @@ function sameSource(a: FontSrc, b: FontSrc): boolean {
   const x = bytesView(a);
   const y = bytesView(b);
   if (x || y) return x !== undefined && y !== undefined && sameBytes(x, y);
+  if (typeof a === 'string' && typeof b === 'string') return false;
   return describe(a) === describe(b);
 }
 
@@ -200,6 +204,12 @@ async function bytesOf(src: FontSrc): Promise<Uint8Array> {
   if (src instanceof Uint8Array) return src;
   if (src instanceof ArrayBuffer) return new Uint8Array(src);
   if (isBlob(src)) return new Uint8Array(await src.arrayBuffer());
+  const text = src instanceof URL ? src.href : src;
+  if (/^data:/i.test(text)) {
+    const bytes = dataUrlBytes(text);
+    if (bytes) return bytes;
+    throw new Error('its data: URL is not valid base64 (`data:<type>;base64,…`)');
+  }
   const files = engineHost().files;
   if (!files && typeof src === 'string' && src.includes('\\')) throw new Error(NO_FILES);
   const url =
