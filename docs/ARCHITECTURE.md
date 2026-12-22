@@ -46,8 +46,7 @@ The npm packages depend on each other like this:
 - `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular` depend on
   `@inkoxide/render`, `@inkoxide/tree`, `@inkoxide/schema` (types) and zod (templates served by
   id). Their framework is a peer dependency of the published package (`react`, with
-  `react-reconciler` a dependency; `vue`; `svelte`; `@angular/core`); the workspace pins React as
-  a dependency, and `scripts/release/stage.mjs` makes it a peer.
+  `react-reconciler` a dependency; `vue`; `svelte`; `@angular/core`).
 - `@inkoxide/json` depends on the same packages, with no framework.
 - `@inkoxide/mcp` depends on `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/tailwind` and the MCP SDK.
 - `@inkoxide/dev` depends on `@inkoxide/preview` and Vite; the front ends come from the project.

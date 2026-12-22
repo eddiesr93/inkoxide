@@ -154,6 +154,8 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
 - **What a box with `overflow: 'hidden'` hides** no longer adds a page: an absolutely positioned
   child past the end of the page added an empty one.
+- **`@inkoxide/react` installs with any React 19.** Its peer was `^19.3.0`, so `npm install` failed
+  next to React 19.2 or older; the tests run with 19.0.0 too.
 - **A bundle without `@inkoxide/tailwind` installed** builds with webpack and Turbopack (Next.js):
   the package is optional, but its import failed the build.
 - **`<PageNumber>` and `<TotalPages>` take a `key`** in TypeScript.

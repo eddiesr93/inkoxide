@@ -117,23 +117,27 @@ describe('usePdf', () => {
     expect(last().loading).toBe(true);
   });
 
-  it('returns no revoked URL after its effects are cleaned up without an unmount', async () => {
-    const view = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <Probe element={doc} />
-      </Activity>
-    );
-    await act(async () => root.render(view('visible')));
-    await act(async () => started(0).resolve(new Blob(['pdf'])));
-    const { url } = last();
-    await act(async () => root.render(view('hidden')));
-    expect(revoked).toHaveBeenCalledWith(url);
-    await act(async () => root.render(view('visible')));
-    expect(renders).toHaveLength(2);
-    expect(last()).toMatchObject({ url: null, loading: true });
-    await act(async () => started(1).resolve(new Blob(['again'])));
-    expect(last().url).toBe('blob:pdf-2');
-  });
+  /** `Activity` came with React 19.2. */
+  it.skipIf(!Activity)(
+    'returns no revoked URL after its effects are cleaned up without an unmount',
+    async () => {
+      const view = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <Probe element={doc} />
+        </Activity>
+      );
+      await act(async () => root.render(view('visible')));
+      await act(async () => started(0).resolve(new Blob(['pdf'])));
+      const { url } = last();
+      await act(async () => root.render(view('hidden')));
+      expect(revoked).toHaveBeenCalledWith(url);
+      await act(async () => root.render(view('visible')));
+      expect(renders).toHaveLength(2);
+      expect(last()).toMatchObject({ url: null, loading: true });
+      await act(async () => started(1).resolve(new Blob(['again'])));
+      expect(last().url).toBe('blob:pdf-2');
+    },
+  );
 });
 
 function Invoice({ total }: { total: number; note?: string }) {

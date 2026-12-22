@@ -229,10 +229,6 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
     engines: { node: NODE_ENGINE },
   };
   if (sideEffects === false) out.sideEffects = false;
-  if (deps.react) {
-    peers.react = `^${deps.react}`;
-    delete deps.react;
-  }
   out.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)));
   if (Object.keys(peers).length > 0) {
     out.peerDependencies = Object.fromEntries(Object.entries(peers).sort(([a], [b]) => a.localeCompare(b)));

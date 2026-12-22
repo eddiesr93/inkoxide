@@ -163,6 +163,11 @@ jobs:
               @angular/core@21 @angular/common@21 @angular/compiler@21 @angular/platform-browser@21
               @angular/compiler-cli@21 @angular/build@21 @angular-builders/custom-esbuild@21
               @angular-devkit/architect@0.2102 @angular-devkit/core@21
+          - name: React 19.0
+            packages: packages/react packages/tailwind packages/conformance
+            add: >-
+              pnpm --workspace-root --filter @inkoxide/react --filter @inkoxide/conformance add -D
+              react@19.0.0 react-dom@19.0.0
           - name: Svelte 5.39
             packages: packages/svelte packages/conformance
             add: >-
