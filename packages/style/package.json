@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Style values for Inkoxide: CSS units, colours and transforms read into the style object that @inkoxide/react and @inkoxide/tailwind build.",
+  "keywords": [
+    "pdf",
+    "css",
+    "style",
+    "inkoxide"
+  ],
+  "homepage": "https://inkoxide.dev",
   "exports": {
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts"

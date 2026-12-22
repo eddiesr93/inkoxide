@@ -1,0 +1,51 @@
+{
+  "name": "@inkoxide/json",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "PDFs from JSON documents with the Inkoxide engine: elements, Tailwind classes, every problem at once, a JSON Schema and tools for AI models.",
+  "keywords": [
+    "pdf",
+    "pdf-generation",
+    "pdf-generator",
+    "json",
+    "ai",
+    "llm",
+    "ai-tools",
+    "structured-output",
+    "tailwindcss",
+    "rust"
+  ],
+  "homepage": "https://inkoxide.dev",
+  "exports": {
+    ".": {
+      "browser": "./src/browser.ts",
+      "default": "./src/index.ts"
+    },
+    "./browser": "./src/browser.ts",
+    "./tools": "./src/tools.ts"
+  },
+  "dependencies": {
+    "@inkoxide/render": "workspace:*",
+    "@inkoxide/schema": "workspace:*",
+    "@inkoxide/tree": "workspace:*",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@inkoxide/tailwind": "workspace:*",
+    "@inkoxide/wasm": "workspace:*",
+    "ajv": "8.20.0"
+  },
+  "peerDependencies": {
+    "@inkoxide/tailwind": "workspace:*",
+    "@inkoxide/wasm": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@inkoxide/tailwind": {
+      "optional": true
+    },
+    "@inkoxide/wasm": {
+      "optional": true
+    }
+  }
+}

@@ -29,6 +29,7 @@ import {
   RenderError,
   type RenderToBufferOptions,
   renderToBuffer,
+  renderToResult,
   renderToFile,
   renderToStream,
   StyleSheet,
@@ -105,6 +106,30 @@ describe('renderToBuffer', () => {
     const lines = Array.from({ length: 200 }, (_, i) => ({ name: `Item ${i + 1}`, amount: i * 1.25 }));
     const pdf = await renderToBuffer(<Receipt customer="Ada" lines={lines} />);
     expect(countPages(pdf)).toBeGreaterThan(3);
+  });
+
+  it('gives the PDF with its page count, warnings, fonts and timings', async () => {
+    const lines = Array.from({ length: 200 }, (_, i) => ({ name: `Item ${i + 1}`, amount: i }));
+    const receipt = <Receipt customer="Ada" lines={lines} />;
+    const result = await renderToResult(receipt);
+    expect(result.pages).toBe(countPages(result.pdf));
+    expect(result.pages).toBeGreaterThan(3);
+    expect(result.bytes).toBe(result.pdf.byteLength);
+    expect(result.fonts).toContain('Inter-Regular');
+    expect(result.warnings).toEqual([]);
+    expect(result.timings.totalMs).toBeGreaterThanOrEqual(result.timings.engineMs);
+    expect(result.pdf).toEqual(await renderToBuffer(receipt));
+  });
+
+  it('warns of a font family that is not registered', async () => {
+    const { warnings } = await renderToResult(
+      <Document>
+        <Page>
+          <Text style={{ fontFamily: 'Nowhere' }}>Hello</Text>
+        </Page>
+      </Document>,
+    );
+    expect(warnings).toEqual([expect.stringContaining('Nowhere')]);
   });
 
   it('writes a file', async () => {
@@ -568,6 +593,9 @@ describe('renderToBuffer', () => {
         { encryption: { userPassword: 'u', ownerPassword: 'o', permissions: { copying: 'yes' } } },
         'options.encryption.permissions.copying',
       ],
+      [{ signature: true }, 'options.signature'],
+      [{ signature: { field: 1 } }, 'options.signature.field'],
+      [{ signature: { date: new Date('never') } }, 'options.signature.date'],
       [{ localImages: {} }, 'options.localImages.root'],
       [{ localImages: { root: [1] } }, 'options.localImages.root'],
       [{ remoteImages: { allow: 'cdn.example.com' } }, 'options.remoteImages.allow'],
@@ -642,6 +670,19 @@ describe('renderToBuffer', () => {
     expect(await part('1b', { pdfA: '2b' })).toBe('2');
     expect(await part('1b', { pdfA: false })).toBeUndefined();
     expect(await part(undefined, { pdfA: true })).toBe('2');
+  });
+
+  it('leaves a place for a signature, dated now or as asked', async () => {
+    const day = async (signature: RenderToBufferOptions['signature']) => {
+      const pdf = Buffer.from(await renderToBuffer(<Receipt customer="Ada" lines={[]} />, { signature }));
+      expect(pdf.includes('/ByteRange')).toBe(true);
+      return /\/M \(D:(\d{8})/.exec(pdf.toString('latin1'))?.[1];
+    };
+    const today = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    const before = today();
+    expect([before, today()]).toContain(await day({}));
+    expect(await day({ date: new Date('2026-02-03T12:00:00Z') })).toBe('20260203');
+    expect(await day({ date: '2026-02-04T12:00:00Z' })).toBe('20260204');
   });
 
   it('encrypts with the Document passwords, unless the encryption option replaces them', async () => {

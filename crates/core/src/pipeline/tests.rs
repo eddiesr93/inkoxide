@@ -1917,3 +1917,38 @@ fn right_to_left_text_beside_floats_starts_at_the_right_of_each_line_box() {
         }
     }
 }
+
+/// Whether the header of each page is painted before its content, for a
+/// one-page document with this header style and these children.
+fn header_first(header: &str, children: &str) -> bool {
+    let json = format!(
+        r#"{{"version":2,"pages":[{{"size":{{"width":200,"height":300}},"margin":{{"top":60,"right":20,"bottom":20,"left":20}},
+        "header":{{"type":"box","style":{{"height":50}},"children":[{{"type":"box","style":{{"flexShrink":0,"backgroundColor":[0.5,0,0,1],{header}}}}}]}},
+        "children":[{{"type":"box","style":{{"height":40,"backgroundColor":[0.1,0,0,1]}}}}{children}]}}]}}"#
+    );
+    let page = fills(&json).remove(0);
+    let at = |red: f32| page.iter().position(|r| *r == red).unwrap();
+    at(0.5) < at(0.1)
+}
+
+#[test]
+fn a_header_clear_of_the_page_is_written_first() {
+    let over = |style: &str| {
+        format!(
+            r#",{{"type":"box"{FIXED},"style":{{"position":"absolute","width":20,"height":20,"backgroundColor":[0.2,0,0,1],{style}}}}}"#
+        )
+    };
+    assert!(header_first(r#""height":50"#, ""));
+    assert!(header_first(r#""height":60"#, ""));
+    assert!(!header_first(r#""height":61"#, ""));
+    assert!(!header_first(
+        r#""height":50,"transform":[{"translate":[0,20]}]"#,
+        ""
+    ));
+    let aside = over(r#""inset":{"top":0,"left":0}"#);
+    assert!(header_first(r#""height":50"#, &aside));
+    let across = over(r#""inset":{"top":-30,"left":0}"#);
+    assert!(!header_first(r#""height":50"#, &across));
+    let under = over(r#""inset":{"top":-30,"left":0},"zIndex":-1"#);
+    assert!(header_first(r#""height":50"#, &under));
+}

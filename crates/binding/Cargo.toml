@@ -11,5 +11,10 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# `json`: render options as JSON, for the bindings that pass them so.
+json = ["dep:serde_json"]
+
 [dependencies]
 inkoxide.workspace = true
+serde_json = { workspace = true, optional = true }

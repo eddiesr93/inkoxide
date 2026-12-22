@@ -76,11 +76,12 @@ export class TableBuilder {
         classes[name] = { problem: r.problem };
         continue;
       }
-      const { decls, initials } = r.css;
+      const { decls, initials, between } = r.css;
       for (const [, v] of [...decls, ...initials]) reach(v);
       classes[name] = {
         decls: decls.map(([p, v, media]) => [p, v, media.map((q) => q.source)]),
         initials,
+        ...(between && { between }),
         rank: ranks.get(name)?.toString() ?? null,
       };
     }

@@ -1,0 +1,1664 @@
+{
+ "version": 2,
+ "meta": {
+  "title": "Footnotes",
+  "lang": "en"
+ },
+ "fonts": [
+  {
+   "id": "Inter-Regular",
+   "family": "Inter"
+  },
+  {
+   "id": "Inter-Bold",
+   "family": "Inter",
+   "weight": 700
+  }
+ ],
+ "pages": [
+  {
+   "size": {
+    "width": 360,
+    "height": 300
+   },
+   "margin": {
+    "top": 24,
+    "right": 24,
+    "bottom": 24,
+    "left": 24
+   },
+   "children": [
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "Footnotes",
+       "font": "Inter-Bold",
+       "size": 13,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "top": 2,
+       "bottom": 4
+      }
+     },
+     "role": "h1"
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "1",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "1 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "A footnote is at the bottom of the page of its mark.",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "2",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "2 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "The next one is below it, A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 5
+      }
+     }
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "3",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "3 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "A footnote is at the bottom of the page of its mark.",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "4",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "4 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "The next one is below it, A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 5
+      }
+     }
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "5",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "5 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "A footnote is at the bottom of the page of its mark.",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "6",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "6 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "The next one is below it, A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      },
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 5
+      }
+     }
+    },
+    {
+     "type": "box",
+     "style": {
+      "flexDirection": "row",
+      "columnGap": 12
+     },
+     "children": [
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "side by side",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "7",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "7 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "On the left.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        },
+        "flexGrow": 1,
+        "flexBasis": 0
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "side by side",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "8",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "8 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "On the right.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        },
+        "flexGrow": 1,
+        "flexBasis": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "size": {
+    "width": 360,
+    "height": 300
+   },
+   "margin": {
+    "top": 24,
+    "right": 24,
+    "bottom": 24,
+    "left": 24
+   },
+   "footnoteRule": {
+    "width": 1,
+    "color": [
+     0.16,
+     0.36,
+     0.86,
+     1
+    ]
+   },
+   "children": [
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "In a table and in columns",
+       "font": "Inter-Bold",
+       "size": 13,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "top": 2,
+       "bottom": 4
+      }
+     },
+     "role": "h1"
+    },
+    {
+     "type": "table",
+     "columns": [
+      {
+       "width": "1fr"
+      },
+      {
+       "width": "1fr"
+      }
+     ],
+     "headerRows": 1,
+     "rows": [
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Item",
+             "font": "Inter-Bold",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Amount",
+             "font": "Inter-Bold",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Row 1",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "12.00",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            },
+            {
+             "text": "9",
+             "font": "Inter-Regular",
+             "size": 5.5,
+             "verticalAlign": "super",
+             "color": [
+              0.16,
+              0.36,
+              0.86,
+              1
+             ],
+             "footnote": {
+              "type": "text",
+              "runs": [
+               {
+                "text": "9 ",
+                "font": "Inter-Regular",
+                "size": 5.5,
+                "verticalAlign": "super",
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               },
+               {
+                "text": "In a cell.",
+                "font": "Inter-Regular",
+                "size": 6.5,
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               }
+              ],
+              "style": {
+               "lineHeight": 1.3
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Row 2",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "24.00",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            },
+            {
+             "text": "10",
+             "font": "Inter-Regular",
+             "size": 5.5,
+             "verticalAlign": "super",
+             "color": [
+              0.16,
+              0.36,
+              0.86,
+              1
+             ],
+             "footnote": {
+              "type": "text",
+              "runs": [
+               {
+                "text": "10 ",
+                "font": "Inter-Regular",
+                "size": 5.5,
+                "verticalAlign": "super",
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               },
+               {
+                "text": "In a cell.",
+                "font": "Inter-Regular",
+                "size": 6.5,
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               }
+              ],
+              "style": {
+               "lineHeight": 1.3
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Row 3",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "36.00",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            },
+            {
+             "text": "11",
+             "font": "Inter-Regular",
+             "size": 5.5,
+             "verticalAlign": "super",
+             "color": [
+              0.16,
+              0.36,
+              0.86,
+              1
+             ],
+             "footnote": {
+              "type": "text",
+              "runs": [
+               {
+                "text": "11 ",
+                "font": "Inter-Regular",
+                "size": 5.5,
+                "verticalAlign": "super",
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               },
+               {
+                "text": "In a cell.",
+                "font": "Inter-Regular",
+                "size": 6.5,
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               }
+              ],
+              "style": {
+               "lineHeight": 1.3
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Row 4",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "48.00",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            },
+            {
+             "text": "12",
+             "font": "Inter-Regular",
+             "size": 5.5,
+             "verticalAlign": "super",
+             "color": [
+              0.16,
+              0.36,
+              0.86,
+              1
+             ],
+             "footnote": {
+              "type": "text",
+              "runs": [
+               {
+                "text": "12 ",
+                "font": "Inter-Regular",
+                "size": 5.5,
+                "verticalAlign": "super",
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               },
+               {
+                "text": "In a cell.",
+                "font": "Inter-Regular",
+                "size": 6.5,
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               }
+              ],
+              "style": {
+               "lineHeight": 1.3
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "Row 5",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "style": {
+          "padding": {
+           "top": 3,
+           "right": 3,
+           "bottom": 3,
+           "left": 3
+          },
+          "borderWidth": {
+           "top": 0.5,
+           "right": 0.5,
+           "bottom": 0.5,
+           "left": 0.5
+          }
+         },
+         "children": [
+          {
+           "type": "text",
+           "runs": [
+            {
+             "text": "60.00",
+             "font": "Inter-Regular",
+             "size": 8,
+             "color": [
+              0.1,
+              0.11,
+              0.14,
+              1
+             ]
+            },
+            {
+             "text": "13",
+             "font": "Inter-Regular",
+             "size": 5.5,
+             "verticalAlign": "super",
+             "color": [
+              0.16,
+              0.36,
+              0.86,
+              1
+             ],
+             "footnote": {
+              "type": "text",
+              "runs": [
+               {
+                "text": "13 ",
+                "font": "Inter-Regular",
+                "size": 5.5,
+                "verticalAlign": "super",
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               },
+               {
+                "text": "In a cell.",
+                "font": "Inter-Regular",
+                "size": 6.5,
+                "color": [
+                 0.1,
+                 0.11,
+                 0.14,
+                 1
+                ]
+               }
+              ],
+              "style": {
+               "lineHeight": 1.3
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "style": {
+      "columnCount": 2,
+      "columnGap": 12
+     },
+     "children": [
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "14",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "14 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "From a column, as wide as the page.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "15",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "15 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "From a column, as wide as the page.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "16",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "16 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "From a column, as wide as the page.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      },
+      {
+       "type": "text",
+       "runs": [
+        {
+         "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+         "font": "Inter-Regular",
+         "size": 8,
+         "color": [
+          0.1,
+          0.11,
+          0.14,
+          1
+         ]
+        },
+        {
+         "text": "17",
+         "font": "Inter-Regular",
+         "size": 5.5,
+         "verticalAlign": "super",
+         "color": [
+          0.16,
+          0.36,
+          0.86,
+          1
+         ],
+         "footnote": {
+          "type": "text",
+          "runs": [
+           {
+            "text": "17 ",
+            "font": "Inter-Regular",
+            "size": 5.5,
+            "verticalAlign": "super",
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           },
+           {
+            "text": "From a column, as wide as the page.",
+            "font": "Inter-Regular",
+            "size": 6.5,
+            "color": [
+             0.1,
+             0.11,
+             0.14,
+             1
+            ]
+           }
+          ],
+          "style": {
+           "lineHeight": 1.3
+          }
+         }
+        }
+       ],
+       "style": {
+        "margin": {
+         "bottom": 5
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 5
+      }
+     }
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "A long one goes on the next page when this has no room: ",
+       "font": "Inter-Regular",
+       "size": 8,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      },
+      {
+       "text": "18",
+       "font": "Inter-Regular",
+       "size": 5.5,
+       "verticalAlign": "super",
+       "color": [
+        0.16,
+        0.36,
+        0.86,
+        1
+       ],
+       "footnote": {
+        "type": "text",
+        "runs": [
+         {
+          "text": "18 ",
+          "font": "Inter-Regular",
+          "size": 5.5,
+          "verticalAlign": "super",
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         },
+         {
+          "text": "A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. A page holds what fits on it, and the rest goes on: down the next column, then to the first of the next page. ",
+          "font": "Inter-Regular",
+          "size": 6.5,
+          "color": [
+           0.1,
+           0.11,
+           0.14,
+           1
+          ]
+         }
+        ],
+        "style": {
+         "lineHeight": 1.3
+        }
+       }
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 5
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

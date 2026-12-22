@@ -52,6 +52,7 @@ const INLINE = new Set<string>([
   HOST.PageRef,
   HOST.BookmarkTitle,
   HOST.Leader,
+  HOST.Footnote,
 ]);
 const SVG_SHAPES = new Set<string>([
   HOST.Path,
@@ -96,11 +97,15 @@ function allowed(parent: HostContext['parent'], child: HostType): boolean {
     case 'root':
       return child === HOST.Document;
     case HOST.Document:
-      return child === HOST.Page;
+      return child === HOST.Page || child === HOST.PdfPages;
     case HOST.Page:
       return FLOW.has(child) || child === HOST.Header || child === HOST.Footer;
+    case HOST.PdfPages:
+      return child === HOST.Header || child === HOST.Footer;
     case HOST.Text:
       return INLINE.has(child);
+    case HOST.Footnote:
+      return INLINE.has(child) && child !== HOST.Footnote;
     case HOST.Table:
       return child === HOST.Row;
     case HOST.Row:
@@ -134,6 +139,7 @@ function allowed(parent: HostContext['parent'], child: HostType): boolean {
 /** Containers where bare strings are allowed (they become an anonymous text node). */
 const TEXT_PARENTS = new Set<string>([
   HOST.Text,
+  HOST.Footnote,
   HOST.View,
   HOST.ImageBackground,
   HOST.Link,
@@ -153,6 +159,8 @@ function textAdvice(parent: HostContext['parent']): string {
       return 'render a <Document> with a <Page>, and put it in the page';
     case HOST.Document:
       return 'put it in a <Page>';
+    case HOST.PdfPages:
+      return 'put it in its <Header> or <Footer>';
     case HOST.Table:
       return 'put it in a <Cell> of a <Row>';
     case HOST.Row:
@@ -188,9 +196,16 @@ function placementError(parent: HostContext['parent'], child: string): TemplateE
       `${article} ${name(parent)} contains only text: ${name(child)} cannot be inside it.`,
     );
   }
+  if (parent === HOST.Footnote) {
+    return new TemplateError(
+      child === HOST.Footnote
+        ? 'A <Footnote> cannot be inside another.'
+        : `${name(child)} cannot be inside <Footnote>, which contains what a <Text> does.`,
+    );
+  }
   if (parent === HOST.Text) {
     return new TemplateError(
-      `${name(child)} cannot be inside <Text>. A Text contains only strings, numbers, <Text>, <Link>, <Image>, <Note>, <Attachment>, <PageNumber>, <TotalPages>, <PageRef>, <BookmarkTitle> and <Leader>.`,
+      `${name(child)} cannot be inside <Text>. A Text contains only strings, numbers, <Text>, <Link>, <Image>, <Note>, <Attachment>, <PageNumber>, <TotalPages>, <PageRef>, <BookmarkTitle>, <Leader> and <Footnote>.`,
     );
   }
   if (
@@ -198,7 +213,8 @@ function placementError(parent: HostContext['parent'], child: string): TemplateE
     child === HOST.TotalPages ||
     child === HOST.PageRef ||
     child === HOST.BookmarkTitle ||
-    child === HOST.Leader
+    child === HOST.Leader ||
+    child === HOST.Footnote
   ) {
     return new TemplateError(`${name(child)} must be inside a <Text>.`);
   }
@@ -209,7 +225,15 @@ function placementError(parent: HostContext['parent'], child: string): TemplateE
     return new TemplateError(`${name(child)} cannot be inside ${name(parent)}; only SVG primitives can.`);
   }
   if (child === HOST.Header || child === HOST.Footer) {
-    return new TemplateError(`${name(child)} must be a direct child of <Page>.`);
+    return new TemplateError(`${name(child)} must be a direct child of <Page> or <PdfPages>.`);
+  }
+  if (parent === HOST.PdfPages) {
+    return new TemplateError(
+      `${name(child)} cannot be inside <PdfPages>, which contains only a <Header> and a <Footer>.`,
+    );
+  }
+  if (child === HOST.PdfPages) {
+    return new TemplateError('<PdfPages> goes directly inside <Document>, beside the <Page>s.');
   }
   if (parent === 'root') return new TemplateError('A template must render one <Document> at the top.');
   return new TemplateError(`${name(child)} cannot be inside ${name(parent)}.`);
@@ -217,11 +241,13 @@ function placementError(parent: HostContext['parent'], child: string): TemplateE
 
 /**
  * The context of the children of an element of `type` in `parent`. A Link inside a Text is an
- * inline run: its content follows the rules of Text. A Text in SVG content is SVG text, and so is
+ * inline run: its content follows the rules of Text (and in a Footnote, of the Footnote). A Text in SVG content is SVG text, and so is
  * a Tspan.
  */
 export function childContext(parent: HostContext, type: string): HostContext {
-  if (type === HOST.Link && parent.parent === HOST.Text) return contextFor(HOST.Text);
+  if (type === HOST.Link && (parent.parent === HOST.Text || parent.parent === HOST.Footnote)) {
+    return parent;
+  }
   const inSvg = parent.parent === HOST.Svg || SVG_CONTENT.has(parent.parent);
   if (type === HOST.Text && inSvg) return contextFor(SVG_TEXT_ROOT);
   if (type === HOST.Tspan || type === HOST.TextPath) return contextFor(SVG_TEXT);
@@ -265,7 +291,10 @@ export function checkTree(container: Container): void {
         if (node.kind === 'text') checkText(ctx, node.text);
         else checkElement(ctx, node.type);
       } catch (e) {
-        if (e instanceof TemplateError) e.componentStack ??= componentStack(node);
+        if (e instanceof TemplateError) {
+          e.componentStack ??= componentStack(node);
+          e.path ??= node.path;
+        }
         throw e;
       }
       if (node.kind === 'element') walk(node.children, childContext(ctx, node.type));

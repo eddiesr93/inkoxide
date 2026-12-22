@@ -45,6 +45,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "embed_pdf"
+path = "fuzz_targets/embed_pdf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "register_font"
 path = "fuzz_targets/register_font.rs"
 test = false

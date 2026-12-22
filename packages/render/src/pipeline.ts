@@ -22,7 +22,7 @@ import {
   version,
 } from './engine.ts';
 import { fontsPending, loadRegisteredFonts } from './font.ts';
-import { engineHost } from './host.ts';
+import { type EngineIssue, engineHost } from './host.ts';
 import { type ImagePolicies, loadEmojiImages, loadImages } from './images.ts';
 import { checkImageLimits, checkOptionTypes, DEFAULT_IMAGE_TIMEOUT_MS, isProduction } from './policy.ts';
 import { REMOTE_IMAGES_VARIABLE, remotePolicy } from './remote.ts';
@@ -128,6 +128,7 @@ function fromTemplateError(e: unknown, id?: string): never {
       componentStack: e.componentStack,
       component: innermostComponent(e.componentStack),
       className: e.className,
+      issues: e.issues && [...e.issues],
       cause: e,
     });
   }
@@ -256,16 +257,31 @@ export async function generate<S extends z.ZodType, Input, Component>(
   const parsed = parseData(t, data);
   const policies = imagePolicies(opts);
   const first = templateTree(fe, t, parsed, opts, policies);
+  return finish(first, { ...t.images }, t.meta.id, opts, policies, t0);
+}
+
+/**
+ * Renders the tree `first` of the template `name`, with `images` besides the options' and the
+ * tree's own, and releases it. The render started at `t0`.
+ */
+async function finish(
+  first: TreeResult,
+  images: Record<string, Uint8Array>,
+  name: string,
+  opts: RenderToBufferOptions,
+  policies: ImagePolicies,
+  t0: number,
+): Promise<RenderResult> {
   try {
     let validateMs = 0;
     if (opts.validate ?? !isProduction()) {
       const v0 = performance.now();
-      assertValid(first, t.meta.id);
+      assertValid(first, name);
       validateMs = performance.now() - v0;
     }
 
     const e0 = performance.now();
-    const settled = await settle(first, { ...t.images }, opts, policies);
+    const settled = await settle(first, images, opts, policies);
     const { tree, pdf, pages, passes, fetchMs } = settled;
     const e1 = performance.now();
     const v = version();
@@ -361,7 +377,7 @@ async function settle(
     try {
       return await renderPdf(tr.document, passOpts, all, tr.output);
     } catch (e) {
-      throw locateEngineError(e, tr);
+      throw await locateEngineError(e, tr, all);
     }
   };
   let tree = own(first);
@@ -452,21 +468,53 @@ function notIn<T>(from: Record<string, T>, have: Record<string, unknown>): Recor
 }
 
 /**
- * Adds the component that produced the node at the engine's error path. A render option's path
+ * Adds the component that produced the node at the engine's error path, and every problem the
+ * engine finds in the document, in `issues`: a render stops at the first. A render option's path
  * (`options.threads`) is in no component.
  */
-function locateEngineError(e: unknown, tree: TreeResult): unknown {
+async function locateEngineError(
+  e: unknown,
+  tree: TreeResult,
+  images: Record<string, Uint8Array>,
+): Promise<unknown> {
   if (!(e instanceof RenderError) || !e.path || e.path === 'options' || e.path.startsWith('options.'))
     return e;
   const at = tree.locate(e.path);
-  if (!at) return e;
-  return new RenderError(e.code, `${e.message} in <${at.component}>`, {
+  return new RenderError(e.code, at ? `${e.message} in <${at.component}>` : e.message, {
     status: e.status,
-    path: e.path,
-    component: at.component,
-    componentStack: at.componentStack,
+    path: at?.source ?? e.path,
+    component: at?.component,
+    componentStack: at?.componentStack,
     engineCode: e.engineCode,
+    issues: await engineIssues(e, e.path, tree, images),
     cause: e,
+  });
+}
+
+/** The problem `e` at the engine path `path`, then the others the engine finds in the document. */
+async function engineIssues(
+  e: RenderError,
+  path: string,
+  tree: TreeResult,
+  images: Record<string, Uint8Array>,
+): Promise<DataIssue[]> {
+  const cause = e.cause as Partial<EngineIssue> | undefined;
+  const first = { path, message: cause?.message ?? e.message, code: e.engineCode ?? e.code };
+  let found: EngineIssue[] = [];
+  try {
+    found = await engineHost().validate(JSON.stringify(tree.document), images);
+  } catch {}
+  const others = found.filter(
+    (i) => i.code !== 'FONT_NOT_REGISTERED' && !(i.path === path && i.code === first.code),
+  );
+  return [first, ...others].map((i) => {
+    const at = tree.locate(i.path);
+    return {
+      path: at?.source ?? i.path,
+      message: i.message,
+      code: i.code,
+      ...(at && { component: at.component }),
+    };
   });
 }
 
@@ -476,34 +524,28 @@ export interface RenderToBufferOptions extends RenderOpts {
 }
 
 /**
- * A document straight to PDF bytes, rendered by the front end `fe`: no template registry, schema
- * or sample data. A template is any component and its data are its props.
+ * A document rendered by the front end `fe`, with its page count, warnings, fonts and timings: no
+ * template registry, schema or sample data. A template is any component and its data are its props.
  */
-export async function renderToBuffer<Input, Component>(
+export async function renderToResult<Input, Component>(
   fe: FrontEnd<Input, Component>,
   input: Input,
   opts: RenderToBufferOptions = {},
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<RenderResult> {
+  const t0 = performance.now();
   await init();
   const name = fe.componentName(input);
   const policies = imagePolicies(opts);
-  const imageOptions = treeImageOptions(policies);
   let tree: TreeResult;
   try {
     tree = fe.renderTemplate(input, {
-      ...imageOptions,
+      ...treeImageOptions(policies),
       imageIds: Object.keys(opts.images ?? {}),
     });
   } catch (e) {
     fromTemplateError(e, name);
   }
-  try {
-    if (opts.validate ?? !isProduction()) assertValid(tree, name);
-    const { pdf } = await settle(tree, {}, opts, policies);
-    return pdf;
-  } finally {
-    tree.dispose();
-  }
+  return finish(tree, {}, name, opts, policies, t0);
 }
 
 /**

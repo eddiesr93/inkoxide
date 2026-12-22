@@ -43,12 +43,29 @@ export interface UsePdfResult extends PdfState<ReactElement> {
  * const { url, loading, update } = usePdf(<Invoice invoice={invoice} />);
  * ```
  */
-export function usePdf(element?: Renderable, opts: BrowserRenderOptions = {}): UsePdfResult {
+export const usePdf: (element?: Renderable, opts?: BrowserRenderOptions) => UsePdfResult =
+  typeof window === 'undefined' ? pdfOnServer : usePdfInBrowser;
+
+/**
+ * `usePdf` in a page rendered on the server, where no effect runs: the state the browser starts
+ * from. It calls no hook, because Next.js renders pages with a React of its own, and a package in
+ * `serverExternalPackages` imports the application's, whose hooks are not set up there.
+ */
+function pdfOnServer(element?: Renderable): UsePdfResult {
+  return { ...startOf(element), update: () => {} };
+}
+
+function usePdfInBrowser(element?: Renderable, opts: BrowserRenderOptions = {}): UsePdfResult {
   const [pdf, follow] = usePdfRun(element, opts);
   useEffect(() => {
     if (element !== undefined) follow(element);
   }, [element, follow]);
   return pdf;
+}
+
+/** The state before the first render. */
+function startOf(element: ReactElement | undefined): PdfSnapshot {
+  return { blob: null, url: null, loading: element !== undefined, error: null };
 }
 
 /**
@@ -60,12 +77,7 @@ function usePdfRun(
   element: ReactElement | undefined,
   opts: BrowserRenderOptions = {},
 ): [UsePdfResult, follow: (next: ReactElement) => void] {
-  const [state, setState] = useState<PdfSnapshot>({
-    blob: null,
-    url: null,
-    loading: element !== undefined,
-    error: null,
-  });
+  const [state, setState] = useState(() => startOf(element));
   const latest = useRef({ element, opts });
   useEffect(() => {
     latest.current.opts = opts;
@@ -146,13 +158,19 @@ export function PdfViewer({
   ...rest
 }: PdfViewerProps) {
   const pdf = usePdf(document, options);
-  const { error } = pdf;
-  useEffect(() => {
-    if (error) console.error(error);
-  }, [error]);
+  useLoggedError(pdf.error);
   if (pdf.url === null) return <>{fallback}</>;
   return <iframe {...rest} title={title} src={viewerUrl(pdf.url, showToolbar)} />;
 }
+
+const useLoggedError: (error: Error | null) => void =
+  typeof window === 'undefined'
+    ? () => {}
+    : (error) => {
+        useEffect(() => {
+          if (error) console.error(error);
+        }, [error]);
+      };
 
 export interface BlobProviderProps {
   /** The `<Document>` element to render. */

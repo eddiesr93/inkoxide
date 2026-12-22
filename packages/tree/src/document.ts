@@ -37,6 +37,8 @@ export interface Located {
   component: string;
   /** The component stack (`\n    in Text\n    in Invoice`). */
   componentStack: string;
+  /** Where the element is in the document it was read from (see `Instance.path`), if in one. */
+  source?: string;
 }
 
 /** Milliseconds: the front end's render to host nodes, and host nodes to the schema tree. */
@@ -152,6 +154,7 @@ function fromContainer(
     return {
       component: innermostComponent(stack) ?? inst.type,
       componentStack: stack,
+      ...(inst.path !== undefined && { source: inst.path }),
     };
   };
   return {

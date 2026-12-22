@@ -23,6 +23,15 @@ const host = <N extends keyof typeof HOST>(name: N) =>
 
 export const Document = host('Document');
 export const Page = host('Page');
+
+/**
+ * The pages of a PDF file, beside the `Page`s of a `Document`: terms and conditions after a
+ * contract, say. Each becomes a page of its own size, drawn as it is: its text, shapes and images,
+ * and what its form fields and annotations show, but not its links. `from` and `to` pick some of
+ * them. A `Header` and a `Footer` inside are drawn over each. For one page in the flow, use
+ * `<Image src={pdf} page={2} />`.
+ */
+export const PdfPages = host('PdfPages');
 export const Header = host('Header');
 export const Footer = host('Footer');
 export const View = host('View');
@@ -64,6 +73,13 @@ export const BookmarkTitle = host('BookmarkTitle');
  * default `'. '`. Only inside `Text`.
  */
 export const Leader = host('Leader');
+/**
+ * A footnote, only inside `Text`: `the trial<Footnote>Conducted in 2024.</Footnote>` puts a small
+ * number after "trial" and the note at the bottom of the page it is on. Notes are numbered through
+ * the document; `mark` sets another mark (`"*"`). It contains what a `Text` does, and its styles
+ * start from those of the page, at 80% of the size.
+ */
+export const Footnote = host('Footnote');
 /**
  * Starts a new page when content follows it, at any depth of the body. An error inside a
  * `flex-row`, grid, wrapping or reversed `View` and inside an absolutely positioned, rotated or

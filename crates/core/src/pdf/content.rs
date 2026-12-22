@@ -7,7 +7,7 @@ use pdf_writer::types::{LineCapStyle, TextRenderingMode};
 use pdf_writer::{Content, Name, Str};
 
 use crate::fonts::{FontKey, FontSet};
-use crate::geom::{apply, mul, Rect};
+use crate::geom::{apply, bounds, mul};
 use crate::images::ImageKey;
 use crate::paint::{
     FillRule, InvisibleGlyph, Op, PageBand, PageContent, PathSeg, TextGlyph, TextOp,
@@ -16,6 +16,7 @@ use crate::schema::Color;
 use crate::tag::{Kind, Plan, StructId};
 use crate::InkoxideError;
 
+use super::effects::{gradient_alpha_name, gradient_name, shadow_name, Effects};
 use super::{
     content_bytes, deflate, out, round_pt, round_to, EncodedPage, LinkArea, Placement, Profile,
 };
@@ -125,7 +126,7 @@ pub(super) fn encode_page(
             _ => {}
         }
     }
-    let (raw, mcids, placements) = marked_content_stream(page, fonts, profile, plan)?;
+    let (raw, mcids, placements, effects) = marked_content_stream(page, fonts, profile, plan)?;
     for key in placements.iter().map(|p| p.key).collect::<BTreeSet<_>>() {
         let placed = placements.iter().filter(|p| p.key == key).count();
         let drawn = page
@@ -149,6 +150,7 @@ pub(super) fn encode_page(
         glyphs,
         opacities,
         images,
+        effects,
         links,
         fields,
         icons,
@@ -296,17 +298,6 @@ impl Marker<'_> {
             self.tag = Some((id, false));
         }
     }
-}
-
-/// The upright rectangle that `rect` covers once transformed by `m`.
-pub(super) fn bounds(m: [f32; 6], rect: Rect) -> Rect {
-    let Rect { x, y, w, h } = rect;
-    let corners = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)].map(|p| apply(m, p));
-    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-    for (px, py) in corners {
-        (x0, y0, x1, y1) = (x0.min(px), y0.min(py), x1.max(px), y1.max(py));
-    }
-    Rect::new(x0, y0, x1 - x0, y1 - y0)
 }
 
 /// Opacity quantised to 1/1000: the key of its shared graphics state.
@@ -535,9 +526,9 @@ fn unspan(ops: &[Op], start: usize, plan: &Plan, skip: &mut HashSet<usize>) -> b
     false
 }
 
-/// A page's content stream, the owner of each MCID and the SVGs placed
-/// with their parts tagged.
-type MarkedContent = (Vec<u8>, Vec<StructId>, Vec<Placement>);
+/// A page's content stream, the owner of each MCID, the SVGs placed with
+/// their parts tagged, and its gradients and shadows.
+type MarkedContent = (Vec<u8>, Vec<StructId>, Vec<Placement>, Effects);
 
 /// [`content_stream`], tagged with `plan`, with the owner of each MCID and
 /// the SVGs placed with their parts tagged ([`EncodedPage::placements`]).
@@ -548,6 +539,7 @@ pub(crate) fn marked_content_stream(
     plan: Option<&Plan>,
 ) -> Result<MarkedContent, InkoxideError> {
     let mut placements = Vec::new();
+    let mut effects = Effects::default();
     let mut c = Content::new();
     let mut marker = plan.map(|plan| Marker {
         plan,
@@ -594,6 +586,8 @@ pub(crate) fn marked_content_stream(
                 Op::FillRect { .. }
                 | Op::FillPath { .. }
                 | Op::StrokePath { .. }
+                | Op::Gradient(_)
+                | Op::Shadow(_)
                 | Op::Text(_)
                 | Op::Image { .. }
                 | Op::InvisibleText(_)
@@ -666,6 +660,29 @@ pub(crate) fn marked_content_stream(
                 c.stroke();
                 c.restore_state();
             }
+            Op::Gradient(g) => {
+                let n = effects.gradient(g);
+                c.save_state();
+                path(&mut c, &g.path.segs);
+                c.clip_nonzero();
+                c.end_path();
+                c.transform([1.0, 0.0, 0.0, 1.0, round_pt(g.rect.x), round_pt(g.rect.y)]);
+                if g.fill.translucent() {
+                    c.set_parameters(Name(gradient_alpha_name(n).as_bytes()));
+                }
+                c.transform(g.matrix.map(round_pt));
+                c.shading(Name(gradient_name(n).as_bytes()));
+                c.restore_state();
+            }
+            Op::Shadow(s) => {
+                let rgb = [0, 1, 2].map(|k| (s.color[k].clamp(0.0, 1.0) * 255.0).round() as u8);
+                let n = effects.shadow((s.mask, rgb));
+                let r = s.rect;
+                c.save_state();
+                c.transform([r.w, 0.0, 0.0, -r.h, r.x, r.y + r.h].map(round_pt));
+                c.x_object(Name(shadow_name(n).as_bytes()));
+                c.restore_state();
+            }
             Op::Link { .. }
             | Op::Field(_)
             | Op::Icon(_)
@@ -720,7 +737,7 @@ pub(crate) fn marked_content_stream(
         }
         None => Vec::new(),
     };
-    Ok((content_bytes(c, profile)?, mcids, placements))
+    Ok((content_bytes(c, profile)?, mcids, placements, effects))
 }
 
 /// An invisible glyph (`3 Tr`) in the font named `name`, horizontally

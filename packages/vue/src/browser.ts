@@ -24,7 +24,7 @@ export {
   type Timings,
   version,
 } from '@inkoxide/render/browser';
-export { generate, renderToBlob, renderToBuffer, renderToStream } from './browser-render.ts';
+export { generate, renderToBlob, renderToBuffer, renderToResult, renderToStream } from './browser-render.ts';
 export {
   BlobProvider,
   type BlobProviderProps,

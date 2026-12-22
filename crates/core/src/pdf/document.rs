@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use pdf_writer::types::{PageLayout, PageMode};
+use pdf_writer::types::{PageLayout, PageMode, SigFlags};
 use pdf_writer::{Filter, Finish, Name, Rect as PdfRect, Ref, Str};
 
 use crate::date::Timestamp;
@@ -13,9 +13,10 @@ use crate::schema::{self};
 use crate::InkoxideError;
 
 use super::{
-    alpha_key, attach, deflate, font, font_name, forms, gs_name, image, image_name, key_alpha,
-    notes, pdfa, placement_name, round_pt, svg, svg_text_uses, tag, text_ink, type3, type3_name,
-    write_link, write_outline, DocumentOut, FontPrograms, Out, PdfWriterSink, Writer, MAX_NUMBER,
+    alpha_key, attach, deflate, effects, font, font_name, forms, gs_name, image, image_name,
+    key_alpha, notes, pdfa, placement_name, round_pt, svg, svg_text_uses, tag, text_ink, type3,
+    type3_name, write_link, write_outline, DocumentOut, FontPrograms, Out, PdfWriterSink, Writer,
+    MAX_NUMBER,
 };
 
 /// Where an SVG is placed: each page and placement on it.
@@ -34,6 +35,7 @@ struct Resources {
     /// The forms of the SVGs placed with their parts tagged, by page and
     /// place ([`super::EncodedPage::placements`]).
     placements: Vec<Vec<Ref>>,
+    effects: effects::EffectRefs,
 }
 
 impl PdfWriterSink {
@@ -77,12 +79,14 @@ impl PdfWriterSink {
             None => Vec::new(),
         };
         let type3 = self.write_type3(&mut w, doc, &image_refs)?;
+        let effects = effects::write(&mut w, doc.pages, self.profile, self.parallel)?;
         let res = Resources {
             opacities,
             fonts: font_refs,
             images: image_refs,
             type3,
             placements,
+            effects,
         };
         let files = attach::write_files(&mut w, doc.files, self.profile.pdf_2());
         let (annots, form) =
@@ -393,6 +397,7 @@ impl PdfWriterSink {
             font_refs,
             fonts: doc.fonts,
             profile: self.profile,
+            signature: self.signature.as_ref(),
         };
         let form = forms::write_fields(w, &fields, &mut annots, tags)?;
         Ok((annots, form))
@@ -451,6 +456,9 @@ impl PdfWriterSink {
         if let Some(form) = nav.form {
             let mut acro = cat.form();
             acro.fields(form.fields.iter().copied());
+            if w.signature.is_some() {
+                acro.sig_flags(SigFlags::SIGNATURES_EXIST | SigFlags::APPEND_ONLY);
+            }
             if !form.fonts.is_empty() {
                 let mut dr = acro.default_resources();
                 let mut f = dr.fonts();
@@ -460,6 +468,7 @@ impl PdfWriterSink {
             }
             acro.finish();
         }
+        w.embedded.write_layers(&mut cat, &mut w.out);
         if let Some(root) = nav.outline {
             cat.outlines(root);
         }
@@ -603,10 +612,25 @@ fn write_pages(
             ))
             .contents(*content_ref);
         let mut r = p.resources();
-        if !page.opacities.is_empty() {
+        let gradients = || {
+            let of_page = page.effects.gradients.iter().enumerate();
+            of_page.map(|(n, ink)| (n, &res.effects.gradients[ink]))
+        };
+        if !page.opacities.is_empty() || gradients().any(|(_, g)| g.alpha.is_some()) {
             let mut gs = r.ext_g_states();
             for key in &page.opacities {
                 gs.pair(Name(gs_name(*key).as_bytes()), res.opacities[key]);
+            }
+            for (n, g) in gradients() {
+                if let Some(alpha) = g.alpha {
+                    gs.pair(Name(effects::gradient_alpha_name(n).as_bytes()), alpha);
+                }
+            }
+        }
+        if !page.effects.gradients.is_empty() {
+            let mut sh = r.shadings();
+            for (n, g) in gradients() {
+                sh.pair(Name(effects::gradient_name(n).as_bytes()), g.shading);
             }
         }
         if !page.glyphs.is_empty() || !page.type3.is_empty() {
@@ -619,13 +643,20 @@ fn write_pages(
             }
         }
         let placed = res.placements.get(i).map_or(&[][..], Vec::as_slice);
-        if !page.images.is_empty() || !placed.is_empty() {
+        let shadows = &page.effects.shadows;
+        if !page.images.is_empty() || !placed.is_empty() || !shadows.is_empty() {
             let mut x = r.x_objects();
             for key in &page.images {
                 x.pair(Name(image_name(*key).as_bytes()), res.images[key]);
             }
             for (n, form) in placed.iter().enumerate() {
                 x.pair(Name(placement_name(n).as_bytes()), *form);
+            }
+            for (n, ink) in shadows.iter().enumerate() {
+                x.pair(
+                    Name(effects::shadow_name(n).as_bytes()),
+                    res.effects.shadows[ink],
+                );
             }
         }
         r.finish();

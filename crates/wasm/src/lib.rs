@@ -29,14 +29,13 @@
 #[cfg_attr(not(target_feature = "atomics"), allow(dead_code))]
 mod alloc;
 mod images;
-mod options;
 #[cfg_attr(not(target_feature = "atomics"), allow(dead_code))]
 mod threads;
 
 use std::cell::RefCell;
 
 use inkoxide::{FontStore, HyphenationStore, InkoxideError, InputFormat};
-use inkoxide_binding::Failure;
+use inkoxide_binding::{json, Failure};
 
 thread_local! {
     /// Fonts registered through `registerFont`, shared by all renders.
@@ -87,10 +86,10 @@ pub fn validate(
     let options = match options {
         None => None,
         Some((json, files)) => {
-            let options::Parsed {
+            let json::Parsed {
                 mut options,
                 deferred_fonts,
-            } = options::parse(json)?;
+            } = json::parse(json)?;
             if format.is_some() {
                 options.format.clone_from(&format);
             }
@@ -161,10 +160,10 @@ pub fn render(
     images: &[u8],
     files: &[u8],
 ) -> Result<Vec<u8>, NotRendered> {
-    let options::Parsed {
+    let json::Parsed {
         options,
         deferred_fonts,
-    } = options::parse(options)?;
+    } = json::parse(options)?;
     let images = images::parse(images)?;
     let hyphenation = HYPHENATION.with(|h| h.borrow().clone());
     let (format, mut core) = options.into_core(hyphenation, threads::max_threads())?;

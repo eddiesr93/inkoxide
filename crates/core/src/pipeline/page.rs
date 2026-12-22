@@ -1,5 +1,6 @@
 //! Painting one page: its flow, header, footer and overlays.
 
+use super::footnotes::foot;
 use super::{relayout, Cache, Laid, Leaves};
 use crate::fonts::FontSet;
 use crate::geom::Rect;
@@ -95,7 +96,7 @@ pub(super) fn paint_page(
 ) -> Result<PageContent, InkoxideError> {
     let spec = l.spec;
     let (pw, ph) = (spec.size.width, spec.size.height);
-    let m = spec.margin;
+    let m = l.margin;
     let h = l.placement.page_h;
     let mut page = PageContent::new(pw, ph);
     if let Some(bg) = spec.background_color {
@@ -153,9 +154,10 @@ pub(super) fn paint_page(
     paint_overlays(under, &mut painter, &mut page.ops, &mut debug);
     painter.text.page = None;
     let under_boxes = std::mem::take(&mut debug.boxes);
+    let content_at = page.ops.len();
 
     let dy = m.top - k as f32 * h;
-    let band = Rect::new(0.0, m.top, pw, h);
+    let band = Rect::new(0.0, m.top, pw, h - l.placement.frames.foot(k));
     paint::paint_flow(
         &l.flow,
         FlowPart::Page {
@@ -170,21 +172,42 @@ pub(super) fn paint_page(
         &mut debug,
     );
     let flow_boxes = std::mem::take(&mut debug.boxes);
+    if let Some(foot) = foot(l, k) {
+        if let Some((r, color)) = foot.rule {
+            let rect = Rect::new(r.x + m.left, r.y + m.top, r.w, r.h);
+            page.ops.push(Op::FillRect { rect, color });
+        }
+        for (n, top) in foot.notes {
+            paint::paint_flow(
+                &l.footnotes[n],
+                FlowPart::All,
+                m.left,
+                m.top + top,
+                &mut painter,
+                &mut page.ops,
+                &mut debug,
+            );
+        }
+    }
+    let foot_boxes = std::mem::take(&mut debug.boxes);
     debug.boxes = std::mem::take(&mut debug.fixed);
     painter.text.page = Some(&page_text);
     paint_overlays(over, &mut painter, &mut page.ops, &mut debug);
     if let Some(header) = header {
-        page.ops.push(Op::Band(Some(PageBand::Header)));
+        let mut ops = vec![Op::Band(Some(PageBand::Header))];
         paint::paint_flow(
             header,
             FlowPart::All,
             0.0,
             0.0,
             &mut painter,
-            &mut page.ops,
+            &mut ops,
             &mut debug,
         );
-        page.ops.push(Op::Band(None));
+        ops.push(Op::Band(None));
+        let covers = paint::meet(&page.ops[content_at..], &ops, fonts);
+        let at = if covers { page.ops.len() } else { content_at };
+        page.ops.splice(at..at, ops);
     }
     if let Some(footer) = footer {
         let fh = footer.nodes[0].geo.h;
@@ -203,7 +226,7 @@ pub(super) fn paint_page(
 
     let mut labels = paint::DebugLabels::default();
     if spec.debug {
-        let page_box = paint::debug_page_box(spec);
+        let page_box = paint::debug_page_box(spec, m);
         paint::draw_debug(std::slice::from_ref(&page_box), &mut page.ops, &mut labels);
     }
     paint::draw_debug(&under_boxes, &mut page.ops, &mut labels);
@@ -213,6 +236,7 @@ pub(super) fn paint_page(
         paint::draw_debug(&flow_boxes, &mut page.ops, &mut labels);
         page.ops.push(Op::Restore);
     }
+    paint::draw_debug(&foot_boxes, &mut page.ops, &mut labels);
     paint::draw_debug(&debug.boxes, &mut page.ops, &mut labels);
     Ok(page)
 }

@@ -13,9 +13,9 @@ use serde::Deserialize;
 use super::{
     Attachment, AttachmentDecl, BackgroundImage, Bookmark, BookmarkZoom, BorderRadius, BorderStyle,
     BorderStyles, Break, ColumnSpec, ColumnWidth, Corners, Edges, Field, FieldValue, FontFeature,
-    FontVariation, ImageFit, ImageSource, InlineData, Node, NodeKind, Note, ObjectPosition,
-    OptEdges, PageFilter, PagePattern, Relationship, Role, RunAlign, RunImage, ShapeOutside, Style,
-    Table, TableRow, TextRun, TransformOp,
+    FontVariation, Gradient, ImageFit, ImageSource, InlineData, Node, NodeKind, Note,
+    ObjectPosition, OptEdges, PageFilter, PagePattern, PdfPages, Relationship, Role, RunAlign,
+    RunImage, ShapeOutside, Style, Table, TableRow, TextRun, TransformOp,
 };
 
 /// A length: points, a fraction of the containing block, or `auto`.
@@ -430,6 +430,39 @@ impl<'de> Deserialize<'de> for TransformOp {
                     return Err(de::Error::custom(ONE_KEY));
                 }
                 Ok(op)
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+impl<'de> Deserialize<'de> for Gradient {
+    /// An object with exactly one key, as [`TransformOp`].
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Gradient;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a gradient: an object with one key")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<Gradient, A::Error> {
+                const ONE_KEY: &str = "[INVALID_VALUE] a gradient is an object with exactly one key: `linear` or `radial`";
+                let Some(key) = map.next_key::<String>()? else {
+                    return Err(de::Error::custom(ONE_KEY));
+                };
+                let gradient = match key.as_str() {
+                    "linear" => Gradient::Linear(map.next_value()?),
+                    "radial" => Gradient::Radial(map.next_value()?),
+                    _ => {
+                        return Err(de::Error::custom(format_args!(
+                        "[INVALID_VALUE] unknown gradient `{key}`, expected `linear` or `radial`"
+                    )))
+                    }
+                };
+                if map.next_key::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::custom(ONE_KEY));
+                }
+                Ok(gradient)
             }
         }
         d.deserialize_map(V)
@@ -866,7 +899,15 @@ impl NodeType {
             Self::Text => (COMMON, &["runs", "role", "font", "size", "color"]),
             Self::Image => (
                 COMMON,
-                &["src", "data", "objectFit", "objectPosition", "alt", "role"],
+                &[
+                    "src",
+                    "data",
+                    "page",
+                    "objectFit",
+                    "objectPosition",
+                    "alt",
+                    "role",
+                ],
             ),
             Self::Table => (COMMON, &["columns", "headerRows", "rows"]),
             Self::PageBreak => (&[], &[]),
@@ -911,6 +952,8 @@ pub struct RawNode {
     runs: Option<Vec<TextRun>>,
     src: Option<String>,
     data: Option<String>,
+    #[serde(default, deserialize_with = "opt_int")]
+    page: Option<u32>,
     object_fit: Option<ImageFit>,
     object_position: Option<ObjectPosition>,
     alt: Option<String>,
@@ -1131,6 +1174,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
         ("runs", r.runs.is_some()),
         ("src", r.src.is_some()),
         ("data", r.data.is_some()),
+        ("page", r.page.is_some()),
         ("objectFit", r.object_fit.is_some()),
         ("objectPosition", r.object_position.is_some()),
         ("alt", r.alt.is_some()),
@@ -1179,6 +1223,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
             let source = image_source(r.src, r.data, "an `image` node")?;
             NodeKind::Image {
                 source,
+                page: r.page.unwrap_or(1),
                 fit: r.object_fit.unwrap_or_default(),
                 object_position: r.object_position.unwrap_or_default(),
                 alt: r.alt,
@@ -1304,7 +1349,7 @@ impl RunKind {
     /// The keys a run of this kind takes besides those of every run.
     pub(super) fn fields(self) -> &'static [&'static str] {
         match self {
-            Self::Text => &["text"],
+            Self::Text => &["text", "footnote"],
             Self::PageNumber => &["of"],
             Self::TotalPages => &[],
             Self::BookmarkTitle => &["level"],
@@ -1388,6 +1433,7 @@ pub struct RawRun {
     #[serde(default, deserialize_with = "opt_int")]
     level: Option<u8>,
     pattern: Option<String>,
+    footnote: Option<Box<Node>>,
     link: Option<String>,
     #[serde(default, deserialize_with = "opt_boxed_edges")]
     link_slop: Option<Box<Edges<f32>>>,
@@ -1436,6 +1482,7 @@ fn run(mut r: RawRun, payload_keys: Payload) -> Result<TextRun, String> {
         ("of", r.of.is_some()),
         ("level", r.level.is_some()),
         ("pattern", r.pattern.is_some()),
+        ("footnote", r.footnote.is_some()),
     ] {
         if set && !kind.fields().contains(&key) {
             return Err(format!(
@@ -1474,6 +1521,7 @@ fn run(mut r: RawRun, payload_keys: Payload) -> Result<TextRun, String> {
         image: None,
         note: None,
         attachment: None,
+        footnote: r.footnote,
     };
     match kind {
         RunKind::Text => out.text = Some(r.text.ok_or_else(|| requires("text"))?),
@@ -1551,6 +1599,32 @@ impl TryFrom<RawBackgroundImage> for BackgroundImage {
             source: image_source(r.src, r.data, "`backgroundImage`")?,
             fit: r.object_fit.unwrap_or_default(),
             object_position: r.object_position.unwrap_or_default(),
+        })
+    }
+}
+
+/// A [`PdfPages`] as written: `src` or `data`, checked on conversion.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RawPdfPages {
+    src: Option<String>,
+    data: Option<String>,
+    #[serde(default, deserialize_with = "opt_int")]
+    from: Option<u32>,
+    #[serde(default, deserialize_with = "opt_int")]
+    to: Option<u32>,
+    alt: Option<String>,
+}
+
+impl TryFrom<RawPdfPages> for PdfPages {
+    type Error = String;
+
+    fn try_from(r: RawPdfPages) -> Result<Self, String> {
+        Ok(Self {
+            source: image_source(r.src, r.data, "`pdf`")?,
+            from: r.from,
+            to: r.to,
+            alt: r.alt,
         })
     }
 }
@@ -1679,6 +1753,11 @@ impl<'de> Deserialize<'de> for CssColor {
         }
         d.deserialize_any(V)
     }
+}
+
+/// A [`CssColor`].
+pub(crate) fn color<'de, D: Deserializer<'de>>(d: D) -> Result<super::Color, D::Error> {
+    Ok(CssColor::deserialize(d)?.0)
 }
 
 /// An optional [`CssColor`].

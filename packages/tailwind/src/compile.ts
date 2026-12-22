@@ -23,6 +23,18 @@ export interface DesignSystem {
  */
 export type DesignSystemLoader = (css: string, base: string | undefined) => Promise<DesignSystem>;
 
+/** A CSS escape: of a character (`\:`), or by its code (`\32 ` for the 2 of `2xl:`). */
+const ESCAPE = /\\(?:[\da-f]{1,6}\s?|[^\da-f])/gi;
+
+/** The selector of a class for the children of its element but the last, its escapes removed. */
+const BETWEEN = /^:where\(\.[^\s>:]+ > :not\(:last-child\)\)$/;
+
+/**
+ * The one property whose value in `@supports` is read: the direction of a gradient, which has the
+ * colour space it goes through only there. Of colours, what `@supports` replaces is as good.
+ */
+const GRADIENT = '--tw-gradient-position';
+
 let loader: DesignSystemLoader | undefined;
 
 export function setDesignSystemLoader(l: DesignSystemLoader): void {
@@ -101,10 +113,10 @@ export class TailwindCompiler {
       container.each((node) => {
         if (node.type === 'rule') {
           const rule = node as Rule;
-          if (
-            rule.selector.trim().startsWith('.') &&
-            !/[\s>:+~[\]]/.test(rule.selector.replace(/\\./g, ''))
-          ) {
+          const selector = rule.selector.trim().replace(ESCAPE, '');
+          const between = BETWEEN.test(selector);
+          if (between) out.between = true;
+          if (between || (selector.startsWith('.') && !/[\s>:+~[\]]/.test(selector))) {
             const decls = rule.nodes.map(String).join(';');
             first ??= decls;
             if (decls !== first) {
@@ -116,8 +128,12 @@ export class TailwindCompiler {
               else if (d.type === 'atrule') {
                 const at = d as AtRule;
                 const text = `@${at.name} ${at.params}`;
-                if (at.name === 'media') problem ??= { kind: 'screenSizes', rule: text };
-                else if (at.name !== 'supports') problem ??= { kind: 'atRule', rule: text };
+                if (at.name === 'supports') {
+                  at.each((x) => {
+                    if (x.type === 'decl' && x.prop === GRADIENT) out.decls.push([x.prop, x.value, media]);
+                  });
+                } else if (at.name === 'media') problem ??= { kind: 'screenSizes', rule: text };
+                else problem ??= { kind: 'atRule', rule: text };
               }
             });
           } else {

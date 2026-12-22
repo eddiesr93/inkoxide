@@ -1,0 +1,27 @@
+{
+  "name": "@inkoxide/sign",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Digital signatures for PDFs made with Inkoxide: PAdES, with a key of yours or one in a key service, and timestamps. No dependency.",
+  "keywords": [
+    "pdf",
+    "digital-signature",
+    "sign-pdf",
+    "pades",
+    "cades",
+    "cms",
+    "timestamp",
+    "inkoxide"
+  ],
+  "homepage": "https://inkoxide.dev",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@inkoxide/json": "workspace:*",
+    "@inkoxide/render": "workspace:*",
+    "@inkoxide/tailwind": "workspace:*"
+  }
+}

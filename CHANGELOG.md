@@ -12,6 +12,54 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Added
 
+- **`@inkoxide/json`**: documents as JSON, elements with a `type`, props and `children`, styled
+  with Tailwind classes or `style`. `checkDocument` gives every problem at once, each with its path
+  and what was probably meant. `documentReference` and `documentSchema` describe the format to a
+  model or an editor, `encoding: 'base64'` on an attachment gives its bytes, and `pdfTools` (`@inkoxide/json/tools`) are the tools for a model that writes
+  PDFs, for any provider's SDK.
+- **Python:** `pip install inkoxide` gives the components as functions (`Text("Hi",
+  class_name="font-bold")`), `render`, and `check`, which finds every problem of a document. One wheel
+  has the engine, the fonts and the Tailwind compiler, and needs neither Node nor a browser. Python
+  3.10 and later, on Linux, macOS and Windows.
+- **`@inkoxide/mcp`**: an MCP server for Claude, Cursor and other assistants
+  (`npx -y @inkoxide/mcp`), with the tools `pdf_guide` and `render_pdf`. PDFs are rendered on the
+  computer and written to a folder, and the assistant gets images of its pages; nothing it writes
+  runs as code.
+- **`@inkoxide/dev`**: a live preview of templates in React, Vue, Svelte and JSON
+  (`npx @inkoxide/dev pdf`). Saving a file changes the pages; an error names its component and line.
+- **`@inkoxide/preview`**: the pages of any PDF as PNG images (`previewPdf`) and their sizes
+  (`pageSizes`), in Node and in browsers, from one WebAssembly module with no native dependency.
+- **`@inkoxide/sign`**: digital signatures (PAdES B-B, and B-T with a timestamp server), with a PEM
+  key, a `CryptoKey` or a function for a key that stays in a key service. It runs in Node, browsers
+  and edge runtimes, with no dependencies. The render option `signature` leaves the place it signs, in a
+  `<SignatureField>` or in a field no page shows, also in encrypted, PDF/A and PDF/UA files.
+- **Gradients:** `backgroundImage: 'linear-gradient(…)'` and `'radial-gradient(…)'`, and Tailwind's
+  `bg-linear-*`, `bg-radial`, `from-*`, `via-*` and `to-*`; `backgroundGradient` in documents. They
+  stay vectors in the PDF.
+- **Shadows:** `boxShadow` as in CSS, with blur, spread and `inset`, and Tailwind's `shadow-*`,
+  `inset-shadow-*`, `ring-*` and `inset-ring-*`. Boxes of the same size share one small image.
+- **Columns:** `columns-2` or `columns-[200pt]` of Tailwind, `columns`, `columnGap` and
+  `columnRule` in a `style`, and `columnCount`, `columnWidth` and `columnRule` in documents. The
+  content of a `View` flows from column to column and from page to page, with even columns at the
+  end; `break="column-before"` starts a new one.
+- **Footnotes:** `<Footnote>` (`<ink-footnote>` in Angular) in a `Text` puts a numbered mark in the
+  line and its note at the bottom of the page the mark is on, also from columns and tables;
+  `<Page footnoteRule>` is the line above them. In documents, the `footnote` of a run. They are
+  tagged as notes under PDF/UA.
+- **Pages of other PDFs:** `<PdfPages src from to>` puts the pages of a PDF file beside the `Page`s
+  of a document, with a `Header` and a `Footer` over them, and `<Image src={pdf} page={2}>` shows
+  one in the flow. They are copied as they are: text stays text and shapes stay vectors. In
+  documents, a page's `pdf` and an image's `page`.
+- **`box-decoration-clone`** (`boxDecorationBreak`): each part of a box split across pages has its
+  own padding, border and corners.
+- **Breaks as in CSS:** `break-before-page`, `break-after-page` and `break-inside-avoid` of
+  Tailwind, and `breakBefore`, `breakAfter` and `breakInside` in a `style`.
+- **`space-x-*`, `space-y-*` and `divide-*`** of Tailwind, on every element that holds boxes.
+- **Every problem of a document**, in `RenderError.issues`: when the engine refuses a document, not
+  only the first problem but all of them, with the component and the path of each.
+- **`renderToResult`** in every front end, in Node and in the browser: the PDF with its page count,
+  warnings, fonts and timings, as `generate` gives them, for any document. `RenderResult` and
+  `Timings` are exported by the main entries.
 - **Starters** in `examples/starters/`, each with a StackBlitz link: Next.js, React Router, Astro,
   Nuxt, SvelteKit, Cloudflare Workers and AWS Lambda render an invoice with a QR code and a
   signature field. `scripts/test-starters.mjs` installs them with the packages of the checkout,
@@ -50,9 +98,21 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
   (`"#1e40af"`, `"rgb(30 64 175)"`, `"rgba(30, 64, 175, 0.5)"`) as well as `[r, g, b, a]`.
 - **One bound for lengths** in documents: `letterSpacing`, `textIndent`, inline image sizes and
   positions in points go to ±1000000, as other lengths do. A page's size keeps its 14400.
+- **A font face in several files:** `src` in `Font.register` takes a list, as the `@fontsource`
+  packages split a face by script (`fallbackFonts` of a font in the document). A source can also
+  be a `data:` URL.
+- **`<Header reserve>` and `<Footer reserve>`** keep room for themselves on every page, however high
+  they are, so the page's margin need not be sized for them (`headerReserve` and `footerReserve` in
+  the document).
+- **Sides in one string:** `padding`, `margin`, `inset`, `borderWidth` and `borderStyle` take two to
+  four values in the order of CSS (`padding: '10pt 16pt 36pt'`).
+- **React 18:** `@inkoxide/react` runs on React 18.2 and later, with the same PDFs, errors and
+  helpers as on React 19.
 
 ### Changed
 
+- **Styles are read once:** a `style` with the same contents as another is not converted again. The
+  40-section report of the benchmarks renders in 45 ms instead of 73.
 - **React's `usePdf` follows its element**, as the components and the other front ends' hooks
   do: it renders again when the element is another document.
 - **`@inkoxide/react` exports what the other front ends export:** the low-level names it
@@ -100,9 +160,36 @@ schema has its own version and [changelog](packages/schema/CHANGELOG.md).
 
 ### Fixed
 
+- The text of a repeated `Header` comes before the content of its page when a PDF is copied, searched
+  or read by a program, not after it. The page looks the same.
+- Zero-width spaces and word joiners (`\u200B`, `\u2060`) take no letter spacing and write no glyph:
+  a reader no longer finds a space or a stray character where they stand.
+- **A border side set beside one for every side** keeps its own width, colour and style:
+  `{ borderWidth: 1, borderLeftWidth: 3 }` lost the 3.
+- **What a box with `overflow: 'hidden'` hides** no longer adds a page: an absolutely positioned
+  child past the end of the page added an empty one.
+- **Your own Inter:** `Font.register` takes a face of a family that ships with the package, and uses
+  it in place of the bundled one. It was an error.
+- **A list of styles inside a list** is merged with it, so a component passes its `style` prop on:
+  `style={[base, props.style]}`.
+- **`@inkoxide/react` installs with any React 19.** Its peer was `^19.3.0`, as is that of
+  `react-reconciler`, now published inside the package instead of a dependency: `npm install`
+  failed next to React 19.2 or older, or replaced it. The tests run with 19.0.0 too.
+- **A bundle without `@inkoxide/tailwind` installed** builds with webpack and Turbopack (Next.js):
+  the package is optional, but its import failed the build.
+- **`<PageNumber>` and `<TotalPages>` take a `key`** in TypeScript.
+- **Tailwind's `2xl:` and other variants that start with a digit** are read: they were errors on every
+  page size.
 - **`withInkoxideTailwind` takes Next.js's own `NextConfig`.** A `next.config.ts` typed with it
   no longer fails to typecheck (its `webpack` may be `null`, and its `turbopack` has no index
   signature); the wrapper returns the config's own type.
+- **Next.js:** a client component that imports `@inkoxide/react` builds with Turbopack without
+  `serverExternalPackages`, and `usePdf`, `<PdfViewer>`, `<PdfDownloadLink>` and `<BlobProvider>`
+  no longer fail with "Cannot read properties of null (reading 'useState')" while the page is
+  rendered on the server. A route handler without the setting says which one it needs.
+- **`data-*` attributes** on `<PageNumber>`, `<TotalPages>`, `<PageRef>`, `<Leader>` and
+  `<BookmarkTitle>` are let through, as on the other elements. Build tools write them on every
+  element of a file: Sentry's component annotation made every document with a page number fail.
 
 ## 1.2.0 - 2026-12-13
 

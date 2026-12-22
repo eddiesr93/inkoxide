@@ -1,10 +1,11 @@
 import { type PageInfo, TemplateError } from '@inkoxide/tree';
-import { createContext, type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext } from 'react';
 
 import type { RenderProp } from './components/index.ts';
+import { contextOf } from './context.ts';
 
 /** The page a `render` prop is rendering for. */
-export const PageContext = createContext<PageInfo | undefined>(undefined);
+export const PageContext = contextOf<PageInfo | undefined>(undefined);
 
 /**
  * The page number and page count, inside the output of a `render` prop (or a component it

@@ -1,11 +1,14 @@
 import {
   type FlatStyle,
   type FontStretch,
+  parseBoxShadow,
+  parseColumns,
   parseFlex,
   parseFontFeatureSettings,
   parseFontStretch,
   parseFontVariantNumeric,
   parseFontVariationSettings,
+  parseGradient,
   parseObjectPosition,
   parseOrigin,
   parseShape,
@@ -24,6 +27,8 @@ import {
   MAX_WIDOW_LINES,
   MAX_Z_INDEX,
   MIN_Z_INDEX,
+  parseBreak,
+  parseBreakInside,
   parseFontFamily,
   Reader,
   substituteVars,
@@ -93,7 +98,7 @@ function problemReason(p: CandidateProblem): string {
       return `it sizes the element by the screen width (${p.rule}); use max-w-* or w-full`;
     case 'selector':
       if (/[>+~]/.test(p.selector)) {
-        return `it styles other elements (${p.selector}); use gap instead of space-x/y and divide-*`;
+        return `it styles other elements (${p.selector})`;
       }
       return `it styles a part of the element that a PDF does not have (${p.selector})`;
   }
@@ -126,7 +131,7 @@ export const PAGE_VARIANTS: readonly string[] = [
 
 /**
  * Why class `cls` cannot be used, from Tailwind's `problem`: its own when the class without its
- * variants has it too (`md:space-x-2`), or else its variants'.
+ * variants has it too (`md:*:p-2`), or else its variants'.
  */
 function candidateReason(compiler: ClassSource, cls: string, problem: CandidateProblem): string {
   const variant = variantOf(cls);
@@ -177,11 +182,13 @@ function sidesOf(logical: string): readonly Side[] {
     case '':
       return SIDES;
     case 'top':
+    case 'block-start':
       return ['Top'];
     case 'right':
     case 'inline-end':
       return ['Right'];
     case 'bottom':
+    case 'block-end':
       return ['Bottom'];
     case 'left':
     case 'inline-start':
@@ -261,6 +268,23 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
       return;
     case 'column-gap':
       s.columnGap = unsigned(r, v, r.lenPercent(v));
+      return;
+    case 'columns':
+      Object.assign(s, parseColumns(prop, v, units));
+      return;
+    case 'break-before':
+      s.breakBefore = parseBreak(prop, v);
+      return;
+    case 'break-after':
+      s.breakAfter = parseBreak(prop, v);
+      return;
+    case 'break-inside':
+      s.breakInside = parseBreakInside(prop, v);
+      return;
+    case 'box-decoration-break':
+      s.boxDecorationBreak = r.oneOf('boxDecorationBreak', v);
+      return;
+    case '-webkit-box-decoration-break':
       return;
     case 'width':
     case 'height':
@@ -481,8 +505,18 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
     case 'font-stretch':
       s.fontStretch = parseFontStretch(prop, v as FontStretch);
       return;
-    case 'background-image':
-      throw r.error('gradients and background images are not supported (use bg-<colour>)');
+    case 'background-image': {
+      const gradient = parseGradient(prop, v, units);
+      if (gradient) s.backgroundGradient = gradient;
+      else delete s.backgroundGradient;
+      return;
+    }
+    case 'box-shadow': {
+      const shadows = parseBoxShadow(prop, v, units);
+      if (shadows) s.boxShadow = shadows;
+      else delete s.boxShadow;
+      return;
+    }
     case 'rotate': {
       if (v === 'none') {
         delete s.rotate;
@@ -589,7 +623,7 @@ function applyDecl(s: FlatStyle, prop: string, value: string, units: Units, line
   }
 
   const m =
-    /^(padding|margin|inset|border)(?:-(top|right|bottom|left|inline|block|inline-start|inline-end))?(?:-(width|color|style))?$/.exec(
+    /^(padding|margin|inset|border)(?:-(top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?(?:-(width|color|style))?$/.exec(
       prop,
     );
   if (m) {
@@ -633,6 +667,7 @@ export interface TwUnits {
  * Maps a list of classes to one style, resolving CSS custom properties the way a browser would
  * for a single element: `--tw-*` values set by any class on the element, then `@property`
  * initial values, then the theme. Conflicts are settled by Tailwind's own stylesheet order.
+ * Classes for the children but the last (`space-x-2`, `divide-y`) make the style's `between`.
  * `relative` tells whether the style depends on `units` (a value in `em`, `vw` or `vh`); without
  * `units`, such a value is an error.
  */
@@ -643,6 +678,7 @@ export function mapClasses(
   units?: TwUnits,
 ): { style: FlatStyle; relative: boolean } {
   const elementVars = new Map<string, string>();
+  const betweenVars = new Map<string, string>();
   const initials = new Map<string, string>();
   const usable: string[] = [];
   let relative = false;
@@ -670,16 +706,23 @@ export function mapClasses(
     const r = compiler.candidate(cls);
     if (!r.ok) continue;
     for (const [name, value] of r.css.initials) initials.set(name, value);
-    for (const d of r.css.decls) if (d[0].startsWith('--') && applies(d)) elementVars.set(d[0], d[1]);
+    const vars = r.css.between ? betweenVars : elementVars;
+    for (const d of r.css.decls) if (d[0].startsWith('--') && applies(d)) vars.set(d[0], d[1]);
   }
-  const lookup = (name: string): string | undefined =>
-    elementVars.get(name) ?? initials.get(name) ?? compiler.themeValue(name);
+  const reading = (vars: ReadonlyMap<string, string>) => (name: string) =>
+    vars.get(name) ?? initials.get(name) ?? compiler.themeValue(name);
+  const isBetween = (cls: string): boolean => {
+    const r = compiler.candidate(cls);
+    return r.ok && r.css.between === true;
+  };
+  const own = ordered.filter((cls) => !isBetween(cls));
+  const between = own.length < ordered.length ? ordered.filter(isBetween) : [];
 
   let ownEm = false;
-  const unitsOf = (em: () => number, own: boolean): Units => ({
+  const unitsOf = (em: () => number, ofElement: boolean): Units => ({
     get em() {
       relative = true;
-      ownEm ||= own;
+      ownEm ||= ofElement;
       if (!units) throw new ValueError(UNITS_UNKNOWN);
       return em();
     },
@@ -691,10 +734,13 @@ export function mapClasses(
   });
   const parentEm = () => units?.parentFontSize ?? 0;
   const fontUnits = unitsOf(parentEm, false);
-  const apply = (em: () => number): FlatStyle =>
-    applyClasses(compiler, ordered, applies, lookup, onError, (prop) =>
-      prop === 'font-size' ? fontUnits : unitsOf(em, true),
-    );
+  const apply = (em: () => number): FlatStyle => {
+    const unitsFor = (prop: string) => (prop === 'font-size' ? fontUnits : unitsOf(em, true));
+    const s = applyClasses(compiler, own, applies, reading(elementVars), onError, unitsFor);
+    if (between.length === 0) return s;
+    const b = applyClasses(compiler, between, applies, reading(betweenVars), onError, unitsFor);
+    return { ...s, between: b };
+  };
 
   let style = apply(() => units?.fontSize ?? parentEm());
   const classSize = style.fontSize;

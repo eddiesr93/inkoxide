@@ -3,7 +3,8 @@ import { inspect } from 'node:util';
 
 import type { BoxNode, TableNode, TextNode } from '@inkoxide/schema';
 import { FontRegistry } from '@inkoxide/tree';
-import { createContext, createElement, lazy, type ReactNode, Suspense, use, useContext } from 'react';
+import * as React from 'react';
+import { createContext, createElement, lazy, type ReactNode, Suspense, useContext, version } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { transformText } from '../../tree/src/tree/text.ts';
@@ -19,9 +20,11 @@ import {
   Page,
   PageNumber,
   PageRef,
+  Rect,
   Row,
   renderTemplate,
   Spacer,
+  Svg,
   Table,
   Text,
   TotalPages,
@@ -33,6 +36,14 @@ import { body, first, registry, setup, thrown } from './helpers.ts';
 beforeAll(setup);
 
 const fonts = registry();
+const on18 = version.startsWith('18.');
+/** `use` of a promise; React 18 has none, and a component throws the promise to suspend. */
+const use = on18
+  ? (p: Promise<string>): string => {
+      throw p;
+    }
+  : (React as { use: (p: Promise<string>) => string }).use;
+
 const render = (children: ReactNode, pageClass = 'text-[10pt]') =>
   renderTemplate(
     <Document lang="en-US">
@@ -520,6 +531,24 @@ describe('placeholders', () => {
     const runs = first<TextNode>(r).runs;
     expect(runs.map((x) => x.pattern ?? x.of ?? x.text)).toEqual(['Summary', '. ', 'summary', '_']);
     expect(runs[1]).not.toHaveProperty('text');
+  });
+
+  it('lets the data-* attributes through that build tools write on every element', () => {
+    const page = (data: object) =>
+      render(
+        <View {...data}>
+          <Text {...data} bookmark={{ title: 'Summary' }}>
+            <PageNumber {...data} /> <TotalPages {...data} /> <Leader {...data} />
+            <BookmarkTitle {...data} />
+          </Text>
+          <Svg {...data} viewBox="0 0 10 10" width={10} height={10}>
+            <Rect {...data} width={10} height={10} />
+          </Svg>
+        </View>,
+      ).document;
+    expect(page({ 'data-sentry-element': 'PageNumber', 'data-sentry-source-file': 'a.tsx' })).toEqual(
+      page({}),
+    );
   });
 
   it('rejects a Leader with a bad pattern, other props or outside Text', () => {
@@ -1268,12 +1297,12 @@ describe('pages, images and structure', () => {
 describe('errors carry component stacks', () => {
   it('reports unsupported classes with the class string and the stack', () => {
     function Card() {
-      return <View className="p-2 shadow-lg" />;
+      return <View className="p-2 drop-shadow-lg" />;
     }
     const e = thrown(() => render(<Card />));
     expect(e.kind).toBe('tailwind');
-    expect(e.className).toBe('p-2 shadow-lg');
-    expect(e.message).toContain('box-shadow');
+    expect(e.className).toBe('p-2 drop-shadow-lg');
+    expect(e.message).toContain('"filter"');
     expect(e.componentStack).toContain('in View');
     expect(e.componentStack).toContain('in Card');
   });
@@ -1312,8 +1341,10 @@ describe('errors carry component stacks', () => {
       { displayName: 'Chart' },
     );
     const lazyChart = thrown(() => render(<Chart p={settled} />));
-    expect(lazyChart.message).toMatch(/^Chart suspended\. /);
-    expect(lazyChart.componentStack).toBe('\n    in Chart\n    in Page\n    in Document');
+    expect(lazyChart.message).toMatch(on18 ? /^A lazy component suspended\. / : /^Chart suspended\. /);
+    expect(lazyChart.componentStack).toBe(
+      `\n    in ${on18 ? 'Lazy' : 'Chart'}\n    in Page\n    in Document`,
+    );
     const renderProp = thrown(() =>
       render(
         <View>

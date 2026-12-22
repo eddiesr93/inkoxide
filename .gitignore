@@ -39,3 +39,13 @@ dist-cdn/
 
 # Local tool settings
 /.claude/
+packages/preview/src/inkoxide-preview.wasm
+
+# The Python package, built by scripts/build-python.sh
+/packages/python/.venv/
+/packages/python/LICENSE
+/packages/python/src/inkoxide/assets/
+/packages/python/src/inkoxide/*.so
+/packages/python/src/inkoxide/*.pyd
+__pycache__/
+.pytest_cache/

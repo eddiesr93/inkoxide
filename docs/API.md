@@ -106,8 +106,9 @@ How it differs from the Node package:
 | `hyphenation` / `with_hyphenation` | (`registerHyphenationPatterns`) | none | Runtime TeX patterns; and, for a build without the `embedded-hyphenation` feature, built-in patterns given with `register_builtin` |
 | `deferred_fonts` / `with_deferred_fonts` | (`@inkoxide/wasm`: `deferredFonts`, id → URL) | none | Ids of declared fonts that may be missing: a render that does not draw with one, or try it for a character, renders as if it were registered; one that does fails with `NOT_LOADED` naming it. A fallback is tried for a character only once the font of its run is registered |
 | `encryption` / `with_encryption` (`Encryption`) | `encryption: { userPassword?, ownerPassword?, permissions?, entropy? }` | none | Encrypt the PDF with passwords and permissions (see [Encryption](#encryption)). Not with PDF/A |
+| `signature` / `with_signature` (`Signature`) | `signature: { field?, name?, reason?, location?, contact?, date?, reserve? }` | none | Leave a place for a digital signature (see [Signatures](#signatures)) |
 | (argument `format`) | `format` | `'json'` | Input encoding |
-| (argument `&ImageStore`) | `images` | `{}` | Image bytes by id: JPEG, PNG, GIF (first frame), WebP or SVG |
+| (argument `&ImageStore`) | `images` | `{}` | Image bytes by id: JPEG, PNG, GIF (first frame), WebP or SVG, and PDF files |
 
 In Rust, `RenderOptions` is `#[non_exhaustive]`. Build it with the
 setters; the fields stay public for reading and assignment:
@@ -322,6 +323,28 @@ let options = RenderOptions::default().with_encryption(
 );
 ```
 
+## Signatures
+
+With `signature`, the file has a signature dictionary (`/SubFilter
+/ETSI.CAdES.detached`) whose `/Contents` are zeros and whose `/ByteRange`
+covers the rest of the file. The engine takes no key and signs nothing: a
+signer reads the two ranges, makes a detached CMS signature of them and
+writes it in hexadecimal over the zeros. `@inkoxide/sign` does this for
+JavaScript. Until then viewers report a signature that is not valid.
+
+| Rust (`Signature`) | Node | Default |
+|---|---|---|
+| `field` | `field` | the first field of kind `signature`, or without one a field named `Signature` that no page shows |
+| `name`, `reason`, `location`, `contact` | the same | none: not written |
+| `date` | `date` | the creation date, if there is one |
+| `reserve` | `reserve` | 16384: bytes the signature may take, from 1024 to 1048576 |
+
+- `/Contents` is the only string an encrypted file leaves as it is.
+- It goes with every PDF/A level and PDF/UA part: a signed file passes
+  veraPDF. PDF/A asks for the signature itself, so an unsigned one fails.
+- A bad value is `INVALID_VALUE` at its path (`options.signature.field`,
+  …) in Rust and `INVALID_ARGUMENT` in Node.
+
 ## Hyphenation patterns
 
 Which text is hyphenated, and in which language, is in
@@ -519,8 +542,8 @@ a failure in writing the PDF (`PDF_ERROR`). Given the render's
 options (Rust `validate_with_options`; in Node and WebAssembly the
 fourth argument, the object `render` takes, whose `format` and `images`
 the arguments override), `validate` reports the conflicts and the
-attachments too, and the options' invalid `creationDate` or
-`encryption` as `INVALID_VALUE` at `options.…`; a fallback font in
+attachments too, and the options' invalid `creationDate`,
+`encryption` or `signature` as `INVALID_VALUE` at `options.…`; a fallback font in
 `deferred_fonts` (WebAssembly `deferredFonts`) may be missing. Only
 `render` still finds the layout limits, the fonts that cannot be shaped
 or embedded, and at PDF/A-1b a colour glyph that needs transparency. `validate` reads the

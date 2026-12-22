@@ -6,11 +6,15 @@
 
 mod boxes;
 pub(crate) mod debug;
+mod effects;
+mod extent;
 mod shapes;
 
 pub(crate) use boxes::{content_radii, paint_flow, ContentCtx, ContentPainter, FlowPart};
 pub(crate) use debug::{draw as draw_debug, page_box as debug_page_box};
 pub(crate) use debug::{DebugBoxes, DebugLine, Labels as DebugLabels};
+pub(crate) use effects::{FillStop, GradientFill, GradientOp, ShadowMask, ShadowOp};
+pub(crate) use extent::meet;
 pub(crate) use shapes::{is_square, polygon, rounded_rect, Radii, KAPPA, NO_RADII};
 
 use crate::geom::Rect;
@@ -82,6 +86,10 @@ pub(crate) enum Op {
         width: f32,
         dash: Option<Dash>,
     },
+    /// A path filled with a gradient.
+    Gradient(Box<GradientOp>),
+    /// A blurred shadow.
+    Shadow(Box<ShadowOp>),
     Text(TextOp),
     /// Draws an image `XObject` with its unit square mapped by `matrix`.
     Image {

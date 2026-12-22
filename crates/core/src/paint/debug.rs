@@ -184,9 +184,9 @@ pub(crate) fn draw(boxes: &[DebugBox], ops: &mut Vec<Op>, labels: &mut Labels) {
 }
 
 /// The page's own boxes: its margins and content area, with its size.
-pub(crate) fn page_box(spec: &PageSpec) -> DebugBox {
-    let (m, s) = (spec.margin, spec.size);
-    let (w, h) = spec.content_size();
+pub(crate) fn page_box(spec: &PageSpec, m: Edges<f32>) -> DebugBox {
+    let s = spec.size;
+    let (w, h) = spec.content_size(m);
     DebugBox {
         rect: Rect::new(m.left, m.top, w, h),
         border: Edges::default(),

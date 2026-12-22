@@ -369,6 +369,7 @@ fn extraction_reads_the_actual_text() {
         subset_fonts: true,
         profile: Profile::default(),
         encryption: None,
+        signature: None,
         parallel: false,
     };
     let pages = [sink.encode_page(&page, &fonts, None).unwrap()];
@@ -423,6 +424,7 @@ fn the_invisible_glyph_is_embedded() {
         subset_fonts: true,
         profile: Profile::default(),
         encryption: None,
+        signature: None,
         parallel: false,
     };
     let encoded = sink.encode_page(&page, &fonts, None).unwrap();

@@ -1,0 +1,31 @@
+[package]
+name = "inkoxide-python"
+description = "Python binding (PyO3) for the Inkoxide PDF engine and its JSON front end; published to PyPI as `inkoxide`."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_engine"
+crate-type = ["cdylib"]
+# Python loads the library; its tests are Python's (packages/python/tests).
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+icu_casemap.workspace = true
+icu_locale_core.workspace = true
+inkoxide = { workspace = true, features = ["embedded-hyphenation"] }
+inkoxide-binding = { workspace = true, features = ["json"] }
+pyo3.workspace = true
+rquickjs.workspace = true
+
+[build-dependencies]
+pyo3-build-config.workspace = true

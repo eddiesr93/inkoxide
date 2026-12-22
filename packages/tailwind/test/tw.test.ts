@@ -39,13 +39,13 @@ describe('unsupported utilities throw in strict mode', () => {
 
   it('names the class and the CSS property', () => {
     try {
-      tw('p-2 shadow-md');
+      tw('p-2 drop-shadow-md');
       expect.unreachable();
     } catch (e) {
       expect(e).toBeInstanceOf(UnsupportedUtilityError);
       const err = e as UnsupportedUtilityError;
-      expect(err.className).toBe('shadow-md');
-      expect(err.property).toBe('box-shadow');
+      expect(err.className).toBe('drop-shadow-md');
+      expect(err.property).toBe('filter');
     }
   });
 
@@ -79,15 +79,15 @@ describe('unsupported utilities throw in strict mode', () => {
     const messages: string[] = [];
     console.warn = (m: string) => messages.push(m);
     try {
-      expect(tw('p-1 shadow-lg')).toEqual({
+      expect(tw('p-1 drop-shadow-lg')).toEqual({
         paddingTop: 3,
         paddingRight: 3,
         paddingBottom: 3,
         paddingLeft: 3,
       });
-      tw('p-2 shadow-lg');
+      tw('p-2 drop-shadow-lg');
       expect(messages).toHaveLength(1);
-      expect(messages[0]).toContain('shadow-lg');
+      expect(messages[0]).toContain('drop-shadow-lg');
     } finally {
       console.warn = warn;
       setTailwindStrict(true);
@@ -398,12 +398,12 @@ describe('values out of the range the engine takes', () => {
 });
 
 describe('unsupported-class reasons', () => {
-  it('suggest gap only for classes that style children', () => {
-    expect(errorOf('space-x-2').reason).toContain('use gap');
+  it('say what is wrong', () => {
+    expect(errorOf('[&>p]:p-2').reason).toMatch(/^the variant/);
     expect(errorOf('container').reason).toMatch(
       /^it sizes the element by the screen width .*; use max-w-\* or w-full$/,
     );
-    expect(errorOf('placeholder-red-500').reason).not.toContain('gap');
+    expect(errorOf('placeholder-red-500').reason).toMatch(/^it styles a part of the element/);
   });
 });
 
@@ -413,7 +413,7 @@ describe('strict mode', () => {
     const warn = console.warn;
     console.warn = () => {};
     try {
-      expect(tw('p-1 shadow-xl')).toEqual({
+      expect(tw('p-1 drop-shadow-xl')).toEqual({
         paddingTop: 3,
         paddingRight: 3,
         paddingBottom: 3,
@@ -423,7 +423,41 @@ describe('strict mode', () => {
       console.warn = warn;
       setTailwindStrict(true);
     }
-    expect(() => tw('p-1 shadow-xl')).toThrow(UnsupportedUtilityError);
+    expect(() => tw('p-1 drop-shadow-xl')).toThrow(UnsupportedUtilityError);
+  });
+});
+
+describe('gradients', () => {
+  const stops = (cls: string) => {
+    const g = tw(cls).backgroundGradient;
+    return g && g !== 'none' && 'linear' in g ? g.linear.stops : [];
+  };
+
+  const red = (s: ReturnType<typeof stops>[number] | undefined) => s?.color[0];
+
+  it('follow the curve of OKLab, as Tailwind blends', () => {
+    const s = stops('bg-linear-to-r from-black to-white');
+    expect(s).toHaveLength(9);
+    expect(s[4]?.offset).toBe(0.5);
+    expect(red(s[4])).toBeCloseTo(0.388, 2);
+  });
+
+  it('fade to transparent in the colour of the other end', () => {
+    const s = stops('bg-linear-to-r from-[#ff0000] to-transparent');
+    for (const { color } of s.slice(0, -1)) {
+      expect(color[0]).toBeCloseTo(1, 3);
+      expect(color[1]).toBeCloseTo(0, 2);
+    }
+    expect(s[4]?.color[3]).toBeCloseTo(0.5);
+  });
+});
+
+describe('classes for the children', () => {
+  it('take page variants', () => {
+    expect(tw('md:space-x-2', A4_UNITS)).toEqual({ between: { marginLeft: 0, marginRight: 6 } });
+    expect(tw('2xl:space-x-2 2xl:p-2', A4_UNITS)).toEqual({ between: {} });
+    const wide = { ...A4_UNITS, page: { width: 1200, height: 800 } };
+    expect(tw('2xl:flex-row', wide)).toEqual({ flexDirection: 'row' });
   });
 });
 
@@ -513,7 +547,6 @@ describe('page variants', () => {
       /^the variant `@sm:` has no meaning in a PDF \(@container \(width >= 24rem\)\);/,
     );
     expect(errorOf('md:not-a-class').reason).toMatch(/^not a Tailwind utility/);
-    expect(errorOf('md:space-x-2').reason).toMatch(/^it styles other elements .*; use gap instead/);
     expect(errorOf('md:container').reason).toMatch(/^it sizes the element by the screen width/);
   });
 

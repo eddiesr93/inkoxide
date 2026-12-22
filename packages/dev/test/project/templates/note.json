@@ -1,0 +1,4 @@
+{
+  "type": "Document",
+  "children": { "type": "Page", "size": "A8", "children": { "type": "Text", "children": "From JSON" } }
+}

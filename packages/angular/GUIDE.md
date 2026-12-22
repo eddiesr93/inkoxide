@@ -136,7 +136,7 @@ second copy of Angular, and the render fails with `NG0203`.
   - `<ng-container *inkBlobProvider="document; let pdf">` shows its content with the state; on an
     `<ng-template [inkBlobProvider]="document">`, `#provider="inkBlobProvider"` gives
     `provider.pdf`.
-- `renderToBlob` and `renderToStream` (a web stream).
+- `renderToBlob`, `renderToResult` and `renderToStream` (a web stream).
 
 ```ts
 import { Component, input } from '@angular/core';
@@ -258,7 +258,7 @@ component with the input `data`.
 
 | Name | What it does |
 |---|---|
-| `renderToBuffer(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A component (with its inputs) to a PDF (Node). |
+| `renderToBuffer(input, options?)`, `renderToResult(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A component (with its inputs) to a PDF (Node); `renderToResult` gives it with its page count, warnings and `Timings` (a `RenderResult`). |
 | `renderTemplate(input, options?)`, `renderToTree(input)` | A template to its document tree, without the engine; the tree's `dispose()` releases what the template rendered. |
 | `injectPage()`, `INK_PAGE` | The page, in a `render` template: `injectPage()` throws outside one, `inject(INK_PAGE)` gives the token's value. |
 | `Renderable` | What renders to a document: a component, or `{ component, inputs }`. |

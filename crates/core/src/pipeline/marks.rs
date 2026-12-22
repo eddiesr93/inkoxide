@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use super::footnotes::{foot, BODY};
 use super::Laid;
 use crate::layout::{NodeIdx, Tree};
 use crate::schema::Display;
@@ -80,25 +81,31 @@ fn collect_marks<'d>(l: &Laid<'d>, first: u32, out: &mut Marks<'d>) {
     let mut overlays = l.overlays.iter().peekable();
     for k in 0..l.spec.children.len() {
         if let Some((_, o)) = overlays.next_if(|(i, _)| *i == k) {
-            subtree_marks(l, &o.tree, 1, first, |_, y| (0, y), out);
+            subtree_marks(l, &o.tree, 1, first, |_, y| (0, y, 0.0), out);
         } else if let Some(c) = flow_nodes.next() {
-            subtree_marks(l, flow, c, first, |i, y| pl.locate(i, y), out);
+            subtree_marks(l, flow, c, first, |i, y| pl.locate(flow, i, y), out);
+        }
+    }
+    for &page in pl.footnotes.keys() {
+        for (n, top) in foot(l, page).into_iter().flat_map(|f| f.notes) {
+            let at = |_, y| (page, top + y, 0.0);
+            subtree_marks(l, &l.footnotes[n], BODY, first, at, out);
         }
     }
 }
 
 /// Destinations of the ids and bookmarks under node `root` of `tree`.
-/// `at(i, y)` is the page of node `i` in its flow, and its top `y` on that
-/// page.
+/// `at(i, y)` is the page of node `i` in its flow, its top `y` on that
+/// page, and how far right the column it is in is.
 pub(super) fn subtree_marks<'d>(
     l: &Laid<'d>,
     tree: &Tree<'d>,
     root: NodeIdx,
     first: u32,
-    at: impl Fn(NodeIdx, f32) -> (u32, f32),
+    at: impl Fn(NodeIdx, f32) -> (u32, f32, f32),
     out: &mut Marks<'d>,
 ) {
-    let m = l.spec.margin;
+    let m = l.margin;
     let mut stack = vec![root];
     while let Some(i) = stack.pop() {
         let ln = &tree.nodes[i as usize];
@@ -112,10 +119,10 @@ pub(super) fn subtree_marks<'d>(
         if node.id.is_none() && node.bookmark.is_none() {
             continue;
         }
-        let (page, top) = at(i, ln.geo.y);
+        let (page, top, right) = at(i, ln.geo.y);
         let dest = Dest {
             page: first + page,
-            x: ln.geo.x + m.left,
+            x: ln.geo.x + right + m.left,
             y: (l.spec.size.height - m.top - top).clamp(0.0, l.spec.size.height),
         };
         if let Some(id) = &node.id {

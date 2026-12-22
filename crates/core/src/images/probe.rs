@@ -10,6 +10,7 @@ pub(crate) enum ImageFormat {
     Gif,
     WebP,
     Svg,
+    Pdf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +24,13 @@ pub(crate) struct ImageInfo {
     pub adobe: bool,
     /// EXIF orientation 1–8 (1 when absent).
     pub orientation: u8,
+}
+
+impl ImageInfo {
+    /// Those of a page of a PDF, `size` CSS pixels large.
+    pub fn of_pdf((width, height): (f32, f32)) -> Self {
+        raster(ImageFormat::Pdf, width.ceil() as u32, height.ceil() as u32)
+    }
 }
 
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -90,9 +98,9 @@ pub(crate) fn probe(bytes: &[u8]) -> Result<ImageInfo, ProbeError> {
                 size.height().ceil() as u32,
             ));
         }
-        None => {
+        Some(ImageFormat::Pdf) | None => {
             return Err(ProbeError::Invalid(
-                "unsupported image format (expected JPEG, PNG, GIF, WebP or SVG)".into(),
+                "unsupported image format (expected JPEG, PNG, GIF, WebP, SVG or PDF)".into(),
             ))
         }
     };

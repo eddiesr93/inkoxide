@@ -73,6 +73,10 @@ const NOT_PDF_A_1B: &[(&str, &str)] = &[
         "background-image",
         "pages[0].children[2].children[0].children[1].backgroundImage.src",
     ),
+    (
+        "effects",
+        "pages[0].children[0].children[0].style.boxShadow[0].color",
+    ),
     ("debug-text", "pages[0].children[2].debug"),
     ("floats", "pages[0].children[1].children[1].debug"),
     (
@@ -107,9 +111,13 @@ const NOT_PDF_A_1B: &[(&str, &str)] = &[
 /// path of the first file.
 const ONLY_PDF_A_3B: &[(&str, &str)] = &[("attachments", "attachments[0]")];
 
+/// The fixtures no PDF/A level takes, because they show pages of another
+/// PDF, and the path of the first of them.
+const NOT_PDF_A: &[(&str, &str)] = &[("pdf-pages", "pages[0].children[1].children[0].src")];
+
 /// Every fixture also renders at every PDF/A level, deterministically,
-/// except for those PDF/A-1b rejects ([`NOT_PDF_A_1B`]) and those only
-/// PDF/A-3b takes ([`ONLY_PDF_A_3B`]). With `VERAPDF`
+/// except for those PDF/A-1b rejects ([`NOT_PDF_A_1B`]), those only
+/// PDF/A-3b takes ([`ONLY_PDF_A_3B`]) and [`NOT_PDF_A`]. With `VERAPDF`
 /// set to a veraPDF command, each output must pass the profile of its
 /// level.
 #[test]
@@ -136,6 +144,7 @@ fn pdf_a_fixtures() {
             let rejected = NOT_PDF_A_1B
                 .iter()
                 .filter(|_| level == PdfALevel::A1b)
+                .chain(NOT_PDF_A)
                 .chain(ONLY_PDF_A_3B.iter().filter(|_| level != PdfALevel::A3b))
                 .find(|(f, _)| *f == fixture);
             if let Some((_, path)) = rejected {

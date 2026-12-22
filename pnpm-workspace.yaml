@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - packages/react/test/react-18
   - examples
   - examples/browser
   - examples/frameworks
@@ -7,3 +8,6 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - '@tailwindcss/oxide'
+peerDependencyRules:
+  allowedVersions:
+    react-reconciler@0.29.2>react: '19'

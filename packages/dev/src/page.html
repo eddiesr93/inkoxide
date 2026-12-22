@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Inkoxide preview</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c4471b'%3E%3Cpath fill-rule='evenodd' d='M6 0h12a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6zM7 5.5A1.5 1.5 0 0 0 5.5 7v10A1.5 1.5 0 0 0 7 18.5h10a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 17 5.5z'/%3E%3Crect x='8' y='8' width='8' height='4.5' rx='.75'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --surface: light-dark(#ffffff, #181b20);
+        --ink: light-dark(#15181c, #e7e9ec);
+        --muted: light-dark(#545b64, #9ba2ab);
+        --line: light-dark(#dcdfe4, #242930);
+        --canvas: light-dark(#e6e9ed, #12151a);
+        --dot: light-dark(rgb(21 24 28 / 0.12), rgb(231 233 236 / 0.08));
+        --accent: light-dark(#a83c16, #f2834f);
+        --wash: light-dark(#f8e6de, #33201a);
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      header h1 {
+        max-width: 50vw;
+        overflow: hidden;
+        font: 600 13px var(--mono);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #facts {
+        flex: 1;
+        color: var(--muted);
+        font: 12px var(--mono);
+      }
+      select,
+      button,
+      a.button {
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--ink);
+        font:
+          13px/28px system-ui,
+          sans-serif;
+        text-decoration: none;
+      }
+      select {
+        max-width: 50vw;
+        font: 600 13px var(--mono);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      main {
+        flex: 1;
+        overflow: auto;
+        padding: 24px;
+        background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+        background-size: 16px 16px;
+      }
+      #problem,
+      #warnings {
+        max-width: 860px;
+        margin: 0 auto 24px;
+        padding: 16px 20px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      #problem {
+        border-color: var(--accent);
+      }
+      #problem h2 {
+        color: var(--accent);
+        font-size: 14px;
+      }
+      #problem p {
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      #problem pre {
+        margin-top: 12px;
+        padding: 10px 12px;
+        overflow-x: auto;
+        border-radius: 6px;
+        background: var(--wash);
+        font: 12px/1.6 var(--mono);
+      }
+      #problem ul,
+      #warnings ul {
+        margin-top: 8px;
+        padding-left: 18px;
+      }
+      code {
+        font: 12px var(--mono);
+      }
+      #pages {
+        display: grid;
+        justify-content: center;
+        gap: 24px;
+        transition: opacity 0.15s;
+      }
+      #pages.stale {
+        opacity: 0.4;
+      }
+      figure {
+        max-width: calc(100vw - 64px);
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #fff;
+        box-shadow:
+          0 1px 2px rgb(21 24 28 / 0.1),
+          0 14px 32px -12px rgb(21 24 28 / 0.28);
+      }
+      figcaption {
+        margin-top: 8px;
+        color: var(--muted);
+        font: 12px var(--mono);
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="name"></h1>
+      <select id="picker" aria-label="Template" hidden></select>
+      <div id="facts" role="status"></div>
+      <select id="zoom" aria-label="Zoom">
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.3333" selected>Real size</option>
+        <option value="2">200%</option>
+      </select>
+      <a class="button" id="open" target="_blank" hidden>Open PDF</a>
+    </header>
+    <main>
+      <section id="problem" role="alert" hidden></section>
+      <section id="warnings" hidden></section>
+      <div id="pages"></div>
+    </main>
+    <script type="module">
+      const templates = __TEMPLATES__;
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, props = {}, ...children) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      };
+      const fromHash = () => decodeURIComponent(location.hash.slice(1));
+      let current = templates.includes(fromHash()) ? fromHash() : templates[0];
+      let shown;
+      let running = false;
+      let again = false;
+
+      $('picker').append(...templates.map((name) => el('option', { value: name, textContent: name })));
+      $('picker').hidden = templates.length < 2;
+      $('name').hidden = templates.length > 1;
+      $('zoom').value = localStorage.getItem('inkoxide-dev-zoom') ?? $('zoom').value;
+
+      async function refresh() {
+        again = true;
+        if (running) return;
+        running = true;
+        while (again) {
+          again = false;
+          const name = current;
+          try {
+            const answer = await (await fetch(`/render?template=${encodeURIComponent(name)}`)).json();
+            if (name === current) show(answer, name);
+          } catch {
+            $('facts').textContent = 'The preview has stopped. Start it again to go on.';
+          }
+        }
+        running = false;
+      }
+
+      function show(answer, name) {
+        document.title = `${name} · Inkoxide`;
+        $('name').textContent = name;
+        $('picker').value = name;
+        $('problem').hidden = answer.ok;
+        if (!answer.ok) {
+          if (shown?.name !== name) {
+            shown = undefined;
+            $('pages').replaceChildren();
+            $('open').hidden = true;
+          }
+          $('pages').classList.add('stale');
+          $('warnings').hidden = true;
+          $('facts').textContent = 'Not rendered';
+          showProblem(answer.error);
+          return;
+        }
+        shown = { ...answer, name };
+        const { pages, ms, bytes, warnings, render } = answer;
+        $('pages').classList.remove('stale');
+        $('facts').textContent =
+          `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · ${ms.toFixed(0)} ms · ${(bytes / 1024).toFixed(1)} KB`;
+        $('open').href = `/document.pdf?render=${render}`;
+        $('open').hidden = false;
+        $('warnings').hidden = warnings.length === 0;
+        $('warnings').replaceChildren(
+          el('strong', { textContent: 'Warnings' }),
+          el('ul', {}, ...warnings.map((w) => el('li', { textContent: w }))),
+        );
+        showPages();
+      }
+
+      function showPages() {
+        if (!shown) return;
+        const zoom = Number($('zoom').value);
+        const scale = zoom * Math.max(1, devicePixelRatio);
+        const figures = [...$('pages').children];
+        shown.pages.forEach(({ width, height }, i) => {
+          let figure = figures[i];
+          if (!figure) {
+            figure = el('figure', {}, el('img', { loading: 'lazy' }), el('figcaption'));
+            $('pages').append(figure);
+          }
+          const [img, caption] = figure.children;
+          figure.style.width = `${width * zoom}px`;
+          img.style.aspectRatio = `${width} / ${height}`;
+          img.alt = `Page ${i + 1}`;
+          img.src = `/page.png?render=${shown.render}&page=${i + 1}&scale=${scale}`;
+          caption.textContent = `${i + 1} · ${+width.toFixed(1)} × ${+height.toFixed(1)} pt`;
+        });
+        for (const figure of figures.slice(shown.pages.length)) figure.remove();
+      }
+
+      function showProblem({ message, code, components, path, frame, stack, issues }) {
+        const parts = [el('h2', { textContent: code ?? 'Error' }), el('p', { textContent: message })];
+        if (issues.length > 1) {
+          const lines = issues.map((i) => el('li', {}, el('code', { textContent: i.path }), ` ${i.message}`));
+          parts.push(el('ul', {}, ...lines));
+        }
+        const where = [
+          components.length > 0 && `in ${components.join(' ‹ ')}`,
+          path && `at ${path}`,
+          frame,
+          stack.join('\n'),
+        ].filter(Boolean);
+        if (where.length > 0) parts.push(el('pre', { textContent: where.join('\n\n') }));
+        $('problem').replaceChildren(...parts);
+      }
+
+      $('picker').addEventListener('change', () => (location.hash = encodeURIComponent($('picker').value)));
+      addEventListener('hashchange', () => {
+        if (!templates.includes(fromHash())) return;
+        current = fromHash();
+        refresh();
+      });
+      $('zoom').addEventListener('change', () => {
+        localStorage.setItem('inkoxide-dev-zoom', $('zoom').value);
+        showPages();
+      });
+      const events = new EventSource('/events');
+      events.addEventListener('message', refresh);
+      let opened = false;
+      events.addEventListener('open', () => {
+        if (opened) refresh();
+        opened = true;
+      });
+      refresh();
+    </script>
+  </body>
+</html>

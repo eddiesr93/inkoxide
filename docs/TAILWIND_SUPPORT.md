@@ -28,6 +28,9 @@ that are supported and tested; each example is a unit test.
 | `float-left`, `float-right`, `float-none`, `clear-left`, `clear-right`, `clear-both`, `clear-none` | `float`, `clear` | `float-left` → `{"float":"left"}` | In a column `View`, a `Page` or a table cell (not in a row or a grid, and not on a cell itself): text after a float wraps beside it, and so does the text of a column `View` after it; an `overflow-hidden` box, a row, a grid or an image after it is narrowed beside it or moved below it. `float-start`, `float-end`, `clear-start` and `clear-end` are not supported. |
 | `[shape-outside:…]`, `[shape-margin:…]` | `shapeOutside`, `shapeMargin` | `[shape-outside:circle(50%)]` → `{"shapeOutside":{"circle":{"radius":"50%"}}}` | Arbitrary properties on a float, as Tailwind has no utilities for them: `circle()`, `ellipse()`, `inset()` and `polygon()`, with `_` for spaces. Lines beside the float wrap around the shape; the float is placed, and boxes beside it narrowed, by its margin box. |
 | `overflow-hidden`, `overflow-visible`, `overflow-clip` | `overflow` | `overflow-hidden` → `{"overflow":"hidden"}` |  |
+| `columns-*` | `columnCount`, `columnWidth` | `columns-2` → `{"columnCount":2,"columnWidth":"auto"}` | On a column `View` in the flow of a page: its content fills one column after another. The gap is `gap-x-*`, by default the text size. |
+| `break-before-*`, `break-after-*`, `break-inside-*` | the `break` prop | `break-before-page` → `{"breakBefore":"page"}` | On an element that takes `break`: `page` (or `all`), `column` in a `View` with columns, and `avoid` (or `avoid-page`, `avoid-column`) inside. `break-before-avoid`, `-left` and `-right` are not supported. |
+| `box-decoration-clone`, `box-decoration-slice` | `boxDecorationBreak` | `box-decoration-clone` → `{"boxDecorationBreak":"clone"}` | Whether each part of a box split across pages or columns has its own padding and border. |
 | `align-top`, `align-middle`, `align-bottom` | `verticalAlign` (on `Cell`) | `align-top` → `{"verticalAlign":"top"}` |  |
 
 ## Flexbox
@@ -44,6 +47,25 @@ that are supported and tested; each example is a unit test.
 | `content-*` | `alignContent` | `content-start` → `{"alignContent":"flex-start"}` |  |
 | `gap-*`, `gap-x-*`, `gap-y-*` | `rowGap`, `columnGap` | `gap-4` → `{"rowGap":12,"columnGap":12}` |  |
 
+## Spacing
+
+| Utilities | Engine property | Example → result | Notes |
+|---|---|---|---|
+| `space-x-*`, `space-y-*`, `space-x-reverse`, `space-y-reverse` | `margin` of every child but the last | `space-x-2` → `{"between":{"marginLeft":0,"marginRight":6}}` | On an element that holds boxes: a `Page`, `View`, `Link`, `ImageBackground`, `FieldSet`, `Header`, `Footer` or `Cell`. A margin the child sets itself wins, as in Tailwind. |
+| `p-*`, `px-*`, `py-*`, `pt-*`, `pr-*`, `pb-*`, `pl-*`, `ps-*`, `pe-*` | `padding` | `p-4` → `{"paddingTop":12,"paddingRight":12,"paddingBottom":12,"paddingLeft":12}` | Arbitrary values take one to four lengths: `p-[5pt_7pt]`. |
+| `m-*`, `mx-*`, `my-*`, `mt-*`, `mr-*`, `mb-*`, `ml-*`, `-m*-*`, `m*-auto` | `margin` | `m-2` → `{"marginTop":6,"marginRight":6,"marginBottom":6,"marginLeft":6}` |  |
+
+## Border
+
+| Utilities | Engine property | Example → result | Notes |
+|---|---|---|---|
+| `divide-x-*`, `divide-y-*`, `divide-<colour>`, `divide-dashed`, `divide-dotted` | `borderWidth`, `borderColor`, `borderStyle` of every child but the last | `divide-x-2` → `{"between":{"borderStyle":"solid","borderLeftWidth":0,"borderRightWidth":1.5}}` | On the elements `space-*` works on. |
+| `border`, `border-N`, `border-{t,r,b,l,x,y}`, `border-{t,r,b,l,x,y}-N`, `border-0`, `border-none` | `borderWidth` | `border` → `{"borderStyle":"solid","borderTopWidth":0.75,"borderRightWidth":0.75,"borderBottomWidth":0.75,"borderLeftWidth":0.75}` | Without a colour utility the border takes the text colour (CSS `currentColor`), as in the browser. |
+| `border-{colour}`, `border-{t,r,b,l,x,y}-{colour}` | `borderColor` | `border-neutral-300` → `{"borderTopColor":[0.831444,0.831444,0.831444,1],"borderRightColor":[0.831444,0.831444,0.831444,1],"borderBottomColor":[0.831444,0.831444,0.831444,1],"borderLeftColor":[0.831444,0.831444,0.831444,1]}` |  |
+| `border-solid`, `border-dashed`, `border-dotted`, `[border-top-style:…]` | `borderStyle` | `border-solid` → `{"borderStyle":"solid"}` | Tailwind has no per-side style utilities; use an arbitrary property (or the `style` prop) for one side. |
+| `rounded`, `rounded-*`, `rounded-{t,r,b,l,s,e}-*`, `rounded-{tl,tr,br,bl,ss,se,es,ee}-*` | `borderRadius` | `rounded` → `{"borderRadius":3}` | Logical corners (`s`, `e`) assume left-to-right. Elliptical corners are not supported. |
+| `border-collapse`, `border-separate`, `border-spacing-*`, `border-spacing-x-*`, `border-spacing-y-*` | `borderCollapse`, `borderSpacing` (on `Table`) | `border-collapse` → `{"borderCollapse":"collapse"}` |  |
+
 ## Grid
 
 | Utilities | Engine property | Example → result | Notes |
@@ -52,13 +74,6 @@ that are supported and tested; each example is a unit test.
 | `col-span-*`, `col-start-*`, `col-end-*`, `row-span-*`, `row-start-*`, `row-end-*` | `gridColumn`, `gridRow` | `col-span-2` → `{"gridColumn":{"span":2}}` | A start and an end line replace a span, as in CSS: `col-span-3 col-start-1 col-end-3` is 1 / 3. |
 | `grid-flow-*`, `auto-cols-*`, `auto-rows-*` | `gridAutoFlow`, `gridAutoColumns`, `gridAutoRows` | `grid-flow-col` → `{"gridAutoFlow":"column"}` |  |
 | `justify-items-*`, `justify-self-*` | `justifyItems`, `justifySelf` | `justify-items-center` → `{"justifyItems":"center"}` |  |
-
-## Spacing
-
-| Utilities | Engine property | Example → result | Notes |
-|---|---|---|---|
-| `p-*`, `px-*`, `py-*`, `pt-*`, `pr-*`, `pb-*`, `pl-*`, `ps-*`, `pe-*` | `padding` | `p-4` → `{"paddingTop":12,"paddingRight":12,"paddingBottom":12,"paddingLeft":12}` | Arbitrary values take one to four lengths: `p-[5pt_7pt]`. |
-| `m-*`, `mx-*`, `my-*`, `mt-*`, `mr-*`, `mb-*`, `ml-*`, `-m*-*`, `m*-auto` | `margin` | `m-2` → `{"marginTop":6,"marginRight":6,"marginBottom":6,"marginLeft":6}` |  |
 
 ## Sizing
 
@@ -81,6 +96,9 @@ that are supported and tested; each example is a unit test.
 | Utilities | Engine property | Example → result | Notes |
 |---|---|---|---|
 | `bg-*` (colour, `/alpha`, arbitrary) | `backgroundColor` (page background on `Page`) | `bg-white` → `{"backgroundColor":[1,1,1,1]}` | Tailwind colours are oklch; they are converted to sRGB and clamped. |
+| `bg-linear-to-*`, `bg-linear-<angle>`, `bg-gradient-to-*`, `bg-radial`, `from-*`, `via-*`, `to-*`, `bg-none`, `bg-[linear-gradient(…)]`, `bg-[radial-gradient(…)]` | `backgroundGradient` | `bg-linear-to-r/srgb from-black to-white` → `{"backgroundGradient":{"linear":{"angle":90,"stops":[{"color":[0,0,0,1],"offset":0},{"color":[1,1,1,1],"offset":1}]}}}` | As Tailwind, colours blend in OKLab, which stops in between stand in for: PDF blends in sRGB (`bg-linear-to-r/srgb`, and arbitrary gradients unless they say `in oklab`, are exact). A radial gradient reaches the farthest corner; `bg-conic` and repeating gradients are not supported, nor on a `Cell`. For an image, use `ImageBackground`. |
+| `shadow-*`, `shadow-<colour>`, `inset-shadow-*`, `shadow-none` | `boxShadow` | `shadow-md` → `{"boxShadow":[{"y":3,"blur":4.5,"spread":-0.75,"color":[0,0,0,0.1]},{"y":1.5,"blur":3,"spread":-1.5,"color":[0,0,0,0.1]}]}` | A blurred shadow needs transparency, which PDF/A-1b forbids. Not on a `Cell`. `drop-shadow-*` and `text-shadow-*` are not supported. |
+| `ring-*`, `ring-<colour>`, `ring-inset`, `ring-offset-*`, `inset-ring-*` | `boxShadow`, without blur | `ring-2 ring-black` → `{"boxShadow":[{"spread":1.5,"color":[0,0,0,1]}]}` | A line around the box that takes no room. |
 | `opacity-*` | `opacity` | `opacity-50` → `{"opacity":0.5}` |  |
 | `fill-*`, `stroke-*` (colours, `none`, `current`), `stroke-<n>` | `fill`, `stroke`, `strokeWidth`: elements inside an `<Svg>` only | `fill-[#ff0000]` → `{"fill":[1,0,0,1]}` |  |
 | `rotate-*`, `-rotate-*` | `rotate` | `rotate-45` → `{"rotate":45}` |  |
@@ -91,16 +109,6 @@ that are supported and tested; each example is a unit test.
 | `z-*`, `-z-*`, `z-auto` | `zIndex` | `z-10` → `{"zIndex":10}` | Paint order among siblings; not on table cells. |
 | `object-contain`, `object-cover`, `object-fill`, `object-none` | image `objectFit` | `object-contain` → `{"objectFit":"contain"}` | On `Image` and `ImageBackground` only. The `fit` prop wins over it. |
 | `object-left`, `object-right`, `object-top`, `object-bottom`, `object-center`, `object-left-top` (and the other corners, either order), `object-[…]` | image `objectPosition` | `object-left-top` → `{"objectPosition":["left","top"]}` | On `Image` and `ImageBackground` only: places a `contain`, `cover` or `none` image in its box. Arbitrary values take one or two keywords, lengths or percentages; edge offsets (`right_1rem_top`) are not supported. |
-
-## Border
-
-| Utilities | Engine property | Example → result | Notes |
-|---|---|---|---|
-| `border`, `border-N`, `border-{t,r,b,l,x,y}`, `border-{t,r,b,l,x,y}-N`, `border-0`, `border-none` | `borderWidth` | `border` → `{"borderStyle":"solid","borderTopWidth":0.75,"borderRightWidth":0.75,"borderBottomWidth":0.75,"borderLeftWidth":0.75}` | Without a colour utility the border takes the text colour (CSS `currentColor`), as in the browser. |
-| `border-{colour}`, `border-{t,r,b,l,x,y}-{colour}` | `borderColor` | `border-neutral-300` → `{"borderTopColor":[0.831444,0.831444,0.831444,1],"borderRightColor":[0.831444,0.831444,0.831444,1],"borderBottomColor":[0.831444,0.831444,0.831444,1],"borderLeftColor":[0.831444,0.831444,0.831444,1]}` |  |
-| `border-solid`, `border-dashed`, `border-dotted`, `[border-top-style:…]` | `borderStyle` | `border-solid` → `{"borderStyle":"solid"}` | Tailwind has no per-side style utilities; use an arbitrary property (or the `style` prop) for one side. |
-| `rounded`, `rounded-*`, `rounded-{t,r,b,l,s,e}-*`, `rounded-{tl,tr,br,bl,ss,se,es,ee}-*` | `borderRadius` | `rounded` → `{"borderRadius":3}` | Logical corners (`s`, `e`) assume left-to-right. Elliptical corners are not supported. |
-| `border-collapse`, `border-separate`, `border-spacing-*`, `border-spacing-x-*`, `border-spacing-y-*` | `borderCollapse`, `borderSpacing` (on `Table`) | `border-collapse` → `{"borderCollapse":"collapse"}` |  |
 
 ## Text
 
@@ -144,11 +152,11 @@ that are supported and tested; each example is a unit test.
 | `dark:bg-black` | Media features of screens (`dark:`, `motion-safe:`, `contrast-more:`): a page has width, height and orientation only. |
 | `@sm:p-4` | Container queries (`@sm:`, `@container`). |
 | `container` | `container`: it follows the screen width; use `max-w-*` or `w-full`. |
-| `shadow-md` | Shadows (`shadow-*`, `ring-*`) are not drawn by the engine. |
-| `ring-2` | Shadows (`shadow-*`, `ring-*`) are not drawn by the engine. |
-| `space-x-2` | `space-x/y` and `divide-*` style child elements; use `gap-*` and borders. |
-| `divide-y` | `space-x/y` and `divide-*` style child elements; use `gap-*` and borders. |
-| `bg-linear-to-r` | Gradients and background images. |
+| `*:p-2` | Variants that style other elements (`*:`, `**:`, `[&>p]:`); `space-*` and `divide-*` work. |
+| `drop-shadow-md` | Filters and shadows of text (`drop-shadow-*`, `blur-*`, `text-shadow-*`). |
+| `outline-2` | `outline-*`; use `ring-*`. |
+| `bg-conic from-black` | Conic and repeating gradients. |
+| `bg-[url(a.png)]` | Images as backgrounds; put the content in an `ImageBackground`. |
 | `rotate-x-12` | 3D transforms and `perspective-*`. |
 | `block` | `display` other than `flex`, `grid` and `none`. |
 | `fixed` | `fixed` and `sticky` positioning; the `fixed` prop with `absolute` repeats an element on every page. |
@@ -162,6 +170,7 @@ that are supported and tested; each example is a unit test.
 | `clear-end` | `clear-start` and `clear-end`; use `clear-left`, `clear-right` or `clear-both`. |
 | `object-scale-down` | `object-fit: scale-down`. |
 | `object-[right_1rem_top]` | `object-position` with edge offsets. |
+| `break-before-avoid` | `break-before-*` and `break-after-*` with `avoid`, `left` or `right`. |
 | `not-a-class` | Classes Tailwind does not know. |
 
 Missing something? [Open an issue](https://github.com/eddiesr93/inkoxide/issues) with the class and the

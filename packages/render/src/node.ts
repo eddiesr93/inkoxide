@@ -11,8 +11,8 @@ import {
   type FrontEnd,
   type GenerateOptions,
   generate,
-  renderToBuffer,
   type RenderToBufferOptions,
+  renderToResult,
   renderTree,
   type TemplateLike,
 } from './pipeline.ts';
@@ -28,6 +28,11 @@ export interface NodeRenderer<Input, Component> {
    * any component, and its data are its props.
    */
   renderToBuffer(input: Input, opts?: RenderToBufferOptions): Promise<Uint8Array<ArrayBuffer>>;
+  /**
+   * `renderToBuffer` with what the render found: `{ pdf, pages, warnings, fonts, timings, … }`. The
+   * warnings say what a PDF looks fine without, such as a font that is not registered.
+   */
+  renderToResult(input: Input, opts?: RenderToBufferOptions): Promise<RenderResult>;
   /** `renderToBuffer`, then writes the PDF to `path`; a failed write is an `INTERNAL` RenderError. */
   renderToFile(input: Input, path: string, opts?: RenderToBufferOptions): Promise<void>;
   /**
@@ -62,9 +67,11 @@ export interface NodeRenderer<Input, Component> {
 export function createRenderer<Input, Component>(
   fe: FrontEnd<Input, Component>,
 ): NodeRenderer<Input, Component> {
-  const toBuffer = (input: Input, opts: RenderToBufferOptions = {}) => renderToBuffer(fe, input, opts);
+  const toResult = (input: Input, opts: RenderToBufferOptions = {}) => renderToResult(fe, input, opts);
+  const toBuffer = async (input: Input, opts?: RenderToBufferOptions) => (await toResult(input, opts)).pdf;
   return {
     renderToBuffer: toBuffer,
+    renderToResult: toResult,
     async renderToFile(input, path, opts = {}) {
       const pdf = await toBuffer(input, opts);
       try {

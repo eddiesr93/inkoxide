@@ -163,6 +163,12 @@ jobs:
               @angular/core@21 @angular/common@21 @angular/compiler@21 @angular/platform-browser@21
               @angular/compiler-cli@21 @angular/build@21 @angular-builders/custom-esbuild@21
               @angular-devkit/architect@0.2102 @angular-devkit/core@21
+          - name: React 19.0
+            packages: packages/react packages/tailwind packages/conformance
+            add: >-
+              pnpm --workspace-root --filter @inkoxide/react --filter @inkoxide/conformance add -D
+              react@19.0.0 react-dom@19.0.0
+            targets: wasm32-unknown-unknown
           - name: Svelte 5.39
             packages: packages/svelte packages/conformance
             add: >-
@@ -180,6 +186,8 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         uses: ./.github/actions/install-rust
+        with:
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -190,6 +198,10 @@ jobs:
         run: corepack enable
       - name: Build the native binding
         run: scripts/build-node.sh --debug
+      - name: Build the WebAssembly engine
+        # For the browser tests of @inkoxide/react.
+        if: matrix.targets
+        run: scripts/build-wasm.sh
       - name: Install dependencies, then the older version
         env:
           ADD: ${{ matrix.add }}
@@ -219,6 +231,37 @@ jobs:
       - name: Lockstep package versions
         run: python scripts/check-versions.py
 
+  python:
+    name: Python package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: ./.github/actions/install-rust
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.1'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.10'
+      - name: Install pnpm
+        # The version comes from packageManager in package.json.
+        run: corepack enable
+      - name: Build the native binding
+        # One test compares the bytes Python and Node give.
+        run: scripts/build-node.sh --debug
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build, lint, typecheck and test
+        run: |
+          scripts/build-python.sh --develop
+          scripts/test-python.sh
+
   node:
     name: Node packages
     runs-on: ubuntu-24.04
@@ -244,6 +287,9 @@ jobs:
       - name: Build the WebAssembly engine
         # For the tests of @inkoxide/render/browser.
         run: scripts/build-wasm.sh
+      - name: Build the module that draws pages
+        # For the tests of @inkoxide/preview, @inkoxide/mcp and @inkoxide/dev.
+        run: scripts/build-preview.sh
       - name: Install dependencies
         # Before the binding tests: schema-parity.test.js imports ajv.
         run: pnpm install --frozen-lockfile
@@ -256,6 +302,11 @@ jobs:
         run: pnpm lint
       - name: Format
         run: pnpm format:check
+      - name: Install pdfsig
+        # For the tests of @inkoxide/sign, with the runner's openssl.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends poppler-utils
       - name: Test
         run: pnpm test
         env:

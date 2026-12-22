@@ -23,6 +23,7 @@ serde_path_to_error.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 pdf-writer.workspace = true
+hayro-syntax.workspace = true
 taffy.workspace = true
 harfrust.workspace = true
 read-fonts.workspace = true

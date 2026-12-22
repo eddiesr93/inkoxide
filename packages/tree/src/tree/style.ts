@@ -1,13 +1,19 @@
-import type { EdgesNumber, Style, TransformOp } from '@inkoxide/schema';
+import type { Break, EdgesNumber, LinearGradient, Style, TransformOp } from '@inkoxide/schema';
 import {
   BORDER_STYLES,
   type FontStretch,
   type FontVariationSettings,
   type BorderStyle,
   type ColorValue,
+  type ColumnRule,
+  type Gradient,
+  type GradientStop,
   type ObjectPosition,
+  parseBoxShadow,
   parseColor,
+  parseColumns,
   parseFlex,
+  parseGradient,
   parseObjectPosition,
   parseOrigin,
   parseShape,
@@ -27,7 +33,14 @@ import {
   type FlatStyle,
   type Units,
 } from '@inkoxide/style';
-import { type MediaQuery, parseMedia, Reader, verticalAlignKeyword } from '@inkoxide/style/internal';
+import {
+  type MediaQuery,
+  parseBreak,
+  parseBreakInside,
+  parseMedia,
+  Reader,
+  verticalAlignKeyword,
+} from '@inkoxide/style/internal';
 
 import type {
   Edges,
@@ -206,6 +219,7 @@ const SIMPLE_KEYS = [
   'shapeOutside',
   'shapeMargin',
   'opacity',
+  'boxDecorationBreak',
   'transformOrigin',
   'zIndex',
 ] as const satisfies ReadonlyArray<keyof FlatStyle & keyof Style>;
@@ -222,7 +236,15 @@ export const BOX_KEYS: ReadonlySet<string> = new Set<string>([
   ...SIMPLE_KEYS,
   'rowGap',
   'columnGap',
+  'columnCount',
+  'columnWidth',
+  'columnRule',
+  'breakBefore',
+  'breakAfter',
+  'breakInside',
   'backgroundColor',
+  'backgroundGradient',
+  'boxShadow',
   'borderStyle',
   'borderCollapse',
   'borderSpacing',
@@ -294,8 +316,26 @@ const MAX_CACHED_COLORS = 16;
 
 const plans = new WeakMap<FlatStyle, BoxPlan>();
 
+function stopsOf(g: Gradient): readonly GradientStop[] {
+  return 'linear' in g ? g.linear.stops : g.radial.stops;
+}
+
+/** `g` as the schema has it, `currentColor` being `current`. */
+function resolveGradient(g: Gradient, current: Color): Style['backgroundGradient'] {
+  const stops = stopsOf(g).map((s) => ({
+    ...s,
+    color: resolveColor(s.color, current),
+  })) as LinearGradient['stops'];
+  return 'linear' in g ? { linear: { ...g.linear, stops } } : { radial: { ...g.radial, stops } };
+}
+
 function usesCurrentColor(s: FlatStyle): boolean {
   if (s.backgroundColor === 'currentColor') return true;
+  if (s.boxShadow?.some((x) => x.color === 'currentColor')) return true;
+  if (typeof s.columnRule === 'object' && s.columnRule.color === 'currentColor') return true;
+  const gradient = s.backgroundGradient;
+  if (gradient && gradient !== 'none' && stopsOf(gradient).some((x) => x.color === 'currentColor'))
+    return true;
   for (let i = 0; i < 4; i++) {
     const w = s[BORDER_WIDTH[i]?.[1] as keyof FlatStyle] as number | undefined;
     const c = s[BORDER_COLOR[i]?.[1] as keyof FlatStyle];
@@ -351,6 +391,18 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
       any = true;
     }
   }
+  if (typeof s.columnCount === 'number') {
+    out.columnCount = s.columnCount;
+    any = true;
+  }
+  if (typeof s.columnWidth === 'number') {
+    out.columnWidth = s.columnWidth;
+    any = true;
+  }
+  if (s.columnRule && s.columnRule !== 'none') {
+    out.columnRule = { ...s.columnRule, color: resolveColor(s.columnRule.color, currentColor) };
+    any = true;
+  }
   const padding = edgeObject<number | `${number}%`>(s, PADDING);
   if (padding) {
     out.padding = padding;
@@ -368,6 +420,17 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
   }
   if (s.backgroundColor !== undefined) {
     out.backgroundColor = resolveColor(s.backgroundColor, currentColor);
+    any = true;
+  }
+  if (s.backgroundGradient && s.backgroundGradient !== 'none') {
+    out.backgroundGradient = resolveGradient(s.backgroundGradient, currentColor);
+    any = true;
+  }
+  if (s.boxShadow?.length) {
+    out.boxShadow = s.boxShadow.map((x) => ({
+      ...x,
+      color: resolveColor(x.color, currentColor),
+    })) as Style['boxShadow'];
     any = true;
   }
   const widths = edgeObject<number>(s, BORDER_WIDTH);
@@ -435,6 +498,15 @@ function computeBox(s: FlatStyle, currentColor: Color): Style | undefined {
   return any ? out : undefined;
 }
 
+/** The breaks a style asks for, as the `break` prop of its element writes them. */
+export function styleBreaks(s: FlatStyle): Break | undefined {
+  const out: Break = {};
+  if (s.breakBefore !== undefined && s.breakBefore !== 'auto') out.before = s.breakBefore;
+  if (s.breakAfter !== undefined && s.breakAfter !== 'auto') out.after = s.breakAfter;
+  if (s.breakInside !== undefined && s.breakInside !== 'auto') out.inside = s.breakInside;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Adds the text-node properties (alignment, line height, clamping, hyphenation) to a style. */
 export function textNodeStyle(
   base: Style | undefined,
@@ -476,8 +548,21 @@ function toColor(v: string | Color): ColorValue {
 }
 
 /**
- * Writes an edge value, one for every side or `{ top, right, … }`, to the side keys
- * `<prefix><Side><suffix>` (`paddingTop`, `borderLeftColor`), through `map`.
+ * The sides of an edge value: one for every side, `{ top, right, … }`, or two to four in a string,
+ * in the order of CSS (`'10pt 16pt'`).
+ */
+export function sidesOf<T>(v: Edges<T>): Partial<Record<Edge, T>> {
+  if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Partial<Record<Edge, T>>;
+  const parts = typeof v === 'string' ? splitTopLevel(v.trim(), ' ') : [];
+  if (parts.length < 2 || parts.length > 4)
+    return { top: v, right: v, bottom: v, left: v } as Record<Edge, T>;
+  const [top, right, bottom = top, left = right] = parts;
+  return { top, right, bottom, left } as Record<Edge, T>;
+}
+
+/**
+ * Writes an edge value (see `sidesOf`) to the side keys `<prefix><Side><suffix>` (`paddingTop`,
+ * `borderLeftColor`), through `map`. A side already in `out` stays: the style set it by itself.
  */
 function setEdges<T>(
   out: Record<string, unknown>,
@@ -487,13 +572,10 @@ function setEdges<T>(
   map = (x: T): unknown => x,
 ) {
   if (v === undefined) return;
-  if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
-    for (const [edge, cap] of EDGES) {
-      const x = (v as Record<Edge, T | undefined>)[edge];
-      if (x !== undefined) out[`${prefix}${cap}${suffix}`] = map(x);
-    }
-  } else {
-    for (const [, cap] of EDGES) out[`${prefix}${cap}${suffix}`] = map(v as T);
+  const sides = sidesOf(v);
+  for (const [edge, cap] of EDGES) {
+    const x = sides[edge];
+    if (x !== undefined) out[`${prefix}${cap}${suffix}`] ??= map(x);
   }
 }
 
@@ -567,6 +649,58 @@ function setAxesAndSides(
  * width and height.
  */
 export function withStyleProp(
+  base: FlatStyle,
+  style: StyleInput,
+  parentSize: number,
+  page: Units['page'],
+): FlatStyle {
+  const key = contentKey(style);
+  if (key === undefined) return applyStyleProp(base, style, parentSize, page);
+  let known = applied.get(base);
+  if (!known) applied.set(base, (known = new Map()));
+  const at = `${parentSize} ${page.width} ${page.height} ${key}`;
+  let out = known.get(at);
+  if (!out) {
+    out = applyStyleProp(base, style, parentSize, page);
+    if (known.size >= MAX_APPLIED) known.clear();
+    known.set(at, out);
+  }
+  return out;
+}
+
+/**
+ * The results of `withStyleProp`, by the classes' style and what the `style` prop holds: a template
+ * writes the same few styles on element after element, in objects made again for each.
+ */
+const applied = new WeakMap<FlatStyle, Map<string, FlatStyle>>();
+
+/** The most styles kept for one `className`: data may set a width of its own on every element. */
+const MAX_APPLIED = 1000;
+
+/** How deep `contentKey` reads: past what a style may nest (`MAX_BLOCK_DEPTH`), as one that holds itself does. */
+const MAX_KEY_DEPTH = 40;
+
+/**
+ * What `v` holds, as text: the same for equal contents only. Undefined where it holds a function, or
+ * is nested too deep.
+ */
+function contentKey(v: unknown, depth = 0): string | undefined {
+  if (depth > MAX_KEY_DEPTH) return undefined;
+  if (typeof v === 'string') return `${v.length}"${v}`;
+  if (typeof v !== 'object' || v === null) {
+    return typeof v === 'function' || typeof v === 'symbol' ? undefined : String(v);
+  }
+  const list = Array.isArray(v);
+  let out = list ? '[' : '{';
+  for (const k in v) {
+    const part = contentKey((v as Record<string, unknown>)[k], depth + 1);
+    if (part === undefined) return undefined;
+    out += `${k.length}"${k}:${part},`;
+  }
+  return out + (list ? ']' : '}');
+}
+
+function applyStyleProp(
   base: FlatStyle,
   style: StyleInput,
   parentSize: number,
@@ -654,7 +788,10 @@ function styleList(
     else checked.push({ query: query?.source ?? '', style: props });
     for (const [block, value] of blocks) add(value, block, matches && block.matches(page), depth + 1);
   };
-  for (const p of Array.isArray(style) ? style : [style]) if (p) add(p as StyleProp, undefined, true, 0);
+  const list = (Array.isArray(style) ? style.flat(Infinity) : [style]) as Array<
+    StyleProp | false | null | undefined
+  >;
+  for (const p of list) if (p) add(p, undefined, true, 0);
   return { applied, checked };
 }
 
@@ -715,6 +852,17 @@ function over(s: FlatStyle, next: FlatStyle): FlatStyle {
   return out as FlatStyle;
 }
 
+const layers = new WeakMap<FlatStyle, WeakMap<FlatStyle, FlatStyle>>();
+
+/** `s` over `under`: one object for the same two, which `boxStyle` keeps the box of. */
+export function layered(under: FlatStyle, s: FlatStyle): FlatStyle {
+  let known = layers.get(under);
+  if (!known) layers.set(under, (known = new WeakMap()));
+  let out = known.get(s);
+  if (!out) known.set(s, (out = over(under, s)));
+  return out;
+}
+
 /**
  * The first number in a style value that is not finite (`Infinity` from `100 / 0`, `NaN`). JSON
  * would turn it into `null`, which drops the property without a word.
@@ -737,6 +885,8 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   const {
     color,
     backgroundColor,
+    backgroundImage,
+    boxShadow,
     lineHeight,
     letterSpacing,
     padding,
@@ -778,6 +928,13 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
     fontVariantNumeric,
     verticalAlign,
     textWrap,
+    columns,
+    columnCount,
+    columnWidth,
+    columnRule,
+    breakBefore,
+    breakAfter,
+    breakInside,
     translate,
     transform,
     transformOrigin,
@@ -835,11 +992,25 @@ export function fromStyleProp(p: StyleProp, units?: Units, fontUnits = units): F
   for (const [k, kind] of LENGTH_KEYS) if (out[k] !== undefined) out[k] = lengthOf(kind, k, out[k], units);
   if (out.borderSpacing !== undefined) out.borderSpacing = spacingOf(out.borderSpacing, units);
   if (gap !== undefined) out.rowGap = out.columnGap = lengthOf('lenPercent', 'gap', gap, units);
+  if (columns !== undefined) Object.assign(out, parseColumns('columns', String(columns), units));
+  if (columnCount !== undefined) out.columnCount = columnCount;
+  if (columnWidth !== undefined) {
+    out.columnWidth =
+      columnWidth === 'auto' ? columnWidth : lengthOf('points', 'columnWidth', columnWidth, units);
+  }
+  if (columnRule !== undefined) out.columnRule = ruleOf(columnRule, units);
+  if (breakBefore !== undefined) out.breakBefore = parseBreak('breakBefore', String(breakBefore));
+  if (breakAfter !== undefined) out.breakAfter = parseBreak('breakAfter', String(breakAfter));
+  if (breakInside !== undefined) out.breakInside = parseBreakInside('breakInside', String(breakInside));
   if (color !== undefined) {
     const c = toColor(color);
     if (c !== 'currentColor') out.color = c;
   }
   if (backgroundColor !== undefined) out.backgroundColor = toColor(backgroundColor);
+  if (backgroundImage !== undefined) {
+    out.backgroundGradient = parseGradient('backgroundImage', String(backgroundImage), units) ?? 'none';
+  }
+  if (boxShadow !== undefined) out.boxShadow = parseBoxShadow('boxShadow', String(boxShadow), units) ?? [];
   const decoColor = decorationColor ?? textDecorationColor;
   if (decoColor !== undefined) {
     const c = toColor(decoColor);
@@ -1056,6 +1227,13 @@ function borderShorthand(
     style: (style ?? 'solid') as BorderStyle,
     color: color ?? 'currentColor',
   };
+}
+
+/** CSS `column-rule`, as a border of one side. */
+function ruleOf(v: string | number, units: Units | undefined): ColumnRule | 'none' {
+  const { width, style, color = 'currentColor' } = borderShorthand('columnRule', v, units);
+  if (width === 0) return 'none';
+  return { width, color, ...(style !== undefined && style !== 'solid' && { style }) };
 }
 
 /** `flexGrow` or `flexShrink`: a number that is not negative, as `flex` takes them. */

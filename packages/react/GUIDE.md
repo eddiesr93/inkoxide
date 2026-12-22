@@ -33,7 +33,7 @@ how each writes them (`class` for `className`, a slot or a template for a `rende
 Components take `className`, `style` and `id`, and those with a box also take `debug`
 ([Debugging layout](#debugging-layout)), with these exceptions: `Document` takes only `debug`;
 `Page` has no `id`; `PageBreak` takes only `id`; `PageNumber` and `TotalPages`
-take no props, `PageRef` only `to`, `BookmarkTitle` only `level` and `Leader` only `pattern`; the shapes inside an `Svg` take SVG attributes (`fill`, `stroke`,
+take no props, `PageRef` only `to`, `BookmarkTitle` only `level` and `Leader` only `pattern`; `Footnote` also takes `mark` and `lang`; the shapes inside an `Svg` take SVG attributes (`fill`, `stroke`,
 `transform`, `id`), and their `className` and `style` set SVG presentation
 ([Drawing](#drawing-svg-and-canvas)); and a `Text` or `Link` inside a `Text`,
 a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or `'sub'`),
@@ -46,13 +46,15 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `View` | A box: flex column by default, and also grid. |
 | `Text` | A paragraph. A `Text` inside a `Text` is an inline run (bold, colour, link). |
 | `Link` | A link (`href`, or `src`): a linked run inside a `Text`, a box like a `View` elsewhere. |
-| `Image` | JPEG, PNG, GIF, WebP or SVG. `fit` (or `objectFit` in its style): `fill`, `contain`, `cover`, `none`; `objectPosition` in its style places the fitted image. |
+| `Image` | JPEG, PNG, GIF, WebP, SVG, or a page of a PDF ([`page`](#pages-of-a-pdf)). `fit` (or `objectFit` in its style): `fill`, `contain`, `cover`, `none`; `objectPosition` in its style places the fitted image. |
 | `ImageBackground` | A `View` with an image behind its children: `src` and `fit` as on `Image` ([Images](#images)). |
+| `PdfPages` | The pages of a PDF file, each a page of the document ([pages of a PDF](#pages-of-a-pdf)). |
 | `Header`, `Footer` | Repeated on every page, in the top or bottom margin. |
 | `PageNumber`, `TotalPages` | The current page and the page count, inside a `Text`. |
 | `PageRef` | The number of the page another element is on (`to="#id"`), inside a `Text` ([table of contents](#table-of-contents)). |
 | `Leader` | Dots that fill the room its line has left (`pattern`, default `'. '`), inside a `Text` ([table of contents](#table-of-contents)). |
 | `BookmarkTitle` | The title of the current bookmark (of `level`, default 1), inside a `Text` in a `Header` or `Footer` ([running titles](#pages-headers-and-footers)). |
+| `Footnote` | A numbered mark in a `Text` and its note, at the bottom of the page ([footnotes](#footnotes)). |
 | `Table`, `Row`, `Cell` | A table that splits across pages. |
 | `PageBreak`, `Spacer` | A forced page break; empty space. |
 | `Svg`, `Path`, `Rect`, `Circle`, `Ellipse`, `Line`, `Polyline`, `Polygon`, `G`, `Defs`, `ClipPath`, `Marker`, `LinearGradient`, `RadialGradient`, `Stop`, `Tspan`, `TextPath` | Vector drawing in JSX; a `Text` in an `Svg` is SVG text. |
@@ -63,7 +65,7 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
 | `Note` | A text note: an icon that opens its text in the viewer. |
 | `Attachment` | An icon that opens one of the document's [attachments](#attachments) (`file`). |
 
-**The one rule:** a `Text` contains strings, numbers, `PageNumber`, `TotalPages`, `PageRef`, `BookmarkTitle`, `Leader`, `Link`,
+**The one rule:** a `Text` contains strings, numbers, `PageNumber`, `TotalPages`, `PageRef`, `BookmarkTitle`, `Leader`, `Footnote`, `Link`,
 `Image` (an image in the line), `Note`, `Attachment` and other `Text`, and nothing else. A `View` inside a `Text` is an error that names the component.
 
 ## Styling
@@ -96,7 +98,9 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
   `borderBottom`, `borderLeft` take CSS strings (`'1px solid #e5e7eb'`, `'2pt dashed red'`,
   `'none'`); a missing style is solid and a missing colour is the text colour. A side wins over
   `border`, and `borderWidth`, `borderColor`, `borderStyle` and the per-side keys win over both.
-  `inset` sets `top`, `right`, `bottom` and `left` at once (one value, or
+  `padding`, `margin`, `inset`, `borderWidth` and `borderStyle` take two to four values in a
+  string, in the order of CSS: `'10pt 16pt'`, `'10pt 16pt 36pt'`.
+  `inset` sets `top`, `right`, `bottom` and `left` at once (as `padding` its sides, or
   `{ top, right, bottom, left }`), and those keys win over it.
 - **Indents.** `textIndent` (`indent-*`) indents the first line of a `Text`. A negative value is
   a hanging indent: the first line starts that far before the others, so give the `Text` as
@@ -127,6 +131,18 @@ a run of the paragraph, takes only text styles (with `verticalAlign: 'super'` or
   Floats do not float inside rows or grids, and a box with floats lays its children out top to
   bottom: the room they leave goes to `flexGrow` and `justifyContent`, and `flexGrow` on a
   float, `flexBasis` on the box's children and `alignContent` are errors.
+- **Gradients.** `backgroundImage` takes one CSS `linear-gradient()` or `radial-gradient()`
+  (`'linear-gradient(to right, #6366f1, #ec4899)'`), drawn over `backgroundColor` and clipped to
+  the rounded corners. It stays a vector in the PDF. A radial gradient is a `circle` or an
+  `ellipse` that reaches the farthest corner, `at` any point. `in oklab` and the other CSS colour
+  spaces are followed closely; conic and repeating gradients, and several at once, are errors.
+  For an image behind an element, use `ImageBackground`.
+- **Shadows.** `boxShadow` takes CSS shadows (`'0 4px 6px -1px rgb(0 0 0 / 0.1)'`), `inset` ones
+  too. They take no room. A shadow with a blur is drawn as a small image of its alpha, shared by
+  boxes of the same size; one without is a vector (`'0 0 0 1px #c4471b'` is a line around the
+  box). When a box is split across pages, its shadow is cut at the top and bottom margins.
+  Neither gradients nor shadows are for a `Cell`, and at PDF/A-1b, which forbids transparency,
+  they must be opaque and without blur.
 - **Opacity.** `opacity` applies to each element, not to an element and its children as one
   group, as CSS does: where children overlap, each shows through the others. `opacity: 0`
   draws nothing, and leaves out the links, form fields and notes of everything inside the
@@ -174,7 +190,8 @@ it.
   is 10.5pt and `text-xs` is 9pt. Use arbitrary values for exact sizes: `text-[9.5pt]`,
   `mt-[14pt]`, `w-[60mm]`.
 - **Supported:** flexbox, grid, sizing, spacing, the full colour palette with opacity
-  (`bg-black/5`), borders, per-corner radii, typography, `absolute` positioning with `z-*`,
+  (`bg-black/5`), gradients (`bg-linear-to-r from-… to-…`), shadows and rings, borders,
+  `space-*` and `divide-*`, per-corner radii, typography, `absolute` positioning with `z-*`,
   and 2D transforms.
 - **Page variants** read the page as `@media` does: `md:p-4`, `max-sm:text-xs`,
   `min-[200mm]:flex-row`, `landscape:flex-row`, `print:hidden`, and stacked, `sm:landscape:`.
@@ -184,7 +201,8 @@ it.
   `rem`: Tailwind sorts breakpoints of different units by unit, not by size, so one in `pt`
   comes before `sm:` and loses to it.
 - **Not supported:** variants for screens and states (`hover:`, `focus:`, `dark:`), container
-  queries (`@sm:`), shadows, gradients and `space-*`/`divide-*` (use `gap-*` and borders). Using one throws and names the class; in production (`NODE_ENV=production`) it is logged once and ignored.
+  queries (`@sm:`), filters (`blur-*`, `drop-shadow-*`) and `outline-*` (use `ring-*`). Using one
+  throws and names the class; in production (`NODE_ENV=production`) it is logged once and ignored.
 - **In a browser**, the Tailwind compiler is about 90 KB to download with brotli. The build
   plugin of `@inkoxide/tailwind` replaces it with a table of the classes your sources use, a
   few KB ([`@inkoxide/tailwind` README](../tailwind/README.md#in-a-browser-bundle)):
@@ -232,11 +250,26 @@ Font.register({
 
 Then use it with `style={{ fontFamily: 'Lora' }}`, or with `className="font-[Lora]"`.
 
-- **Sources.** `src` is a file path, a `file:`, `https:` or `http:` URL, the bytes
+- **Sources.** `src` is a file path, a `file:`, `https:`, `http:` or base64 `data:` URL, the bytes
   (`Uint8Array` or `ArrayBuffer`), or a `Blob`, such as a `File` the user picked (read before the
   next render, as a path is). Prefer `https:`: a font fetched over `http:` can be changed on
   the way. Formats are TrueType (`.ttf`), OpenType (`.otf`), WOFF (`.woff`) and WOFF2
   (`.woff2`). Font collections (`.ttc`) are not supported: register each font as its own file.
+- **A face in several files.** `src` takes a list, as the `@fontsource` packages split each face by
+  script. Each character is drawn with the first file that has it, in its own weight and style:
+
+  ```ts
+  const file = (subset: string, weight: number) =>
+    `./node_modules/@fontsource/lato/files/lato-${subset}-${weight}-normal.woff2`;
+
+  Font.register({
+    family: 'Lato',
+    fonts: [400, 700].map((fontWeight) => ({
+      src: [file('latin', fontWeight), file('latin-ext', fontWeight)],
+      fontWeight,
+    })),
+  });
+  ```
 - **Loading.** `register` is synchronous. The file is read or fetched just before the next
   render, and a font that cannot be loaded fails that render with `INVALID_FONT`. The fonts
   registered with it still load, and later renders can use them. The face that failed is then
@@ -248,6 +281,8 @@ Then use it with `style={{ fontFamily: 'Lora' }}`, or with `className="font-[Lor
   30-second limit for the whole download and a 50 MiB size limit, and redirects are followed;
   renders wait for it, so for a font over that size or from a slow host, read the bytes
   yourself and register them.
+- **Your own Inter.** A face of a family that ships with the package takes the place of the bundled
+  one, in documents that name no font too; its other weights and styles stay available.
 - **Weights.** Weights are numbers (1–1000, as in CSS) or names (`'light'`, `'medium'`,
   `'bold'`). Missing weights and styles fall back to the nearest one, as in CSS.
 - **Widths.** `fontStretch` picks a face by width, a percentage of the normal one (`75`,
@@ -464,6 +499,47 @@ comma-separated list):
 await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com/', '*.example.org'] } });
 ```
 
+### Pages of a PDF
+
+`PdfPages` puts the pages of a PDF file in the document, beside its `Page`s: terms and conditions
+after a contract, a certificate after a report, an invoice of someone else's.
+
+```tsx
+<Document>
+  <Page>…</Page>
+  <PdfPages src={terms} from={2} to={5}>
+    <Footer className="px-8 pb-4 text-xs text-gray-500">
+      <Text>Page <PageNumber /> of <TotalPages /></Text>
+    </Footer>
+  </PdfPages>
+</Document>
+```
+
+`src` takes what `Image` takes: bytes, a `Blob`, a file or a URL that is allowed. Each page keeps
+its own size. `from` and `to` pick some of them, and without them it is the whole file. A `Header`
+and a `Footer` are drawn over the pages, so give them a padding that keeps them off the content;
+the pages count in the page numbers. `PdfPages` takes no styles.
+
+An `Image` shows one page in the flow, sized as other images are:
+
+```tsx
+<Image src={certificate} page={1} className="w-64 border border-gray-300" />
+```
+
+- **Copied, not redrawn.** Text stays text that can be selected and searched, shapes stay vectors,
+  and fonts and images are the file's own, each once however many pages use it. Filled form fields,
+  stamps and notes look as they do in the file, hidden layers stay hidden, and pages keep their
+  rotation.
+- **What acts is left out:** links, form fields that can be filled in, scripts, bookmarks,
+  attachments and signatures of the file.
+- **Accessibility.** The tags of the file are not copied. In tagged output a page is a figure, and
+  `alt` says what is in it; PDF/UA requires it. A page is as good as its file: text in a font the
+  file does not embed fails a PDF/UA check.
+- **PDF/A** refuses pages of a PDF, which may not be PDF/A themselves; to keep the file whole in a
+  PDF/A-3 document, [attach it](#attachments).
+- **Protected files.** A file that opens only with a password, or is encrypted at all, is refused:
+  remove its protection first.
+
 ## Pages, headers and footers
 
 ```tsx
@@ -485,6 +561,21 @@ await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com
 - **Header and footer.** They sit in the page margin, line up with the content and are centred
   vertically. Their own vertical padding or alignment (`items-*` in a `flex-row`, `justify-*` in a
   column) overrides that.
+- **As high as it needs.** `<Header reserve>` keeps room for itself: it starts at the page's top
+  margin, and the content of every page starts under it, however many lines it has. Its own
+  bottom margin (`mb-4`) sets the content apart. `<Footer reserve>` does the same at the bottom.
+  Without `reserve` the page's margin is their room, so size it for them.
+
+  ```tsx
+  <Page style={{ padding: 24 }}>
+    <Header reserve className="mb-4 border-b border-gray-200 pb-2">
+      <Text>{company.name}</Text>
+      {company.addressLines.map((line) => <Text key={line}>{line}</Text>)}
+    </Header>
+    {/* starts under the header on every page */}
+  </Page>
+  ```
+
 - **Showing on some pages.** `pages="first" | "notFirst" | "last" | "notLast" | "odd" | "even"`,
   or a list of page numbers, shows an element in a header, a footer or a
   [fixed element](#on-every-page-fixed) only on those pages. Page numbers count from 1 across
@@ -502,11 +593,16 @@ await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com
   reversed `View` and inside an absolutely positioned, rotated or transformed element, where
   they would do nothing. On an element, `break="page-before"` and `break="page-after"` are
   errors only when it is absolutely positioned (it is out of the flow); on a rotated or
-  transformed element they work.
+  transformed element they work. The CSS properties do the same: `break-before-page`,
+  `break-after-page` and `break-inside-avoid`, or `breakBefore`, `breakAfter` and `breakInside` in
+  a `style`; the `break` prop wins over them.
 - **Keeping together.** `break="avoid"` (`wrap={false}`) moves an element to the next page whole
   when it does not fit; a `PageBreak` inside it still breaks, and the part before it moves whole.
   A `flex-row`, grid or wrapping `View` moves whole too. Taller than a page, both split: a row
   between the lines of its children, each column continuing on the next page.
+- **Boxes across pages.** A `View` with a border, padding or rounded corners that is split is cut
+  where the page ends. With `box-decoration-clone` (`boxDecorationBreak: 'clone'`) each part is
+  whole: its own padding, border and corners.
 - **Running titles.** `<BookmarkTitle />` in a `Text` of a header or footer shows the title of
   the current bookmark: the last one that starts on the page or on an earlier one, so the header
   names the chapter the page is in.
@@ -541,6 +637,48 @@ await renderToBuffer(<Doc />, { remoteImages: { allow: ['https://cdn.example.com
     <View render={() => <Folio />} />
   </Footer>
   ```
+
+### Columns
+
+```tsx
+<View className="columns-2 gap-x-6 gap-y-2" style={{ columnRule: '0.5pt solid #d1d5db' }}>
+  <Text className="text-justify" hyphenate>{first}</Text>
+  <Text className="text-justify" hyphenate>{second}</Text>
+  <Text className="break-before-column font-bold">Method</Text>
+</View>
+```
+
+The content of a `View` with `columns-*` fills one column after another, page after page, and the
+columns of the last page are about as long as each other. `columns-3` is how many there are;
+`columns-[200pt]` is how wide they are at least, with as many as fit; `style={{ columns: '3 200pt' }}`
+is both. `gap-x-*` is the room between them (by default the size of the text), and `columnRule` a
+line in its middle.
+
+In columns a break goes to the next column: `break="column-before"` or `break-before-column`, and
+`"column-after"`. A break to the next page in them is an error, as are columns in a row, a grid, a
+table cell, a header, a footer or other columns. A heading over all the columns goes before the
+`View`.
+
+### Footnotes
+
+```tsx
+<Text>
+  Yields rose by a tenth<Footnote>Average of both years, in tonnes a hectare.</Footnote> in the
+  second harvest<Footnote mark="*">Without the flooded plots.</Footnote>.
+</Text>
+```
+
+A `Footnote` puts a small mark in the line, and the note at the bottom of the page the mark is on.
+Marks are numbered through the document; `mark` sets another, which is not counted. A note that
+does not fit on the page takes its line to the next one, or goes there itself when the page holds
+nothing else. In columns, the notes are below all of them, as wide as the page's content.
+
+A note holds what a `Text` does. It has the text styles of its `Page`, at 80% of the size, whatever
+those of the text around the mark; `className` and `style` change them (`mt-1` sets notes apart).
+The line above the notes is the page's: `<Page footnoteRule={{ width: 1, color: '#9ca3af' }}>`, or
+`footnoteRule={false}` for none. A `Footnote` is an error in a header, a footer, a `fixed` element,
+the header rows of a table and a `render` prop, which are painted on several pages. In
+[tagged output](#accessibility) the note is read after its mark.
 
 ### On every page: `fixed`
 
@@ -582,7 +720,7 @@ on every page of its `Page`, over the content or, with a negative `zIndex`, unde
   page background: a watermark that text and filled boxes cover. Fixed elements stack among
   themselves by `zIndex`, then in the order they are written.
 - **Space.** It takes none: the content flows under it. Content that needs room on every page
-  belongs in a `Header` or `Footer`, with a margin sized for it.
+  belongs in a `Header` or `Footer`: with `reserve`, or with a margin sized for it.
 - **Page numbers.** `render`, `<PageNumber />` and `<TotalPages />` show each page its own
   numbers, and `pages` chooses the pages it appears on.
 - **Links, ids and bookmarks.** An `href` makes a link on every page. An `id` (the target of
@@ -643,8 +781,9 @@ page. Lengths are points or strings with a unit:
   the wider wins. With `borderCollapse: 'separate'` (`border-separate`), each cell draws its own
   borders, background and radius, `borderSpacing` (`border-spacing-*`) apart and from the
   table's edge. Both go on the `Table`.
-- **Pagination.** Header rows repeat on every page, unless they are as tall as the page. Rows
-  split across pages, and a row taller than a page splits inside its cells.
+- **Pagination.** Header rows repeat on every page, unless they are as tall as the page. A
+  table splits between its rows: a row that does not fit moves to the next page whole, and only one
+  taller than a page splits, inside its cells.
 - **Cells.** `colSpan`, `rowSpan` and `verticalAlign` are available on `Cell`. The columns set a
   cell's width, and a cell's `height` and `minHeight` are minimums: the row grows to fit the
   content. Styles that place or size the cell itself (`width`, `minWidth`, `maxWidth`, `margin`,
@@ -852,6 +991,26 @@ reader without it may do:
   random bytes into the keys so that each render differs: `true` draws 32 for each render, or
   pass 16 to 256 bytes of your own.
 
+### Signing
+
+[`@inkoxide/sign`](../sign/README.md) signs a PDF with a certificate (PAdES): a viewer then shows
+who signed it, and any change made after. Render with the option `signature`, which leaves a place for it:
+
+```tsx
+import { signPdf } from '@inkoxide/sign';
+
+const pdf = await renderToBuffer(<Contract />, { signature: { field: 'seller', reason: 'Approved' } });
+const signed = await signPdf(pdf, { certificate, privateKey });
+```
+
+`signature` (a `SignaturePlace`) takes the `field` to sign (the name of a `SignatureField`; by default the first, or
+without one a field that no page shows), the `name`, `reason`, `location` and `contact` to write, a
+`date` (by default now, so two renders differ) and `reserve`, the bytes the signature may take
+(16,384). The signature draws nothing: put what should be seen on the page.
+
+The key can stay in a key service, and a timestamp server can attest the time: see the
+[README of the package](../sign/README.md).
+
 ## Text: hyphenation and direction
 
 ```tsx
@@ -871,6 +1030,9 @@ reader without it may do:
   `hyphenationCallback`. A soft hyphen
   (`\u00AD`) in the text is a possible break with or without `hyphenate`, unless
   `hyphenationPenalty` is 10 000 or the text does not wrap (`whitespace-nowrap`, `whitespace-pre`).
+- **Where a line may end.** Lines also end after the hyphens in a word (`BAT-LIION`). A zero-width
+  space (`\u200B`) lets a line end where it stands, with no hyphen, and a word joiner (`\u2060`)
+  keeps it from ending there. Neither is drawn, nor part of the text a reader copies.
 - **Words wider than the line.** A word that does not fit its line is broken between any two
   characters, hyphenated or not, as CSS does with `overflow-wrap: break-word` (never inside a
   grapheme cluster, such as a letter with its accent or an emoji); the word still counts whole
@@ -1214,7 +1376,7 @@ A `Checkbox` exports `Yes` when it is checked; `value` is what it exports instea
 mark. The mark takes the text colour (`text-red-600`), the box its border and background.
 
 A `SignatureField` is an empty signature field (`/FT /Sig`) that the reader signs in a PDF
-viewer, with a drawn or a digital signature; the document itself is not signed. Its box is
+viewer, with a drawn or a digital signature, or that you sign ([Signing](#signing)). Its box is
 where the signature appears, by default the available width up to 150 points and three lines
 high. It takes no `value`; give it a `label` and style its box, a bottom border making the
 signature line:
@@ -1443,6 +1605,7 @@ so remove it before you ship.
 
 ```ts
 renderToBuffer(element, options?): Promise<Uint8Array>   // the PDF bytes
+renderToResult(element, options?): Promise<RenderResult>  // the PDF, its page count and warnings
 renderToFile(element, path, options?): Promise<void>      // renders, then writes the file
 renderToStream(element, options?): Promise<Readable>     // the PDF as a Node stream
 ```
@@ -1453,11 +1616,16 @@ what the template rendered, when you are done with the tree), and `renderToTree(
 to the document alone, after loading Tailwind; a problem in the template throws a `TemplateError`,
 with its `componentStack`.
 
+`renderToResult` gives the PDF with what the render found: `{ pdf, pages, warnings, fonts, timings,
+… }`, the `RenderResult` that `generate` gives too. `warnings` lists what does not fail a render but
+is worth a look, such as a font family that is not registered, so another was used; `timings` are
+the milliseconds of each stage (`Timings`).
+
 `renderToStream` returns a stream to pipe into an HTTP response:
 `(await renderToStream(<Invoice />)).pipe(res)`. The stream starts once the PDF is ready, and a
 failed render rejects the promise.
 
-All three take the same options:
+All four take the same options:
 
 | Option | Default | What it does |
 |---|---|---|
@@ -1465,12 +1633,13 @@ All three take the same options:
 | `localImages` | off | `{ root: '/srv/app/images' }` or `{ root: [dirA, dirB] }`: folders `<Image src="./logo.png">` may read files from. A relative path is resolved against the first. `maxBytes` (20 MiB) limits each file. The `INKOXIDE_LOCAL_IMAGES` environment variable (folders separated by `:`, `;` on Windows) sets it for every render. |
 | `remoteImages` | off | `{ allow: ['https://cdn.example.com/', '*.example.org'] }`: hosts `<Image src="https://…">` and `<Image src={{ uri }}>` may load from. A URL entry allows its origin (scheme, host and port), and, with a path, that path and the paths under it: `https://cdn.example.com/img` allows `/img/logo.png`, not `/imgs/logo.png`. A host entry allows `https:` at that host, or with `*.` at its subdomains. Ports must match: an entry without a port allows only its scheme's default port (443 for `https:`, 80 for `http:`), and `cdn.example.com:8443` or `https://cdn.example.com:8443` only port 8443. `timeoutMs` (10 000; `Infinity` for no limit) and `maxBytes` (20 MiB, 20 971 520 bytes) limit each image, and redirects are not followed. The `INKOXIDE_REMOTE_IMAGES` environment variable (comma-separated) sets it for every render. |
 | `imageTimeoutMs` | `10000` | How long a function or promise `<Image src>` may take to settle; `Infinity` waits without a limit |
-| `pdfA` | `false` | Write PDF/A, for archiving: `true` or `'2b'`, `'3b'`, `'1b'`, `'2a'` or `'3a'` (see [PDF/A](#pdfa)). Wins over `<Document conformance>`. |
+| `pdfA` | `false` | Write PDF/A, for archiving: `true` or `'2b'`, `'3b'`, `'1b'`, `'2a'` or `'3a'` (see [PDF/A](#pdfa)). Wins over `<Document pdfA>`. |
 | `tagged` | `false` | Write tagged PDF (see [Accessibility](#accessibility)). Wins over `<Document tagged>`. |
 | `pdfUA` | `false` | Write PDF/UA: `true` or `'1'` for part 1, `'2'` for part 2 (see [Accessibility](#accessibility)). Wins over `<Document pdfUA>`. |
 | `flattenAlpha` | `false` | At PDF/A-1b, draw images with partial alpha on white instead of failing (see [PDF/A](#pdfa)). Wins over `<Document flattenAlpha>`. |
 | `attachments` | none | The bytes of the files a document written as JSON names in `src`, by id (see [Attachments](#attachments)). `<Document attachments>` carries its files itself. |
 | `encryption` | none | `{ userPassword, ownerPassword, permissions, entropy }`: encrypt the PDF (see [Passwords and permissions](#passwords-and-permissions)). Replaces the `<Document>` props of the same names. |
+| `signature` | none | `{ field, name, reason, location, contact, date, reserve }`: leave a place for a digital signature (see [Signing](#signing)). |
 | `compress` | `true` | Compress the page content |
 | `subsetFonts` | `true` | Embed only the glyphs the document uses |
 | `creationDate` | none | RFC 3339 timestamp written to the PDF. Without it, the same input gives byte-identical output. |
@@ -1565,7 +1734,7 @@ RenderError: <View> cannot be inside <Text>. A Text contains only strings, numbe
     in Receipt
 ```
 
-Every error of `renderToBuffer`, `renderToStream`, `renderToFile` and `init` is a `RenderError`
+Every error of `renderToBuffer`, `renderToResult`, `renderToStream`, `renderToFile` and `init` is a `RenderError`
 with a `code` and an HTTP `status`, and with `path`, `component` and `componentStack` where they
 apply:
 
@@ -1737,8 +1906,10 @@ function InvoicePage({ invoice }: { invoice: InvoiceData }) {
   `invoice={{ ...invoice }}`: arrays and plain objects are compared by their contents). A render that starts stops the one still
   running, and the last PDF stays until the next one is ready. Their props are
   `PdfDownloadLinkProps`, `PdfViewerProps` and `BlobProviderProps`.
-- **`renderToBuffer`**, **`renderToBlob`** and **`renderToStream`** render outside React
-  components, and **`generate`** renders a [template](#serving-templates). Their options (`BrowserRenderOptions`, and
+  In a page rendered on the server they show the state before the first render (`loading`, no
+  `url`), and render in the browser.
+- **`renderToBuffer`**, **`renderToResult`**, **`renderToBlob`** and **`renderToStream`** render
+  outside React components, and **`generate`** renders a [template](#serving-templates). Their options (`BrowserRenderOptions`, and
   `GenerateOptions` for `generate`) are those of the Node entry, with a `signal` or `timeoutMs`
   (a time in ms) that stops a render: its worker ends, and the next render starts a new one.
   `timeoutMs` counts the whole render, the loading of its images and every pass; `0` has passed
@@ -1912,6 +2083,20 @@ a package), install `@inkoxide/wasm`: Node then renders with WebAssembly, the sa
 `INKOXIDE_ENGINE=wasm` picks WebAssembly where the binary loads too, and `INKOXIDE_ENGINE=native`
 fails rather than fall back.
 
+**What does Next.js need?**
+For PDFs made on the server, in a route handler, a server action or a server component, keep the
+package out of the server bundle, in `next.config.ts`:
+
+```ts
+const nextConfig: NextConfig = {
+  serverExternalPackages: ['@inkoxide/react'],
+};
+```
+
+Without it the build or the route fails with "React has no contexts there", because the bundle
+gets the React of server components. PDFs made in the browser, in a component with
+`'use client'`, need `@inkoxide/wasm` and no setting.
+
 **Every render fails with "No fonts found … Set INKOXIDE_ASSETS_DIR".**
 The bundled fonts and hyphenation patterns are files in the package's `assets/` folder
 (`node_modules/@inkoxide/render/assets`), found next to its code. When a bundler moves the code
@@ -1961,7 +2146,7 @@ Yes, for the same input, fonts and options, as long as you leave out `creationDa
 - **Content taller than a page.** What cannot split (an `Image`, a float, an absolutely
   positioned, rotated or transformed element, table rows tied by a `rowSpan`) is cut at the
   page edge when it is taller than a page.
-- **Tailwind.** Variants for screens and states (`hover:`, `dark:`), container queries, shadows
-  and gradients are not supported.
+- **Tailwind.** Variants for screens and states (`hover:`, `dark:`), container queries and
+  filters are not supported.
 - **Output.** The engine produces the whole PDF at once: `renderToStream` streams the finished
   file, it does not send pages while later ones are still being laid out.

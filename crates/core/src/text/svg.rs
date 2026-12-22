@@ -417,6 +417,7 @@ fn shape<S: TextShaper>(
                 image: None,
                 note: None,
                 attachment: None,
+                footnote: None,
             });
             run_span.push(span);
         }

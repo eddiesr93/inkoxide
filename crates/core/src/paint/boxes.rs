@@ -5,11 +5,11 @@ use super::debug::{DebugBox, DebugBoxes, DebugLine};
 use super::shapes::{
     corner_radii, inset_radii, line, polygon, rounded_rect, uniform_radii, Radii, NO_RADII,
 };
-use super::{with_alpha, Dash, FillRule, Op, Path};
+use super::{effects, with_alpha, Dash, FillRule, Op, Path};
 use crate::geom::{mul, Rect};
 use crate::layout::table::TableLayout;
 use crate::layout::{Geometry, LineBoxes, NodeIdx, Part, Tree};
-use crate::paginate::{PageWindow, Placement, PAGED_EPS};
+use crate::paginate::{Frames, PageWindow, PlacedColumns, Placement, PAGED_EPS};
 use crate::schema::{
     BorderRadius, BorderStyle, BorderStyles, Color, Display, Edges, LengthPercent, Node, NodeKind,
     Overflow, Style, TransformOp, BLACK,
@@ -129,7 +129,15 @@ pub(crate) fn paint_flow(
             placement,
             page,
             band,
-        } => (Mode::Paged { placement, page }, Some(band)),
+        } => {
+            let frames = &placement.frames;
+            let mode = Mode::Paged {
+                placement,
+                frames,
+                page,
+            };
+            (mode, Some(band))
+        }
     };
     let mut p = BoxPainter {
         tree,
@@ -139,6 +147,9 @@ pub(crate) fn paint_flow(
         opacity: 1.0,
         ctm: None,
         states: Vec::new(),
+        band,
+        window: mode.window(),
+        cut: false,
         content,
         ops,
         debug,
@@ -163,22 +174,32 @@ enum Mode<'p> {
     /// Page `page` of a paginated flow: the nodes on it, shifted into paged
     /// space, and its fixed nodes (in [`Mode::Fixed`]) where they are in
     /// paint order.
-    Paged { placement: &'p Placement, page: u32 },
+    /// Inside a box with columns, `page` is one of them, and `frames` are
+    /// its columns.
+    Paged {
+        placement: &'p Placement,
+        frames: &'p Frames,
+        page: u32,
+    },
     /// A fixed node of a paginated flow, repeated on page `page`: shifted
     /// as on its first page, and not cut to the page.
     Fixed { placement: &'p Placement, page: u32 },
     /// The header rows of a table, repeated at `shift` (paged space),
     /// ignoring pagination.
-    Header { shift: f32 },
+    Header {
+        placement: &'p Placement,
+        shift: f32,
+    },
 }
 
 impl<'p> Mode<'p> {
     /// The placement and page of a paginated flow.
     fn paged(self) -> Option<(&'p Placement, u32)> {
         match self {
-            Mode::Paged { placement, page } | Mode::Fixed { placement, page } => {
-                Some((placement, page))
+            Mode::Paged {
+                placement, page, ..
             }
+            | Mode::Fixed { placement, page } => Some((placement, page)),
             Mode::Unpaged | Mode::Header { .. } => None,
         }
     }
@@ -186,7 +207,9 @@ impl<'p> Mode<'p> {
     /// Whether node `i` is on this page (fixed nodes aside).
     fn shows(self, i: NodeIdx) -> bool {
         match self {
-            Mode::Paged { placement, page } => placement.on_page(i, page),
+            Mode::Paged {
+                placement, page, ..
+            } => placement.on_page(i, page),
             _ => true,
         }
     }
@@ -203,7 +226,7 @@ impl<'p> Mode<'p> {
     /// Paged y range shown on this page (`None`: everything).
     fn window(self) -> Option<PageWindow> {
         match self {
-            Mode::Paged { placement, page } => Some(placement.window(page)),
+            Mode::Paged { frames, page, .. } => Some(frames.window(page)),
             _ => None,
         }
     }
@@ -216,7 +239,7 @@ impl<'p> Mode<'p> {
             Mode::Paged { placement, .. } | Mode::Fixed { placement, .. } => {
                 (placement.shift(i), placement.growth(i))
             }
-            Mode::Header { shift } => (shift, 0.0),
+            Mode::Header { shift, .. } => (shift, 0.0),
         }
     }
 
@@ -227,6 +250,15 @@ impl<'p> Mode<'p> {
             None => &[],
         }
     }
+}
+
+/// A part of a box split across pages, with its own padding and border.
+struct ClonedPart {
+    /// Page top, and height.
+    y: f32,
+    h: f32,
+    /// The paged y range its content is in.
+    inner: PageWindow,
 }
 
 struct BoxPainter<'t, 'a, 'c, 'p> {
@@ -242,12 +274,20 @@ struct BoxPainter<'t, 'a, 'c, 'p> {
     /// up (the band clip, the opacity, transform and clip of the
     /// ancestors): a fixed node of a paged flow is painted without them.
     states: Vec<Vec<Op>>,
+    /// The band clip set up in the first of `states`.
+    band: Option<Rect>,
+    /// The paged y range shown, inside the boxes around that repeat their
+    /// padding and the columns (`None` in an unpaged mode).
+    window: Option<PageWindow>,
+    /// `window` is narrower than what the page is clipped to: a box that
+    /// goes past it is clipped to it.
+    cut: bool,
     content: &'c mut dyn ContentPainter,
     ops: &'c mut Vec<Op>,
     debug: &'c mut DebugBoxes,
 }
 
-impl BoxPainter<'_, '_, '_, '_> {
+impl<'p> BoxPainter<'_, '_, '_, 'p> {
     fn node(&mut self, i: NodeIdx) {
         let ln = &self.tree.nodes[i as usize];
         let Some(node) = ln.node() else {
@@ -262,7 +302,7 @@ impl BoxPainter<'_, '_, '_, '_> {
             };
             if debug || self.debug.all {
                 let (shift, extra) = self.mode.shifts(i);
-                self.outline(&ln.geo, shift, extra, self.mode.window(), None);
+                self.outline(&ln.geo, shift, extra, self.window, None);
             }
             for c in self.tree.children(i) {
                 self.node(c);
@@ -281,11 +321,22 @@ impl BoxPainter<'_, '_, '_, '_> {
             self.fixed_inside(i);
             return;
         }
-        let window = self.mode.window();
+        let window = self.window;
         let g = ln.geo;
         let (shift, extra) = self.mode.shifts(i);
         let (x, y, w, h) = (g.x + self.dx, g.y + shift + self.dy, g.w, g.h + extra);
         let own = s.is_transformed().then(|| box_transform(s, x, y, w, h));
+        let (outer_window, outer_cut) = (self.window, self.cut);
+        let cloned = match (self.mode, window) {
+            (Mode::Paged { placement, .. }, Some(win)) if placement.cloned.contains(&i) => {
+                Some(self.cloned_part(win, &g, y, h))
+            }
+            _ => None,
+        };
+        let past_window = window.filter(|win| {
+            let (first, last) = (win.top + self.dy, win.bottom + self.dy);
+            self.cut && cloned.is_none() && (y < first - PAGED_EPS || y + h > last + PAGED_EPS)
+        });
         let outlined = (node.debug || self.debug.all).then_some(self.debug.boxes.len());
         if outlined.is_some() {
             self.outline(&g, shift, extra, window, own);
@@ -324,11 +375,17 @@ impl BoxPainter<'_, '_, '_, '_> {
             return;
         }
         let clip = s.overflow == Some(Overflow::Hidden);
-        let saved = opacity < 1.0 || own.is_some() || clip;
+        let saved = opacity < 1.0 || own.is_some() || clip || past_window.is_some();
         let outer_opacity = self.opacity;
         let outer_ctm = self.ctm;
         if saved {
             self.save();
+        }
+        if let Some(win) = past_window {
+            let (x, w) = self.band.map_or((x, w), |b| (b.x, b.w));
+            let rect = Rect::new(x, win.top + self.dy, w, win.bottom - win.top);
+            self.state(Op::ClipRect(rect));
+            self.cut = false;
         }
         if opacity < 1.0 {
             self.opacity *= opacity;
@@ -355,16 +412,48 @@ impl BoxPainter<'_, '_, '_, '_> {
                 });
             }
         }
+        let (y, h) = cloned.as_ref().map_or((y, h), |part| (part.y, part.h));
         let border_box = Rect::new(x, y, w, h);
         let radii = radii(s, w, h);
+        let padding_box = border_box.inset(g.border);
+        let inner = inset_radii(&radii, g.border);
+        let shadows = s.box_shadow.as_deref().unwrap_or_default();
+        let gradient = s.background_gradient.as_deref();
+        if !shadows.is_empty() {
+            let opaque = self.opacity >= 1.0
+                && (s.background_color.is_some_and(|c| c[3] >= 1.0)
+                    || gradient.is_some_and(effects::is_opaque));
+            let (from, to) = effects::shadow_extent(shadows, border_box);
+            let past = self.band.is_some_and(|band| {
+                let (first, last) = (band.y, band.y + band.h);
+                let within = y >= first - PAGED_EPS && y + h <= last + PAGED_EPS;
+                within && (self.ctm.is_some() || from < first || to > last)
+            });
+            if past {
+                self.reopen(1);
+            }
+            effects::outer_shadows(self.ops, self.opacity, shadows, border_box, &radii, opaque);
+            if past {
+                self.reopen(0);
+            }
+        }
         if let Some(bg) = s.background_color.filter(|c| c[3] > 0.0) {
             self.fill(rounded_rect(border_box, &radii), bg);
         }
-        let padding_box = border_box.inset(g.border);
-        let inner = inset_radii(&radii, g.border);
+        if let Some(gradient) = gradient {
+            let path = rounded_rect(border_box, &radii);
+            effects::gradient(
+                self.ops,
+                self.opacity,
+                (path, border_box),
+                padding_box,
+                gradient,
+            );
+        }
         if node.background_image.is_some() {
             self.content.background(node, padding_box, &inner, self.ops);
         }
+        effects::inset_shadows(self.ops, self.opacity, shadows, padding_box, &inner);
         self.borders(s, g.border, border_box, &radii);
         if own_tag.is_some() {
             self.ops.push(Op::EndTag);
@@ -377,6 +466,10 @@ impl BoxPainter<'_, '_, '_, '_> {
             });
         }
 
+        if let Some(part) = &cloned {
+            self.window = Some(part.inner);
+            self.cut = true;
+        }
         let table = self.tree.tables.get(&i).cloned();
         if let Some(t) = &table {
             self.table_body(i, &g, t);
@@ -387,7 +480,7 @@ impl BoxPainter<'_, '_, '_, '_> {
             dy: self.dy,
             shift,
             line_shifts: self.mode.line_shifts(i),
-            window,
+            window: self.window,
             opacity: self.opacity,
             line_boxes: self.tree.wraps.get(&i).map(|b| &**b),
             ctm: self.ctm,
@@ -406,7 +499,9 @@ impl BoxPainter<'_, '_, '_, '_> {
             self.ops.push(Op::EndTag);
         }
         let tree = self.tree;
-        if reordered(tree, i) {
+        if let Some((columns, down)) = self.placed_columns(i) {
+            self.columns(i, columns, down);
+        } else if reordered(tree, i) {
             for c in paint_order(tree, i) {
                 self.node(c);
             }
@@ -418,12 +513,100 @@ impl BoxPainter<'_, '_, '_, '_> {
         if let Some(t) = &table {
             self.repeat_header(i, &g, t);
         }
+        (self.window, self.cut) = (outer_window, outer_cut);
 
         if saved {
             self.restore();
         }
         self.opacity = outer_opacity;
         self.ctm = outer_ctm;
+    }
+
+    /// The part of box `i` shown in `win`, of a box split across pages whose
+    /// parts each have their own padding and border. The box is `g`, and
+    /// `h` high from page `y`.
+    fn cloned_part(&self, win: PageWindow, g: &Geometry, y: f32, h: f32) -> ClonedPart {
+        let (first, last) = (win.top + self.dy, win.bottom + self.dy);
+        let (above, below) = (y < first - PAGED_EPS, y + h > last + PAGED_EPS);
+        let top = if above { first } else { y };
+        let bottom = if below { last } else { y + h };
+        let mut inner = win;
+        if above {
+            inner.top += g.border.top + g.padding.top;
+        }
+        if below {
+            inner.bottom -= g.border.bottom + g.padding.bottom;
+        }
+        ClonedPart {
+            y: top,
+            h: (bottom - top).max(0.0),
+            inner,
+        }
+    }
+
+    /// Where the columns of box `i` are, when it has columns, and how much
+    /// lower than there it is painted.
+    fn placed_columns(&self, i: NodeIdx) -> Option<(&'p PlacedColumns, f32)> {
+        let (pl, down) = match self.mode {
+            Mode::Unpaged => return None,
+            Mode::Paged { placement, .. } | Mode::Fixed { placement, .. } => (placement, 0.0),
+            Mode::Header { placement, shift } => (placement, shift - placement.shift(i)),
+        };
+        Some((pl.columns.get(&i)?, down))
+    }
+
+    /// Paints the children of box `i` in its `columns`, `down` lower than
+    /// they are, and the lines between them.
+    fn columns(&mut self, i: NodeIdx, columns: &'p PlacedColumns, down: f32) {
+        let (Mode::Paged { placement, .. }
+        | Mode::Fixed { placement, .. }
+        | Mode::Header { placement, .. }) = self.mode
+        else {
+            return;
+        };
+        let tree = self.tree;
+        let ln = &tree.nodes[i as usize];
+        let gap = tree.columns.get(&i).map_or(0.0, |c| c.gap);
+        let left = ln.geo.content_box().x;
+        let outer = (self.mode, self.dx, self.dy, self.window, self.cut);
+        let children = paint_order(tree, i);
+        for (f, column) in columns.shown.iter().enumerate() {
+            let y = column.y + down;
+            if outer.3.is_some_and(|win| win.hides(y, column.h)) {
+                continue;
+            }
+            let right = column.index as f32 * columns.step;
+            if let Some(rule) = ln.style().column_rule.as_deref() {
+                if column.index > 0 && rule.width > 0.0 {
+                    let x = left + self.dx + right - f32::midpoint(gap, rule.width);
+                    let band = Rect::new(x, y + self.dy, rule.width, column.h);
+                    let color = rule.color.unwrap_or(BLACK);
+                    match rule.style.unwrap_or(BorderStyle::Solid) {
+                        BorderStyle::Solid => self.fill(rounded_rect(band, &NO_RADII), color),
+                        style => self.dashed_edge(band, color, style, false),
+                    }
+                }
+            }
+            let f = f as u32;
+            let top = columns.frames.top(f);
+            let mut window = columns.frames.window(f);
+            if let Some(win) = outer.3 {
+                window.top = window.top.max(win.top - y + top);
+                window.bottom = window.bottom.min(win.bottom - y + top);
+            }
+            self.mode = Mode::Paged {
+                placement,
+                frames: &columns.frames,
+                page: f,
+            };
+            self.dx += right;
+            self.dy += y - top;
+            (self.window, self.cut) = (Some(window), true);
+            for &c in &children {
+                self.node(c);
+            }
+            (self.mode, self.dx, self.dy, self.window, self.cut) = outer;
+        }
     }
 
     /// Saves the graphics state, for [`BoxPainter::state`] ops.
@@ -445,17 +628,35 @@ impl BoxPainter<'_, '_, '_, '_> {
         self.states.pop();
     }
 
+    /// Closes the graphics states saved and opens them again without the
+    /// first `skip`, which stay open but empty: the first of a paged flow
+    /// is its band clip, past which the shadow of a box on the page goes.
+    fn reopen(&mut self, skip: usize) {
+        self.ops.extend(self.states.iter().map(|_| Op::Restore));
+        for (k, s) in self.states.iter().enumerate() {
+            self.ops.push(Op::Save);
+            if k >= skip {
+                self.ops.extend(s.iter().cloned());
+            }
+        }
+    }
+
     /// Paints fixed node `i` of a paged flow, where it is in paint order:
     /// at its place on its first page, without the band clip and the
     /// opacity, transform and clip of its ancestors, which are set up
     /// again after it.
     fn fixed(&mut self, i: NodeIdx) {
-        let Mode::Paged { placement, page } = self.mode else {
+        let Mode::Paged {
+            placement, page, ..
+        } = self.mode
+        else {
             return;
         };
         let states = std::mem::take(&mut self.states);
+        let band = self.band.take();
         self.ops.extend(states.iter().map(|_| Op::Restore));
         let outer = (self.mode, self.dy, self.opacity, self.ctm);
+        let (window, cut) = (self.window.take(), std::mem::take(&mut self.cut));
         self.mode = Mode::Fixed { placement, page };
         let first = placement.first_page(i);
         self.dy += (page as f32 - first as f32) * placement.page_h;
@@ -465,11 +666,13 @@ impl BoxPainter<'_, '_, '_, '_> {
         let fixed: Vec<DebugBox> = self.debug.boxes.drain(k..).collect();
         self.debug.fixed.extend(fixed);
         (self.mode, self.dy, self.opacity, self.ctm) = outer;
+        (self.window, self.cut) = (window, cut);
         for s in &states {
             self.ops.push(Op::Save);
             self.ops.extend(s.iter().cloned());
         }
         self.states = states;
+        self.band = band;
     }
 
     /// Paints the fixed nodes inside node `i` of a paged flow, which is not
@@ -710,8 +913,14 @@ impl BoxPainter<'_, '_, '_, '_> {
     /// page (below those of the tables around it), above the first body row
     /// (which pagination pushed down).
     fn repeat_header(&mut self, i: NodeIdx, g: &Geometry, t: &TableLayout) {
-        let Some((pl, page)) = self.mode.paged() else {
-            return;
+        let (pl, frames, page) = match self.mode {
+            Mode::Paged {
+                placement,
+                frames,
+                page,
+            } => (placement, frames, page),
+            Mode::Fixed { placement, page } => (placement, &placement.frames, page),
+            Mode::Unpaged | Mode::Header { .. } => return,
         };
         let above = pl.header_above.get(&i).copied().unwrap_or(0.0);
         if !t.repeats_header(above, pl.page_h) {
@@ -721,7 +930,7 @@ impl BoxPainter<'_, '_, '_, '_> {
         if pl.on_page(rows[0], page) {
             return;
         }
-        let page_top = pl.page_top(page) + above;
+        let page_top = frames.top(page) + above;
         let Some(first) = (t.header_rows..rows.len()).find(|&r| pl.on_page(rows[r], page)) else {
             return;
         };
@@ -733,12 +942,18 @@ impl BoxPainter<'_, '_, '_, '_> {
             return;
         }
         let shift = page_top - (cy + t.row_y[0]);
-        let outer = std::mem::replace(&mut self.mode, Mode::Header { shift });
+        let header = Mode::Header {
+            placement: pl,
+            shift,
+        };
+        let outer = std::mem::replace(&mut self.mode, header);
+        let window = self.window.take();
         self.table_body(i, g, t);
         for &r in &rows[..t.header_rows] {
             self.node(r);
         }
         self.mode = outer;
+        self.window = window;
     }
 
     fn fill(&mut self, path: Path, color: Color) {

@@ -1451,6 +1451,8 @@ impl Svg<'_> {
                     | Op::FillRect { .. }
                     | Op::FillPath { .. }
                     | Op::StrokePath { .. }
+                    | Op::Gradient(_)
+                    | Op::Shadow(_)
                     | Op::Text(_)
                     | Op::SetOpacity(_)
                     | Op::Link { .. }
@@ -1709,38 +1711,7 @@ impl Svg<'_> {
         if points.is_empty() {
             points.push((0.0, vec![0.0; if alpha { 1 } else { 3 }]));
         }
-        if points[0].0 > 0.0 {
-            points.insert(0, (0.0, points[0].1.clone()));
-        }
-        if points[points.len() - 1].0 < 1.0 {
-            points.push((1.0, points[points.len() - 1].1.clone()));
-        }
-        let mut parts = Vec::with_capacity(points.len() - 1);
-        for w in points.windows(2) {
-            let r = self.next();
-            self.w
-                .pdf
-                .exponential_function(r)
-                .domain([0.0, 1.0])
-                .c0(w[0].1.iter().copied())
-                .c1(w[1].1.iter().copied())
-                .n(1.0);
-            parts.push(r);
-        }
-        let function = if parts.len() == 1 {
-            parts[0]
-        } else {
-            let r = self.next();
-            let bounds: Vec<f32> = points[1..points.len() - 1].iter().map(|p| p.0).collect();
-            self.w
-                .pdf
-                .stitching_function(r)
-                .domain([0.0, 1.0])
-                .functions(parts.iter().copied())
-                .bounds(bounds)
-                .encode(parts.iter().flat_map(|_| [0.0, 1.0]));
-            r
-        };
+        let function = super::effects::write_stops(self.w, points);
         let (function, domain, coords) = match periods {
             Some(p) => {
                 let starts: Vec<f32> = (p.from as i32..p.to as i32).map(|n| n as f32).collect();

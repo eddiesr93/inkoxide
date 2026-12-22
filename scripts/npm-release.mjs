@@ -81,6 +81,8 @@ function stageMain(stageDir, version, mainPkg) {
     name: mainPkg.name,
     version,
     description: mainPkg.description,
+    keywords: mainPkg.keywords,
+    homepage: mainPkg.homepage,
     license: mainPkg.license,
     repository: mainPkg.repository,
     type: mainPkg.type,

@@ -118,7 +118,7 @@ impl Checker<'_> {
     /// size within a page edge, and bounded alternative text.
     pub(super) fn run_image(&mut self, image: &RunImage) {
         self.object_position(&image.object_position);
-        self.image_source(&image.source);
+        self.image_source(&image.source, 1);
         for (field, v) in [("width", image.width), ("height", image.height)] {
             if v.is_some_and(|v| !(v > 0.0 && v <= MAX_NUMBER)) {
                 self.err(

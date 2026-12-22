@@ -204,6 +204,13 @@ export interface RenderOptions {
    */
   encryption?: EncryptionOptions;
   /**
+   * Leave a place for a digital signature, for a signer such as `@inkoxide/sign` to fill in:
+   * a signature dictionary whose `Contents` are zeros. The engine takes no key and signs
+   * nothing. Default: none. A `field` that is not a signature field of the document is
+   * `INVALID_VALUE` at `options.signature.field`.
+   */
+  signature?: SignatureOptions;
+  /**
    * Fonts the document declares that are fetched only if the render needs them, by id: the URL
    * of each, resolved as `InitOptions.hyphenation` is. A render that does not draw with one, or
    * try it for a character (a fallback, tried only once the font of its run is loaded), renders
@@ -211,6 +218,27 @@ export interface RenderOptions {
    * fails with `NOT_LOADED`.
    */
   deferredFonts?: Record<string, string | URL>;
+}
+
+/** Mirrors Rust `Signature`. */
+export interface SignatureOptions {
+  /**
+   * The name of the signature field to sign. Default: the first of the document, or without
+   * one a field of its own that no page shows.
+   */
+  field?: string;
+  /** Who signs. Viewers show the name in the certificate. */
+  name?: string;
+  /** Why it is signed. */
+  reason?: string;
+  /** Where it is signed. */
+  location?: string;
+  /** How to reach the signer. */
+  contact?: string;
+  /** When it is signed, an RFC 3339 timestamp. Default: the creation date, if there is one. */
+  date?: string;
+  /** Bytes the signature may take, from 1024 to 1048576. Default 16384. */
+  reserve?: number;
 }
 
 /** Mirrors Rust `Encryption`. */
@@ -297,7 +325,7 @@ export function unregisterHyphenationPatterns(lang: string): boolean;
  * over theirs), it also reports what that render would refuse: what the PDF/A
  * level or PDF/UA does not allow (`PDFA_CONFLICT`, `UA_CONFLICT`), an
  * attachment's `src` missing from `options.attachments` or too large, and an
- * invalid `creationDate` or `encryption` (`INVALID_VALUE` at `options.…`). A
+ * invalid `creationDate`, `encryption` or `signature` (`INVALID_VALUE` at `options.…`). A
  * wrong type or value of another option throws, as `render` does. Without
  * them, `render` can also fail on those. Either way it can fail on the page
  * limit, the limit on content repeated on every page, a font that cannot be

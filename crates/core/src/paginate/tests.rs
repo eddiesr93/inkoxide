@@ -55,8 +55,8 @@ fn check_invariants(t: &Tree<'_>, p: &Placement) {
         let leaf = t.nodes[i as usize].children.is_empty();
         if leaf && bottom - top <= H + PAGED_EPS {
             assert_eq!(
-                p.page_of(top),
-                p.page_of_bottom(bottom).max(p.page_of(top)),
+                p.frames.page_of(top),
+                p.frames.page_of_bottom(bottom).max(p.frames.page_of(top)),
                 "node {i} crosses a page boundary: {top}..{bottom}"
             );
         }
@@ -215,7 +215,7 @@ fn a_first_row_taller_than_a_page_starts_where_the_table_is() {
         let cell = t.children(row).next().unwrap();
         let first = t.children(cell).next().unwrap();
         assert_eq!(
-            p.page_of(rect(&t, &p, first).0),
+            p.frames.page_of(rect(&t, &p, first).0),
             0,
             "{header}: the row starts on page 0"
         );
@@ -298,8 +298,8 @@ fn text_splits_between_lines() {
         assert!(top > prev_top, "lines stay in order");
         prev_top = top;
         assert_eq!(
-            p.page_of(top),
-            p.page_of_bottom(top + line.height),
+            p.frames.page_of(top),
+            p.frames.page_of_bottom(top + line.height),
             "line crosses a page: {top}"
         );
     }
@@ -330,14 +330,14 @@ fn line_pages(before: f32, text_style: &str, words: usize) -> Vec<u32> {
     let layout = cache.layout(node, cw).unwrap();
     let shifts = &p.line_shifts[2];
     if shifts.is_empty() {
-        let pg = p.page_of(rect(&tree, &p, 2).0);
+        let pg = p.frames.page_of(rect(&tree, &p, 2).0);
         return vec![pg; layout.lines.len()];
     }
     layout
         .lines
         .iter()
         .zip(shifts)
-        .map(|(l, s)| p.page_of(cy + l.top + s))
+        .map(|(l, s)| p.frames.page_of(cy + l.top + s))
         .collect()
 }
 
@@ -378,8 +378,8 @@ fn tables_split_between_rows_and_reserve_header_space() {
     assert_eq!(p.shift_top[rows[0] as usize], 0.0);
     for &r in &rows[1..] {
         let (top, h) = p.paged_rect(&t, r);
-        let pg = p.page_of(top);
-        assert_eq!(pg, p.page_of_bottom(top + h), "row crosses a page");
+        let pg = p.frames.page_of(top);
+        assert_eq!(pg, p.frames.page_of_bottom(top + h), "row crosses a page");
         if pg > 0 {
             assert!(
                 top - pg as f32 * H >= 10.0 - PAGED_EPS,
@@ -529,6 +529,19 @@ fn a_trailing_forced_break_adds_no_page() {
 }
 
 #[test]
+fn content_a_box_hides_adds_no_page() {
+    let page = |overflow: &str| {
+        let d = doc(&format!(
+            r#"{{"type":"box","style":{{"height":100,"overflow":"{overflow}"}},"children":[{{"type":"box","style":{{"position":"absolute","inset":{{"bottom":-10}},"height":20,"width":20}},"children":[{}]}}]}}"#,
+            boxes(&[20.0])
+        ));
+        run(&d).1.pages
+    };
+    assert_eq!(page("visible"), 2);
+    assert_eq!(page("hidden"), 1);
+}
+
+#[test]
 fn absolute_page_children_stay_at_the_flow_top() {
     let abs = r#"{"type":"box","style":{"position":"absolute","inset":{"top":5},"height":10,"width":10}}"#;
     let d = doc(&format!(
@@ -651,8 +664,8 @@ fn check_lines(children: &str) -> u32 {
             let shift = shifts.get(k).copied().unwrap_or(p.shift(i));
             let top = cy + line.top + shift;
             assert_eq!(
-                p.page_of(top),
-                p.page_of_bottom(top + line.height),
+                p.frames.page_of(top),
+                p.frames.page_of_bottom(top + line.height),
                 "line {k} of node {i} crosses a page: {top}"
             );
         }
@@ -791,15 +804,15 @@ fn a_float_moves_to_the_next_page_with_the_lines_beside_it() {
     );
     run_text(&children, |t, p, lines| {
         let (ftop, fbottom) = rect(t, p, 3);
-        assert_eq!(p.page_of(ftop), 1, "{ftop}");
-        assert_eq!(p.page_of_bottom(fbottom), 1);
+        assert_eq!(p.frames.page_of(ftop), 1, "{ftop}");
+        assert_eq!(p.frames.page_of_bottom(fbottom), 1);
         let node = t.nodes[4].node().unwrap();
         let layout = lines.lines(node, &t.line_boxes(4)).unwrap();
         let cy = t.nodes[4].geo.content_box().y;
         for (k, line) in layout.lines.iter().enumerate() {
             let top = cy + line.top + p.line_shift(4, k);
             if line.top < 20.0 {
-                assert_eq!(p.page_of(top), 1, "line {k}");
+                assert_eq!(p.frames.page_of(top), 1, "line {k}");
                 assert!(top >= ftop - PAGED_EPS && top < fbottom, "line {k}: {top}");
             }
         }
@@ -843,8 +856,12 @@ fn a_nested_table_continues_below_the_repeated_outer_header() {
         let reserved = 20.0 + 10.0 * f32::from(inner_header);
         for &r in &rows[usize::from(inner_header)..] {
             let (top, bottom) = rect(&t, &p, r);
-            let pg = p.page_of(top);
-            assert_eq!(pg, p.page_of_bottom(bottom), "row {r} crosses a page");
+            let pg = p.frames.page_of(top);
+            assert_eq!(
+                pg,
+                p.frames.page_of_bottom(bottom),
+                "row {r} crosses a page"
+            );
             if pg > 0 {
                 assert!(
                     top - pg as f32 * H >= reserved - PAGED_EPS,

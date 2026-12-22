@@ -17,6 +17,11 @@ export interface Instance {
   origin: unknown;
   /** Names the components above the element, from `origin`; shared by every node of a render. */
   trace?: Trace;
+  /**
+   * Where the element is in the document it was read from (`children[0].children[2]`), for a front
+   * end that reads one (`@inkoxide/json`): errors about the element are at this path.
+   */
+  path?: string;
 }
 
 export interface TextInstance {
@@ -24,6 +29,8 @@ export interface TextInstance {
   text: string;
   origin: unknown;
   trace?: Trace;
+  /** See {@link Instance.path}. */
+  path?: string;
 }
 
 export type Node = Instance | TextInstance;

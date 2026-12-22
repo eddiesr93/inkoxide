@@ -202,6 +202,9 @@ pub struct FontDecl {
     /// The registered font it draws with; `id` when absent. One variable
     /// font can then serve several declarations.
     pub source: Option<String>,
+    /// The ids of the fonts tried first for characters it lacks.
+    #[serde(default)]
+    pub fallback_fonts: Vec<String>,
     /// A variable font's axis values (user space), in the order written:
     /// the static instance it draws with.
     #[serde(default, deserialize_with = "de::font_variations")]
@@ -259,6 +262,21 @@ pub struct Size {
     pub height: f32,
 }
 
+impl Size {
+    /// The size of a page the document gives none: no number is equal to
+    /// it.
+    fn missing() -> Self {
+        Self {
+            width: f32::NAN,
+            height: f32::NAN,
+        }
+    }
+
+    pub fn is_missing(self) -> bool {
+        self.width.is_nan()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Edges<T: Default> {
@@ -304,7 +322,11 @@ impl<T: Default> From<[T; 4]> for Edges<T> {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct PageSpec {
+    /// [`Size::missing`] when the document gives none.
+    #[serde(default = "Size::missing")]
     pub size: Size,
+    /// Pages of a PDF file, in place of a page of their size.
+    pub pdf: Option<Box<PdfPages>>,
     #[serde(default, deserialize_with = "de::edges")]
     pub margin: Edges<f32>,
     #[serde(default, deserialize_with = "de::opt_color")]
@@ -314,18 +336,48 @@ pub struct PageSpec {
     pub debug: bool,
     pub header: Option<Box<Node>>,
     pub footer: Option<Box<Node>>,
+    /// Whether the top margin grows to the height of `header`.
+    #[serde(default)]
+    pub header_reserve: bool,
+    /// Whether the bottom margin grows to the height of `footer`.
+    #[serde(default)]
+    pub footer_reserve: bool,
+    /// The line above the footnotes of a page.
+    pub footnote_rule: Option<FootnoteRule>,
     #[serde(default, deserialize_with = "de::shrunk")]
     pub children: Vec<Node>,
 }
 
+/// Pages of a PDF file in the document, as they are: `pdf` of a page.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "de::RawPdfPages")]
+pub struct PdfPages {
+    pub source: ImageSource,
+    /// The first page and the last, from 1; default: all of them.
+    pub from: Option<u32>,
+    pub to: Option<u32>,
+    /// The alternative text of each page.
+    pub alt: Option<String>,
+}
+
+/// `footnoteRule`: the line above the footnotes of a page.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct FootnoteRule {
+    pub width: f32,
+    /// Default black.
+    #[serde(default, deserialize_with = "de::opt_color")]
+    pub color: Option<Color>,
+}
+
 impl PageSpec {
-    /// Width and height of the content box: the page less its margins.
+    /// Width and height of the content box: the page less `margin`, its own
+    /// or, when it reserves room for a header or a footer, the grown one.
     /// The flow and the overlays are laid out against it.
-    pub fn content_size(&self) -> (f32, f32) {
-        let m = self.margin;
+    pub fn content_size(&self, margin: Edges<f32>) -> (f32, f32) {
         (
-            self.size.width - m.left - m.right,
-            self.size.height - m.top - m.bottom,
+            self.size.width - margin.left - margin.right,
+            self.size.height - margin.top - margin.bottom,
         )
     }
 }
@@ -336,6 +388,15 @@ pub enum BreakMode {
     #[default]
     Auto,
     Page,
+    /// The next column of the box with columns it is in.
+    Column,
+}
+
+impl BreakMode {
+    /// Whether it breaks, whatever room there is.
+    pub fn forced(self) -> bool {
+        self != Self::Auto
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -436,6 +497,23 @@ impl Role {
 }
 
 impl Node {
+    /// A node of `kind` with `style` and nothing else.
+    pub fn new(kind: NodeKind, style: Style) -> Self {
+        Self {
+            id: None,
+            style: NodeStyle::new(style),
+            brk: Break::default(),
+            link: None,
+            link_slop: None,
+            bookmark: None,
+            pages: None,
+            debug: false,
+            background_image: None,
+            role: None,
+            kind,
+        }
+    }
+
     /// Whether tagged output leaves it out as decoration: painted on every
     /// page, or with the role `artifact`.
     pub fn is_decoration(&self) -> bool {
@@ -468,6 +546,15 @@ impl Node {
             .iter()
             .chain(cells.flat_map(|c| &c.children))
             .filter(|n| !n.hidden())
+    }
+
+    /// The footnotes of a text node's runs; other nodes have none.
+    pub fn footnotes(&self) -> impl Iterator<Item = &Node> {
+        let runs: &[TextRun] = match &self.kind {
+            NodeKind::Text { runs } => runs,
+            _ => &[],
+        };
+        runs.iter().filter_map(|r| r.footnote.as_deref())
     }
 
     /// A box's children, or a table's rows.
@@ -571,6 +658,8 @@ pub enum NodeKind {
     },
     Image {
         source: ImageSource,
+        /// The page of a PDF, from 1.
+        page: u32,
         fit: ImageFit,
         object_position: ObjectPosition,
         /// What text extraction gets for the image.
@@ -947,6 +1036,9 @@ pub struct TextRun {
     pub note: Option<Box<Note>>,
     /// An attachment's icon in the line, as a `note` is.
     pub attachment: Option<Box<Attachment>>,
+    /// A footnote its text is the mark of: what it says, at the bottom of
+    /// the page.
+    pub footnote: Option<Box<Node>>,
 }
 
 impl TextRun {
@@ -1263,6 +1355,86 @@ pub enum TransformOp {
     Matrix([f32; 6]),
 }
 
+/// A gradient painted over a box (`backgroundGradient`), as CSS
+/// `linear-gradient()` and `radial-gradient()`. Read from an object with
+/// exactly one key (`de.rs`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Gradient {
+    Linear(LinearGradient),
+    Radial(RadialGradient),
+}
+
+/// Colours along a line through the middle of the box.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LinearGradient {
+    /// Degrees clockwise from upwards, as in CSS; 180 (downwards) when
+    /// neither this nor `to` is set.
+    pub angle: Option<f32>,
+    /// The corner the gradient ends in, instead of `angle`.
+    pub to: Option<Corner>,
+    pub stops: Vec<GradientStop>,
+}
+
+/// A corner of a box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Corner {
+    TopLeft,
+    TopRight,
+    BottomRight,
+    BottomLeft,
+}
+
+/// Colours outwards from a point, to the farthest corner of the box.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RadialGradient {
+    pub shape: Option<RadialShape>,
+    /// Its centre; the middle of the box by default.
+    pub at: Option<[LengthPercent; 2]>,
+    pub stops: Vec<GradientStop>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RadialShape {
+    /// With the proportions of the distances to the farthest sides.
+    #[default]
+    Ellipse,
+    Circle,
+}
+
+/// A colour of a gradient and where it is, from 0 to 1. Without an
+/// `offset`, the first is at 0, the last at 1, and the others spread
+/// evenly between their neighbours.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GradientStop {
+    #[serde(deserialize_with = "de::color")]
+    pub color: Color,
+    pub offset: Option<f32>,
+}
+
+/// A shadow of a box, as CSS `box-shadow`, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoxShadow {
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub y: f32,
+    #[serde(default)]
+    pub blur: f32,
+    #[serde(default)]
+    pub spread: f32,
+    #[serde(deserialize_with = "de::color")]
+    pub color: Color,
+    /// Inside the box, under its borders and content.
+    #[serde(default)]
+    pub inset: bool,
+}
+
 /// The shape that lines beside a float wrap around (`shapeOutside`), in
 /// the float's margin box: lengths are points or percentages of it.
 /// Read from an object with exactly one key (`de.rs`).
@@ -1417,6 +1589,26 @@ impl<'de> Deserialize<'de> for NodeStyle {
     }
 }
 
+/// `boxDecorationBreak`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BoxDecorationBreak {
+    Slice,
+    Clone,
+}
+
+/// `columnRule`: a line down the middle of the gap between two columns.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ColumnRule {
+    pub width: f32,
+    /// Default black.
+    #[serde(default, deserialize_with = "de::opt_color")]
+    pub color: Option<Color>,
+    /// Default `solid`.
+    pub style: Option<BorderStyle>,
+}
+
 /// Every style property; `None` means "not set" (engine default applies).
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -1434,6 +1626,15 @@ pub struct Style {
     pub gap: Option<LengthPercent>,
     pub row_gap: Option<LengthPercent>,
     pub column_gap: Option<LengthPercent>,
+    /// Sets the children in this many columns, one after the other, of the
+    /// same height.
+    #[serde(default, deserialize_with = "de::opt_int")]
+    pub column_count: Option<u32>,
+    /// The narrowest a column may be, points: as many as fit, at most
+    /// `columnCount`.
+    pub column_width: Option<f32>,
+    /// A line between the columns.
+    pub column_rule: Option<Box<ColumnRule>>,
     pub width: Option<Length>,
     pub height: Option<Length>,
     pub min_width: Option<Length>,
@@ -1471,12 +1672,19 @@ pub struct Style {
 
     #[serde(default, deserialize_with = "de::opt_color")]
     pub background_color: Option<Color>,
+    /// Drawn over `backgroundColor` and under `backgroundImage`.
+    pub background_gradient: Option<Box<Gradient>>,
+    /// Shadows of the border box, the first on top.
+    pub box_shadow: Option<Box<[BoxShadow]>>,
     pub opacity: Option<f32>,
     pub border_width: Option<OptEdges<f32>>,
     #[serde(default, deserialize_with = "de::opt_edges_color")]
     pub border_color: Option<OptEdges<Color>>,
     pub border_radius: Option<BorderRadius>,
     pub border_style: Option<BorderStyles>,
+    /// How a box split across pages paints its edges: cut (`slice`), or as
+    /// a whole box on each page (`clone`).
+    pub box_decoration_break: Option<BoxDecorationBreak>,
     /// CSS-style transform functions, applied left to right as in CSS
     /// (the leftmost is outermost).
     pub transform: Option<Box<[TransformOp]>>,
@@ -1525,6 +1733,17 @@ impl Style {
     /// The side the box floats to, when it floats.
     pub fn floats(&self) -> Option<Float> {
         self.float.filter(|f| *f != Float::None)
+    }
+
+    /// Whether its children are set in columns.
+    pub fn columns(&self) -> bool {
+        self.column_count.is_some() || self.column_width.is_some()
+    }
+
+    /// Whether each part of the box, split across pages, has its own
+    /// padding, border and background.
+    pub fn clones(&self) -> bool {
+        self.box_decoration_break == Some(BoxDecorationBreak::Clone)
     }
 
     /// Whether a box with this style lays its children out in one column,

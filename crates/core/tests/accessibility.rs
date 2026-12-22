@@ -142,7 +142,6 @@ fn pdf_ua_2_passes_verapdf_with_every_role() {
     assert!(err.to_string().contains("options.pdfUA"), "{err}");
 }
 
-/// qpdf's objects of `pdf`, written as `name`, by reference (`"12 0 R"`).
 /// A table of contents is a `TOC` of `TOCI`s, each a paragraph with its
 /// link and the page of its target.
 #[test]
@@ -185,6 +184,7 @@ fn a_table_of_contents_is_made_of_its_items() {
     }
 }
 
+/// qpdf's objects of `pdf`, written as `name`, by reference (`"12 0 R"`).
 fn objects(name: &str, pdf: &[u8]) -> serde_json::Map<String, Value> {
     let file = write(name, pdf);
     let o = Command::new("qpdf")
@@ -200,6 +200,52 @@ fn objects(name: &str, pdf: &[u8]) -> serde_json::Map<String, Value> {
         .iter()
         .map(|(k, v)| (k.trim_start_matches("obj:").to_string(), v["value"].clone()))
         .collect()
+}
+
+/// The body of a footnote reads right after its mark, and each refers to
+/// the other: a `Note` with an ID after a `Reference` in PDF 1.7, a `FENote`
+/// after a `Lbl` in PDF 2.0.
+#[test]
+fn a_footnote_reads_after_its_mark() {
+    let doc = fs::read(root().join("fixtures/docs/footnotes.json")).unwrap();
+    for (part, mark, body) in [
+        (PdfUaPart::Ua1, "/Reference", "/Note"),
+        (PdfUaPart::Ua2, "/Lbl", "/FENote"),
+    ] {
+        let ua = RenderOptions::default().with_pdf_ua_part(part);
+        let name = format!("footnotes-ua{}", part.as_str());
+        let pdf = render(&doc, &ua).unwrap();
+        verapdf(&format!("ua{}", part.as_str()), &[write(&name, &pdf)]);
+        if !qpdf_available() {
+            continue;
+        }
+        let objects = objects(&name, &pdf);
+        let kids = |v: &Value| match &v["/K"] {
+            Value::Array(k) => k.clone(),
+            other => vec![other.clone()],
+        };
+        let role = |v: &Value| {
+            let object = v.as_str().and_then(|r| objects.get(r));
+            object.map(|o| o["/S"].as_str().unwrap_or("").to_string())
+        };
+        let mut found = 0;
+        for elem in objects.values().filter(|v| v["/Type"] == "/StructElem") {
+            let kids = kids(elem);
+            for (k, kid) in kids.iter().enumerate() {
+                if role(kid).as_deref() == Some(body) {
+                    assert_eq!(role(&kids[k - 1]).as_deref(), Some(mark), "{name}");
+                    let note = &objects[kid.as_str().unwrap()];
+                    if part == PdfUaPart::Ua1 {
+                        assert!(note["/ID"].is_string(), "{name}");
+                    } else {
+                        assert_eq!(note["/Ref"][0], kids[k - 1], "{name}");
+                    }
+                    found += 1;
+                }
+            }
+        }
+        assert_eq!(found, 18, "{name}");
+    }
 }
 
 /// Structure elements and the parent tree go into object streams when

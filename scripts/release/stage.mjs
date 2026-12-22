@@ -1,6 +1,6 @@
 /**
- * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular) and
- * writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
+ * Builds the TypeScript packages (style, tailwind, tree, render, react, vue, svelte, angular, json,
+ * preview, sign, mcp, dev) and writes publish-ready copies into tmp/release/<pkg>/. The workspace stays as it is: its
  * `exports` keep pointing at src/ and its workspace: links stay. Only the staged copies point at
  * dist/ and carry registry versions.
  * `inkoxide` and `@inkoxide/schema` are released by scripts/npm-release.mjs.
@@ -31,6 +31,9 @@ const fail = failer('stage');
  * - `assets`: the fonts and hyphenation patterns of @inkoxide/render;
  * - `svelte`: the package ships Svelte components (`.svelte` files and their `.svelte.d.ts`,
  *   copied as they are, with their imports of `.ts` files pointed at the emitted `.js`);
+ * - `built`: files of `src` that a build writes, not in the repository, which must be there;
+ * - `vendored`: development dependencies whose code is published inside the package, because their
+ *   peer dependencies would limit the versions a project may use;
  * - `extras`: files and directories of packages/<name> published next to `dist`, which its
  *   README links through jsDelivr.
  *
@@ -41,10 +44,19 @@ const PACKAGES = [
   { name: 'tailwind' },
   { name: 'tree', sideEffects: false },
   { name: 'render', assets: true },
-  { name: 'react', extras: ['media', 'GUIDE.md'] },
+  {
+    name: 'react',
+    vendored: ['react-reconciler', 'react-reconciler-18'],
+    extras: ['media', 'GUIDE.md'],
+  },
   { name: 'vue', extras: ['GUIDE.md'] },
   { name: 'svelte', svelte: true, extras: ['GUIDE.md'] },
   { name: 'angular', extras: ['GUIDE.md'] },
+  { name: 'json' },
+  { name: 'preview', extras: ['NOTICE.md'], built: ['inkoxide-preview.wasm'] },
+  { name: 'sign' },
+  { name: 'mcp' },
+  { name: 'dev' },
 ];
 
 /** Licence files that must ship with the fonts. */
@@ -121,10 +133,38 @@ function build(name, svelte = false) {
   return dist;
 }
 
+/**
+ * Copies the CommonJS builds of React packages (`vendored`) into dist/vendor/<package>, and points
+ * the emitted imports of them there. Their `index.js` picks the build by `NODE_ENV`, as bundlers
+ * expect; the files are named `.cjs` in a package of ES modules.
+ */
+function vendor(name, dist, packages) {
+  for (const dep of packages) {
+    const from = join(ROOT, 'packages', name, 'node_modules', dep);
+    const to = join(dist, 'vendor', dep);
+    mkdirSync(to, { recursive: true });
+    cpSync(join(from, 'LICENSE'), join(to, 'LICENSE'));
+    const index = readFileSync(join(from, 'index.js'), 'utf8');
+    const renamed = index.replace(/'\.\/cjs\/([\w.-]+)\.js'/g, (_, file) => {
+      cpSync(join(from, 'cjs', `${file}.js`), join(to, `${file}.cjs`));
+      return `'./${file}.cjs'`;
+    });
+    if (renamed === index) fail(`${dep}: index.js requires no file of cjs/.`);
+    writeFileSync(join(to, 'index.cjs'), renamed);
+  }
+  const spec = new RegExp(`(\\bfrom\\s*)(['"])(${packages.join('|')})\\2`, 'g');
+  for (const file of walk(dist).filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(file, 'utf8');
+    const up = relative(dirname(file), join(dist, 'vendor')).replaceAll('\\', '/');
+    const out = src.replace(spec, (_, lead, q, dep) => `${lead}${q}${up}/${dep}/index.cjs${q}`);
+    if (out !== src) writeFileSync(file, out);
+  }
+}
+
 /** Bare package names that a package's emitted JS and declarations import. */
 function importedPackages(dist) {
   const names = new Set();
-  const spec = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'".][^'"]*)['"]/g;
+  const spec = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"](@?[a-z0-9][\w./@-]*)['"]/g;
   for (const file of walk(dist).filter((f) => /\.(js|d\.ts)$/.test(f))) {
     const code = readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -200,13 +240,21 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
   const typesVersions = subpaths.length
     ? { '*': Object.fromEntries(subpaths.map(([k, v]) => [k.slice(2), [v.types]])) }
     : undefined;
+  const bin = Object.entries(pkg.bin ?? {}).map(([command, target]) => [
+    command,
+    `./dist/${built(command, target)}.js`,
+  ]);
   const out = {
     name: pkg.name,
     version: pkg.version,
     description: pkg.description,
+    keywords: pkg.keywords,
+    homepage: pkg.homepage,
+    ...(pkg.mcpName && { mcpName: pkg.mcpName }),
     license: 'MIT',
     repository: { type: 'git', url: REPOSITORY_GIT_URL, directory: `packages/${name}` },
     type: 'module',
+    ...(bin.length > 0 && { bin: Object.fromEntries(bin) }),
     main: './dist/index.js',
     types: './dist/index.d.ts',
     exports,
@@ -215,10 +263,6 @@ function manifest({ name, sideEffects, assets, extras = [] }, pkg, dist) {
     engines: { node: NODE_ENGINE },
   };
   if (sideEffects === false) out.sideEffects = false;
-  if (deps.react) {
-    peers.react = `^${deps.react}`;
-    delete deps.react;
-  }
   out.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)));
   if (Object.keys(peers).length > 0) {
     out.peerDependencies = Object.fromEntries(Object.entries(peers).sort(([a], [b]) => a.localeCompare(b)));
@@ -292,7 +336,7 @@ function readme({ name, extras = [] }, pkg) {
 const PUBLISHABLE = ['media', 'GUIDE.md'];
 
 async function stage(entry) {
-  const { name, assets, extras = [], svelte = false } = entry;
+  const { name, assets, extras = [], svelte = false, built = [], vendored = [] } = entry;
   const pkgDir = join(ROOT, 'packages', name);
   const pkg = readJson(join(pkgDir, 'package.json'));
   readmePath(name);
@@ -301,7 +345,12 @@ async function stage(entry) {
       fail(`packages/${name}/${f} exists but is not published: add it to the package's extras in PACKAGES.`);
     }
   }
+  for (const f of built) {
+    if (!existsSync(join(pkgDir, 'src', f)))
+      fail(`packages/${name}/src/${f} is not built: run scripts/build-${name}.sh.`);
+  }
   const dist = build(name, svelte);
+  if (vendored.length > 0) vendor(name, dist, vendored);
   const stageDir = join(OUT, name);
   rmSync(stageDir, { recursive: true, force: true });
   mkdirSync(stageDir, { recursive: true });

@@ -23,10 +23,12 @@ function platformTriple() {
 
 function loadNative() {
   const triple = platformTriple();
-  const local = fileURLToPath(new URL(`inkoxide.${triple}.node`, import.meta.url));
-  if (existsSync(local)) return require(local);
+  const local = fileURLToPath(
+    new URL(/* turbopackIgnore: true */ `inkoxide.${triple}.node`, import.meta.url),
+  );
+  if (existsSync(local)) return require(/* turbopackIgnore: true */ local);
   try {
-    return require(`@inkoxide/${triple}`);
+    return require(/* turbopackIgnore: true */ `@inkoxide/${triple}`);
   } catch (e) {
     throw new Error(
       `inkoxide: no native binary for ${triple}. ` +
@@ -104,6 +106,16 @@ const PERMISSION_TYPES = {
   documentAssembly: 'boolean',
 };
 
+const SIGNATURE_TYPES = {
+  field: 'string',
+  name: 'string',
+  reason: 'string',
+  location: 'string',
+  contact: 'string',
+  date: 'string',
+  reserve: 'number',
+};
+
 function checkTypes(object, types, at) {
   for (const [key, type] of Object.entries(types)) {
     const v = object[key];
@@ -121,7 +133,7 @@ function checkOptions(options) {
   if (options === undefined || options === null) return;
   checkObject(options, 'options');
   checkTypes(options, OPTION_TYPES, 'options');
-  const { images, attachments, encryption } = options;
+  const { images, attachments, signature, encryption } = options;
   for (const key of ['pdfA', 'pdfUA']) {
     const v = options[key];
     if (v !== undefined && typeof v !== 'boolean' && typeof v !== 'string') {
@@ -139,6 +151,10 @@ function checkOptions(options) {
         throw engineError('INVALID_ARGUMENT', `options.${name}.${id}`, 'must be a Uint8Array');
       }
     }
+  }
+  if (signature !== undefined) {
+    checkObject(signature, 'options.signature');
+    checkTypes(signature, SIGNATURE_TYPES, 'options.signature');
   }
   if (encryption === undefined) return;
   checkObject(encryption, 'options.encryption');

@@ -72,7 +72,7 @@ async function startEngine(): Promise<EngineStatus> {
   for (const { file, ...face } of DEFAULT_FACES) {
     if (fonts.has(face.id)) continue;
     if (host.defersFonts) {
-      fonts.register(face);
+      fonts.register({ ...face, bundled: true });
       lazyFaces.set(face.id, file);
       continue;
     }
@@ -81,7 +81,7 @@ async function startEngine(): Promise<EngineStatus> {
       missing.push(face.id);
       continue;
     }
-    fonts.register(face, bytes);
+    fonts.register({ ...face, bundled: true }, bytes);
   }
   const warnings: string[] = [];
   if (fonts.ids().length === 0) {
@@ -90,7 +90,7 @@ async function startEngine(): Promise<EngineStatus> {
     );
   }
   if (missing.length > 0) warnings.push(`Fonts missing from ${fontsDir}: ${missing.join(', ')}`);
-  for (const id of fonts.ids()) {
+  for (const id of fonts.ids().flatMap((face) => [face, ...fonts.partsOf(face)])) {
     const bytes = fonts.bytes(id);
     if (bytes) await host.registerFont(id, bytes);
   }
@@ -290,6 +290,10 @@ export async function renderPdf(
   if (flattenAlpha !== undefined) options.flattenAlpha = flattenAlpha;
   const encryption = opts.encryption ?? output.encryption;
   if (encryption !== undefined) options.encryption = encryption;
+  if (opts.signature != null) {
+    const { date = new Date(), ...signature } = opts.signature;
+    options.signature = { ...signature, date: typeof date === 'string' ? date : date.toISOString() };
+  }
   const signal = renderSignal(opts);
   signal?.throwIfAborted();
   try {

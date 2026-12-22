@@ -2288,6 +2288,78 @@ fn render_1b(doc: &str) -> Result<Vec<u8>, crate::InkoxideError> {
 }
 
 #[test]
+fn gradients_and_shadows() {
+    let boxed = |style: &str| doc(&format!(r#"{{"type":"box","style":{{{style}}}}}"#));
+    let two = r##""stops":[{"color":"#000"},{"color":"#fff"}]"##;
+    for style in [
+        format!(r#""backgroundGradient":{{"linear":{{{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"linear":{{"angle":-45,{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"linear":{{"to":"top-left",{two}}}}}"#),
+        format!(r#""backgroundGradient":{{"radial":{{"shape":"circle","at":["10%",-5],{two}}}}}"#),
+        r##""boxShadow":[{"x":-1,"y":2,"blur":3,"spread":-4,"color":"#000","inset":true}]"##.into(),
+    ] {
+        assert_eq!(run(&boxed(&style)), vec![], "{style}");
+    }
+    let at = "pages[0].children[0].style";
+    for (style, code, path) in [
+        (
+            format!(r#""backgroundGradient":{{"linear":{{"angle":1,"to":"top-left",{two}}}}}"#),
+            C::InvalidValue,
+            "backgroundGradient.linear.to",
+        ),
+        (
+            r##""backgroundGradient":{"linear":{"stops":[{"color":"#000"}]}}"##.into(),
+            C::OutOfRange,
+            "backgroundGradient.linear.stops",
+        ),
+        (
+            r##""backgroundGradient":{"radial":{"stops":[{"color":"#000"},{"color":"#fff","offset":2}]}}"##
+                .into(),
+            C::OutOfRange,
+            "backgroundGradient.radial.stops[1].offset",
+        ),
+        (
+            format!(r#""backgroundGradient":{{"radial":{{"at":[0,2e9],{two}}}}}"#),
+            C::OutOfRange,
+            "backgroundGradient.radial.at[1]",
+        ),
+        (
+            format!(r#""backgroundGradient":{{"conic":{{{two}}}}}"#),
+            C::InvalidValue,
+            "backgroundGradient",
+        ),
+        (r#""boxShadow":[]"#.into(), C::OutOfRange, "boxShadow"),
+        (
+            r##""boxShadow":[{"color":"#000","blur":-1}]"##.into(),
+            C::OutOfRange,
+            "boxShadow[0].blur",
+        ),
+        (
+            r##""boxShadow":[{"color":"#000","x":2e9}]"##.into(),
+            C::OutOfRange,
+            "boxShadow[0].x",
+        ),
+    ] {
+        assert_eq!(one(&boxed(&style)), (code, format!("{at}.{path}")), "{style}");
+    }
+    for (key, value) in [
+        ("backgroundGradient", format!(r#"{{"linear":{{{two}}}}}"#)),
+        ("boxShadow", r##"[{"color":"#000"}]"##.into()),
+    ] {
+        let cell = doc(&format!(
+            r#"{{"type":"table","columns":[{{"width":10}}],"rows":[{{"cells":[{{"style":{{"{key}":{value}}}}}]}}]}}"#
+        ));
+        assert_eq!(
+            one(&cell),
+            (
+                C::StyleNotApplicable,
+                format!("pages[0].children[0].rows[0].cells[0].style.{key}")
+            )
+        );
+    }
+}
+
+#[test]
 fn pdf_a_1b_rejects_transparency_at_its_path() {
     let text = |run: &str| {
         format!(
@@ -2321,6 +2393,16 @@ fn pdf_a_1b_rejects_transparency_at_its_path() {
             r#"{"type":"box","style":{"opacity":0.5}}"#.into(),
             "children[0].style.opacity",
             "an `opacity`",
+        ),
+        (
+            r##"{"type":"box","style":{"boxShadow":[{"color":"#000"},{"blur":2,"color":"#000"}]}}"##.into(),
+            "children[0].style.boxShadow[1].blur",
+            "a shadow with `blur`",
+        ),
+        (
+            r##"{"type":"box","style":{"backgroundGradient":{"linear":{"stops":[{"color":"#000"},{"color":[0,0,0,0]}]}}}}"##.into(),
+            "children[0].style.backgroundGradient.linear.stops[1].color",
+            "a colour with alpha",
         ),
         (r#"{"type":"box","debug":true}"#.into(), "children[0].debug", "`debug`"),
         (
@@ -3512,4 +3594,138 @@ fn suffixed_numbers_are_bounded_as_written() {
         r#"{{"type":"table","columns":[{{"width":"{tiny}fr"}}],"rows":[{{"cells":[{{}}]}}]}}"#
     ));
     assert_eq!(run(&column), []);
+}
+
+/// A text whose run marks a footnote, with `note` in place of its body.
+fn marked(mark: &str, note: &str) -> String {
+    format!(
+        r#"{{"type":"text","font":"Inter-Regular","size":9,"runs":[{{"text":"{mark}","footnote":{note}}}]}}"#
+    )
+}
+
+const NOTE: &str =
+    r#"{"type":"text","font":"Inter-Regular","size":7,"runs":[{"text":"1 a source"}]}"#;
+
+/// Columns are for the children of a box in the flow.
+#[test]
+fn columns_only_apply_to_boxes_in_the_flow() {
+    let columns = |style: &str, child: &str| {
+        format!(r#"{{"type":"box","style":{{"columnCount":2{style}}},"children":[{child}]}}"#)
+    };
+    let breaking =
+        r#"{"type":"box","break":{"before":"column"}},{"type":"box","break":{"after":"column"}}"#;
+    assert_eq!(run(&doc(&columns("", breaking))), []);
+    assert_eq!(
+        run(&doc(&columns(
+            r##","columnWidth":80,"columnGap":10,"columnRule":{"width":1,"color":"#ccc","style":"dashed"}"##,
+            &marked("1", NOTE)
+        ))),
+        []
+    );
+    let fixed = columns("", "").replacen('{', r#"{"break":{"fixed":true},"#, 1);
+    assert_eq!(run(&doc(&fixed)), []);
+    let style = |s: &str| format!(r#"{{"type":"box","style":{{{s}}}}}"#);
+    for (child, path) in [
+        (style(r#""columnCount":0"#), "style.columnCount"),
+        (style(r#""columnWidth":0"#), "style.columnWidth"),
+        (style(r#""columnRule":{"width":1}"#), "style.columnRule"),
+        (
+            style(r#""columnCount":2,"columnRule":{"width":-1}"#),
+            "style.columnRule.width",
+        ),
+        (
+            columns(r#","flexDirection":"row""#, ""),
+            "style.columnCount",
+        ),
+        (columns(r#","display":"grid""#, ""), "style.columnCount"),
+        (
+            columns(r#","alignContent":"center""#, ""),
+            "style.alignContent",
+        ),
+        (
+            columns("", &columns("", "")),
+            "children[0].style.columnCount",
+        ),
+        (columns("", r#"{"type":"pageBreak"}"#), "children[0]"),
+        (
+            columns("", r#"{"type":"box","break":{"before":"page"}}"#),
+            "children[0].break",
+        ),
+        (
+            columns("", r#"{"type":"box","break":{"fixed":true}}"#),
+            "children[0].break",
+        ),
+        (
+            columns("", r#"{"type":"box","style":{"flexBasis":10}}"#),
+            "children[0].style.flexBasis",
+        ),
+        (
+            r#"{"type":"box","break":{"before":"column"}}"#.into(),
+            "break",
+        ),
+        (
+            r#"{"type":"spacer","style":{"columnCount":2}}"#.into(),
+            "style.columnCount",
+        ),
+    ] {
+        let at: Vec<String> = run(&doc(&child)).into_iter().map(|e| e.path).collect();
+        assert_eq!(at, [format!("pages[0].children[0].{path}")], "{child}");
+    }
+    let header = format!(
+        r#"{{"version":2,"pages":[{{"size":{{"width":300,"height":300}},"header":{}}}]}}"#,
+        columns("", "")
+    );
+    assert_eq!(one(&header).1, "pages[0].header.style.columnCount");
+}
+
+/// Footnotes are called in content painted once, by a mark.
+#[test]
+fn footnotes_are_marked_in_the_flow() {
+    assert_eq!(run(&doc(&marked("1", NOTE))), []);
+    let table = |header: u32, cell: &str| {
+        format!(
+            r#"{{"type":"table","columns":[{{"width":"1fr"}}],"headerRows":{header},"rows":[{{"cells":[{{"children":[{cell}]}}]}}]}}"#
+        )
+    };
+    assert_eq!(run(&doc(&table(0, &marked("1", NOTE)))), []);
+    let note = "runs[0].footnote";
+    for (child, path) in [
+        (marked(" ", NOTE), note.to_string()),
+        (marked("1", &marked("2", NOTE)), format!("{note}.{note}")),
+        (
+            marked("1", r#"{"type":"box","style":{"columnCount":2}}"#),
+            format!("{note}.style.columnCount"),
+        ),
+        (
+            marked("1", r#"{"type":"box","bookmark":{"title":"x"}}"#),
+            format!("{note}.bookmark"),
+        ),
+        (
+            marked("1", r#"{"type":"box","break":{"inside":"avoid"}}"#),
+            format!("{note}.break"),
+        ),
+        (
+            marked("1", r#"{"type":"box","style":{"position":"absolute"}}"#),
+            note.to_string(),
+        ),
+        (
+            table(1, &marked("1", NOTE)),
+            format!("rows[0].cells[0].children[0].{note}"),
+        ),
+        (
+            format!(
+                r#"{{"type":"box","break":{{"fixed":true}},"children":[{}]}}"#,
+                marked("1", NOTE)
+            ),
+            format!("children[0].{note}"),
+        ),
+    ] {
+        let at: Vec<String> = run(&doc(&child)).into_iter().map(|e| e.path).collect();
+        assert_eq!(at, [format!("pages[0].children[0].{path}")], "{child}");
+    }
+    let footer = format!(
+        r#"{{"version":2,"fonts":[{{"id":"Inter-Regular","family":"Inter"}}],"pages":[{{"size":{{"width":300,"height":300}},"footer":{}}}]}}"#,
+        marked("1", NOTE)
+    );
+    assert_eq!(one(&footer).1, format!("pages[0].footer.{note}"));
 }

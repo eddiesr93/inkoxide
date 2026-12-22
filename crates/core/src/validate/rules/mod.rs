@@ -125,6 +125,9 @@ pub(crate) fn check(
         anchors: None,
         in_fixed: false,
         in_overlay: false,
+        in_footnote: false,
+        in_columns: false,
+        repeated: 0,
         fields: HashMap::new(),
         conflict: None,
         image_transparency: HashMap::new(),
@@ -202,6 +205,13 @@ struct Checker<'a> {
     /// Inside an overlay (at any depth): a fixed, absolutely positioned
     /// page child.
     in_overlay: bool,
+    /// Inside a footnote (at any depth).
+    in_footnote: bool,
+    /// Inside a box with columns (at any depth), its footnotes aside.
+    in_columns: bool,
+    /// How many fixed nodes and header rows of tables, painted on more than
+    /// one page, it is inside.
+    repeated: u32,
     /// Form field names seen so far, with their kind.
     fields: HashMap<String, FieldKind>,
     /// The first thing the PDF/A level does not allow.
@@ -277,6 +287,15 @@ pub(crate) const MAX_LINE_HEIGHT: f32 = 100.0;
 pub(crate) const MAX_HYPHENATION_PENALTY: f32 = 10_000.0;
 /// Most corners of a `shapeOutside` polygon.
 pub(crate) const MAX_POLYGON_POINTS: usize = 1000;
+
+/// Most stops of a gradient.
+pub(crate) const MAX_GRADIENT_STOPS: usize = 256;
+
+/// Thickest line between columns or above footnotes, in points.
+pub(crate) const MAX_RULE_WIDTH: f32 = 1000.0;
+
+/// Most shadows of a box.
+pub(crate) const MAX_BOX_SHADOWS: usize = 16;
 /// Largest `orphans` and `widows`.
 pub(crate) const MAX_ORPHANS: u32 = 100;
 /// Most `fontFeatures` of a run.
@@ -315,13 +334,16 @@ fn collect_anchors<'a>(node: &'a Node, decoration: bool, out: &mut HashMap<&'a s
     if let Some(id) = &node.id {
         out.entry(id.as_str()).or_insert(decoration);
     }
-    for c in node.shown_children() {
+    for c in node.shown_children().chain(node.footnotes()) {
         collect_anchors(c, decoration, out);
     }
 }
 
-/// Error message for a forced page break in [`Ctx::Whole`].
-const WHOLE: &str = "a forced page break does nothing inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node";
+/// Error message for a page break in a box with columns.
+const IN_COLUMNS: &str = "content in columns breaks to the next column, with `break: { before: \"column\" }`, not to the next page";
+
+/// Error message for a forced break in [`Ctx::Whole`].
+const WHOLE: &str = "a forced break does nothing inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node";
 
 /// Where a node sits; some node types are only valid in the flow.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -339,6 +361,8 @@ enum Ctx {
     /// on its own and painted whole on every page, like a header.
     Overlay,
     Cell,
+    /// In a footnote, laid out on its own at the bottom of a page.
+    Footnote,
 }
 
 impl<'a> Checker<'a> {
@@ -388,6 +412,23 @@ impl<'a> Checker<'a> {
             );
         }
         ok
+    }
+
+    /// Checks `fallbackFonts`, the document's or a font's own.
+    fn fallback_fonts(&mut self, ids: &[String]) {
+        if ids.len() > MAX_FALLBACK_FONTS {
+            self.err(
+                Code::OutOfRange,
+                Some("fallbackFonts"),
+                format!("at most {MAX_FALLBACK_FONTS} fallback fonts"),
+            );
+            return;
+        }
+        for (i, id) in ids.iter().enumerate() {
+            self.at("fallbackFonts", |c| {
+                c.at_index(i, |c| c.font_ref(None, id));
+            });
+        }
     }
 
     /// Checks a reference to a font: an `Id` that `fonts` declares.
@@ -487,6 +528,13 @@ impl<'a> Checker<'a> {
             });
             self.declared.insert(&f.id, f.source());
         }
+        for (i, f) in doc.fonts.iter().enumerate() {
+            if !f.fallback_fonts.is_empty() {
+                self.at("fonts", |c| {
+                    c.at_index(i, |c| c.fallback_fonts(&f.fallback_fonts));
+                });
+            }
+        }
         let instances = doc.fonts.iter().filter(|f| f.variations.is_some()).count();
         if instances > MAX_FONT_INSTANCES {
             self.err(
@@ -505,19 +553,7 @@ impl<'a> Checker<'a> {
                 ),
             );
         }
-        if doc.fallback_fonts.len() > MAX_FALLBACK_FONTS {
-            self.err(
-                Code::OutOfRange,
-                Some("fallbackFonts"),
-                format!("at most {MAX_FALLBACK_FONTS} fallback fonts"),
-            );
-        } else {
-            for (i, id) in doc.fallback_fonts.iter().enumerate() {
-                self.at("fallbackFonts", |c| {
-                    c.at_index(i, |c| c.font_ref(None, id));
-                });
-            }
-        }
+        self.fallback_fonts(&doc.fallback_fonts);
         if doc.emoji_images.len() > MAX_EMOJI_IMAGES {
             self.err(
                 Code::OutOfRange,
@@ -548,6 +584,18 @@ impl<'a> Checker<'a> {
     }
 
     fn page(&mut self, page: &PageSpec) {
+        if let Some(pdf) = &page.pdf {
+            self.pdf_pages(page, pdf);
+            return;
+        }
+        if page.size.is_missing() {
+            self.err(
+                Code::MissingField,
+                Some("size"),
+                "a page requires `size`, or `pdf` for the pages of a PDF",
+            );
+            return;
+        }
         let s = page.size;
         for (name, v) in [("width", s.width), ("height", s.height)] {
             if !(v > 0.0 && v <= MAX_PAGE_EDGE) {
@@ -596,7 +644,21 @@ impl<'a> Checker<'a> {
         if let Some(bg) = &page.background_color {
             self.color_as(Some("backgroundColor"), bg, Alpha::Ignored);
         }
+        if let Some(r) = &page.footnote_rule {
+            self.at("footnoteRule", |c| {
+                c.rule_width(r.width);
+                if let Some(color) = &r.color {
+                    c.color(Some("color"), color);
+                }
+            });
+        }
         self.debug(page.debug);
+        self.bands(page);
+        self.children(None, &page.children, Ctx::Page);
+    }
+
+    /// The header and the footer of `page`.
+    fn bands(&mut self, page: &PageSpec) {
         self.in_fixed = true;
         for (key, root) in [("header", &page.header), ("footer", &page.footer)] {
             if let Some(n) = root {
@@ -610,7 +672,6 @@ impl<'a> Checker<'a> {
             }
         }
         self.in_fixed = false;
-        self.children(None, &page.children, Ctx::Page);
     }
 
     fn children(&mut self, parent: Option<&Style>, children: &[Node], ctx: Ctx) {
@@ -716,8 +777,8 @@ impl<'a> Checker<'a> {
             Some("floats only apply to children of a column box, not of a row, grid, wrapping or reversed box")
         } else if s.position == Some(Position::Absolute) {
             Some("a float cannot be absolutely positioned")
-        } else if n.brk.before == BreakMode::Page || n.brk.after == BreakMode::Page {
-            Some("a float cannot force a page break")
+        } else if n.brk.before.forced() || n.brk.after.forced() {
+            Some("a float cannot force a break")
         } else {
             None
         };
@@ -726,6 +787,113 @@ impl<'a> Checker<'a> {
                 c.err(Code::InvalidValue, Some("float"), message);
             });
         }
+    }
+
+    /// Checks the breaks of `node` against the columns it is in, if any.
+    fn column_breaks(&mut self, node: &Node) {
+        let message = if self.in_columns {
+            if node.brk.fixed {
+                Some("a node in columns cannot be fixed: put it outside the box with columns")
+            } else {
+                [node.brk.before, node.brk.after]
+                    .contains(&BreakMode::Page)
+                    .then_some(IN_COLUMNS)
+            }
+        } else {
+            [node.brk.before, node.brk.after]
+                .contains(&BreakMode::Column)
+                .then_some("a column break does nothing outside a box with columns")
+        };
+        if let Some(message) = message {
+            self.err(Code::InvalidValue, Some("break"), message);
+        }
+    }
+
+    /// Whether what is checked is laid out on its own, not cut into pages.
+    fn alone(&self) -> bool {
+        self.in_fixed || self.in_overlay || self.in_footnote
+    }
+
+    /// Checks `node`, a box with columns: in content cut into pages, not
+    /// inside another, with its children one under the other.
+    fn columns(&mut self, node: &Node) {
+        let s = &node.style;
+        let name = if s.column_count.is_some() {
+            "columnCount"
+        } else {
+            "columnWidth"
+        };
+        let problem = if self.alone() {
+            Some("columns only apply to flowing content, not inside headers, footers, footnotes, or fixed, absolutely positioned page children")
+        } else if self.in_columns {
+            Some("a box with columns cannot be inside another")
+        } else if !s.column() {
+            Some("columns only apply to a column box, not to a row, grid, wrapping or reversed box")
+        } else {
+            None
+        };
+        let NodeKind::Box { children, .. } = &node.kind else {
+            return;
+        };
+        self.at("style", |c| {
+            if let Some(message) = problem {
+                c.err(Code::InvalidValue, Some(name), message);
+            }
+            if s.align_content.is_some() {
+                c.err(
+                    Code::StyleNotApplicable,
+                    Some("alignContent"),
+                    "`alignContent` does not apply to a box with columns: its children stack in each",
+                );
+            }
+        });
+        self.at("children", |c| {
+            for (i, n) in children.iter().enumerate() {
+                if n.style.flex_basis.is_some() && !floated(n) {
+                    c.at_index(i, |c| {
+                        c.at("style", |c| {
+                            c.err(
+                                Code::StyleNotApplicable,
+                                Some("flexBasis"),
+                                "`flexBasis` does not apply in a box with columns",
+                            );
+                        });
+                    });
+                }
+            }
+        });
+    }
+
+    /// Checks `note`, the footnote that run `r` of a text marks.
+    fn footnote(&mut self, r: &crate::schema::TextRun, note: &Node) {
+        let problem = if self.in_footnote {
+            Some("a footnote cannot be inside another")
+        } else if self.alone() || self.repeated > 0 {
+            Some("a footnote only applies to flowing content, not to what is painted on every page: headers, footers, fixed nodes and the header rows of tables")
+        } else if r.text.as_deref().is_none_or(|t| t.trim().is_empty()) {
+            Some("a footnote needs a mark: the `text` of its run")
+        } else if note.style.position == Some(Position::Absolute) {
+            Some("a footnote cannot be absolutely positioned")
+        } else {
+            None
+        };
+        if let Some(message) = problem {
+            self.err(Code::InvalidValue, Some("footnote"), message);
+            return;
+        }
+        let columns = std::mem::take(&mut self.in_columns);
+        let structure = std::mem::take(&mut self.structure);
+        self.at("footnote", |c| {
+            c.in_footnote = true;
+            c.node(note, Ctx::Footnote);
+            c.in_footnote = false;
+            c.grid_area(note, None);
+            if floated(note) {
+                c.float_sibling(note, true);
+            }
+        });
+        self.in_columns = columns;
+        self.structure = structure;
     }
 
     /// Reports the properties of `style` that only tables take, for a
@@ -758,10 +926,31 @@ impl<'a> Checker<'a> {
         self.structure = outer.enter(node);
         let overlay = ctx == Ctx::Page && crate::pipeline::is_overlay(node);
         self.in_overlay |= overlay;
+        let fixed = u32::from(node.brk.fixed);
+        self.repeated += fixed;
         self.node_body(node, ctx);
+        self.repeated -= fixed;
         self.in_overlay &= !overlay;
         self.structure = outer;
         self.decoration -= u32::from(decoration);
+    }
+
+    /// Reports the properties of `style` that only `what` take: those that
+    /// set children in columns.
+    fn box_only(&mut self, style: &Style, what: &str) {
+        for (p, set) in [
+            ("columnCount", style.column_count.is_some()),
+            ("columnWidth", style.column_width.is_some()),
+            ("columnRule", style.column_rule.is_some()),
+        ] {
+            if set {
+                self.err(
+                    Code::StyleNotApplicable,
+                    Some(p),
+                    format!("`{p}` only applies to {what}"),
+                );
+            }
+        }
     }
 
     fn node_body(&mut self, node: &Node, ctx: Ctx) {
@@ -772,6 +961,9 @@ impl<'a> Checker<'a> {
         let is_text = matches!(node.kind, NodeKind::Text { .. });
         self.at("style", |c| c.style(&node.style, is_text, false));
         let is_table = matches!(node.kind, NodeKind::Table(_));
+        if !matches!(node.kind, NodeKind::Box { .. }) {
+            self.at("style", |c| c.box_only(&node.style, "boxes"));
+        }
         if !is_table {
             self.at("style", |c| c.table_only(&node.style));
         }
@@ -804,10 +996,10 @@ impl<'a> Checker<'a> {
             Ctx::Page => Ctx::Flow,
             ctx => {
                 if !matches!(ctx, Ctx::Flow | Ctx::Whole) && node.brk != Break::default() {
-                    let message = if ctx == Ctx::Overlay {
-                        "pagination controls do not apply inside a fixed, absolutely positioned page child: it is painted whole on every page"
-                    } else {
-                        "pagination controls only apply to flowing content, not inside headers, footers or table cells"
+                    let message = match ctx {
+                        Ctx::Overlay => "pagination controls do not apply inside a fixed, absolutely positioned page child: it is painted whole on every page",
+                        Ctx::Footnote => "pagination controls do not apply inside a footnote: it is on one page, whole",
+                        _ => "pagination controls only apply to flowing content, not inside headers, footers or table cells",
                     };
                     self.err(Code::InvalidValue, Some("break"), message);
                 }
@@ -815,15 +1007,16 @@ impl<'a> Checker<'a> {
             }
         };
         let absolute = node.style.position == Some(Position::Absolute);
-        let forced = node.brk.before == BreakMode::Page || node.brk.after == BreakMode::Page;
+        let forced = node.brk.before.forced() || node.brk.after.forced();
         if forced && (ctx == Ctx::Whole || (ctx == Ctx::Flow && absolute)) {
             let message = if ctx == Ctx::Whole {
                 WHOLE
             } else {
-                "a forced page break does nothing on an absolutely positioned node: it is out of the flow"
+                "a forced break does nothing on an absolutely positioned node: it is out of the flow"
             };
             self.err(Code::InvalidValue, Some("break"), message);
         }
+        self.column_breaks(node);
         let inner = if ctx == Ctx::Flow
             && (crate::paginate::moves_whole(node) || crate::paginate::banded(node))
         {
@@ -846,11 +1039,18 @@ impl<'a> Checker<'a> {
         self.link_slop(node.link_slop.as_deref(), node.link.is_some());
         if let Some(b) = &node.bookmark {
             self.bookmark(b);
+            if self.in_footnote {
+                self.err(
+                    Code::InvalidValue,
+                    Some("bookmark"),
+                    "a node in a footnote takes no bookmark",
+                );
+            }
         }
         if let Some(bg) = &node.background_image {
             self.at("backgroundImage", |c| {
                 c.object_position(&bg.object_position);
-                c.image_source(&bg.source);
+                c.image_source(&bg.source, 1);
             });
         }
 
@@ -860,7 +1060,13 @@ impl<'a> Checker<'a> {
 
         match &node.kind {
             NodeKind::Box { children, alt } => {
+                let outer = self.in_columns;
+                if node.style.columns() {
+                    self.columns(node);
+                    self.in_columns = true;
+                }
                 self.children(Some(&node.style), children, inner);
+                self.in_columns = outer;
                 self.alt(alt.as_deref());
                 if alt.is_some() && node.role != Some(crate::schema::Role::Figure) {
                     self.err(
@@ -873,7 +1079,12 @@ impl<'a> Checker<'a> {
             NodeKind::Text { runs } => {
                 self.at("runs", |c| {
                     for (i, r) in runs.iter().enumerate() {
-                        c.at_index(i, |c| c.run(r));
+                        c.at_index(i, |c| {
+                            c.run(r);
+                            if let Some(note) = r.footnote.as_deref() {
+                                c.footnote(r, note);
+                            }
+                        });
                     }
                 });
                 if node.style.ellipsis == Some(true) && node.style.max_lines.is_none() {
@@ -888,16 +1099,20 @@ impl<'a> Checker<'a> {
             }
             NodeKind::Image {
                 source,
+                page,
                 object_position,
                 alt,
                 ..
             } => {
                 self.object_position(object_position);
-                self.image_source(source);
+                self.image_source(source, *page);
                 self.alt(alt.as_deref());
             }
             NodeKind::Table(t) => self.table(t),
             NodeKind::PageBreak => {
+                if self.in_columns {
+                    self.err(Code::InvalidNode, None, IN_COLUMNS);
+                }
                 if ctx == Ctx::Whole {
                     self.err(Code::InvalidNode, None, WHOLE);
                 } else if ctx != Ctx::Flow {

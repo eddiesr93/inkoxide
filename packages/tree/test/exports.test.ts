@@ -95,6 +95,7 @@ const TYPES = [
   'TemplateErrorInit',
   'TemplateErrorKind',
   'TemplateFunctions',
+  'TemplateIssue',
   'TextInstance',
   'Trace',
   'TreeOptions',
@@ -121,11 +122,15 @@ function exported(file: URL): string[] {
 const INTERNAL = [
   'assignProp',
   'componentAndValues',
+  'fontPartId',
   'listenerError',
   'namesInTrace',
   'nodeLinks',
   'renderWithTrace',
   'textInElement',
+  'classStyle',
+  'isUnsupportedClass',
+  'withStyleProp',
 ];
 
 /** The names every front end exports as they are (`export * from '@inkoxide/tree/common'`). */

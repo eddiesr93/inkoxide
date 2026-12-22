@@ -1,6 +1,7 @@
 //! The render pipeline after validation: layout → pagination → paint.
 
 mod estimate;
+mod footnotes;
 mod marks;
 mod numbering;
 mod page;
@@ -8,6 +9,7 @@ mod pdfa;
 mod titles;
 
 use estimate::{leader_glyphs, repeated_size};
+use footnotes::lay_out_footnotes;
 pub(crate) use marks::{Dest, Marks, OutlineEntry};
 use numbering::{number_flows, relayout};
 use page::paint_page;
@@ -19,10 +21,10 @@ use rayon::prelude::*;
 use crate::fonts::FontSet;
 use crate::images::ImageSet;
 use crate::layout::{compute, AvailableSpace, LeafMeasure, LineBoxes, Size, Tree, Wrapped};
-use crate::paginate::{paginate, Placement};
+use crate::paginate::{balance, paginate_with, Placement, PAGED_EPS};
 use crate::paint::PageContent;
 use crate::pdf::Profile;
-use crate::schema::{Document, Node, NodeKind, PageSpec, Position};
+use crate::schema::{Document, Edges, Node, NodeKind, PageSpec, Position};
 use crate::text::{ColorGlyphs, HarfRustShaper, PageNumbers, TextCache};
 use crate::InkoxideError;
 
@@ -70,9 +72,15 @@ impl<T: LeafMeasure> LeafMeasure for Leaves<'_, T> {
 /// One page template after layout and pagination.
 struct Laid<'a> {
     spec: &'a PageSpec,
+    /// The page's margin, grown to the header and the footer it reserves
+    /// room for.
+    margin: Edges<f32>,
     /// The flow, without its overlays.
     flow: Tree<'a>,
     placement: Placement,
+    /// The flow's footnotes, laid out as wide as its content, in the order
+    /// they are called.
+    footnotes: Vec<Tree<'a>>,
     header: Option<PageBand<'a>>,
     footer: Option<PageBand<'a>>,
     /// The flow's overlays, with their index in `spec.children`.
@@ -171,8 +179,6 @@ pub(crate) fn run<'d, T: Send>(
     let mut laid = Vec::with_capacity(doc.pages.len());
     for spec in &doc.pages {
         let _span = tracing::debug_span!("layout+paginate").entered();
-        let (content_w, content_h) = spec.content_size();
-        let (flow, placement) = lay_out_flow(spec, text, images)?;
         let mut leaves = Leaves { text, images };
         let header = spec
             .header
@@ -184,6 +190,10 @@ pub(crate) fn run<'d, T: Send>(
             .as_deref()
             .map(|n| PageBand::new(n, spec.size.width, 0.0, &mut leaves))
             .transpose()?;
+        let margin = reserved_margin(spec, header.as_ref(), footer.as_ref())?;
+        let (content_w, content_h) = spec.content_size(margin);
+        let (flow, placement, footnotes) = lay_out_flow(spec, margin, text, images)?;
+        let mut leaves = Leaves { text, images };
         let overlays = spec
             .children
             .iter()
@@ -193,8 +203,10 @@ pub(crate) fn run<'d, T: Send>(
             .collect::<Result<_, InkoxideError>>()?;
         laid.push(Laid {
             spec,
+            margin,
             flow,
             placement,
+            footnotes,
             header,
             footer,
             overlays,
@@ -270,19 +282,72 @@ pub(crate) fn run<'d, T: Send>(
     Ok((pages, marks, colors))
 }
 
-/// Lays out and paginates the flow of page template `spec`: its children
-/// other than overlays.
+/// The margin of `spec`, grown to the height of the header and the footer it
+/// reserves room for.
+fn reserved_margin(
+    spec: &PageSpec,
+    header: Option<&PageBand<'_>>,
+    footer: Option<&PageBand<'_>>,
+) -> Result<Edges<f32>, InkoxideError> {
+    let mut margin = spec.margin;
+    let height = |band: &PageBand<'_>| band.tree.nodes[0].geo.h;
+    if let Some(band) = header.filter(|_| spec.header_reserve) {
+        margin.top = margin.top.max(height(band));
+    }
+    if let Some(band) = footer.filter(|_| spec.footer_reserve) {
+        margin.bottom = margin.bottom.max(height(band));
+    }
+    if margin != spec.margin && spec.content_size(margin).1 <= 0.0 {
+        return Err(InkoxideError::Layout(format!(
+            "a header {} points high and a footer {} points high leave no room for content on a page {} points high",
+            margin.top, margin.bottom, spec.size.height
+        )));
+    }
+    Ok(margin)
+}
+
+/// Lays out and paginates the flow of page template `spec`, inside `margin`:
+/// its children other than overlays, and their footnotes.
 fn lay_out_flow<'a>(
     spec: &'a PageSpec,
+    margin: Edges<f32>,
     text: &mut Cache<'_, '_, '_>,
     images: &ImageSet,
-) -> Result<(Tree<'a>, Placement), InkoxideError> {
-    let (content_w, content_h) = spec.content_size();
+) -> Result<(Tree<'a>, Placement, Vec<Tree<'a>>), InkoxideError> {
+    let (content_w, content_h) = spec.content_size(margin);
     let mut flow = Tree::build(spec.children.iter().filter(|n| !is_overlay(n)));
     let mut leaves = Leaves { text, images };
     compute(&mut flow, content_w, content_h, &mut leaves)?;
-    let placement = paginate(&flow, content_h, text);
-    Ok((flow, placement))
+    for _ in 0..COLUMN_PASSES {
+        if !even_columns(&mut flow, content_h, text) {
+            break;
+        }
+        let mut leaves = Leaves { text, images };
+        compute(&mut flow, content_w, content_h, &mut leaves)?;
+    }
+    let (notes, trees) = lay_out_footnotes(spec, &flow, text, images)?;
+    let placement = paginate_with(&flow, content_h, text, &notes);
+    Ok((flow, placement, trees))
+}
+
+/// Most times a flow is laid out again for the height of its columns: once
+/// they are known, unless that changes how wide they are.
+const COLUMN_PASSES: usize = 4;
+
+/// Finds how high the columns of each box with columns are. Whether some
+/// are higher or lower than they were laid out.
+fn even_columns(flow: &mut Tree<'_>, page_h: f32, text: &mut Cache<'_, '_, '_>) -> bool {
+    let boxes: Vec<_> = flow.columns.keys().copied().collect();
+    let mut changed = false;
+    for i in boxes {
+        let (h, more) = balance(flow, i, page_h, text);
+        if let Some(c) = flow.columns.get_mut(&i) {
+            changed |= c.height.is_none_or(|was| (was - h).abs() > PAGED_EPS);
+            changed |= c.more != more;
+            (c.height, c.more) = (Some(h), more);
+        }
+    }
+    changed
 }
 
 /// The document's page count, within [`MAX_PAGES`].
@@ -304,7 +369,7 @@ fn collect_texts<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
     if let NodeKind::Text { .. } = node.kind {
         out.push(node);
     }
-    for c in node.shown_children() {
+    for c in node.shown_children().chain(node.footnotes()) {
         collect_texts(c, out);
     }
 }
@@ -314,3 +379,6 @@ mod tests;
 
 #[cfg(test)]
 mod debug_tests;
+
+#[cfg(test)]
+mod fragment_tests;

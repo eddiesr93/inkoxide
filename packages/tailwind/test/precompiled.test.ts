@@ -173,7 +173,7 @@ describe('the precompiled entry', () => {
       /no table of classes: build with the Tailwind build plugin/,
     );
     await expect((await withTable({ ...table, format: 99 })).initTailwind()).rejects.toThrow(
-      /in format 99, and this version reads format 1/,
+      /in format 99, and this version reads format 2/,
     );
   });
 });

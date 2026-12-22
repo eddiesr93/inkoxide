@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Painter } from '@inkoxide/svelte';
-  import { BookmarkTitle, Canvas, Checkbox, Circle, Document, Footer, Header, Image, Leader, Link, Note, Page, PageRef, Svg, Text, TextField, Tspan, View } from '@inkoxide/svelte';
+  import { BookmarkTitle, Canvas, Checkbox, Circle, Document, Footer, Footnote, Header, Image, Leader, Link, Note, Page, PageNumber, PageRef, PdfPages, Svg, Text, TextField, Tspan, View } from '@inkoxide/svelte';
 
   let { title, items }: { title: string; items: string[] } = $props();
 
@@ -26,6 +26,10 @@
       {/each}
     </View>
     <Text>A <Link href="https://example.com" hitSlop={4}>link</Link> and a note <Note>Read me</Note>.</Text>
+    <View class="columns-2 gap-x-4">
+      <Text>One<Footnote>The first note.</Footnote></Text>
+      <Text class="break-before-column">Two<Footnote mark="*">Another note.</Footnote></Text>
+    </View>
     <Text>The logo<Leader /><PageRef to="#logo" /></Text>
     <Image id="logo" src="logo" style={{ width: 24, height: 24 }} />
     <Svg width={60} height={30} viewBox="0 0 60 30">
@@ -38,4 +42,7 @@
       <Checkbox name="agree" checked value="agreed" mark="cross" class="h-3 w-3 border border-gray-400" />
     </View>
   </Page>
+  <PdfPages src="terms" from={2} to={3} alt="Terms">
+    <Footer><Text><PageNumber /></Text></Footer>
+  </PdfPages>
 </Document>

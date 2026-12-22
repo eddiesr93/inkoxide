@@ -10,8 +10,8 @@ import {
   type FrontEnd,
   generate as runTemplate,
   init as start,
-  renderToBuffer as render,
   type RenderToBufferOptions,
+  renderToResult as render,
   type TemplateLike,
 } from './pipeline.ts';
 import type { Abortable, RenderResult } from './types.ts';
@@ -49,6 +49,11 @@ export interface BrowserRenderer<Input, Component> {
    * reason.
    */
   renderToBuffer(input: Input, opts?: BrowserRenderOptions): Promise<Uint8Array<ArrayBuffer>>;
+  /**
+   * `renderToBuffer` with what the render found: `{ pdf, pages, warnings, fonts, timings, … }`. The
+   * warnings say what a PDF looks fine without, such as a font that is not registered.
+   */
+  renderToResult(input: Input, opts?: BrowserRenderOptions): Promise<RenderResult>;
   /** `renderToBuffer`, as a `Blob` of type `application/pdf`, for a link or a viewer. */
   renderToBlob(input: Input, opts?: BrowserRenderOptions): Promise<Blob>;
   /**
@@ -73,9 +78,11 @@ export interface BrowserRenderer<Input, Component> {
 export function createRenderer<Input, Component>(
   fe: FrontEnd<Input, Component>,
 ): BrowserRenderer<Input, Component> {
-  const toBuffer = (input: Input, opts: BrowserRenderOptions = {}) => render(fe, input, opts);
+  const toResult = (input: Input, opts: BrowserRenderOptions = {}) => render(fe, input, opts);
+  const toBuffer = async (input: Input, opts?: BrowserRenderOptions) => (await toResult(input, opts)).pdf;
   return {
     renderToBuffer: toBuffer,
+    renderToResult: toResult,
     async renderToBlob(input, opts = {}) {
       const pdf = await toBuffer(input, opts);
       return new Blob([pdf], { type: 'application/pdf' });

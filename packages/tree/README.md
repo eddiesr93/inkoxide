@@ -75,7 +75,7 @@ Inkoxide's own front ends, which pin this package's exact version: it is not cov
 | `checkTree`, `checkElement`, `checkText`, `rootContext`, `childContext`, `HostContext` | Where each component may go: a tree checked whole, or an element or a string as a renderer inserts it. |
 | `componentNames`, `componentStack`, `formatStack`, `innermostComponent`, `withoutRepeats`, `hostName`, `isHostType` | Component stacks (`\n    in Text\n    in Invoice`), from the nodes' traces. |
 | `templateFunctions`, `TemplateFunctions`, `finishTemplate`, `trimTemplateText` | What a front end does around its render: the render's functions, and the reading of what a template language rendered. |
-| `TemplateError`, `TemplateErrorInit`, `TemplateErrorKind`, `templateError` | The error of a problem in a template, with its component stack. |
+| `TemplateError`, `TemplateErrorInit`, `TemplateErrorKind`, `TemplateIssue`, `templateError` | The error of a problem in a template, with its component stack. |
 | `HOST`, `HOST_NAME`, `HostType`, `COMPONENTS`, `FIELD_KINDS`, `TAGS`, `tagName`, `BOOLEAN_PROPS` | The components: their host types and names, the field components' kinds, their element names (`ink-view`), and the props that take `true`. |
 | `PropsByComponent`, `RenderProp`, `Common`, `Flow`, `FieldCommon` | The props of each component by its name, and the props several components share. |
 | `FontRegistry`, `fonts`, `FontFace`, `ResolvedFont`, `EmojiSource`, `familyKey`, `fontWeightValue`, `fontStretchValue`, `fontVariationsValue` | Fonts: the registry (`fonts` is the process-wide one), and how a family name, a weight, a stretch and variations are read. |

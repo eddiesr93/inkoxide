@@ -6,7 +6,7 @@ import { react, type TemplateLike } from './front-end.ts';
 
 const renderer = createRenderer(react);
 
-export const { renderToBuffer, renderToFile, renderToStream } = renderer;
+export const { renderToBuffer, renderToFile, renderToResult, renderToStream } = renderer;
 
 export const generate: <S extends z.ZodType>(
   t: TemplateLike<S>,

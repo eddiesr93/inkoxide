@@ -49,6 +49,8 @@ impl Checker<'_> {
         let mut busy = vec![0usize; ncols];
         self.at("rows", |c| {
             for (ri, row) in t.rows.iter().enumerate() {
+                let header = u32::from(ri < t.header_rows as usize);
+                c.repeated += header;
                 c.at_index(ri, |c| {
                     if let Some(id) = &row.id {
                         c.id(Some("id"), id);
@@ -125,6 +127,7 @@ impl Checker<'_> {
                         );
                     }
                 });
+                c.repeated -= header;
             }
         });
     }

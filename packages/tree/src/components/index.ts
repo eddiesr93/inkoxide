@@ -25,6 +25,7 @@ import type { PdfALevel, PdfUaPart } from '../tree/output.ts';
 export const HOST = {
   Document: 'ink-document',
   Page: 'ink-page',
+  PdfPages: 'ink-pdf-pages',
   Header: 'ink-header',
   Footer: 'ink-footer',
   View: 'ink-view',
@@ -40,6 +41,7 @@ export const HOST = {
   PageRef: 'ink-page-ref',
   BookmarkTitle: 'ink-bookmark-title',
   Leader: 'ink-leader',
+  Footnote: 'ink-footnote',
   PageBreak: 'ink-page-break',
   Spacer: 'ink-spacer',
   Field: 'ink-field',
@@ -75,8 +77,14 @@ export const HOST_NAME = Object.fromEntries(
   Object.entries(HOST).map(([name, type]) => [type, name]),
 ) as Record<HostType, string>;
 
-/** A value for every side, or one per side (`{ top: 8, bottom: 4 }`). */
-export type Edges<T> = T | { top?: T; right?: T; bottom?: T; left?: T };
+/**
+ * A value for every side, one per side (`{ top: 8, bottom: 4 }`), or two to four in a string, in the
+ * order of CSS (`'10pt 16pt'`).
+ */
+export type Edges<T> =
+  | T
+  | `${Extract<T, string | number>} ${string}`
+  | { top?: T; right?: T; bottom?: T; left?: T };
 
 /**
  * A length that needs no context: points as a number, or a string with a unit (`'20mm'`,
@@ -113,6 +121,9 @@ export interface StyleProp extends Omit<
   | 'fontStretch'
   | 'color'
   | 'backgroundColor'
+  | 'backgroundGradient'
+  | 'boxShadow'
+  | 'between'
   | 'lineHeight'
   | 'letterSpacing'
   | `padding${string}`
@@ -132,6 +143,8 @@ export interface StyleProp extends Omit<
   | 'flexBasis'
   | 'rowGap'
   | 'columnGap'
+  | 'columnWidth'
+  | 'columnRule'
   | 'borderSpacing'
   | 'textIndent'
   | 'textDecoration'
@@ -161,6 +174,13 @@ export interface StyleProp extends Omit<
   color?: string | Color;
   backgroundColor?: string | Color;
   /**
+   * A gradient behind the element, as CSS (`'linear-gradient(to right, #6366f1, #ec4899)'`,
+   * `'radial-gradient(circle at top, white, #0ea5e9)'`). For an image, use `ImageBackground`.
+   */
+  backgroundImage?: string;
+  /** Shadows, as CSS (`'0 4px 6px -1px rgb(0 0 0 / 0.1)'`, `'inset 0 0 0 1px red'`), or `'none'`. */
+  boxShadow?: string;
+  /**
    * A multiplier of the text size (`1.5`, `'150%'`, `'1.5em'`) or a length (`'14pt'`). `em` is
    * the size of the text it applies to, as in `leading-[1.5em]`.
    */
@@ -176,7 +196,13 @@ export interface StyleProp extends Omit<
   flexBasis?: LengthAuto;
   gap?: LengthPercent;
   rowGap?: LengthPercent;
+  /** In a `View` with columns, by default as wide as the text is high, as in CSS. */
   columnGap?: LengthPercent;
+  /** CSS `columns`: how many (`2`), the least width of one (`'200pt'`), or both (`'3 200pt'`). */
+  columns?: number | string;
+  columnWidth?: Length | 'auto';
+  /** A line between columns, as CSS writes a border (`'0.5pt solid #d1d5db'`). */
+  columnRule?: string | number;
   padding?: Edges<LengthPercent>;
   /** Per side, and `paddingHorizontal` / `paddingVertical`; these win over `padding`. */
   paddingTop?: LengthPercent;
@@ -300,8 +326,11 @@ export interface StyleProp extends Omit<
  */
 export type MediaStyle = StyleProp & { [query: `@media ${string}`]: MediaStyle | undefined };
 
-/** One style object, or a list of them merged left to right (falsy entries are skipped). */
-export type Style = StyleProp | MediaStyle | ReadonlyArray<StyleProp | MediaStyle | false | null | undefined>;
+/**
+ * One style object, or a list merged left to right: of style objects, of lists such as a `style`
+ * prop passed on, and of falsy entries, which are skipped.
+ */
+export type Style = StyleProp | MediaStyle | ReadonlyArray<Style | false | null | undefined>;
 
 /** Named styles, typed once (`StyleSheet.create({ title: { fontSize: 18 } })`). */
 export const StyleSheet = {
@@ -334,9 +363,10 @@ export type FontWeightName =
  * `break="avoid"` keeps the element on one page; `"page-before"` / `"page-after"` start a new page
  * when content follows. They are errors inside a `flex-row`, grid, wrapping or reversed `View` and
  * inside an absolutely positioned, rotated or transformed element. On the element itself only
- * absolute positioning makes them an error: on a rotated or transformed element they work.
+ * absolute positioning makes them an error: on a rotated or transformed element they work. In a
+ * `View` with columns, `"column-before"` and `"column-after"` start a new column in their place.
  */
-export type BreakProp = 'avoid' | 'page-before' | 'page-after' | Break;
+export type BreakProp = 'avoid' | 'page-before' | 'page-after' | 'column-before' | 'column-after' | Break;
 
 /**
  * An entry of the PDF outline at this element: its title, or `{ title, level, expanded, zoom }`.
@@ -556,13 +586,24 @@ export interface PageProps {
    */
   className?: string;
   style?: Style;
+  /**
+   * The line above the page's footnotes: by default black and 0.5 points thick; `false` for none.
+   * It is 30% as wide as the content.
+   */
+  footnoteRule?: false | { width?: Length; color?: string | Color };
   /** Outlines the page's margins and the boxes of every element on it, header and footer included. */
   debug?: boolean;
   children?: unknown;
 }
 
-export type HeaderProps = Common;
-export type FooterProps = Common;
+export interface HeaderProps extends Common {
+  /**
+   * Keeps room for it on every page: it starts at the page's margin, and the content after it,
+   * however high it is. Without it, it is drawn in the margin, which is sized for it.
+   */
+  reserve?: boolean;
+}
+export type FooterProps = HeaderProps;
 
 /** What a `render` prop receives. */
 export interface PageInfo {
@@ -657,6 +698,16 @@ export interface LeaderProps {
   pattern?: string;
 }
 
+/** A `Footnote` is a mark in a line of text and the note itself, at the bottom of the page. */
+export interface FootnoteProps extends Common {
+  /** The mark, in place of the number of the note: `'*'`. Such a note is not counted. */
+  mark?: string;
+  /** Language of the note, when it differs from the document's. */
+  lang?: string;
+  /** The note: what a `Text` holds. */
+  children?: unknown;
+}
+
 /**
  * A request for a remote image: `<Image src={{ uri, method, headers, body }} />`. The `uri` must
  * be allowed by the remote image policy, like a URL string.
@@ -685,7 +736,7 @@ export type ImageSrc =
 
 export interface ImageProps extends Omit<Flow, 'children'> {
   /**
-   * Bytes (JPEG, PNG, GIF, WebP, SVG; a `Uint8Array`, `Buffer` or `ArrayBuffer`), a `Blob` (a
+   * Bytes (JPEG, PNG, GIF, WebP, SVG, or a PDF, of which it shows a page; a `Uint8Array`, `Buffer` or `ArrayBuffer`), a `Blob` (a
    * `File` from a file input, read when the render starts), a `data:` URL, the id of an image passed in the render options, a file path (`./logo.png`,
    * `/srv/img/logo.png`) or `file:` URL in a folder allowed by the render option `localImages`, an
    * `https:` URL or a request allowed by the render option `remoteImages`, or a function or
@@ -693,6 +744,11 @@ export interface ImageProps extends Omit<Flow, 'children'> {
    * image, path or not.
    */
   src: ImageSrc;
+  /**
+   * With a PDF as `src`: the page of it to show, from 1 (the default). It is drawn as it is, its
+   * text still text and its shapes still shapes.
+   */
+  page?: number;
   fit?: 'fill' | 'contain' | 'cover' | 'none';
   /**
    * The text the image copies and searches as: its alternative text, at most 1024 characters. In
@@ -701,6 +757,25 @@ export interface ImageProps extends Omit<Flow, 'children'> {
   alt?: string;
   /** `'artifact'`: decoration in tagged output, as `alt=""`. */
   role?: 'figure' | 'artifact';
+}
+
+/** `PdfPages` are the pages of a PDF file, in the document as they are. */
+export interface PdfPagesProps {
+  /** The PDF, in any form `<Image src>` takes. */
+  src: ImageSrc;
+  /** The first page to take, from 1; by default the first. */
+  from?: number;
+  /** The last page to take; by default the last of the file. */
+  to?: number;
+  /**
+   * What the pages say, for screen readers: the text of a PDF put in another is not tagged. PDF/UA
+   * requires it.
+   */
+  alt?: string;
+  /** Draws the boxes of the header and the footer. */
+  debug?: boolean;
+  /** A `Header` and a `Footer` drawn over each page. */
+  children?: unknown;
 }
 
 export interface ImageBackgroundProps extends Flow {
@@ -1253,6 +1328,9 @@ export const TAGS: ReadonlyMap<string, { type: HostType; kind?: FieldProps['kind
  */
 export const COMPONENTS: readonly string[] = [...Object.keys(HOST), ...Object.keys(FIELD_KINDS)];
 
+/** The props of an element that takes none. A `key` is the framework's, not a prop. */
+type NoProps = { [prop in never]: never };
+
 /**
  * The props of each component, by its name in `COMPONENTS` (`PropsByComponent['View']` is
  * `ViewProps`): the one list the components of every front end are typed from, each writing
@@ -1261,6 +1339,7 @@ export const COMPONENTS: readonly string[] = [...Object.keys(HOST), ...Object.ke
 export interface PropsByComponent {
   Document: DocumentProps;
   Page: PageProps;
+  PdfPages: PdfPagesProps;
   Header: HeaderProps;
   Footer: FooterProps;
   View: ViewProps;
@@ -1272,11 +1351,12 @@ export interface PropsByComponent {
   Table: TableProps;
   Row: RowProps;
   Cell: CellProps;
-  PageNumber: Record<string, never>;
-  TotalPages: Record<string, never>;
+  PageNumber: NoProps;
+  TotalPages: NoProps;
   PageRef: PageRefProps;
   BookmarkTitle: BookmarkTitleProps;
   Leader: LeaderProps;
+  Footnote: FootnoteProps;
   PageBreak: PageBreakProps;
   Spacer: SpacerProps;
   Field: FieldProps;

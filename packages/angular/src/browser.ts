@@ -24,7 +24,7 @@ export {
   type Timings,
   version,
 } from '@inkoxide/render/browser';
-export { generate, renderToBlob, renderToBuffer, renderToStream } from './browser-render.ts';
+export { generate, renderToBlob, renderToBuffer, renderToResult, renderToStream } from './browser-render.ts';
 export { type BlobProviderContext, InkBlobProvider, InkPdfDownloadLink, InkPdfViewer } from './directives.ts';
 export { injectPdf, type UsePdfResult } from './helpers.ts';
 export type { TemplateLike } from './front-end.ts';

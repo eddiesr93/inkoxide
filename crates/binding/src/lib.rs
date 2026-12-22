@@ -1,16 +1,19 @@
-//! What the Node binding (`crates/node`) and the WebAssembly binding
-//! (`crates/wasm`) share: the render options as JavaScript passes them,
+//! What the Node binding (`crates/node`), the WebAssembly binding
+//! (`crates/wasm`) and the Python binding (`crates/python`) share: the render options as JavaScript passes them,
 //! their checks, and errors as `{ code, path, message }` JSON, which the
 //! JavaScript side of each binding turns into an `InkoxideError`. Each
 //! binding converts its own JavaScript values into [`Options`].
 
 #![allow(clippy::missing_errors_doc)]
 
+#[cfg(feature = "json")]
+pub mod json;
+
 use std::fmt::Write as _;
 
 use inkoxide::{
     Encryption, HyphenationStore, InkoxideError, InputFormat, PdfALevel, PdfUaPart, Permissions,
-    Printing,
+    Printing, Signature,
 };
 
 /// A failure to report to JavaScript.
@@ -155,6 +158,7 @@ pub struct Options {
     pub subset_fonts: Option<bool>,
     pub pdf_a: Option<PdfA>,
     pub encryption: Option<EncryptionOptions>,
+    pub signature: Option<SignatureOptions>,
     pub tagged: Option<bool>,
     pub pdf_ua: Option<PdfUa>,
     pub flatten_alpha: Option<bool>,
@@ -168,6 +172,18 @@ pub struct EncryptionOptions {
     pub permissions: Option<PermissionOptions>,
     /// Random bytes mixed into the keys.
     pub entropy: Option<Vec<u8>>,
+}
+
+/// `options.signature`: mirrors Rust `Signature`.
+#[derive(Debug, Clone, Default)]
+pub struct SignatureOptions {
+    pub field: Option<String>,
+    pub name: Option<String>,
+    pub reason: Option<String>,
+    pub location: Option<String>,
+    pub contact: Option<String>,
+    pub date: Option<String>,
+    pub reserve: Option<f64>,
 }
 
 /// `options.encryption.permissions`: mirrors Rust `Permissions`; a field
@@ -215,6 +231,9 @@ impl Options {
         if let Some(e) = self.encryption {
             core = core.with_encryption(encryption(e)?);
         }
+        if let Some(s) = self.signature {
+            core = core.with_signature(signature(s)?);
+        }
         core.tagged = self.tagged.unwrap_or(false);
         match self.pdf_ua {
             None | Some(PdfUa::On(false)) => {}
@@ -232,6 +251,21 @@ impl Options {
         core.flatten_alpha = self.flatten_alpha.unwrap_or(false);
         Ok((format, core))
     }
+}
+
+fn signature(o: SignatureOptions) -> Result<Signature, Failure> {
+    let mut s = Signature::new();
+    s.field = o.field;
+    s.name = o.name;
+    s.reason = o.reason;
+    s.location = o.location;
+    s.contact = o.contact;
+    s.date = o.date;
+    if let Some(bytes) = o.reserve {
+        let bytes = integer("options.signature.reserve", bytes, 1024, 1 << 20)?;
+        s.reserve = Some(bytes as usize);
+    }
+    Ok(s)
 }
 
 fn encryption(o: EncryptionOptions) -> Result<Encryption, Failure> {

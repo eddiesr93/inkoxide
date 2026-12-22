@@ -1,6 +1,11 @@
 export type { CanvasGradient, CanvasTextOptions, DrawingFont, Painter } from './canvas.ts';
 export * from './components/index.ts';
-export { TemplateError, type TemplateErrorInit, type TemplateErrorKind } from './errors.ts';
+export {
+  TemplateError,
+  type TemplateErrorInit,
+  type TemplateErrorKind,
+  type TemplateIssue,
+} from './errors.ts';
 export { facturX, type FacturXOptions, type FacturXProfile, facturXRelationship } from './facturx.ts';
 export * from './fonts/index.ts';
 export { familyKey } from './fonts/registry.ts';

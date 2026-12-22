@@ -192,6 +192,40 @@ test('encryption encrypts with passwords and permissions, and never echoes them'
   }
 });
 
+test('signature leaves a place for a signature, in the field asked for', async () => {
+  const doc = JSON.stringify({
+    version: 2,
+    pages: [
+      {
+        size: { width: 200, height: 200 },
+        children: [
+          { type: 'field', kind: 'signature', name: 'first', style: { height: 40 } },
+          { type: 'field', kind: 'signature', name: 'second', style: { height: 40 } },
+        ],
+      },
+    ],
+  });
+  const signature = { field: 'second', reason: 'Approved', date: '2026-12-22T10:00:00Z', reserve: 2048 };
+  const pdf = Buffer.from(ink.renderSync(doc, { signature })).toString('latin1');
+  assert.match(pdf, /\/Reason \(Approved\)/);
+  assert.match(pdf, /\/M \(D:20261222100000/);
+  const [, start, end, rest] = /\/ByteRange\s*\[\s*0 +(\d+) +(\d+) +(\d+)\s*\]/.exec(pdf).map(Number);
+  assert.strictEqual(pdf.slice(start, end), `<${'0'.repeat(4096)}>`);
+  assert.strictEqual(end + rest, pdf.length);
+  for (const [options, path] of [
+    [{ signature: 'yes' }, 'options.signature'],
+    [{ signature: { field: 'third' } }, 'options.signature.field'],
+    [{ signature: { field: 3 } }, 'options.signature.field'],
+    [{ signature: { reserve: '1' } }, 'options.signature.reserve'],
+    [{ signature: { reserve: 100 } }, 'options.signature.reserve'],
+    [{ signature: { date: 'today' } }, 'options.signature.date'],
+  ]) {
+    const rejected = (e) => e.code === 'INVALID_ARGUMENT' && e.path === path;
+    assert.throws(() => ink.renderSync(doc, options), rejected);
+    await assert.rejects(ink.render(doc, options), rejected);
+  }
+});
+
 test('encryption takes Unicode passwords, and entropy makes each render differ', async () => {
   const doc = fixture('docs/invoice.json');
   const render = (encryption) => Buffer.from(ink.renderSync(doc, { encryption })).toString('latin1');

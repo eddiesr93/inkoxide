@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../fuzz"
 
-all=(render_tree render_json render_svg render_svg_tree register_font)
+all=(render_tree render_json render_svg render_svg_tree embed_pdf register_font)
 if [[ "${1:-}" == "--list" ]]; then
   printf '%s\n' "${all[@]}"
   exit 0
@@ -38,6 +38,9 @@ flags() {
       echo -dict=render_svg.dict ;;
     render_svg_tree)
       echo -fork=2 -ignore_crashes=1 -ignore_timeouts=1 -ignore_ooms=1 -max_len=4096 ;;
+    embed_pdf)
+      cp ../fixtures/images/*.pdf corpus/embed_pdf/
+      echo -max_len=65536 "${documents[@]}" ;;
     register_font)
       cp ../fixtures/fonts/*.ttf ../fixtures/fonts/*.otf ../fixtures/fonts/woff/* \
         ../fixtures/fonts/malformed/* ../fixtures/fonts/limits/* corpus/register_font/

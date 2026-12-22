@@ -14,7 +14,8 @@ tree. This page describes how the pieces fit together, for contributors.
 | `packages/inkoxide` | The npm package for the binding: loader, types and tests. The tests are the contract of both bindings. |
 | `crates/wasm` | The WebAssembly binding, through a small C ABI of its own (see its `lib.rs`), for the npm package `@inkoxide/wasm`; built a second time with threads, whose pool (`threads.rs`) and allocator (`alloc.rs`) it has ([ADR 0003](adr/0003-browser-threads.md)). |
 | `packages/wasm` | The npm package for it: loader (`index.js`), the pool's worker (`thread.js`), types; it runs the tests of `packages/inkoxide`. |
-| `crates/binding` | What the two bindings share: the render options as JavaScript passes them, their checks, and errors as JSON. |
+| `crates/python` | The Python binding (PyO3): the engine, and QuickJS (rquickjs), which runs the JSON front end on a thread of its own ([ADR 0006](adr/0006-python.md)). |
+| `crates/binding` | What the bindings share: the render options as JavaScript passes them, their checks, and errors as JSON. |
 | `packages/schema` | The document schema (`document.v2.json`), its TypeScript types and changelog: `@inkoxide/schema`. |
 | `packages/style` | The flat style object, CSS units, and the readers of lengths, keywords, colours, `flex`, transforms, positions and page media queries that the front ends and Tailwind share: `@inkoxide/style`. |
 | `packages/tailwind` | Tailwind class strings to engine styles, through the Tailwind v4 compiler: `@inkoxide/tailwind`, optional. In a browser bundle, its build plugin (`./plugin`) puts a table of the classes the sources use in place of the compiler (`./precompiled`): for Vite, Rollup, Rolldown, esbuild, webpack and Rspack (a loader, `webpack-loader.ts`, fills the table module from the scans `webpack-scans.ts` keeps) and Next.js (`withInkoxideTailwind`, which writes the table for Turbopack's `resolveAlias` and adds the webpack plugin to client builds). `sources.ts` reads the `@source` directives of the theme for the scan. |
@@ -24,6 +25,12 @@ tree. This page describes how the pieces fit together, for contributors.
 | `packages/vue` | The Vue front end, `@inkoxide/vue`: a custom renderer (`createRenderer`) over host nodes, components, the render functions, `./browser`, `./templates`, and `./vite`, which compiles single-file templates for the client in a server build. |
 | `packages/svelte` | The Svelte front end, `@inkoxide/svelte`: components (generated) that render `ink-*` elements and put their props in a table of the render; the HTML of `svelte/server`, or the DOM `mount` builds in a browser, is read back into host nodes. |
 | `packages/angular` | The Angular front end, `@inkoxide/angular`: a `RendererFactory2` over host nodes, for template components that use the `ink-*` elements; `./browser` with `injectPdf`. |
+| `packages/json` | The JSON front end, `@inkoxide/json`: `elements.ts` is the table of what each element takes, which the checks (`check.ts`, every problem at once), the JSON Schema and the reference for models are made from; `./tools` has the tools for models. |
+| `packages/python` | The PyPI package `inkoxide`: the API (`src/inkoxide`), with a function for each element that `scripts/gen-python-elements.ts` writes from the table of `packages/json`, and the entry of the front end for QuickJS (`js/`), an `EngineHost` over the engine of `crates/python`. |
+| `packages/mcp` | The MCP server, `@inkoxide/mcp`: the tools of `@inkoxide/json/tools` over stdio, writing PDFs to a folder. `server.json` describes it to the MCP Registry. |
+| `packages/preview` | PDF pages as PNG images, `@inkoxide/preview`: the module of `crates/preview`, which draws them with the hayro crate. `scripts/build-preview.sh` builds it. |
+| `packages/sign` | Digital signatures, `@inkoxide/sign`: fills the place the option `signature` leaves in a PDF with a CMS signature made with WebCrypto, and asks a server for its timestamp. |
+| `packages/dev` | The live preview of templates, `@inkoxide/dev`: compiles them with Vite in the project's folder and shows the pages through `@inkoxide/preview`. |
 | `packages/conformance` | Not published: the examples and a document of features written with each front end, which must build the document and the PDF React builds; the names each exports and its components; a server build of the Vue and Svelte templates. |
 | `examples` | Example documents in React; they produce the screenshots in the READMEs. `examples/browser` renders them in a browser with `@inkoxide/react/browser`, and `examples/frameworks` the invoice with the Vue, Svelte and Angular front ends. |
 | `benchmarks` | Benchmarks of `@inkoxide/render` on an invoice and a report, on the server and in the browser. |
@@ -38,9 +45,12 @@ The npm packages depend on each other like this:
 - `@inkoxide/render` depends on `@inkoxide/tree`, `@inkoxide/schema` and `inkoxide`.
 - `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular` depend on
   `@inkoxide/render`, `@inkoxide/tree`, `@inkoxide/schema` (types) and zod (templates served by
-  id). Their framework is a peer dependency of the published package (`react`, with
-  `react-reconciler` a dependency; `vue`; `svelte`; `@angular/core`); the workspace pins React as
-  a dependency, and `scripts/release/stage.mjs` makes it a peer.
+  id). Their framework is a peer dependency of the published package (`react` 18
+  or 19, whose reconcilers are published inside the package, in `dist/vendor`; `vue`; `svelte`; `@angular/core`).
+- `@inkoxide/json` depends on the same packages, with no framework.
+- `@inkoxide/mcp` depends on `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/tailwind` and the MCP SDK.
+- `@inkoxide/dev` depends on `@inkoxide/preview` and Vite; the front ends come from the project.
+- `@inkoxide/preview` and `@inkoxide/sign` depend on no other package.
 - `@inkoxide/tailwind` depends on `@inkoxide/style`. `@inkoxide/tree` loads it only when it is
   installed (an optional peer dependency), for classes.
 - `@inkoxide/wasm` is an optional peer dependency of `@inkoxide/render` and the front ends, for
@@ -58,7 +68,7 @@ as JSX does (`trimTemplateText`), so that a document gives the same nodes in eve
 keeps an `origin` and a `trace` that names the components above it, for the component stacks of
 errors, and a `render` prop is rendered for each page by the front end (`renderPage`).
 
-`buildDocument` then converts the nodes into a schema v1 document: `className`
+`buildDocument` then converts the nodes into a schema v2 document: `className`
 strings go through `@inkoxide/tailwind` when it is installed (the real
 Tailwind compiler turns classes into CSS, and the CSS declarations are
 mapped to engine styles; in a browser bundle built with its plugin, a
@@ -93,11 +103,12 @@ bytes ──serde──▶ schema::Document ──validate──▶ (arena tree)
 | Text | `text` | HarfRust shaping, UAX #14 line breaking, hyphenation, font fallback, bidi, justification |
 | Layout | `layout` | An arena tree laid out by Taffy (flexbox and grid), with a fast path for simple table cells |
 | Tables | `layout/table.rs` | Column widths, spans, collapsed borders; splitting with repeated header rows |
+| Gradients and shadows | `paint/effects.rs`, `pdf/effects.rs` | A gradient is a shading in a space of its own (a line from 0 to 1, or a circle of radius 1), so boxes share it at any size; translucent colours add a luminosity soft mask. A blurred shadow is a one-pixel image in its colour whose soft mask is its alpha, drawn by three box blurs in integers (the same bytes on every platform), shared by boxes of the same size and drawn in parallel; a document's masks share a budget of pixels |
 | Floats | `layout/flow.rs`, `layout/float.rs`, `layout/shape.rs` | Float containers (the root, a column box or a cell with floated children), Taffy leaves like tables: children stacked as in a column, floats placed, text wrapped beside them (around a `shapeOutside`, in strips), column boxes laid out beside them with the floats seeded in, other boxes narrowed |
-| Pagination | `paginate`, `pipeline` | Breaks flows into pages: orphans and widows, keep-together, forced breaks; page numbers (`pipeline/numbering.rs`) |
+| Pagination | `paginate`, `pipeline` | Breaks flows into pages: orphans and widows, keep-together, forced breaks; page numbers (`pipeline/numbering.rs`). Columns are a run of their own over frames that are columns (`paginate/columns.rs`), and the room of footnotes is taken from the page as their marks are placed (`paginate/notes.rs`, `pipeline/footnotes.rs`) |
 | Paint | `paint` | Display lists: backgrounds, borders, radii, opacity, transforms, clipping |
 | PDF | `pdf` | Pages and content streams (encoded in parallel, `pdf/content.rs`), the document around them (`pdf/document.rs`: page tree, resources, catalog), links and outline (`pdf/nav.rs`), notes, forms, the structure tree of tagged PDF and PDF/UA-1 and 2 (`pdf/tag.rs`), PDF/A-1b, 2b, 2a, 3b and 3a, encryption. Objects go into the file through one `Writer` (the file, the object numbers, `Out`). Every string and stream goes into the file through `pdf/out.rs`, which encrypts it when the file is encrypted; `crates/core/clippy.toml` forbids pdf-writer's `TextStr`, `TextStrWithLang`, `Date`, the other writers that make strings of their own, and its stream writers anywhere else. The exceptions: in `pdf/crypt.rs`, `Dict::write` writes the strings of the `Encrypt` dictionary as they are, since the standard leaves them unencrypted, and `splice_encrypt` adds the `/Encrypt` entry to the trailer pdf-writer finished, which has no setter for it; in `pdf/mod.rs`, `Writer::packable_text` gives the strings of objects bound for object streams as they are, since the object stream is encrypted as a whole (ISO 32000-2, 7.6.2); and in `pdf/objstm.rs`, pdf-writer writes the cross-reference stream, which the standard leaves unencrypted |
-| Images | `images` | JPEG passthrough, PNG with SMask (a stencil mask for binary alpha at PDF/A-1b), GIF and WebP, SVG as vector form XObjects, SVG text read and replaced with probes (`images/svg_text`) |
+| Images | `images` | JPEG passthrough, PNG with SMask (a stencil mask for binary alpha at PDF/A-1b), GIF and WebP, SVG as vector form XObjects, SVG text read and replaced with probes (`images/svg_text`). A page of a PDF (`images/pdf`, read with hayro-syntax) is copied object by object into a form XObject (`pdf/embed`); `PageSpec.pdf` becomes a page for each before layout |
 | SVG | `images/svg/` | Parsing through usvg with limits for untrusted input: what a file's copies, markers and references expand to is checked before usvg converts it (`check.rs`, against `limits.rs`), and the path segments the converted tree draws after (`limits.rs`); the root `viewBox` (`view_box.rs`); the text converted again with a render's fonts, cached across renders (`text.rs`) |
 | Forms | `forms` | AcroForm fields: intrinsic sizes, the widget ops painting hands to the PDF writer, and field formats (`forms/format.rs`) |
 | Notes | `notes`, `icons` | Text notes, from `note` nodes and note runs, as icon annotations: shown at a fixed size at a point |
@@ -119,7 +130,7 @@ pub fn clear_caches();
 
 Besides these, the crate exports only their inputs and outputs (`RenderOptions`,
 `PdfALevel` and its `ParsePdfALevelError`, `PdfUaPart` and its `ParsePdfUaPartError`,
-`Encryption`, `Permissions`, `Printing`, `InputFormat`, `FontStore`, `ImageStore`, `AttachmentStore`, `HyphenationStore`,
+`Encryption`, `Permissions`, `Printing`, `Signature`, `InputFormat`, `FontStore`, `ImageStore`, `AttachmentStore`, `HyphenationStore`,
 `InkoxideError` and its `NotLoaded`, `ValidationError`, `ValidationCode`),
 `builtin_hyphenation_file`, and the constants `ENGINE_VERSION` and
 `SCHEMA_VERSION`. `JSON_ONLY`, the message the bindings share for
@@ -309,7 +320,10 @@ same maps when the PDF is written (`FontPrograms::field_text`).
 overlays), paginates each flow, then paints page by page: background →
 overlays with a negative `zIndex` → flow (clipped to the content band,
 only nodes and lines on the page) → the other overlays → header →
-footer. The flow's fixed nodes are painted in it, where its paint order
+footer. A header that meets nothing painted after the first overlays
+(`paint::meet`) is written before the flow instead: the page looks the
+same, and its text is read, copied and searched from the top. The flow's
+fixed nodes are painted in it, where its paint order
 puts them (by `zIndex`, then document order), at their place on their
 first page: `BoxPainter::fixed` paints each without the band clip and
 the opacity, transform and clip of the nodes around it, and sets those

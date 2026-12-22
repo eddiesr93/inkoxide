@@ -9,13 +9,16 @@ import {
   rootContext,
   type TextInstance,
 } from '@inkoxide/tree';
-import { createContext } from 'react';
-import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants.js';
 
+import { contextOf } from '../context.ts';
 import { VERSION } from '../version.ts';
 import { fiberNames } from './fiber.ts';
 
-let currentPriority: number = NoEventPriority;
+/** React 19's event priorities. */
+const NO_EVENT_PRIORITY = 0;
+const DEFAULT_EVENT_PRIORITY = 32;
+
+let currentPriority: number = NO_EVENT_PRIORITY;
 
 const append = (parent: Instance | Container, child: Node): void => {
   parent.children.push(child);
@@ -49,7 +52,7 @@ export const hostConfig = {
   cancelTimeout: clearTimeout,
   noTimeout: -1,
   NotPendingTransition: null,
-  HostTransitionContext: createContext(null),
+  HostTransitionContext: contextOf(null),
 
   getRootHostContext: (root: Container): HostContext => rootContext(root.parent),
   getChildHostContext: childContext,
@@ -103,7 +106,7 @@ export const hostConfig = {
   },
   getCurrentUpdatePriority: (): number => currentPriority,
   resolveUpdatePriority: (): number =>
-    currentPriority !== NoEventPriority ? currentPriority : DefaultEventPriority,
+    currentPriority !== NO_EVENT_PRIORITY ? currentPriority : DEFAULT_EVENT_PRIORITY,
   resolveEventType: (): null => null,
   resolveEventTimeStamp: (): number => -1.1,
   trackSchedulerEvent: (): void => {},

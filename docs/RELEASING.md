@@ -6,11 +6,14 @@ Maintainers release from `main`, through the `release` workflow (`.github/workfl
 
 | What | Version |
 |---|---|
-| `inkoxide`, its platform packages (`@inkoxide/<platform>`), `@inkoxide/wasm`, `@inkoxide/render`, `@inkoxide/tree`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/tailwind` and `@inkoxide/style` | One shared version |
+| `inkoxide`, its platform packages (`@inkoxide/<platform>`), `@inkoxide/wasm`, `@inkoxide/render`, `@inkoxide/tree`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp`, `@inkoxide/dev`, `@inkoxide/tailwind` and `@inkoxide/style` | One shared version |
 | The crates `inkoxide` and `inkoxide-cli` | The same version, from the Cargo workspace |
 | `@inkoxide/schema` | Its own version, bumped only when the schema changes |
 
-The other crates (`inkoxide-node`, `inkoxide-wasm`, `inkoxide-binding`) are not published.
+The Python package `inkoxide` has the version of the Cargo workspace.
+
+The other crates (`inkoxide-node`, `inkoxide-wasm`, `inkoxide-python`, `inkoxide-binding`) are not
+published to crates.io.
 `scripts/check-versions.py` checks that the shared versions agree; CI runs it.
 
 ## Steps
@@ -25,6 +28,8 @@ The other crates (`inkoxide-node`, `inkoxide-wasm`, `inkoxide-binding`) are not 
    runs `npm publish --dry-run` and `cargo publish --dry-run`, and prints the tag and the
    release notes. Nothing is uploaded.
 5. **Dispatch it again with `dry_run` off.**
+6. **Dispatch the `release-python` workflow** on the same commit, first with `dry_run` on. It builds
+   and tests the wheels and publishes them to PyPI.
 
 A run that fails part way can be dispatched again: every step skips what is already published.
 
@@ -44,8 +49,8 @@ A run that fails part way can be dispatched again: every step skips what is alre
      `inkoxide`, `@inkoxide/schema` and `@inkoxide/wasm`. The README of `@inkoxide/wasm` gets
      the version and the Subresource Integrity hash of each of its two modules.
    - `scripts/release/publish.sh` then publishes `@inkoxide/style`, `@inkoxide/tailwind`,
-     `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`
-     and `@inkoxide/angular`.
+     `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`,
+     `@inkoxide/angular`, `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp` and `@inkoxide/dev`.
 4. **`crates`**, alongside `publish`, publishes `inkoxide` and then `inkoxide-cli` to crates.io,
    skipping a version already there.
 5. **`github-release`** tags the commit and creates the GitHub release from the newest
@@ -57,12 +62,15 @@ run built; dispatch it with that run's ID.
 
 ## Trusted publishing
 
-npm and crates.io both trust the workflow, so no publishing token is stored:
+npm, crates.io and PyPI trust the workflows, so no publishing token is stored:
 
 - **npm:** each package has a trusted publisher for `release.yml` and the `release` environment.
   Every package is published with provenance.
 - **crates.io:** each crate has a trusted publisher for the same workflow and environment. The
   job gets a short-lived token through OIDC, revoked when the job ends.
+- **PyPI:** the project `inkoxide` has a trusted publisher for `release-python.yml` and the
+  `release` environment. For the first release it is added as a *pending* publisher, before the
+  project exists.
 
 A real release publishes from the `release` environment, which admits only `main`. A dry run
 uses no environment and may come from any branch.
@@ -79,7 +87,8 @@ version by hand, then sets the trusted publisher:
 
 | Command | What it does |
 |---|---|
-| `pnpm release:stage` | `scripts/release/stage.mjs`: builds `@inkoxide/style`, `@inkoxide/tailwind`, `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte` and `@inkoxide/angular` with `tsc` (the Svelte components are copied as they are), and writes publish-ready copies to `tmp/release/<package>/`, with `exports` pointing at `dist/`, registry versions in place of `workspace:` links, `engines` from the root `package.json`, each package's `README.md`, and the fonts and hyphenation patterns of `@inkoxide/render`. The workspace stays as it is. `--list` prints the packages in publish order |
+| `scripts/build-python.sh` | A wheel of the Python package for this machine, in `target/wheels` |
+| `pnpm release:stage` | `scripts/release/stage.mjs`: builds `@inkoxide/style`, `@inkoxide/tailwind`, `@inkoxide/tree`, `@inkoxide/render`, `@inkoxide/react`, `@inkoxide/vue`, `@inkoxide/svelte`, `@inkoxide/angular`, `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp` and `@inkoxide/dev` with `tsc` (the Svelte components are copied as they are), and writes publish-ready copies to `tmp/release/<package>/`, with `exports` pointing at `dist/`, registry versions in place of `workspace:` links, `engines` from the root `package.json`, each package's `README.md`, and the fonts and hyphenation patterns of `@inkoxide/render`. The workspace stays as it is. `--list` prints the packages in publish order |
 | `pnpm release:publish` | `scripts/release/publish.sh`: stages, checks that the engine packages they depend on (`inkoxide`, `@inkoxide/schema`) are on the registry, waiting a few minutes for a version just published, and publishes each package not on the registry yet. `--dry-run` stages and runs `npm publish --dry-run`. In GitHub Actions it uses trusted publishing; locally, the `npm login` session, with 2FA in the browser |
 | `node scripts/npm-release.mjs <bin-dir> <staging-dir> [--publish [--dry-run]]` | Stages the engine packages from a directory holding a native binary for every platform, `inkoxide.wasm` and `inkoxide-threads.wasm`, and with `--publish` publishes them |
 | `node scripts/release/github-release.mjs [--dry-run] [--section <name>] [--target <commit>]` | Creates the tag and the GitHub release for a changelog section (by default the newest released one), with `gh`. An existing release is left alone |

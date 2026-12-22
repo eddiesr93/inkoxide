@@ -49,6 +49,7 @@ import {
   PageBreak,
   PageNumber,
   type Painter,
+  type Style,
   Path,
   Polyline,
   RadialGradient,
@@ -137,6 +138,30 @@ describe('paint styles', () => {
     });
   });
 
+  it('merges a list of styles inside a list, as a component passes its style prop on', () => {
+    const Box = ({ style }: { style?: Style }) => <View style={[{ borderWidth: 1, opacity: 0.5 }, style]} />;
+    const node = tree(<Box style={[{ borderWidth: 2 }, [false, { height: 9 }]]} />).document;
+    expect(node.pages[0]?.children?.[0]).toEqual(
+      tree(<View style={{ borderWidth: 2, opacity: 0.5, height: 9 }} />).document.pages[0]?.children?.[0],
+    );
+  });
+
+  it('keeps the border of a side set beside one for every side', () => {
+    const style = { borderWidth: 1, borderColor: 'red', borderLeftWidth: 3, borderLeftColor: 'blue' };
+    const r = tree(
+      <>
+        <View style={style} />
+        <View style={{ borderLeftWidth: '3pt', borderWidth: { top: 1, left: 2 } }} />
+        <View style={[{ borderLeftWidth: 3 }, { borderWidth: 1 }]} />
+      </>,
+    );
+    const [a, b, c] = (body(r) as BoxNode[]).map((n) => n.style);
+    expect(a?.borderWidth).toEqual({ top: 1, right: 1, bottom: 1, left: 3 });
+    expect(a?.borderColor).toMatchObject({ top: parseColor('red'), left: parseColor('blue') });
+    expect(b?.borderWidth).toMatchObject({ top: 1, left: 3 });
+    expect(c?.borderWidth).toEqual({ top: 1, right: 1, bottom: 1, left: 1 });
+  });
+
   it('lets a later border style or radius for every side replace earlier per-side values', () => {
     const r = tree(
       <>
@@ -219,6 +244,81 @@ describe('paint styles', () => {
     expect(first<BoxNode>(clear).style?.backgroundColor).toEqual([0, 0, 0, 0]);
   });
 
+  it('draws CSS shadows and gradients, in the text colour where they say so', () => {
+    const box = (el: ReactElement) => first<BoxNode>(tree(el)).style;
+    expect(
+      box(
+        <View
+          style={{
+            color: '#ff0000',
+            boxShadow: '0 1pt 2pt, inset 0 0 0 1pt black',
+            backgroundImage: 'linear-gradient(90deg, currentColor, white)',
+          }}
+        />,
+      ),
+    ).toEqual({
+      boxShadow: [
+        { y: 1, blur: 2, color: [1, 0, 0, 1] },
+        { spread: 1, color: [0, 0, 0, 1], inset: true },
+      ],
+      backgroundGradient: {
+        linear: { angle: 90, stops: [{ color: [1, 0, 0, 1] }, { color: [1, 1, 1, 1] }] },
+      },
+    });
+    const none = (
+      <View
+        className="shadow-md bg-linear-to-r from-black"
+        style={{ boxShadow: 'none', backgroundImage: 'none' }}
+      />
+    );
+    expect(box(none)).toBeUndefined();
+    expect(thrown(() => tree(<View style={{ backgroundImage: 'url(a.png)' }} />)).message).toContain(
+      'use <ImageBackground>',
+    );
+  });
+
+  it('reads a style object again when what it holds changes', () => {
+    const style = { width: 10, padding: { top: 1 } };
+    const at = () => first<BoxNode>(tree(<View style={style} />)).style;
+    expect(at()).toEqual({ width: 10, padding: { top: 1 } });
+    style.padding.top = 2;
+    expect(at()).toEqual({ width: 10, padding: { top: 2 } });
+    expect(at()).toEqual({ width: 10, padding: { top: 2 } });
+    style.width = Number.NaN;
+    expect(thrown(at).message).toContain('is not a finite number');
+  });
+
+  it('spaces and divides the elements of a box, but the last', () => {
+    const r = tree(
+      <View className="space-y-2 divide-y divide-black">
+        <View />
+        <Text className="mb-4">a</Text>
+        <View className="border-2 border-dashed" />
+        <View className="p-1" />
+      </View>,
+    );
+    const styles = first<BoxNode>(r).children?.map((c) => ('style' in c ? c.style : undefined));
+    const black = [0, 0, 0, 1];
+    const line = {
+      borderWidth: { top: 0, bottom: 0.75 },
+      borderColor: { top: black, right: black, bottom: black, left: black },
+    };
+    expect(styles).toEqual([
+      { margin: { top: 0, bottom: 6 }, ...line },
+      { margin: { top: 0, bottom: 12 }, ...line },
+      {
+        ...line,
+        margin: { top: 0, bottom: 6 },
+        borderWidth: { top: 1.5, right: 1.5, bottom: 1.5, left: 1.5 },
+        borderStyle: 'dashed',
+      },
+      { padding: { top: 3, right: 3, bottom: 3, left: 3 } },
+    ]);
+    expect(thrown(() => tree(<Text className="space-x-2">a</Text>)).message).toContain(
+      'space-* and divide-* style the elements in a <View>',
+    );
+  });
+
   it('accepts the wrap, break and minPresenceAhead aliases and weight names', () => {
     const r = tree(
       <>
@@ -276,8 +376,8 @@ describe('paint styles', () => {
       flexGrow: 0,
       flexShrink: 2,
     });
-    expect(thrown(() => tree(<View style={{ boxShadow: '0 1px 2px black' } as never} />)).message).toContain(
-      'unknown style property "boxShadow"',
+    expect(thrown(() => tree(<View style={{ textShadow: '0 1px 2px black' } as never} />)).message).toContain(
+      'unknown style property "textShadow"',
     );
   });
 });
@@ -895,7 +995,7 @@ describe('page filters, sizes and per-page content', () => {
     expect(r.document.pages[0].size).toEqual({ width: 1190.55, height: 841.89 });
     expect((r.document.pages[0].margin as { top: number }).top).toBeCloseTo(42.52, 2);
     const custom = tree(null, { page: { size: { width: '210mm', height: '297mm' } } });
-    expect(custom.document.pages[0].size.width).toBeCloseTo(595.28, 2);
+    expect(custom.document.pages[0].size?.width).toBeCloseTo(595.28, 2);
   });
 
   it('has every ISO A, B and C size, RA, SRA, the US sizes, Folio and ID-1', () => {
@@ -950,7 +1050,7 @@ describe('page filters, sizes and per-page content', () => {
       </Document>,
       { fonts },
     );
-    expect(typed.document.pages.map((p) => p.size.width)).toEqual([
+    expect(typed.document.pages.map((p) => p.size?.width)).toEqual([
       612, 1814.17, 283.464567, 300, 226.771654,
     ]);
   });
@@ -2716,7 +2816,7 @@ describe('props and style values that would do nothing', () => {
     expect(() =>
       tree(
         <Text>
-          <PageNumber /> of <TotalPages />
+          <PageNumber key="page" /> of <TotalPages />
         </Text>,
       ),
     ).not.toThrow();
@@ -2821,6 +2921,9 @@ describe('props and style values that would do nothing', () => {
         `<Row> does not take \`${key}\`: put it on an element inside it.`,
       );
     }
+    expect(thrown(table({ wrap: false }, {})).message).toBe(
+      '<Row> does not take `wrap={false}`: a row that does not fit moves to the next page whole. Remove it, or put breaks on the <Table>.',
+    );
     expect(() => table({}, { wrap: true, break: false })()).not.toThrow();
   });
 

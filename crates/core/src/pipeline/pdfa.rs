@@ -170,6 +170,18 @@ pub(super) fn find_shown<'d, R>(
                     }
                 }
             }
+            NodeKind::Text { runs } => {
+                for (i, r) in runs.iter().enumerate() {
+                    if let Some(note) = r.footnote.as_deref() {
+                        let _ = write!(path, ".runs[{i}].footnote");
+                        found = walk(note, path, f);
+                        path.truncate(len);
+                    }
+                    if found.is_some() {
+                        break;
+                    }
+                }
+            }
             _ => {}
         }
         found

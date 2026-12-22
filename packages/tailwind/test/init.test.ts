@@ -78,11 +78,11 @@ describe('initTailwind options', () => {
   it('logs an unsupported class once when not strict', async () => {
     const { initTailwind, setTailwindStrict, tw } = await fresh();
     await initTailwind({ strict: true });
-    expect(() => tw('p-2 shadow-md')).toThrow(/shadow-md/);
+    expect(() => tw('p-2 drop-shadow-md')).toThrow(/drop-shadow-md/);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     setTailwindStrict(false);
-    expect(tw('p-2 shadow-md')).toEqual(tw('p-2'));
-    tw('shadow-md m-1');
+    expect(tw('p-2 drop-shadow-md')).toEqual(tw('p-2'));
+    tw('drop-shadow-md m-1');
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

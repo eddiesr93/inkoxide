@@ -77,6 +77,7 @@ export function checkOptionTypes(opts: RenderOpts & Abortable): void {
     }
   }
   checkEncryptionTypes(o.encryption);
+  checkSignatureTypes(o.signature);
   if (!absent(o.localImages)) {
     const local = o.localImages;
     if (!isObject(local)) rejectType('localImages', 'an object', local);
@@ -93,6 +94,15 @@ export function checkOptionTypes(opts: RenderOpts & Abortable): void {
       rejectType('remoteImages.allow', 'an array of strings', remote.allow);
     }
   }
+}
+
+function checkSignatureTypes(signature: unknown): void {
+  if (absent(signature)) return;
+  if (!isObject(signature)) rejectType('signature', 'an object', signature);
+  checkTypes(signature, SIGNATURE_TYPES, 'signature.', false);
+  const { date } = signature;
+  const valid = date instanceof Date ? !Number.isNaN(date.getTime()) : typeof date === 'string';
+  if (date !== undefined && !valid) rejectType('signature.date', 'a valid Date or a string', date);
 }
 
 /**
@@ -121,6 +131,15 @@ const ENGINE_OPTION_TYPES = {
   subsetFonts: 'boolean',
   tagged: 'boolean',
   flattenAlpha: 'boolean',
+} as const;
+
+const SIGNATURE_TYPES = {
+  field: 'string',
+  name: 'string',
+  reason: 'string',
+  location: 'string',
+  contact: 'string',
+  reserve: 'number',
 } as const;
 
 const PERMISSION_TYPES = {

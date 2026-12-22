@@ -634,6 +634,12 @@ export class Resume {
           >A <ink-link href="https://example.com" [hitSlop]="4">link</ink-link> and a note
           <ink-note>Read me</ink-note>.</ink-text
         >
+        <ink-view class="columns-2 gap-x-4">
+          <ink-text>One<ink-footnote>The first note.</ink-footnote></ink-text>
+          <ink-text class="break-before-column"
+            >Two<ink-footnote mark="*">Another note.</ink-footnote></ink-text
+          >
+        </ink-view>
         <ink-text>The logo<ink-leader /><ink-page-ref to="#logo" /></ink-text>
         <ink-image id="logo" src="logo" [style]="{ width: 24, height: 24 }" />
         <ink-svg [width]="60" [height]="30" viewBox="0 0 60 30">
@@ -652,6 +658,11 @@ export class Resume {
           />
         </ink-view>
       </ink-page>
+      <ink-pdf-pages src="terms" [from]="2" [to]="3" alt="Terms">
+        <ink-footer>
+          <ink-text><ink-page-number /></ink-text>
+        </ink-footer>
+      </ink-pdf-pages>
     </ink-document>
   `,
 })

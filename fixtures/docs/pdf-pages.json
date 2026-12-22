@@ -1,0 +1,180 @@
+{
+ "version": 2,
+ "meta": {
+  "title": "Pages of a PDF",
+  "lang": "en"
+ },
+ "fonts": [
+  {
+   "id": "Inter-Regular",
+   "family": "Inter"
+  }
+ ],
+ "pages": [
+  {
+   "size": {
+    "width": 260,
+    "height": 300
+   },
+   "margin": {
+    "top": 16,
+    "right": 16,
+    "bottom": 16,
+    "left": 16
+   },
+   "children": [
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "As images",
+       "font": "Inter-Regular",
+       "size": 9,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 4
+      }
+     }
+    },
+    {
+     "type": "box",
+     "style": {
+      "flexDirection": "row",
+      "alignItems": "flex-start",
+      "columnGap": 8
+     },
+     "children": [
+      {
+       "type": "image",
+       "src": "terms",
+       "page": 1,
+       "alt": "Page 1 of the terms",
+       "style": {
+        "width": 80,
+        "borderWidth": 1,
+        "borderColor": [
+         0.1,
+         0.11,
+         0.14,
+         1
+        ]
+       }
+      },
+      {
+       "type": "image",
+       "src": "terms",
+       "page": 2,
+       "alt": "Page 2 of the terms",
+       "style": {
+        "width": 80,
+        "borderWidth": 1,
+        "borderColor": [
+         0.1,
+         0.11,
+         0.14,
+         1
+        ]
+       }
+      },
+      {
+       "type": "image",
+       "src": "terms",
+       "page": 3,
+       "alt": "Page 3 of the terms",
+       "style": {
+        "width": 40,
+        "height": 40,
+        "borderRadius": 20
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "runs": [
+      {
+       "text": "As they are",
+       "font": "Inter-Regular",
+       "size": 9,
+       "color": [
+        0.1,
+        0.11,
+        0.14,
+        1
+       ]
+      }
+     ],
+     "style": {
+      "margin": {
+       "bottom": 4
+      }
+     }
+    },
+    {
+     "type": "image",
+     "src": "terms",
+     "page": 3,
+     "alt": "Page 3 of the terms",
+     "style": {
+      "width": 100
+     }
+    }
+   ]
+  },
+  {
+   "pdf": {
+    "src": "terms",
+    "alt": "The terms"
+   },
+   "footer": {
+    "type": "text",
+    "runs": [
+     {
+      "font": "Inter-Regular",
+      "size": 9,
+      "color": [
+       0.1,
+       0.11,
+       0.14,
+       1
+      ],
+      "kind": "pageNumber"
+     },
+     {
+      "text": " of the document",
+      "font": "Inter-Regular",
+      "size": 9,
+      "color": [
+       0.1,
+       0.11,
+       0.14,
+       1
+      ]
+     }
+    ],
+    "style": {
+     "padding": {
+      "left": 10,
+      "bottom": 4
+     }
+    }
+   }
+  },
+  {
+   "pdf": {
+    "src": "terms",
+    "from": 2,
+    "to": 2,
+    "alt": "The second page again"
+   }
+  }
+ ]
+}

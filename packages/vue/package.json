@@ -4,6 +4,19 @@
   "private": true,
   "type": "module",
   "description": "Vue templates to PDF with the Inkoxide engine, in Node and in the browser: components, renderToBuffer, renderToFile, Font.register.",
+  "keywords": [
+    "vue",
+    "nuxt",
+    "pdf",
+    "pdf-generation",
+    "pdf-generator",
+    "tailwindcss",
+    "typesetting",
+    "invoice",
+    "report",
+    "rust"
+  ],
+  "homepage": "https://inkoxide.dev",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",

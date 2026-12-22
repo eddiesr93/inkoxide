@@ -1,5 +1,6 @@
 export { default as Document } from './Document.svelte';
 export { default as Page } from './Page.svelte';
+export { default as PdfPages } from './PdfPages.svelte';
 export { default as Header } from './Header.svelte';
 export { default as Footer } from './Footer.svelte';
 export { default as View } from './View.svelte';
@@ -15,6 +16,7 @@ export { default as TotalPages } from './TotalPages.svelte';
 export { default as PageRef } from './PageRef.svelte';
 export { default as BookmarkTitle } from './BookmarkTitle.svelte';
 export { default as Leader } from './Leader.svelte';
+export { default as Footnote } from './Footnote.svelte';
 export { default as PageBreak } from './PageBreak.svelte';
 export { default as Spacer } from './Spacer.svelte';
 export { default as Field } from './Field.svelte';

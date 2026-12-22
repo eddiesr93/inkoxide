@@ -15,7 +15,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 schema = json.loads((root / "packages/schema/document.v2.json").read_text())
 defs = schema["$defs"]
 
-INTRO = """# Document schema v1
+INTRO = """# Document schema v2
 
 > Generated from [`packages/schema/document.v2.json`](../packages/schema/document.v2.json) by
 > `scripts/gen-schema-doc.py`. Do not edit by hand; edit the schema and
@@ -36,12 +36,13 @@ INTRO = """# Document schema v1
   the bound and accepted (`1000000.01` where the maximum is `1000000`).
   Percentages and `fr` sizes are bounded as written: `"10000.0001%"` is
   out of range.
-- **Colours.** `[r, g, b, a]` floats in `[0, 1]`, DeviceRGB.
+- **Colours.** A CSS colour string (`"#1e40af"`, `"rgb(30 64 175)"`) or
+  `[r, g, b, a]` floats in `[0, 1]`; DeviceRGB in the PDF.
 - **Strictness.** Unknown properties are errors (`UNKNOWN_FIELD`), as are
   properties on the wrong node type (e.g. `runs` on a `box`) and text-only
   style properties on non-text nodes (`STYLE_NOT_APPLICABLE`).
-- **Resolved input.** Nothing is inherited: every text run carries its own
-  font, size and colour.
+- **Resolved input.** Nothing is inherited from box to box. A text node's
+  `font`, `size` and `color` are the defaults of its own runs.
 - **Defaults** follow CSS flexbox except `flexDirection`, which defaults to
   `column` (document flow is vertical).
 - **Header/footer.** Laid out at the full page width: once, or again on

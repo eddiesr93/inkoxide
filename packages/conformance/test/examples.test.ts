@@ -104,9 +104,10 @@ const EXAMPLES = [
 ] as const;
 
 const OPTS = { creationDate: '2026-10-25T00:00:00Z' };
-/** The image the features document names by id. */
+/** The images the features document names by id. */
 const IMAGES = {
   logo: new Uint8Array(readFileSync(new URL('../../../fixtures/images/logo.png', import.meta.url))),
+  terms: new Uint8Array(readFileSync(new URL('../../../fixtures/images/terms.pdf', import.meta.url))),
 };
 const TREE = { imageIds: Object.keys(IMAGES) };
 

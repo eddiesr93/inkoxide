@@ -1,4 +1,4 @@
-# Document schema v1
+# Document schema v2
 
 > Generated from [`packages/schema/document.v2.json`](../packages/schema/document.v2.json) by
 > `scripts/gen-schema-doc.py`. Do not edit by hand; edit the schema and
@@ -19,12 +19,13 @@
   the bound and accepted (`1000000.01` where the maximum is `1000000`).
   Percentages and `fr` sizes are bounded as written: `"10000.0001%"` is
   out of range.
-- **Colours.** `[r, g, b, a]` floats in `[0, 1]`, DeviceRGB.
+- **Colours.** A CSS colour string (`"#1e40af"`, `"rgb(30 64 175)"`) or
+  `[r, g, b, a]` floats in `[0, 1]`; DeviceRGB in the PDF.
 - **Strictness.** Unknown properties are errors (`UNKNOWN_FIELD`), as are
   properties on the wrong node type (e.g. `runs` on a `box`) and text-only
   style properties on non-text nodes (`STYLE_NOT_APPLICABLE`).
-- **Resolved input.** Nothing is inherited: every text run carries its own
-  font, size and colour.
+- **Resolved input.** Nothing is inherited from box to box. A text node's
+  `font`, `size` and `color` are the defaults of its own runs.
 - **Defaults** follow CSS flexbox except `flexDirection`, which defaults to
   `column` (document flow is vertical).
 - **Header/footer.** Laid out at the full page width: once, or again on
@@ -190,6 +191,7 @@ Type: `"h1"` \| `"h2"` \| `"h3"` \| `"h4"` \| `"h5"` \| `"h6"` \| `"p"` \| `"sec
 | `stretch` | `number` |  | ≥ 1, ≤ 1000, default `100`; The width SVG text's `font-stretch` is matched against, a percentage of the normal width (`75` is condensed). |
 | `stretchRange` | array of `number` (each ≥ 1, ≤ 1000) |  | exactly 2 items; A variable font's widths, as percentages, lowest first: SVG text of a width in it is drawn at that `wdth`, as `weightRange` draws weights. It replaces `stretch` in matching. |
 | `source` | [`Id`](#id) |  | The registered font it draws with; `id` when absent. One variable font can then serve several declarations, each with its own `variations`. |
+| `fallbackFonts` | array of [`Id`](#id) |  | max items 256; Font ids tried, in order, before the document's `fallbackFonts` for characters this font lacks: the other files of a face split by script, say. Every id must be declared in `fonts`. |
 | `variations` | `object` |  | max properties 16; A variable font's axis values, by tag, as CSS `font-variation-settings` (`{"wght": 650, "wdth": 75}`): text in this font is drawn and measured at that instance, and the PDF embeds the instance, never the variable font. A value is clamped to its axis; an axis the font lacks is ignored, with a warning, as every axis of a static font is. Tags are four printable ASCII characters; at most 16 axes, and at most 64 declarations with `variations` in a document. |
 | `opticalSizing` | `"auto"` \| `"none"` |  | default `"auto"`; Whether text in a font with an `opsz` axis is drawn at the optical size of its font size in points, as CSS `font-optical-sizing`. `variations` with `opsz` set it instead. Each size a document uses is its own embedded instance: at most 64 per declaration (the smallest sizes first) and 1024 in a document (those of the first declarations first), and text of another size draws at the declaration's own. |
 
@@ -294,17 +296,33 @@ Type: [`Color`](#color) or object with `top`, `right`, `bottom`, `left`
 
 ### PageSpec
 
-A page template. Its content flows across as many physical pages as needed.
+A page template. Its content flows across as many physical pages as needed. With `pdf` instead of `size`, the pages of a PDF file, which take only `header`, `footer` and `debug` besides.
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `size` | [`Size`](#size) | yes |  |
+| `size` | [`Size`](#size) |  |  |
+| `pdf` | [`PdfPages`](#pdfpages) |  |  |
 | `margin` | [`EdgesNumber`](#edgesnumber) |  | `left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`. |
 | `backgroundColor` | [`Color`](#color) |  | Fills the whole page behind its content. The fill is opaque: the alpha of the colour is ignored, so `[1, 0, 0, 0]` paints solid red. |
 | `debug` | [`Debug`](#debug) |  | Draws the boxes of the page (its margins and content area) and of every element on it, the header and footer included. |
-| `header` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
+| `header` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it, or set `headerReserve`. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
 | `footer` | [`Node`](#node) |  | Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth. |
+| `headerReserve` | `boolean` |  | default `false`; Grows the top margin to the height of `header` when the header is higher, so the content starts under it on every page. The height is the one of its first layout, with stand-in page numbers and no bookmark titles. A header and a footer that leave no room for content are a `LAYOUT_ERROR`. |
+| `footerReserve` | `boolean` |  | default `false`; As `headerReserve`: grows the bottom margin to the height of `footer`. |
+| `footnoteRule` | [`FootnoteRule`](#footnoterule) |  | The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none. |
 | `children` | array of [`Node`](#node) |  |  |
+
+### PdfPages
+
+Pages of a PDF file, each a page of the document as large as it is there, with its text, shapes and images as they are and what its annotations and form fields show; links and actions are left out. Exactly one of `src` and `data`. PDF/A does not take them (`PDFA_CONFLICT`).
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `src` | [`Id`](#id) |  | Key into the images given to the render. |
+| `data` | `string` |  | The file's bytes, base64-encoded. |
+| `from` | `integer` |  | ≥ 1, default `1`; The first page, from 1. |
+| `to` | `integer` |  | ≥ 1; The last page; default: the last of the file. |
+| `alt` | `string` |  | max length 1024; What each page says, for screen readers; PDF/UA requires it. |
 
 ### Break
 
@@ -312,11 +330,11 @@ Pagination controls. They apply to flowing content only: on a header or footer, 
 
 | Property | Type | Required | Notes |
 |---|---|---|---|
-| `before` | `"auto"` \| `"page"` |  | default `"auto"`; `page` starts a new page before the node, unless it is at the top of one already. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. |
-| `after` | `"auto"` \| `"page"` |  | default `"auto"`; `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page. Allowed where `before` is. |
+| `before` | `"auto"` \| `"page"` \| `"column"` |  | default `"auto"`; `page` starts a new page before the node, unless it is at the top of one already; `column`, in a box with columns, the next column. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. So is `page` in a box with columns, and `column` outside one. |
+| `after` | `"auto"` \| `"page"` \| `"column"` |  | default `"auto"`; `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page; `column`, in a box with columns, the next column. Allowed where `before` is. |
 | `inside` | `"auto"` \| `"avoid"` |  | default `"auto"`; `avoid` keeps the node on one page: it moves to the next page whole when it does not fit. A node taller than a page splits anyway, and a forced page break inside it still starts a new page; the part before the break moves whole. |
 | `minPresenceAhead` | [`NonNegative`](#nonnegative) |  | Points of room the node needs from its top: when less is left on the page than this (or than its first unbreakable piece, when taller), the node moves to the next page. The node's own height counts, and nothing needs to follow it. On a box's first in-flow child it applies to the box too, so a box never leaves its top padding behind. `break.before: "page"` on a first child moves the box the same way. |
-| `fixed` | `boolean` |  | default `false`; Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. |
+| `fixed` | `boolean` |  | default `false`; Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. A node in a box with columns cannot be fixed. |
 
 ### GridPlacement
 
@@ -351,6 +369,74 @@ Type: `"solid"` \| `"dashed"` \| `"dotted"` or object with `top`, `right`, `bott
 One transform function, as an object with exactly one key. Lengths are points or percentages of the node's own border box; angles are degrees, clockwise. Scale factors, `rotate` and matrix entries are within ±1000000; `skew` angles are within (−90, 90).
 
 Type: `{translate}` (`translate`: array of [`LengthPercent`](#lengthpercent) (exactly 2 items)) or `{scale}` (`scale`: array of `number` (each ≥ -1000000, ≤ 1000000) (exactly 2 items)) or `{rotate}` (`rotate`: `number` (≥ -1000000, ≤ 1000000)) or `{skew}` (`skew`: array of `number` (each > -90, < 90) (exactly 2 items)) or `{matrix}` (`matrix`: array of `number` (each ≥ -1000000, ≤ 1000000) (exactly 6 items))
+
+### Gradient
+
+Colours that blend into each other, as CSS `linear-gradient()` and `radial-gradient()`. Colours are interpolated in sRGB. At PDF/A-1b, which forbids transparency, every colour is opaque.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `linear` | [`LinearGradient`](#lineargradient) |  |  |
+| `radial` | [`RadialGradient`](#radialgradient) |  |  |
+
+### LinearGradient
+
+Colours along a line through the middle of the box, at an `angle` or `to` a corner, not both.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `angle` | `number` |  | ≥ -1000000, ≤ 1000000, default `180`; Degrees clockwise from upwards: 90 goes to the right, 180 down. |
+| `to` | `"top-left"` \| `"top-right"` \| `"bottom-right"` \| `"bottom-left"` |  | The corner it ends in; the other two corners have the middle colour, whatever the proportions of the box. |
+| `stops` | array of [`GradientStop`](#gradientstop) | yes | min items 2, max items 256 |
+
+### RadialGradient
+
+Colours outwards from a point, to the farthest corner of the box.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `shape` | `"ellipse"` \| `"circle"` |  | default `"ellipse"`; An `ellipse` has the proportions of the distances to the farthest sides. |
+| `at` | array of [`LengthPercent`](#lengthpercent) |  | exactly 2 items; Its centre, from the box's top left corner; the middle by default. |
+| `stops` | array of [`GradientStop`](#gradientstop) | yes | min items 2, max items 256 |
+
+### GradientStop
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `color` | [`Color`](#color) | yes |  |
+| `offset` | `number` |  | ≥ 0, ≤ 1; Where the colour is, from 0 to 1. Without it, the first is at 0, the last at 1 and the others spread evenly. One before the stop it follows moves up to it. |
+
+### BoxShadow
+
+A shadow, in points.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `x` | [`Points`](#points) |  | default `0`; Offset to the right. |
+| `y` | [`Points`](#points) |  | default `0`; Offset down. |
+| `blur` | [`NonNegative`](#nonnegative) |  | default `0`; How far its edge fades, as the CSS blur radius. |
+| `spread` | [`Points`](#points) |  | default `0`; How much larger than the box it is on every side. |
+| `color` | [`Color`](#color) | yes |  |
+| `inset` | `boolean` |  | default `false`; Inside the box, under its content. |
+
+### ColumnRule
+
+A line between columns.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `width` | `number` | yes | ≥ 0, ≤ 1000; Points. The line takes no room: it is in the middle of the gap. |
+| `color` | [`Color`](#color) |  | Default black. |
+| `style` | `"solid"` \| `"dashed"` \| `"dotted"` |  | default `"solid"` |
+
+### FootnoteRule
+
+The line above footnotes.
+
+| Property | Type | Required | Notes |
+|---|---|---|---|
+| `width` | `number` | yes | ≥ 0, ≤ 1000; Points. |
+| `color` | [`Color`](#color) |  | Default black. |
 
 ### ShapeOutside
 
@@ -406,6 +492,9 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `gap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  | Sets both rowGap and columnGap; either of those, when present, wins. |
 | `rowGap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  | A percentage is of the box's own content height, as in CSS. In a box whose height is not set, it is of the height of the content without the gaps, so it adds little: use points. |
 | `columnGap` | [`NonNegativeLengthPercent`](#nonnegativelengthpercent) |  |  |
+| `columnCount` | `integer` |  | ≥ 1, ≤ 100; Sets the children of a box in this many columns, `columnGap` apart (with `columnWidth`, at most this many). The columns of a box are as high as each other, and as low as the children fit in them; a box taller than the room left on the page fills its columns down to the end of the page and goes on on the next. Only on a box whose children are one under the other, in content cut into pages (not in a header, a footer, a footnote or an overlay), and not inside another box with columns. Its children take no `flexBasis`, it no `alignContent`. |
+| `columnWidth` | `number` |  | > 0, ≤ 1000000; As `columnCount`, with as many columns as fit at least this many points wide. |
+| `columnRule` | [`ColumnRule`](#columnrule) |  | A line in the middle of the gaps between columns with content. Requires `columnCount` or `columnWidth`. |
 | `width` | [`NonNegativeLength`](#nonnegativelength) |  |  |
 | `height` | [`NonNegativeLength`](#nonnegativelength) |  |  |
 | `minWidth` | [`NonNegativeLength`](#nonnegativelength) |  |  |
@@ -434,6 +523,9 @@ CSS `inset()`: a rectangle inset from the margin box's sides, by 0 on a side not
 | `shapeOutside` | [`ShapeOutside`](#shapeoutside) |  | Floats only. The shape lines beside the float wrap around, instead of its margin box, as CSS `shape-outside` with a basic shape: a line takes the room of the shape's widest part beside it, so lines come closer where the shape narrows. Only lines: the float is placed, and boxes beside it are narrowed, by its margin box. The shape is followed in strips at least 2 points high, at most 128 a float; past 4096 strips in one box, a float's lines wrap beside its margin box. |
 | `shapeMargin` | [`NonNegative`](#nonnegative) |  | default `0`; Floats with a `shapeOutside` only. Points the lines beside the float keep from its shape, within its margin box. |
 | `backgroundColor` | [`Color`](#color) |  |  |
+| `backgroundGradient` | [`Gradient`](#gradient) |  | A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells. |
+| `boxShadow` | array of [`BoxShadow`](#boxshadow) |  | min items 1, max items 16; Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells. |
+| `boxDecorationBreak` | `"slice"` \| `"clone"` |  | default `"slice"`; What a box, a text or a table split across pages looks like where it is split. `slice`: cut, as if the page ended there. `clone`: each part has the padding, the border with its corners, and the background of a whole one, when that leaves the content at least half of the page. Not on table cells. |
 | `opacity` | `number` |  | ≥ 0, ≤ 1; Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are. |
 | `borderWidth` | [`EdgesNumber`](#edgesnumber) |  |  |
 | `borderColor` | [`EdgesColor`](#edgescolor) |  |  |
@@ -472,6 +564,7 @@ Text: a run with `kind` `"text"`, or without a `kind`.
 |---|---|---|---|
 | `kind` | `"text"` |  |  |
 | `text` | `string` | yes | The run's text. |
+| `footnote` | [`Node`](#node) |  | Makes the text the mark of a footnote, this node: it is laid out as wide as the page's content, at the bottom of the page the mark is on (or of the next, when a page has no room for both). Marks are not numbered: write the number in the run and in the footnote. Only in content cut into pages (not in a header, a footer, a fixed node, the header rows of a table or a footnote); a footnote takes no `break`, `bookmark` or absolute position. |
 | `font` | [`Id`](#id) |  | The run's font: a declared font id. Default the text node's `font`. |
 | `size` | `number` |  | > 0, ≤ 1000; The run's font size in points. Default the text node's `size`. |
 | `color` | [`Color`](#color) |  | The run's text colour. Default the text node's `color`, else black. |
@@ -665,7 +758,7 @@ An attachment's icon in the line, in place of text, as a note is: it takes no ro
 | `colSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `rowSpan` | `integer` |  | ≥ 1, ≤ 4294967295, default `1` |
 | `verticalAlign` | `"top"` \| `"middle"` \| `"bottom"` |  | Places the cell's content down its row, whatever the cell's `flexDirection` or `display`: in a cell that is not a column (row, reversed, wrapping or grid), the content keeps its own height. Default `top`. |
-| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
+| `style` | [`Style`](#style) |  | The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `backgroundGradient`, `boxShadow`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`. |
 | `children` | array of [`Node`](#node) |  |  |
 | `header` | `boolean` |  | default `false`; In tagged output, a header of its row (`TH`, scope row); the cells of the header rows are headers of their columns. |
 
@@ -746,6 +839,7 @@ What a row's style sets: the rest of a box's style goes on its cells.
 | `role` | [`Role`](#role) |  |  |
 | `src` | [`ImageSrc`](#imagesrc) |  |  |
 | `data` | [`ImageBytes`](#imagebytes) |  |  |
+| `page` | `integer` |  | ≥ 1, default `1`; With a PDF as the image: which of its pages, from 1. A page the file does not have, or any but 1 of another image, is `INVALID_IMAGE`. |
 | `objectFit` | [`ObjectFit`](#objectfit) |  |  |
 | `objectPosition` | [`ObjectPosition`](#objectposition) |  | Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred. |
 | `alt` | `string` |  | max length 1024; Alternative text: what copying, searching and screen readers get for the image. In tagged output, `""` makes the image decoration; PDF/UA requires `alt` on every image that is not. |
@@ -756,7 +850,7 @@ Key into the render option `images`.
 
 ### ImageBytes
 
-Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+Inline image bytes (JPEG, PNG, GIF, WebP, SVG or PDF; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
 
 Type: `string`
 

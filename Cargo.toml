@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/cli", "crates/node", "crates/binding", "crates/wasm"]
+members = ["crates/core", "crates/cli", "crates/node", "crates/binding", "crates/wasm", "crates/preview", "crates/python"]
 
 [workspace.package]
 version = "1.2.0"
@@ -45,9 +45,19 @@ svgtypes = "=0.16.1"
 data-url = "=0.3.2"
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 wuff = { version = "=0.2.9", default-features = false, features = ["brotli"] }
+hayro = "=0.10.0"
+# Reads the PDF files whose pages a document shows.
+hayro-syntax = { version = "=0.10.0", default-features = false, features = ["std"] }
 napi = { version = "=3.14.2", default-features = false, features = ["napi6"] }
 napi-derive = "=3.6.12"
 napi-build = "=2.6.0"
+pyo3 = "=0.30.1"
+pyo3-build-config = "=0.30.1"
+# Runs the JSON front end in the Python package.
+rquickjs = "=0.15.0"
+base64 = "=0.23.1"
+icu_casemap = "=2.4.0"
+icu_locale_core = "=2.4.0"
 clap = { version = "=4.6.7", features = ["derive"] }
 criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
 

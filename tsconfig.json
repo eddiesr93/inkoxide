@@ -30,13 +30,26 @@
     "packages/conformance",
     "packages/angular/src",
     "packages/svelte/src",
+    "packages/json/src",
+    "packages/json/test",
+    "packages/mcp/src",
+    "packages/mcp/test",
+    "packages/preview/src",
+    "packages/preview/test",
+    "packages/sign/src",
+    "packages/sign/test",
+    "packages/dev/src",
+    "packages/dev/test",
     "packages/react/test",
     "packages/render/src",
     "packages/render/test",
     "scripts/gen-tailwind-docs.ts",
+    "scripts/gen-python-elements.ts",
+    "scripts/python-assets.ts",
+    "packages/python/js",
     "examples",
     "benchmarks",
     "vitest.config.ts"
   ],
-  "exclude": ["examples/starters", "**/node_modules", "**/dist"]
+  "exclude": ["examples/starters", "packages/dev/test/project", "**/node_modules", "**/dist"]
 }

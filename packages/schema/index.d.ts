@@ -237,6 +237,13 @@ export type ShapeOutside =
  */
 export type LengthPercent = number | Percent;
 /**
+ * A length in points, within ±1000000: the bound of every length but a page's.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Points".
+ */
+export type Points = number;
+/**
  * One colour for every side, or one per side.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -384,7 +391,7 @@ export type Role =
  */
 export type ImageSrc = Id;
 /**
- * Inline image bytes (JPEG, PNG, GIF, WebP or SVG; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
+ * Inline image bytes (JPEG, PNG, GIF, WebP, SVG or PDF; the first frame of an animation), base64-encoded; a `data:<mime>;base64,` URL is also accepted.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "ImageBytes".
@@ -410,13 +417,6 @@ export type ObjectPosition = [
   ('left' | 'center' | 'right') | Points | Percent,
   ('top' | 'center' | 'bottom') | Points | Percent
 ];
-/**
- * A length in points, within ±1000000: the bound of every length but a page's.
- *
- * This interface was referenced by `Document`'s JSON-Schema
- * via the `definition` "Points".
- */
-export type Points = number;
 /**
  * A run of a text node: text, or by its `kind` a page number, the page count, a bookmark's title, a leader, an image, a note or an attachment, in place of text. Every run takes `font`, `size` and `color`, by default its text node's, and the other properties of text.
  *
@@ -721,6 +721,12 @@ export interface FontDecl {
    */
   source?: Id;
   /**
+   * Font ids tried, in order, before the document's `fallbackFonts` for characters this font lacks: the other files of a face split by script, say. Every id must be declared in `fonts`.
+   *
+   * @maxItems 256
+   */
+  fallbackFonts?: Id[];
+  /**
    * A variable font's axis values, by tag, as CSS `font-variation-settings` (`{"wght": 650, "wdth": 75}`): text in this font is drawn and measured at that instance, and the PDF embeds the instance, never the variable font. A value is clamped to its axis; an axis the font lacks is ignored, with a warning, as every axis of a static font is. Tags are four printable ASCII characters; at most 16 axes, and at most 64 declarations with `variations` in a document.
    */
   variations?: {
@@ -768,13 +774,14 @@ export interface AttachmentDecl {
   modified?: string;
 }
 /**
- * A page template. Its content flows across as many physical pages as needed.
+ * A page template. Its content flows across as many physical pages as needed. With `pdf` instead of `size`, the pages of a PDF file, which take only `header`, `footer` and `debug` besides.
  *
  * This interface was referenced by `Document`'s JSON-Schema
  * via the `definition` "PageSpec".
  */
 export interface PageSpec {
-  size: Size;
+  size?: Size;
+  pdf?: PdfPages;
   /**
    * `left + right` must be less than the page width and `top + bottom` less than its height; margins that leave no room for content are `OUT_OF_RANGE` at `margin`.
    */
@@ -788,13 +795,25 @@ export interface PageSpec {
    */
   debug?: Debug;
   /**
-   * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
+   * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted at the top of every physical page (y = 0). Use padding to inset it. Size the top margin to leave room for it, or set `headerReserve`. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
    */
   header?: Node;
   /**
    * Laid out at the full page width, once, or again on every page when it shows page numbers, and painted with its bottom edge on the bottom of every physical page. `break` (other than its defaults) and `pageBreak` are not allowed in it, at any depth.
    */
   footer?: Node;
+  /**
+   * Grows the top margin to the height of `header` when the header is higher, so the content starts under it on every page. The height is the one of its first layout, with stand-in page numbers and no bookmark titles. A header and a footer that leave no room for content are a `LAYOUT_ERROR`.
+   */
+  headerReserve?: boolean;
+  /**
+   * As `headerReserve`: grows the bottom margin to the height of `footer`.
+   */
+  footerReserve?: boolean;
+  /**
+   * The line above the footnotes of a page, 30% as wide as the content; by default black, 0.5 points thick. A `width` of 0 draws none.
+   */
+  footnoteRule?: FootnoteRule;
   children?: Node[];
 }
 /**
@@ -806,6 +825,34 @@ export interface PageSpec {
 export interface Size {
   width: PageLength;
   height: PageLength;
+}
+/**
+ * Pages of a PDF file, each a page of the document as large as it is there, with its text, shapes and images as they are and what its annotations and form fields show; links and actions are left out. Exactly one of `src` and `data`. PDF/A does not take them (`PDFA_CONFLICT`).
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "PdfPages".
+ */
+export interface PdfPages {
+  /**
+   * Key into the images given to the render.
+   */
+  src?: Id;
+  /**
+   * The file's bytes, base64-encoded.
+   */
+  data?: string;
+  /**
+   * The first page, from 1.
+   */
+  from?: number;
+  /**
+   * The last page; default: the last of the file.
+   */
+  to?: number;
+  /**
+   * What each page says, for screen readers; PDF/UA requires it.
+   */
+  alt?: string;
 }
 /**
  * This interface was referenced by `Document`'s JSON-Schema
@@ -875,6 +922,18 @@ export interface Style {
    */
   rowGap?: NonNegativeLengthPercent;
   columnGap?: NonNegativeLengthPercent;
+  /**
+   * Sets the children of a box in this many columns, `columnGap` apart (with `columnWidth`, at most this many). The columns of a box are as high as each other, and as low as the children fit in them; a box taller than the room left on the page fills its columns down to the end of the page and goes on on the next. Only on a box whose children are one under the other, in content cut into pages (not in a header, a footer, a footnote or an overlay), and not inside another box with columns. Its children take no `flexBasis`, it no `alignContent`.
+   */
+  columnCount?: number;
+  /**
+   * As `columnCount`, with as many columns as fit at least this many points wide.
+   */
+  columnWidth?: number;
+  /**
+   * A line in the middle of the gaps between columns with content. Requires `columnCount` or `columnWidth`.
+   */
+  columnRule?: ColumnRule;
   width?: NonNegativeLength;
   height?: NonNegativeLength;
   minWidth?: NonNegativeLength;
@@ -936,6 +995,145 @@ export interface Style {
    */
   shapeMargin?: NonNegative;
   backgroundColor?: Color;
+  /**
+   * A gradient over `backgroundColor` and under `backgroundImage`, clipped to the box and its rounded corners. Not on table cells.
+   */
+  backgroundGradient?: Gradient;
+  /**
+   * Shadows of the border box, as CSS `box-shadow`: the first is on top. They take no room. Those of a box split across pages are cut at the page's top and bottom margins. A blurred one is drawn as an image of its alpha, so PDF/A-1b, which forbids transparency, takes only opaque ones without `blur`. Not on table cells.
+   *
+   * @minItems 1
+   * @maxItems 16
+   */
+  boxShadow?:
+    | [BoxShadow]
+    | [BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow, BoxShadow]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ]
+    | [
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow,
+        BoxShadow
+      ];
+  /**
+   * What a box, a text or a table split across pages looks like where it is split. `slice`: cut, as if the page ended there. `clone`: each part has the padding, the border with its corners, and the background of a whole one, when that leaves the content at least half of the page. Not on table cells.
+   */
+  boxDecorationBreak?: 'slice' | 'clone';
   /**
    * Multiplies the alpha of what the node paints and of everything inside it, element by element: unlike CSS, it does not fade the node and its children as one group, so overlapping children show through each other. `0` draws nothing for the node's children and leaves out the links, form fields and notes inside them. Form fields, notes and attachment icons, which viewers draw over the page, are not faded by an opacity above 0: only a field's background and border are.
    */
@@ -1024,6 +1222,23 @@ export interface Style {
   borderSpacing?: NonNegative | [NonNegative, NonNegative];
 }
 /**
+ * A line between columns.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "ColumnRule".
+ */
+export interface ColumnRule {
+  /**
+   * Points. The line takes no room: it is in the middle of the gap.
+   */
+  width: number;
+  /**
+   * Default black.
+   */
+  color?: Color;
+  style?: 'solid' | 'dashed' | 'dotted';
+}
+/**
  * 1-based CSS grid line placement. Negative lines count from the end; there is no line 0. Use `span` alone, with `start` or with `end`. With both `start` and `end`, `span` is ignored.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -1093,6 +1308,101 @@ export interface ShapeInset {
   radius?: NonNegative;
 }
 /**
+ * Colours that blend into each other, as CSS `linear-gradient()` and `radial-gradient()`. Colours are interpolated in sRGB. At PDF/A-1b, which forbids transparency, every colour is opaque.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "Gradient".
+ */
+export interface Gradient {
+  linear?: LinearGradient;
+  radial?: RadialGradient;
+}
+/**
+ * Colours along a line through the middle of the box, at an `angle` or `to` a corner, not both.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "LinearGradient".
+ */
+export interface LinearGradient {
+  /**
+   * Degrees clockwise from upwards: 90 goes to the right, 180 down.
+   */
+  angle?: number;
+  /**
+   * The corner it ends in; the other two corners have the middle colour, whatever the proportions of the box.
+   */
+  to?: 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left';
+  /**
+   * @minItems 2
+   * @maxItems 256
+   */
+  stops: [GradientStop, GradientStop, ...GradientStop[]];
+}
+/**
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "GradientStop".
+ */
+export interface GradientStop {
+  color: Color;
+  /**
+   * Where the colour is, from 0 to 1. Without it, the first is at 0, the last at 1 and the others spread evenly. One before the stop it follows moves up to it.
+   */
+  offset?: number;
+}
+/**
+ * Colours outwards from a point, to the farthest corner of the box.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "RadialGradient".
+ */
+export interface RadialGradient {
+  /**
+   * An `ellipse` has the proportions of the distances to the farthest sides.
+   */
+  shape?: 'ellipse' | 'circle';
+  /**
+   * Its centre, from the box's top left corner; the middle by default.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at?: [LengthPercent, LengthPercent];
+  /**
+   * @minItems 2
+   * @maxItems 256
+   */
+  stops: [GradientStop, GradientStop, ...GradientStop[]];
+}
+/**
+ * A shadow, in points.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "BoxShadow".
+ */
+export interface BoxShadow {
+  /**
+   * Offset to the right.
+   */
+  x?: Points;
+  /**
+   * Offset down.
+   */
+  y?: Points;
+  /**
+   * How far its edge fades, as the CSS blur radius.
+   */
+  blur?: NonNegative;
+  /**
+   * How much larger than the box it is on every side.
+   */
+  spread?: Points;
+  color: Color;
+  /**
+   * Inside the box, under its content.
+   */
+  inset?: boolean;
+}
+/**
  * Pagination controls. They apply to flowing content only: on a header or footer, on a node in a table cell, or on any node inside these, a `break` with a value other than the defaults is `INVALID_VALUE`. For fixed overlays, see `fixed`. A box laid out as a row, a grid, wrapping or reversed moves to the next page whole when it fits on one; taller than a page, it splits between its rows (children whose extents overlap), each child continuing from the row's top. Content that cannot split (an image, an absolutely positioned, rotated, transformed or fixed node, table rows tied by a row span) is cut across pages when it is taller than a page.
  *
  * This interface was referenced by `Document`'s JSON-Schema
@@ -1100,13 +1410,13 @@ export interface ShapeInset {
  */
 export interface Break {
   /**
-   * `page` starts a new page before the node, unless it is at the top of one already. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing.
+   * `page` starts a new page before the node, unless it is at the top of one already; `column`, in a box with columns, the next column. `INVALID_VALUE` inside a row, grid, wrapping or reversed box, or inside an absolutely positioned, rotated, transformed, floated or fixed node, or on an absolutely positioned or floated node: there it would do nothing. So is `page` in a box with columns, and `column` outside one.
    */
-  before?: 'auto' | 'page';
+  before?: 'auto' | 'page' | 'column';
   /**
-   * `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page. Allowed where `before` is.
+   * `page` starts a new page after the node when in-flow content follows it: a break at the end of the flow adds no page; `column`, in a box with columns, the next column. Allowed where `before` is.
    */
-  after?: 'auto' | 'page';
+  after?: 'auto' | 'page' | 'column';
   /**
    * `avoid` keeps the node on one page: it moves to the next page whole when it does not fit. A node taller than a page splits anyway, and a forced page break inside it still starts a new page; the part before the break moves whole.
    */
@@ -1116,7 +1426,7 @@ export interface Break {
    */
   minPresenceAhead?: NonNegative;
   /**
-   * Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out.
+   * Paint the node on every page of its flow. A child of the page with `position: "absolute"` is laid out on its own, against the page content box (`inset` and percentages are relative to one page's content box, inside the margins), takes no space and is painted over the flow, or under it when its `zIndex` is negative; no other pagination control applies to it or inside it, and it cannot hold a `pageBreak`. Any other fixed node is laid out in the flow, takes its space there once, and is painted at the same place on every page: where the flow's paint order puts it, without the opacity, transform and clip of the nodes around it. It is not painted inside a node with `display: "none"` or `opacity: 0`, nor on the pages that the `pages` of a node around it leave out. A node in a box with columns cannot be fixed.
    */
   fixed?: boolean;
 }
@@ -1197,6 +1507,10 @@ export interface TextRunText {
    * The run's text.
    */
   text: string;
+  /**
+   * Makes the text the mark of a footnote, this node: it is laid out as wide as the page's content, at the bottom of the page the mark is on (or of the next, when a page has no room for both). Marks are not numbered: write the number in the run and in the footnote. Only in content cut into pages (not in a header, a footer, a fixed node, the header rows of a table or a footnote); a footnote takes no `break`, `bookmark` or absolute position.
+   */
+  footnote?: Node;
   /**
    * The run's font: a declared font id. Default the text node's `font`.
    */
@@ -1320,6 +1634,7 @@ export interface TextRunPageNumber {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   level?: never;
   pattern?: never;
   src?: never;
@@ -1391,6 +1706,7 @@ export interface TextRunTotalPages {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1467,6 +1783,7 @@ export interface TextRunBookmarkTitle {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   pattern?: never;
   src?: never;
@@ -1542,6 +1859,7 @@ export interface TextRunLeader {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   src?: never;
@@ -1626,6 +1944,7 @@ export interface TextRunImage {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1707,6 +2026,7 @@ export interface TextRunNote {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1787,6 +2107,7 @@ export interface TextRunAttachment {
     [k: string]: number | undefined;
   };
   text?: never;
+  footnote?: never;
   of?: never;
   level?: never;
   pattern?: never;
@@ -1820,6 +2141,10 @@ export interface ImageNode {
   role?: Role;
   src?: ImageSrc;
   data?: ImageBytes;
+  /**
+   * With a PDF as the image: which of its pages, from 1. A page the file does not have, or any but 1 of another image, is `INVALID_IMAGE`.
+   */
+  page?: number;
   objectFit?: ObjectFit;
   /**
    * Where the image sits in its box with `objectFit` `contain`, `cover` or `none` (CSS `object-position`); `fill` ignores it. Default centred.
@@ -1904,7 +2229,7 @@ export interface TableCell {
    */
   verticalAlign?: 'top' | 'middle' | 'bottom';
   /**
-   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
+   * The table places and sizes the cell: its columns set the width, and `height` and `minHeight` are minimums (the row grows to fit the content). The cell's own placement, size and effects are `STYLE_NOT_APPLICABLE`: `width`, `minWidth`, `maxWidth`, `maxHeight`, `margin`, `position`, `inset`, `alignSelf`, `justifySelf`, `flexGrow`, `flexShrink`, `flexBasis`, `gridRow`, `gridColumn`, `gridArea`, `overflow`, `opacity`, `backgroundGradient`, `boxShadow`, `transform`, `transformOrigin`, `zIndex`, `float` and `clear`.
    */
   style?: Style;
   children?: Node[];
@@ -2135,6 +2460,22 @@ export interface AttachmentNode {
    * The text viewers show for the icon; default the file's `description`, else its name.
    */
   contents?: string;
+}
+/**
+ * The line above footnotes.
+ *
+ * This interface was referenced by `Document`'s JSON-Schema
+ * via the `definition` "FootnoteRule".
+ */
+export interface FootnoteRule {
+  /**
+   * Points.
+   */
+  width: number;
+  /**
+   * Default black.
+   */
+  color?: Color;
 }
 
 /** The document `version` this schema describes. */

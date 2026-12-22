@@ -46,8 +46,8 @@ written in Rust does the typesetting: text shaping, line breaking, pagination an
   fallback, right-to-left text, flexbox and CSS grid.
 - **Pagination.** Tables that split across pages with repeating header rows, headers and
   footers, page numbers, keep-together blocks and page breaks.
-- **Content.** JPEG, PNG, GIF, WebP and SVG images, vector drawing, links, bookmarks,
-  fillable form fields and file attachments, Factur-X invoices among them.
+- **Content.** JPEG, PNG, GIF, WebP and SVG images, pages of other PDFs, vector drawing, links,
+  bookmarks, fillable form fields and file attachments, Factur-X invoices among them.
 - **Output.** Subset fonts, variable fonts, PDF/A (1b, 2b, 2a, 3b and 3a), tagged PDF and
   PDF/UA-1, encryption with passwords and permissions, and byte-identical output for identical
   input.
@@ -1032,6 +1032,7 @@ times, on the server and in the browser, and how they were measured.
 ## Requirements
 
 - **Node.js 24 or later**, ES modules.
+- **React 18.2 or later, or 19.**
 - **Platforms:** npm installs the prebuilt engine for the current platform; see
   [Platforms](https://github.com/eddiesr93/inkoxide#platforms).
 - **Browsers:** `@inkoxide/react/browser`, with `@inkoxide/wasm` installed, renders in a Web
@@ -1039,6 +1040,6 @@ times, on the server and in the browser, and how they were measured.
 
 ## Licence
 
-MIT, for this package and for the Inkoxide engine. The bundled fonts (Inter, Inter Display,
+MIT, for this package, for React's reconciler inside it (`dist/vendor`) and for the Inkoxide engine. The bundled fonts (Inter, Inter Display,
 Noto Sans, Roboto Mono) are under the SIL Open Font License 1.1, and the US English hyphenation
 patterns keep the licence in their file header; `assets/NOTICE.md` lists them.

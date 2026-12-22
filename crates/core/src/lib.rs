@@ -30,6 +30,7 @@ mod pdf;
 mod pipeline;
 mod pool;
 mod schema;
+mod signature;
 mod tag;
 #[cfg(test)]
 mod test_fixtures;
@@ -44,6 +45,7 @@ pub use error::{InkoxideError, NotLoaded, ValidationCode, ValidationError};
 pub use fonts::FontStore;
 pub use images::ImageStore;
 pub use schema::SCHEMA_VERSION;
+pub use signature::Signature;
 pub use text::{builtin_hyphenation_file, HyphenationStore};
 
 use std::any::Any;
@@ -287,6 +289,9 @@ pub struct RenderOptions {
     /// Encrypt the PDF with passwords and permissions (default `None`).
     /// Not with [`pdf_a`](Self::pdf_a), which forbids encryption.
     pub encryption: Option<Encryption>,
+    /// Leave a place for a digital signature, for a signer to fill in
+    /// (default `None`).
+    pub signature: Option<Signature>,
     /// Ids of fonts the document declares that the caller gives only when
     /// a render needs them (default: none), such as fallback fonts that a
     /// browser would otherwise download for every document. One that is
@@ -331,6 +336,7 @@ impl Default for RenderOptions {
             flatten_alpha: false,
             hyphenation: HyphenationStore::new(),
             encryption: None,
+            signature: None,
             deferred_fonts: Vec::new(),
             attachments: AttachmentStore::new(),
             tagged: false,
@@ -338,6 +344,13 @@ impl Default for RenderOptions {
             pdf_ua_part: PdfUaPart::default(),
         }
     }
+}
+
+/// What [`RenderOptions`] ask for, checked.
+struct CheckedOptions {
+    creation_date: Option<date::Timestamp>,
+    encryption: Option<pdf::crypt::Params>,
+    signature: Option<signature::Params>,
 }
 
 impl RenderOptions {
@@ -452,11 +465,9 @@ impl RenderOptions {
 
     /// The options' own problems, as [`render`] reports them: a
     /// `creation_date` that is not RFC 3339, PDF/UA-2 with PDF/A, and
-    /// encryption that is not valid or that PDF/A or PDF/UA does not allow. Otherwise the
-    /// creation date and the encryption parameters.
-    fn checked(
-        &self,
-    ) -> Result<(Option<date::Timestamp>, Option<pdf::crypt::Params>), ValidationError> {
+    /// encryption that is not valid or that PDF/A or PDF/UA does not allow,
+    /// and a signature option that is not valid.
+    fn checked(&self) -> Result<CheckedOptions, ValidationError> {
         let invalid = |path: &str, message: String| ValidationError {
             code: ValidationCode::InvalidValue,
             path: path.into(),
@@ -498,7 +509,12 @@ impl RenderOptions {
             }
             Some(e) => Some(e.params()?),
         };
-        Ok((creation_date, encryption))
+        let signature = self.signature.as_ref().map(Signature::params);
+        Ok(CheckedOptions {
+            creation_date,
+            encryption,
+            signature: signature.transpose()?,
+        })
     }
 
     /// Sets [`attachments`](Self::attachments).
@@ -512,6 +528,13 @@ impl RenderOptions {
     #[must_use]
     pub fn with_encryption(mut self, encryption: Encryption) -> Self {
         self.encryption = Some(encryption);
+        self
+    }
+
+    /// Sets [`signature`](Self::signature).
+    #[must_use]
+    pub fn with_signature(mut self, signature: Signature) -> Self {
+        self.signature = Some(signature);
         self
     }
 }
@@ -658,7 +681,7 @@ fn render_inner(
     parallel: bool,
 ) -> Result<Vec<u8>, InkoxideError> {
     let profile = options.profile();
-    let document = validate::parse(doc, format)?;
+    let mut document = validate::parse(doc, format)?;
     let checked = validate::check(
         &document,
         fonts,
@@ -671,14 +694,23 @@ fn render_inner(
         return Err(first.into());
     }
 
-    let (option_date, encryption) = options.checked()?;
-    let creation_date = option_date.or_else(|| {
+    document.pages = images::expand_pdf_pages(document.pages, images)?;
+    let CheckedOptions {
+        creation_date,
+        encryption,
+        mut signature,
+    } = options.checked()?;
+    let creation_date = creation_date.or_else(|| {
         document
             .meta
             .creation_date
             .as_deref()
             .and_then(date::parse_rfc3339)
     });
+
+    if let Some(s) = &mut signature {
+        s.date = s.date.or(creation_date);
+    }
 
     let mut font_set = FontSet::load_with(&document, fonts, &options.deferred_fonts)?;
     let hyphenator = text::ResolvedHyphenator::new(&options.hyphenation);
@@ -701,6 +733,7 @@ fn render_inner(
         subset_fonts: options.subset_fonts,
         profile,
         encryption,
+        signature,
         parallel,
     };
     let plan = options

@@ -14,7 +14,17 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { assetsDir } from '../../render/src/node-host.ts';
 import { renderTemplate } from '../src/index.ts';
-import { countPages, Document, Font, Page, RenderError, renderToBuffer, Svg, Text } from '../src/index.ts';
+import {
+  countPages,
+  Document,
+  Font,
+  Page,
+  RenderError,
+  renderToBuffer,
+  renderToResult,
+  Svg,
+  Text,
+} from '../src/index.ts';
 
 const file = (name: string) => join(assetsDir(), 'fonts', name);
 
@@ -62,6 +72,51 @@ afterAll(() => {
 });
 
 describe('Font.register', () => {
+  it('takes a face in several files, each for the characters the ones before it lack', async () => {
+    const font = (file: string) => new URL(`../../../fixtures/fonts/${file}`, import.meta.url);
+    const fonts = [
+      { src: [font('VarTest-glyf.ttf'), font('Inter-Bold.ttf')], fontWeight: 700 },
+      { src: [font('RobotoMono-Regular.ttf'), font('NotoSansHebrew-Regular.ttf')], fontWeight: 400 },
+      {
+        src: [font('VarTest-glyf.ttf'), font('VarTest-layout.ttf')],
+        fontWeight: [100, 300] as const,
+        fontStyle: 'italic' as const,
+      },
+    ];
+    Font.register({ family: 'Split', fonts });
+    Font.register({ family: 'Split', fonts });
+    const el = (
+      <Document fallbackFonts={[]}>
+        <Page style={{ fontFamily: 'Split' }}>
+          <Text style={{ fontWeight: 700 }}>HOTEL ș</Text>
+          <Text>
+            a א<Text style={{ fontStyle: 'italic', fontWeight: 200 }}>H</Text>
+          </Text>
+        </Page>
+      </Document>
+    );
+    const { pdf, warnings } = await renderToResult(el);
+    expect(warnings).toEqual([]);
+    const text = Buffer.from(pdf).toString('latin1');
+    for (const name of ['Inter-Bold', 'NotoSansHebrew', 'RobotoMono']) expect(text).toContain(name);
+    expect(treeFonts(el).fonts).toMatchObject([
+      { id: 'Split-700', fallbackFonts: ['Split-700+2'] },
+      { id: 'Split-700+2', family: 'Split+2', weight: 700 },
+      { id: 'Split-400', fallbackFonts: ['Split-400+2'] },
+      { id: 'Split-400+2' },
+      { id: 'Split-100-300-italic@wght=200', fallbackFonts: ['Split-100-300-italic+2@wght=200'] },
+      {
+        id: 'Split-100-300-italic+2@wght=200',
+        source: 'Split-100-300-italic+2',
+        variations: { wght: 200 },
+      },
+    ]);
+    expect(() => Font.register({ family: 'Split', src: font('Inter-Bold.ttf'), fontWeight: 700 })).toThrow(
+      /already registered from .*VarTest-glyf\.ttf, .*Inter-Bold\.ttf/,
+    );
+    expect(() => Font.register({ family: 'None', src: [] })).toThrow('every face needs a src');
+  });
+
   it('draws a variable font at each weight of its range, and at its fontVariationSettings', async () => {
     const varFont = new URL('../../../fixtures/fonts/VarTest-glyf.ttf', import.meta.url);
     Font.register({ family: 'Var Test', src: varFont, fontWeight: [100, 900] });
@@ -260,6 +315,21 @@ describe('Font.register', () => {
     expect(text).toContain('/ActualText ( )');
   });
 
+  it('reads a font from a data: URL, and names one it cannot read without its text', async () => {
+    const src = `data:font/ttf;base64,${readFileSync(file('Inter-Regular.ttf')).toString('base64')}`;
+    Font.register({ family: 'Data', src });
+    Font.register({ family: 'Data', src });
+    await expect(renderToBuffer(<Doc family="Data" />)).resolves.toBeInstanceOf(Uint8Array);
+    expect(treeFonts(<Doc family="Data" />).warnings).toEqual([]);
+    expect(() => Font.register({ family: 'Data', src: 'data:font/ttf;base64,AAAA' })).toThrow(
+      /already registered from a data: URL of \d+ characters\.$/,
+    );
+    Font.register({ family: 'Data Bad', src: 'data:font/ttf,abc' });
+    await expect(renderToBuffer(<Doc family="Data" />)).rejects.toThrow(
+      'Font "Data Bad" 400 (a data: URL of 17 characters) could not be loaded: its data: URL is not valid base64',
+    );
+  });
+
   it('fails the render with the family and source when a font cannot be loaded, once', async () => {
     Font.register({ family: 'Missing', src: '/nowhere/Missing.ttf' });
     const err = await renderToBuffer(<Doc family="Brand" />).catch((e) => e);
@@ -302,7 +372,6 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'BRAND', src: file('Inter-Regular.ttf'), fontWeight: 700 })).toThrow(
       'already registered',
     );
-    expect(() => Font.register({ family: 'inter', src: file('Inter-Regular.ttf') })).toThrow('is bundled');
     expect(() => Font.register({ family: 'Brand', src, fontWeight: 'heavyish' as never })).toThrow(
       'not 1–1000 or a CSS weight name',
     );
@@ -331,15 +400,29 @@ describe('Font.register', () => {
     expect(() => Font.register({ family: 'Id-Clash', src, fontWeight: 700 })).not.toThrow();
   });
 
-  it('refuses a face the bundled fonts already have, and adds the faces they lack', async () => {
-    expect(() => Font.register({ family: 'Inter', src: file('RobotoMono-Regular.ttf') })).toThrow(
-      'Font "Inter" 400 is bundled (Inter-Regular). Register yours under another family name.',
-    );
-    expect(() =>
-      Font.register({ family: 'Inter', src: file('Inter-Bold.ttf'), fontWeight: 700, fontStyle: 'italic' }),
-    ).not.toThrow();
-    await renderToBuffer(<Doc family="Inter" weight={700} italic />);
+  it('uses a registered face in place of the bundled one, and adds the faces the family lacks', async () => {
+    const fontOf = (weight: number, italic = false) =>
+      treeFonts(<Doc family="Inter" weight={weight} italic={italic} />).fonts?.[0]?.id;
+    await renderToBuffer(<Doc family="Inter" />);
+    expect(fontOf(400)).toBe('Inter-Regular');
+    Font.register({
+      family: 'Inter',
+      fonts: [
+        { src: file('Inter-Regular.ttf') },
+        { src: file('Inter-Bold.ttf'), fontWeight: 600 },
+        { src: file('Inter-Bold.ttf'), fontWeight: 700, fontStyle: 'italic' },
+      ],
+    });
+    await renderToBuffer(<Doc family="Inter" />);
+    expect(fontOf(400)).toBe('Inter-400');
+    expect(fontOf(600)).toBe('Inter-600');
+    expect(fontOf(700)).toBe('Inter-Bold');
+    expect(fontOf(700, true)).toBe('Inter-700-italic');
     expect(treeFonts(<Doc family="Inter" weight={700} italic />).warnings).toEqual([]);
+    Font.register({ family: 'Inter', src: file('Inter-Regular.ttf') });
+    expect(() => Font.register({ family: 'Inter', src: file('RobotoMono-Regular.ttf') })).toThrow(
+      'already registered',
+    );
   });
 
   it('refuses a src that is not a path, a URL or bytes when it is registered', async () => {

@@ -160,7 +160,7 @@ function sameRender(what, name, allow, r) {
 }
 
 const images = Object.fromEntries(
-  files('fixtures/images', ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']).map((f) => [
+  files('fixtures/images', ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.pdf']).map((f) => [
     stem(f),
     read('fixtures/images', f),
   ]),

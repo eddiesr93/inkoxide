@@ -1,8 +1,14 @@
 import type {
   BorderStyles,
+  BoxShadow as SchemaBoxShadow,
+  Break,
+  ColumnRule as SchemaColumnRule,
+  GradientStop as SchemaGradientStop,
   GridPlacement,
   ImageNode,
+  LinearGradient,
   ObjectPosition,
+  RadialGradient,
   ShapeOutside,
   Style,
   TableCell,
@@ -49,6 +55,18 @@ export const RUN_ALIGNS = ['baseline', 'super', 'sub'] as const satisfies readon
 
 export type { ObjectPosition, ShapeOutside, TransformOp };
 
+/** A colour of a gradient, which may be `currentColor`, and its place from 0 to 1. */
+export type GradientStop = Omit<SchemaGradientStop, 'color'> & { color: ColorValue };
+/** The schema's gradient, its colours not yet resolved. */
+export type Gradient =
+  | { linear: Omit<LinearGradient, 'stops'> & { stops: GradientStop[] } }
+  | { radial: Omit<RadialGradient, 'stops'> & { stops: GradientStop[] } };
+/** The schema's shadow, its colour not yet resolved. */
+export type BoxShadow = Omit<SchemaBoxShadow, 'color'> & { color: ColorValue };
+
+/** The schema's line between columns, its colour not yet resolved. */
+export type ColumnRule = Omit<SchemaColumnRule, 'color'> & { color: ColorValue };
+
 /**
  * The style of one element, flattened: what `tw()` reads from a class string and the React tree
  * builder from a `style` prop, before it becomes the schema's style. Edges are separate keys so
@@ -73,6 +91,18 @@ export interface FlatStyle {
   flexBasis?: Len;
   rowGap?: LenPercent;
   columnGap?: LenPercent;
+  /** Sets the children in columns: how many, or at most, with a `columnWidth`. */
+  columnCount?: number | 'auto';
+  /** Sets the children in as many columns as fit at least this wide. */
+  columnWidth?: number | 'auto';
+  /** The line between columns. */
+  columnRule?: ColumnRule | 'none';
+  /** Where the element starts and ends a page or a column, as its `break` prop. */
+  breakBefore?: Break['before'];
+  breakAfter?: Break['after'];
+  breakInside?: Break['inside'];
+  /** Whether each part of a box split across pages has its padding and border. */
+  boxDecorationBreak?: Style['boxDecorationBreak'];
   width?: Len;
   height?: Len;
   minWidth?: Len;
@@ -110,6 +140,10 @@ export interface FlatStyle {
   /** Floats with a `shapeOutside` only: the points lines keep from the shape. */
   shapeMargin?: number;
   backgroundColor?: ColorValue;
+  /** Over `backgroundColor`, and under the image of an `ImageBackground`. */
+  backgroundGradient?: Gradient | 'none';
+  /** The shadows of the box, the first on top; an empty list for none. */
+  boxShadow?: BoxShadow[];
   opacity?: number;
   borderTopWidth?: number;
   borderRightWidth?: number;
@@ -193,6 +227,11 @@ export interface FlatStyle {
 
   maxLines?: number;
   ellipsis?: boolean;
+
+  /**
+   * Under the style of every child but the last (`space-y-4`, `divide-y`): set by classes only.
+   */
+  between?: FlatStyle;
 
   /** How shapes and SVG text are filled (`fill-*`); `none` leaves them empty. */
   fill?: ColorValue | 'none';

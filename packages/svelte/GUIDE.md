@@ -112,7 +112,7 @@ a Web Worker, with [`@inkoxide/wasm`](https://www.npmjs.com/package/@inkoxide/wa
   snippet before the first render, `showToolbar={false}` to hide the viewer's toolbar);
   `<PdfDownloadLink {document} fileName="…">` is a link that downloads it, its children snippet
   given the render's state; `<BlobProvider {document}>` hands the state to its children snippet.
-- `renderToBlob` and `renderToStream` (a web stream).
+- `renderToBlob`, `renderToResult` and `renderToStream` (a web stream).
 
 They render again only when the document is another one: another component, or other prop values
 (arrays and plain objects are compared by their contents, so data made again is the same document).
@@ -142,7 +142,7 @@ const { pdf } = await generate(invoice, { number: '2026-001', total: 120 });
 
 | Name | What it does |
 |---|---|
-| `renderToBuffer(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A component (with its props) to a PDF (Node). |
+| `renderToBuffer(input, options?)`, `renderToResult(input, options?)`, `renderToFile(input, path, options?)`, `renderToStream(input, options?)` | A component (with its props) to a PDF (Node); `renderToResult` gives it with its page count, warnings and `Timings` (a `RenderResult`). |
 | `renderTemplate(input, options?)`, `renderToTree(input)` | A template to its document tree, without the engine; the tree's `dispose()` releases what the template rendered. |
 | `usePage()` | The page, in a `render` snippet. |
 | `Renderable` | What renders to a document: a component, or `{ component, props }`. |

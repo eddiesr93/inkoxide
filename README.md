@@ -4,7 +4,7 @@
 
 **A PDF layout engine for Node.js, written in Rust.**
 
-Typeset documents from React, Vue, Svelte or Angular components, or from a JSON document tree.
+Typeset documents from React, Vue, Svelte or Angular components, from Python, or from JSON.
 
 [![CI](https://github.com/eddiesr93/inkoxide/actions/workflows/ci.yml/badge.svg)](https://github.com/eddiesr93/inkoxide/actions/workflows/ci.yml)
 [![@inkoxide/react on npm](https://img.shields.io/npm/v/@inkoxide/react?color=4f46e5&label=%40inkoxide%2Freact)](https://www.npmjs.com/package/@inkoxide/react)
@@ -47,11 +47,11 @@ browser, are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Layout.** Flexbox and CSS grid, absolute positioning, transforms, borders and radii.
 - **Pagination.** Tables that split across pages with repeating header rows, headers and
   footers, page numbers, keep-together blocks and page breaks.
-- **Content.** JPEG, PNG, GIF, WebP and SVG images, vector drawing, links, bookmarks,
-  fillable form fields, text notes and file attachments.
+- **Content.** JPEG, PNG, GIF, WebP and SVG images, pages of other PDFs, vector drawing, links,
+  bookmarks, fillable form fields, text notes and file attachments.
 - **Output.** Font subsetting (TrueType and CFF), variable fonts as static instances, PDF/A-1b,
   2b, 2a, 3b and 3a, tagged PDF and PDF/UA-1, AES-256 encryption with passwords and permissions,
-  parallel rendering across pages, and byte-identical output for identical input.
+  digital signatures, parallel rendering across pages, and byte-identical output for identical input.
 - **Validation.** Every document is checked against a JSON Schema, with the path of each error.
   In a template, errors carry the component stack.
 - **Your framework.** The same components in React, Vue, Svelte and Angular, which build the same
@@ -139,6 +139,36 @@ it.
 
 ### With JSON
 
+[`@inkoxide/json`](packages/json) takes the components as data, with no framework:
+
+```js
+import { renderToFile } from '@inkoxide/json';
+
+const text = { type: 'Text', className: 'text-lg font-bold', children: 'Receipt' };
+await renderToFile({ type: 'Document', children: { type: 'Page', className: 'p-8', children: text } }, 'receipt.pdf');
+```
+
+A document that is wrong gives every problem at once, with its path, so an AI model that writes one
+fixes it in a single round; the package has the tools and the reference for it.
+
+### With Python
+
+[`inkoxide` on PyPI](packages/python) has the same components as functions, with the same Tailwind
+classes, and needs neither Node nor a browser:
+
+```python
+from pathlib import Path
+
+from inkoxide import Document, Page, Text, render
+
+receipt = Document(Page(Text("Receipt", class_name="text-lg font-bold"), class_name="p-8"))
+Path("receipt.pdf").write_bytes(render(receipt))
+```
+
+### The document tree
+
+The engine underneath takes a document tree:
+
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerFont, render } from 'inkoxide';
@@ -184,6 +214,12 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 | [`@inkoxide/vue`](packages/vue) | The same for Vue |
 | [`@inkoxide/svelte`](packages/svelte) | The same for Svelte |
 | [`@inkoxide/angular`](packages/angular) | The same for Angular |
+| [`@inkoxide/json`](packages/json) | The same for JSON documents, with every problem at once, a JSON Schema and tools for AI models |
+| [`inkoxide` for Python](packages/python) | The same components from Python, in one wheel with the engine and the fonts |
+| [`@inkoxide/mcp`](packages/mcp) | An MCP server: a PDF tool for Claude, Cursor and other AI assistants |
+| [`@inkoxide/dev`](packages/dev) | Shows templates while you write them: save the file, and the pages change |
+| [`@inkoxide/preview`](packages/preview) | PDF pages as PNG images, in Node and in browsers |
+| [`@inkoxide/sign`](packages/sign) | Digital signatures (PAdES) and timestamps, with your key or one in a key service |
 | [`@inkoxide/render`](packages/render) | The engine for every front end: `Font.register`, bundled fonts, images, `renderDocument` for a JSON document tree |
 | [`@inkoxide/tree`](packages/tree) | What the front ends share: the components' props, where each may go, and host nodes to the document tree |
 | [`@inkoxide/tailwind`](packages/tailwind) | Optional: Tailwind class strings (`className`) to engine styles, with the Tailwind v4 compiler, and a build plugin that puts a table of your classes in the browser bundle in its place |

@@ -56,6 +56,8 @@ pub(crate) enum ImageBody {
         /// The parts tagged output tags on their own, when it has any.
         parts: Option<Arc<super::svg::SvgParts>>,
     },
+    /// A page of a PDF file, copied into a Form `XObject`.
+    Pdf(super::pdf::PdfPage),
 }
 
 #[derive(Debug)]
@@ -69,9 +71,23 @@ pub(crate) struct DecodedImage {
 }
 
 impl DecodedImage {
+    /// `page`, to be drawn as an image.
+    pub fn of_pdf(page: super::pdf::PdfPage) -> Self {
+        let (w, h) = page.size_px();
+        Self {
+            width: w.ceil() as u32,
+            height: h.ceil() as u32,
+            orientation: 1,
+            body: ImageBody::Pdf(page),
+        }
+    }
+
     /// Size as displayed in CSS pixels (orientations 5–8 swap the axes;
     /// SVG keeps its fractional size).
     pub fn display_size(&self) -> (f32, f32) {
+        if let ImageBody::Pdf(page) = &self.body {
+            return page.size_px();
+        }
         if let ImageBody::Svg { tree, probed, .. } = &self.body {
             let s = probed.as_ref().map_or(tree.size(), |p| p.size);
             return (s.width(), s.height());
@@ -218,7 +234,7 @@ impl ImageDecoder for ImageCrateDecoder {
             ImageFormat::Png => decode_raster(bytes, image::ImageFormat::Png),
             ImageFormat::Gif => decode_raster(bytes, image::ImageFormat::Gif),
             ImageFormat::WebP => decode_raster(bytes, image::ImageFormat::WebP),
-            ImageFormat::Svg => Err("SVG was not recognised".into()),
+            ImageFormat::Svg | ImageFormat::Pdf => Err("the image was not recognised".into()),
         }
     }
 }

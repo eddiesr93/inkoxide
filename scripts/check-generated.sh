@@ -22,6 +22,8 @@ python3 scripts/fixtures/emoji_fonts.py >/dev/null
 python3 scripts/fixtures/variable_fonts.py >/dev/null
 python3 scripts/fixtures/vertical_font.py >/dev/null
 python3 scripts/fixtures/accessible.py >/dev/null
+python3 scripts/fixtures/fragments.py >/dev/null
+python3 scripts/fixtures/pdf_pages.py >/dev/null
 generated=(
   docs/SCHEMA.md
   fuzz/render_json.dict
@@ -40,6 +42,10 @@ generated=(
   fixtures/fonts/limits/colr-fanout-empty.ttf
   fixtures/docs/variable-fonts.json
   fixtures/docs/accessible.json
+  fixtures/docs/columns.json
+  fixtures/docs/footnotes.json
+  fixtures/docs/pdf-pages.json
+  fixtures/images/terms.pdf
   fixtures/fonts/VarTest-glyf.ttf
   fixtures/fonts/VarTest-CFF2.otf
   fixtures/fonts/VarTest-layout.ttf
@@ -61,6 +67,7 @@ if [[ $python_only == 0 ]]; then
   node scripts/gen-pdf417-table.mjs
   node scripts/gen-tailwind-theme.mjs
   pnpm exec tsx scripts/gen-tailwind-docs.ts >/dev/null
+  pnpm exec tsx scripts/gen-python-elements.ts
   pnpm exec tsx examples/render.ts --readme >/dev/null
   generated+=(
     packages/schema/index.d.ts
@@ -69,6 +76,7 @@ if [[ $python_only == 0 ]]; then
     packages/svelte/src/components
     packages/tree/src/codes/pdf417-table.ts
     packages/tailwind/src/tailwind-theme.ts
+    packages/python/src/inkoxide/elements.py
     docs/TAILWIND_SUPPORT.md
     packages/react/README.md
     examples/README.md

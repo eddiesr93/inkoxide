@@ -11,11 +11,23 @@ export type TemplateErrorKind =
   /** The built tree does not match the engine's JSON Schema (dev only). */
   | 'schema';
 
+/** One problem of a template, of several an error carries. */
+export interface TemplateIssue {
+  /** Where it is: the path in the document it was read from, or the engine's (`pages[0].children[3]`). */
+  path: string;
+  message: string;
+  /** What kind of problem it is, for programs. */
+  code: string;
+  /** The component at the path (`Text`). */
+  component?: string;
+}
+
 export interface TemplateErrorInit {
   kind?: TemplateErrorKind;
   componentStack?: string;
   className?: string;
   path?: string;
+  issues?: readonly TemplateIssue[];
   cause?: unknown;
 }
 
@@ -31,8 +43,13 @@ export class TemplateError extends Error {
   kind: TemplateErrorKind;
   componentStack: string | undefined;
   className: string | undefined;
-  /** The engine path of the node, when known (`pages[0].children[3]`). */
+  /**
+   * The path of the node, when known: in the document it was read from, or the engine's
+   * (`pages[0].children[3]`).
+   */
   path: string | undefined;
+  /** Every problem found, this error's first, from a front end that looks for them all. */
+  issues: readonly TemplateIssue[] | undefined;
 
   constructor(message: string, init: TemplateErrorInit = {}) {
     super(message, init.cause === undefined ? undefined : { cause: init.cause });
@@ -40,6 +57,7 @@ export class TemplateError extends Error {
     this.componentStack = init.componentStack;
     this.className = init.className;
     this.path = init.path;
+    this.issues = init.issues;
   }
 
   /** The message followed by the component stack, as React prints it. */

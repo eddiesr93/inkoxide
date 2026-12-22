@@ -41,6 +41,14 @@ only on demand, from the Actions tab, with the ID of that release run.
   profile for its level. The fixtures that
   carry files render only as PDF/A-3b, and the other levels reject them
   with `PDFA_CONFLICT` at the first file (`ONLY_PDF_A_3B`).
+- `crates/core/src/pipeline/fragment_tests.rs`: hundreds of random
+  documents of columns, footnotes, tables and boxes split across pages.
+  Every word is drawn once and inside its page; each footnote is whole
+  on one page, below its text and not before the page of its mark; and
+  no long run of blank pages appears. A failure prints the shortest
+  document found. `fixtures/docs/columns.json`
+  and `footnotes.json` (from `scripts/fixtures/fragments.py`) are the
+  same as pictures.
 - `crates/core/tests/accessibility.rs`: `fixtures/docs/accessible.json`
   (from `scripts/fixtures/accessible.py`) as PDF/UA-1, PDF/UA-2 and
   PDF/A-2a and 3a passes veraPDF, and so does a PDF/UA-2 document with
@@ -74,6 +82,10 @@ only on demand, from the Actions tab, with the ID of that release run.
   permission flags qpdf reports, wrong passwords, a file with an owner
   password only, canary strings that must not appear in plain text, and
   errors that name the option but never the password.
+- `crates/core/tests/signature.rs`: the place for a signature covers the
+  whole file but itself, encrypted or not, in the field asked for; signed
+  with `openssl`, the file is valid for `pdfsig` and passes veraPDF at
+  PDF/A-1b, 2b, 3a and PDF/UA-1 and 2.
 - `crates/core/tests/attachments.rs`: files a PDF carries come out as
   they went in, through `pdfdetach` and qpdf (`--list-attachments`,
   `--show-attachment`), encrypted or not, with their `/ModDate` (the
@@ -315,13 +327,19 @@ only on demand, from the Actions tab, with the ID of that release run.
   tests with Svelte 5.39, the oldest versions the packages support, and the
   Vue tests with Vue's next minor (3.6, whose Vapor components the package
   refuses); the rest of CI tests the versions the workspace pins.
+- `packages/python/tests`: the Python package. A document gives the bytes Node gives; every element
+  has a function; every problem is found, with its path; images, pages of other PDFs, attachments,
+  passwords and fonts; renders on threads, without the GIL, and in a forked process.
+  `scripts/build-python.sh --develop` builds it into `packages/python/.venv` (with `uv`), and
+  `scripts/test-python.sh` runs these tests, `ruff` and `mypy --strict`. The `release-python` workflow
+  tests each wheel on its platform.
 - `scripts/check-generated.sh`: regenerates every committed generated
   file (`packages/schema/index.d.ts`, `docs/SCHEMA.md`,
   `docs/TAILWIND_SUPPORT.md`, `fuzz/render_json.dict`, the fixture
   documents and the emoji, variable and vertical test fonts that
   `scripts/fixtures` writes, the version `@inkoxide/react` reports, the
-  Svelte components of `packages/svelte/src/components` and the Tailwind
-  theme) and
+  Svelte components of `packages/svelte/src/components`, the elements of the
+  Python package and the Tailwind theme) and
   fails when one is stale; `ci.yml` and `scripts/ci.sh` run it. The
   images of `scripts/fixtures/images.py` and its document are the
   exception: it needs Pillow, whose PNG bytes change between versions.
@@ -367,6 +385,8 @@ the `ci` workflow builds them and runs clippy on them):
   baselines, `textLength`), so a timeout or an out-of-memory shows a way
   past the complexity limits. Images are drawn in a document that
   declares the fixture fonts, so SVG text is laid out.
+- `embed_pdf`: raw bytes as a PDF file, whose pages go in a document as
+  pages and as images; seeded with the PDF files of `fixtures/images`.
 - `register_font`: raw bytes registered as a font, as they are and with
   the WOFF and WOFF2 signatures over its first bytes, so every input reaches both
   decoders; each font that registers sets a line of text, and is the
