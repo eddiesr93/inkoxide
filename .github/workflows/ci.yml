@@ -168,6 +168,7 @@ jobs:
             add: >-
               pnpm --workspace-root --filter @inkoxide/react --filter @inkoxide/conformance add -D
               react@19.0.0 react-dom@19.0.0
+            targets: wasm32-unknown-unknown
           - name: Svelte 5.39
             packages: packages/svelte packages/conformance
             add: >-
@@ -185,6 +186,8 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         uses: ./.github/actions/install-rust
+        with:
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -195,6 +198,10 @@ jobs:
         run: corepack enable
       - name: Build the native binding
         run: scripts/build-node.sh --debug
+      - name: Build the WebAssembly engine
+        # For the browser tests of @inkoxide/react.
+        if: matrix.targets
+        run: scripts/build-wasm.sh
       - name: Install dependencies, then the older version
         env:
           ADD: ${{ matrix.add }}
