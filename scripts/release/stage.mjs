@@ -130,7 +130,7 @@ function build(name, svelte = false) {
 /** Bare package names that a package's emitted JS and declarations import. */
 function importedPackages(dist) {
   const names = new Set();
-  const spec = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'".][^'"]*)['"]/g;
+  const spec = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"](@?[a-z0-9][\w./@-]*)['"]/g;
   for (const file of walk(dist).filter((f) => /\.(js|d\.ts)$/.test(f))) {
     const code = readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
