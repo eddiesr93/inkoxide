@@ -17,6 +17,7 @@ pub(crate) mod pdf;
 #[cfg(not(feature = "pdf-pages"))]
 #[path = "no_pdf.rs"]
 pub(crate) mod pdf;
+mod png;
 mod probe;
 pub(crate) mod svg;
 pub(crate) mod svg_text;

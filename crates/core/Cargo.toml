@@ -32,7 +32,7 @@ unicode-bidi.workspace = true
 unicode-properties.workspace = true
 flate2.workspace = true
 sirocco.workspace = true
-image.workspace = true
+image = { workspace = true, optional = true }
 xxhash-rust.workspace = true
 aes.workspace = true
 sha2.workspace = true
@@ -68,9 +68,9 @@ woff = ["dep:wuff"]
 color-glyphs = ["svg"]
 # The instancer, which embeds variable fonts as static instances.
 variable-fonts = ["subsetter/variable-fonts"]
-gif = ["image/gif"]
-webp = ["image/webp"]
-cmyk-to-rgb = ["image/jpeg"]
+gif = ["dep:image", "image/gif"]
+webp = ["dep:image", "image/webp"]
+cmyk-to-rgb = ["dep:image", "image/jpeg"]
 encryption = ["dep:stringprep"]
 # The built-in hyphenation patterns in the binary (1.2 MB). Without it,
 # `HyphenationStore::register_builtin` gives them at run time.
@@ -82,6 +82,7 @@ msgpack = ["dep:rmp-serde", "dep:serde_path_to_error"]
 parallel = ["dep:rayon"]
 
 [dev-dependencies]
+image = { workspace = true, features = ["png"] }
 criterion.workspace = true
 # The matching of `text/builtin.rs` is tested against it.
 hypher.workspace = true

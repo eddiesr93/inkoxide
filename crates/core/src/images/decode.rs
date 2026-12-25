@@ -244,9 +244,15 @@ impl ImageDecoder for ImageCrateDecoder {
                     },
                 },
             }),
-            ImageFormat::Png => decode_raster(bytes, image::ImageFormat::Png),
+            ImageFormat::Png => decode_png(bytes),
+            #[cfg(feature = "gif")]
             ImageFormat::Gif => decode_raster(bytes, image::ImageFormat::Gif),
+            #[cfg(feature = "webp")]
             ImageFormat::WebP => decode_raster(bytes, image::ImageFormat::WebP),
+            #[cfg(not(feature = "gif"))]
+            ImageFormat::Gif => Err(crate::parts::Part::Gif.missing()),
+            #[cfg(not(feature = "webp"))]
+            ImageFormat::WebP => Err(crate::parts::Part::Webp.missing()),
             ImageFormat::Svg | ImageFormat::Pdf => Err("the image was not recognised".into()),
         }
     }
@@ -256,43 +262,41 @@ fn zlib(data: &[u8]) -> Result<Vec<u8>, String> {
     crate::flate::deflate(data, crate::flate::LEVEL).map_err(|e| format!("compression failed: {e}"))
 }
 
-/// PNG, GIF and WebP: decoded to 8-bit samples.
+/// A PNG, decoded to 8-bit samples.
+fn decode_png(bytes: &[u8]) -> Result<DecodedImage, String> {
+    let png = super::png::decode(bytes).map_err(|e| format!("PNG could not be decoded: {e}"))?;
+    raw((png.width, png.height), png.color, &png.samples, png.alpha)
+}
+
+/// The first frame of a GIF or a WebP, decoded to 8-bit samples.
+#[cfg(any(feature = "gif", feature = "webp"))]
 fn decode_raster(bytes: &[u8], format: image::ImageFormat) -> Result<DecodedImage, String> {
-    use image::ColorType;
     let img = image::load_from_memory_with_format(bytes, format).map_err(|e| {
         let name = format.extensions_str().first().copied().unwrap_or("image");
         format!("{} could not be decoded: {e}", name.to_uppercase())
     })?;
-    let (width, height) = (img.width(), img.height());
-    let color = img.color();
-    let gray = matches!(
-        color,
-        ColorType::L8 | ColorType::La8 | ColorType::L16 | ColorType::La16
-    );
-    let (samples, alpha_plane, raw_color) = if color.has_alpha() {
-        if gray {
-            let la = img.into_luma_alpha8();
-            let px = la.as_raw();
-            let g: Vec<u8> = px.chunks_exact(2).map(|p| p[0]).collect();
-            let a: Vec<u8> = px.chunks_exact(2).map(|p| p[1]).collect();
-            (g, Some(a), RawColor::Gray)
-        } else {
-            let rgba = img.into_rgba8();
-            let px = rgba.as_raw();
-            let mut rgb = Vec::with_capacity(px.len() / 4 * 3);
-            let mut a = Vec::with_capacity(px.len() / 4);
-            for p in px.chunks_exact(4) {
-                rgb.extend_from_slice(&p[..3]);
-                a.push(p[3]);
-            }
-            (rgb, Some(a), RawColor::Rgb)
-        }
-    } else if gray {
-        (img.into_luma8().into_raw(), None, RawColor::Gray)
-    } else {
-        (img.into_rgb8().into_raw(), None, RawColor::Rgb)
-    };
-    let alpha = match alpha_plane {
+    let size = (img.width(), img.height());
+    if !img.color().has_alpha() {
+        return raw(size, RawColor::Rgb, &img.into_rgb8(), None);
+    }
+    let rgba = img.into_rgba8();
+    let mut rgb = Vec::with_capacity(rgba.len() / 4 * 3);
+    let mut alpha = Vec::with_capacity(rgba.len() / 4);
+    for p in rgba.chunks_exact(4) {
+        rgb.extend_from_slice(&p[..3]);
+        alpha.push(p[3]);
+    }
+    raw(size, RawColor::Rgb, &rgb, Some(alpha))
+}
+
+/// The image of 8-bit `samples` and their alpha.
+fn raw(
+    (width, height): (u32, u32),
+    color: RawColor,
+    samples: &[u8],
+    alpha: Option<Vec<u8>>,
+) -> Result<DecodedImage, String> {
+    let alpha = match alpha {
         Some(a) if a.iter().any(|&v| v != 255) => Some(Alpha {
             plane: zlib(&a)?,
             binary: a.iter().all(|&v| v == 0 || v == 255),
@@ -304,8 +308,8 @@ fn decode_raster(bytes: &[u8], format: image::ImageFormat) -> Result<DecodedImag
         height,
         orientation: 1,
         body: ImageBody::Raw {
-            color: raw_color,
-            samples: zlib(&samples)?,
+            color,
+            samples: zlib(samples)?,
             alpha,
         },
     })
