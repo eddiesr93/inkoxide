@@ -36,6 +36,7 @@ aes = "=0.9.3"
 sha2 = { version = "=0.11.1", default-features = false }
 stringprep = "=0.1.5"
 rayon = "=1.12.0"
+ryu = "=1.0.23"
 # `variable-fonts` is its instancer, which embeds variable fonts as static instances.
 subsetter = { version = "=0.2.6", default-features = false, features = ["variable-fonts"] }
 usvg = { version = "=0.48.1", default-features = false }

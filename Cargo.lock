@@ -1092,6 +1092,7 @@ dependencies = [
  "inkoxide",
  "inkoxide-binding",
  "rayon",
+ "ryu",
  "serde_json",
 ]
 

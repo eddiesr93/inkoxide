@@ -18,6 +18,9 @@ workspace = true
 inkoxide.workspace = true
 inkoxide-binding = { workspace = true, features = ["json"] }
 rayon = { workspace = true, optional = true }
+# Not used here: turns on the smaller tables of the one `pdf-writer` writes
+# numbers with, which gives the same digits (8 KB less to download).
+ryu = { workspace = true, features = ["small"] }
 
 [features]
 # The module with threads (`scripts/build-wasm.sh --threads`), on shared memory.
