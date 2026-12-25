@@ -14,6 +14,7 @@ use unicode_linebreak::{linebreaks, BreakOpportunity};
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 
 use super::hyphen::Hyphenator;
+use super::kept::{self, FontsId};
 use super::plain::{self, Joins};
 use super::{
     BreakKind, BreakPoint, Glyph, PageNumbers, Para, Prepared, Segment, GLYPH_INVISIBLE,
@@ -463,6 +464,8 @@ struct Word {
     /// What a plain word is besides its glyphs; `None` for a word that is
     /// not plain, which is not shaped, or one of a [`Kind::Shaped`] group.
     plain: Option<PlainWord>,
+    /// The last [`Shapes::render`] it was used in.
+    used: u32,
 }
 
 struct PlainWord {
@@ -482,26 +485,28 @@ pub(super) type FeatureSet = u16;
 /// every [`ShapeCache`] (one per shaping thread). The fonts keep the layout
 /// data the shaper derives from them, so the threads share that too.
 #[derive(Clone)]
-pub(super) struct Faces(Arc<[harfrust::Font]>);
+pub(super) struct Faces {
+    fonts: Arc<[harfrust::Font]>,
+    id: Arc<FontsId>,
+}
 
 impl Faces {
     pub fn load(fonts: &FontSet<'_>) -> Self {
-        Self(
-            fonts
-                .fonts
-                .iter()
-                .map(|f| f.shaping_font().clone())
-                .collect(),
-        )
+        let each = || fonts.fonts.iter();
+        Self {
+            fonts: each().map(|f| f.shaping_font().clone()).collect(),
+            id: Arc::new(each().map(|f| (f.digest(), f.is_deferred())).collect()),
+        }
     }
 }
 
-/// Per-thread shaping cache: shape plans per (font, features, direction,
-/// script) and shaped words per (font, direction, features, text). Documents repeat words constantly
-/// (table cells, numbers, common vocabulary), so shaping word by word and
-/// reusing results removes most shaping work.
+/// Per-thread shaping cache: its [`Shapes`], and what the render's text has
+/// come to. Documents repeat words constantly (table cells, numbers, common
+/// vocabulary), so shaping word by word and reusing results removes most
+/// shaping work.
 pub(super) struct ShapeCache {
     faces: Faces,
+    shapes: Shapes,
     /// Glyphs the render's text has shaped to beyond one per byte, shared
     /// by the caches of its threads: against [`MAX_EXTRA_GLYPHS`].
     extra: Arc<AtomicU64>,
@@ -510,6 +515,29 @@ pub(super) struct ShapeCache {
     /// The characters of the render's text that were shaped to `.notdef`, by
     /// the font of their text, shared like `extra`.
     missing: Arc<Mutex<BTreeMap<FontKey, BTreeSet<char>>>>,
+}
+
+/// Most of what [`Shapes`] may hold to be kept for another render: words,
+/// glyphs, bytes of text, and groups or plans. A set that has grown past
+/// one is dropped, and the next render starts another: at most some 3 MB
+/// each, and far less for the documents of one template.
+const MAX_KEPT_WORDS: usize = 1 << 13;
+/// See [`MAX_KEPT_WORDS`].
+const MAX_KEPT_GLYPHS: usize = 1 << 16;
+/// See [`MAX_KEPT_WORDS`].
+const MAX_KEPT_GROUPS: usize = 64;
+
+/// Shape plans per (font, features, direction, script) and shaped words per
+/// (font, direction, features, text), kept from one render to the next with
+/// the same fonts ([`super::kept`]).
+pub(super) struct Shapes {
+    /// Tells the renders these were kept across apart: a word is
+    /// [`Word::used`] in one.
+    render: u32,
+    /// Bytes of the text of `words`.
+    bytes: usize,
+    /// Whether a word was hyphenated with patterns of the render's own.
+    own_patterns: bool,
     plans: HashMap<
         (
             FontKey,
@@ -522,8 +550,9 @@ pub(super) struct ShapeCache {
     groups: Vec<Group>,
     /// Each group's place in `groups`.
     group_of: FastMap<GroupKey, u32>,
-    /// The languages words are hyphenated in, by [`Kind::Hyphenated`].
-    langs: FastMap<Box<str>, u32>,
+    /// The languages words are hyphenated in, by [`Kind::Hyphenated`]: with
+    /// the built-in patterns (true), or the render's own.
+    langs: Vec<(Box<str>, bool)>,
     words: Vec<Word>,
     /// The glyphs of every word.
     units: Vec<UnitGlyph>,
@@ -534,21 +563,59 @@ pub(super) struct ShapeCache {
     feature_sets: HashMap<Box<[FontFeature]>, FeatureSet>,
 }
 
-impl ShapeCache {
-    pub fn new(faces: Faces) -> Self {
+impl Shapes {
+    fn new() -> Self {
         Self {
-            faces,
-            extra: Arc::default(),
-            failure: Arc::default(),
-            missing: Arc::default(),
+            render: 0,
+            bytes: 0,
+            own_patterns: false,
             plans: HashMap::new(),
             groups: Vec::new(),
             group_of: FastMap::default(),
-            langs: FastMap::default(),
+            langs: Vec::new(),
             words: Vec::new(),
             units: Vec::new(),
             features: vec![Box::default()],
             feature_sets: HashMap::new(),
+        }
+    }
+
+    /// Whether another render may use these: what they hold is the same in
+    /// any with the same fonts, and not too much.
+    fn worth_keeping(&self) -> bool {
+        !self.own_patterns
+            && !self.words.is_empty()
+            && self.render < u32::MAX
+            && self.words.len() <= MAX_KEPT_WORDS
+            && self.units.len() <= MAX_KEPT_GLYPHS
+            && self.bytes <= MAX_KEPT_GLYPHS
+            && self.groups.len().max(self.plans.len()) <= MAX_KEPT_GROUPS
+            && self.features.len() <= MAX_KEPT_GROUPS
+    }
+}
+
+impl Drop for ShapeCache {
+    /// Leaves the words for the next render, unless shaping failed.
+    fn drop(&mut self) {
+        if self.failure.get().is_none() && self.shapes.worth_keeping() && !std::thread::panicking()
+        {
+            let shapes = std::mem::replace(&mut self.shapes, Shapes::new());
+            kept::WORDS.leave((*self.faces.id).clone(), shapes);
+        }
+    }
+}
+
+impl ShapeCache {
+    /// A cache for a render with `faces`, with the words another left.
+    pub fn new(faces: Faces) -> Self {
+        let mut shapes = kept::WORDS.take(&faces.id).unwrap_or_else(Shapes::new);
+        shapes.render += 1;
+        Self {
+            faces,
+            shapes,
+            extra: Arc::default(),
+            failure: Arc::default(),
+            missing: Arc::default(),
         }
     }
 
@@ -559,7 +626,7 @@ impl ShapeCache {
         };
         let mut sorted = list.to_vec();
         sorted.sort_by(|a, b| a.tag.cmp(&b.tag));
-        if let Some(&set) = self.feature_sets.get(sorted.as_slice()) {
+        if let Some(&set) = self.shapes.feature_sets.get(sorted.as_slice()) {
             return set;
         }
         let features = sorted
@@ -573,21 +640,20 @@ impl ShapeCache {
                 ))
             })
             .collect();
-        let set = FeatureSet::try_from(self.features.len()).unwrap_or(FeatureSet::MAX);
-        self.features.push(features);
-        self.feature_sets.insert(sorted.into(), set);
+        let set = FeatureSet::try_from(self.shapes.features.len()).unwrap_or(FeatureSet::MAX);
+        self.shapes.features.push(features);
+        self.shapes.feature_sets.insert(sorted.into(), set);
         set
     }
 
     /// An empty cache for another thread of the same render: the same
     /// faces, and the same count of extra glyphs.
     pub fn sibling(&self) -> Self {
-        Self {
-            extra: self.extra.clone(),
-            failure: self.failure.clone(),
-            missing: self.missing.clone(),
-            ..Self::new(self.faces.clone())
-        }
+        let mut cache = Self::new(self.faces.clone());
+        cache.extra = self.extra.clone();
+        cache.failure = self.failure.clone();
+        cache.missing = self.missing.clone();
+        cache
     }
 
     /// The first failure shaping the render's text, if any.
@@ -643,27 +709,32 @@ impl ShapeCache {
         font: FontKey,
         dir: Option<harfrust::Direction>,
         set: FeatureSet,
-        lang: Option<&str>,
+        hyphenation: Option<(&dyn Hyphenator, &str)>,
     ) -> u32 {
-        let kind = match lang {
+        let kind = match hyphenation {
             None => Kind::Plain,
-            Some(l) => Kind::Hyphenated(match self.langs.get(l) {
-                Some(&id) => id,
-                None => {
-                    let id = self.langs.len() as u32;
-                    self.langs.insert(l.into(), id);
-                    id
-                }
-            }),
+            Some((h, lang)) => {
+                let builtin = h.is_builtin();
+                self.shapes.own_patterns |= !builtin;
+                let langs = &mut self.shapes.langs;
+                let known = langs
+                    .iter()
+                    .position(|(l, b)| **l == *lang && *b == builtin);
+                let at = known.unwrap_or_else(|| {
+                    langs.push((lang.into(), builtin));
+                    langs.len() - 1
+                });
+                Kind::Hyphenated(at as u32)
+            }
         };
         self.group_at((font, dir, set, kind))
     }
 
     fn group_at(&mut self, key: GroupKey) -> u32 {
-        let next = self.groups.len() as u32;
-        let at = *self.group_of.entry(key).or_insert(next);
+        let next = self.shapes.groups.len() as u32;
+        let at = *self.shapes.group_of.entry(key).or_insert(next);
         if at == next {
-            self.groups.push(Group {
+            self.shapes.groups.push(Group {
                 key,
                 words: FastMap::default(),
                 space: None,
@@ -686,18 +757,20 @@ impl ShapeCache {
         hyphenation: Option<(&dyn Hyphenator, &str)>,
         unicode: &mut super::UnicodeMap,
     ) -> Option<u32> {
-        let g = &self.groups[group as usize];
+        let g = &self.shapes.groups[group as usize];
         let space = token == " ";
         let known = if space {
             g.space
         } else {
             g.words.get(token).copied()
         };
-        if let Some(at) = known {
-            return self.words[at as usize].plain.is_some().then_some(at);
-        }
         let (key, dir, set, _) = g.key;
-        let start = self.units.len();
+        if let Some(at) = known {
+            self.shapes.words[at as usize].plain.as_ref()?;
+            self.use_word(at, None, key, fonts, unicode);
+            return Some(at);
+        }
+        let start = self.shapes.units.len();
         let plain = catch_unwind(AssertUnwindSafe(|| {
             let text = match hyphenation {
                 Some((h, lang)) => insert_soft_hyphens(token, h, lang).into(),
@@ -722,7 +795,7 @@ impl ShapeCache {
                     })
                 })
                 .collect();
-            self.units.extend(glyphs);
+            self.shapes.units.extend(glyphs);
             Some(PlainWord {
                 text,
                 joins,
@@ -730,13 +803,15 @@ impl ShapeCache {
             })
         }))
         .unwrap_or_default();
-        let at = self.words.len() as u32;
+        let at = self.shapes.words.len() as u32;
         let is_plain = plain.is_some();
-        self.words.push(Word {
-            glyphs: start as u32..self.units.len() as u32,
+        self.shapes.bytes += token.len();
+        self.shapes.words.push(Word {
+            glyphs: start as u32..self.shapes.units.len() as u32,
             plain,
+            used: self.shapes.render,
         });
-        let g = &mut self.groups[group as usize];
+        let g = &mut self.shapes.groups[group as usize];
         if space {
             g.space = Some(at);
         } else {
@@ -747,11 +822,11 @@ impl ShapeCache {
 
     /// The plain word at `at` ([`Self::plain_word`]).
     pub fn shaped(&self, at: u32) -> plain::ShapedWord<'_> {
-        let word = &self.words[at as usize];
+        let word = &self.shapes.words[at as usize];
         let plain = word.plain.as_ref().expect("a plain word");
         plain::ShapedWord {
             text: &plain.text,
-            glyphs: &self.units[word.glyphs.start as usize..word.glyphs.end as usize],
+            glyphs: &self.shapes.units[word.glyphs.start as usize..word.glyphs.end as usize],
             breaks: &plain.breaks,
             joins: plain.joins,
         }
@@ -769,22 +844,25 @@ impl ShapeCache {
         unicode: &mut super::UnicodeMap,
     ) -> Option<&[UnitGlyph]> {
         let group = self.group_at((key, dir, set, Kind::Shaped)) as usize;
-        let at = if let Some(&at) = self.groups[group].words.get(word) {
+        let at = if let Some(&at) = self.shapes.groups[group].words.get(word) {
+            self.use_word(at, Some(word), key, fonts, unicode);
             at
         } else {
             let glyphs = self.shape(fonts, key, word, dir, set, unicode)?;
-            let start = self.units.len() as u32;
-            self.units.extend(glyphs);
-            let at = self.words.len() as u32;
-            self.words.push(Word {
-                glyphs: start..self.units.len() as u32,
+            let start = self.shapes.units.len() as u32;
+            self.shapes.units.extend(glyphs);
+            let at = self.shapes.words.len() as u32;
+            self.shapes.words.push(Word {
+                glyphs: start..self.shapes.units.len() as u32,
                 plain: None,
+                used: self.shapes.render,
             });
-            self.groups[group].words.insert(word.into(), at);
+            self.shapes.bytes += word.len();
+            self.shapes.groups[group].words.insert(word.into(), at);
             at
         };
-        let range = &self.words[at as usize].glyphs;
-        Some(&self.units[range.start as usize..range.end as usize])
+        let range = &self.shapes.words[at as usize].glyphs;
+        Some(&self.shapes.units[range.start as usize..range.end as usize])
     }
 
     /// Shapes `word` in `font`, recording glyph → text mappings.
@@ -801,7 +879,7 @@ impl ShapeCache {
         set: FeatureSet,
         unicode: &mut super::UnicodeMap,
     ) -> Option<Vec<UnitGlyph>> {
-        let font = &self.faces.0[usize::from(key)];
+        let font = &self.faces.fonts[usize::from(key)];
         let mut buf = harfrust::Buffer::new();
         buf.push_str(word);
         buf.guess_segment_properties();
@@ -811,10 +889,12 @@ impl ShapeCache {
         let reversed = buf.direction() == harfrust::Direction::RightToLeft && dir.is_some();
         let vertical = buf.direction() == harfrust::Direction::TopToBottom;
         let features = self
+            .shapes
             .features
             .get(usize::from(set))
             .map_or(&[][..], |f| &f[..]);
         let plan = self
+            .shapes
             .plans
             .entry((key, set, buf.direction(), buf.script()))
             .or_insert_with(|| {
@@ -844,13 +924,51 @@ impl ShapeCache {
         for k in 1..glyphs.len() {
             glyphs[k - 1].last = glyphs[k - 1].cluster != glyphs[k].cluster;
         }
-        self.miss(key, fonts.get(key), word, &glyphs);
+        self.record(key, fonts, word, &glyphs, unicode);
+        Some(glyphs)
+    }
+
+    /// Records the glyph → text mappings of `word` in the font `key`, and
+    /// the characters that font does not have.
+    fn record(
+        &self,
+        key: FontKey,
+        fonts: &FontSet<'_>,
+        word: &str,
+        glyphs: &[UnitGlyph],
+        unicode: &mut super::UnicodeMap,
+    ) {
+        self.miss(key, fonts.get(key), word, glyphs);
         for (k, g) in glyphs.iter().enumerate() {
-            if let Some(text) = cluster_text(word, &glyphs[..], |u| u.cluster, k, word.len()) {
+            if let Some(text) = cluster_text(word, glyphs, |u| u.cluster, k, word.len()) {
                 unicode.record(key, g.id, text);
             }
         }
-        Some(glyphs)
+    }
+
+    /// Notes that the render uses the word at `at`, of text `word` (or its
+    /// own, for a plain one): the first time, what it draws is
+    /// [recorded](Self::record), as when it is shaped.
+    fn use_word(
+        &mut self,
+        at: u32,
+        word: Option<&str>,
+        key: FontKey,
+        fonts: &FontSet<'_>,
+        unicode: &mut super::UnicodeMap,
+    ) {
+        let render = self.shapes.render;
+        let known = &mut self.shapes.words[at as usize];
+        if known.used == render {
+            return;
+        }
+        known.used = render;
+        let known = &self.shapes.words[at as usize];
+        let glyphs = &self.shapes.units[known.glyphs.start as usize..known.glyphs.end as usize];
+        let own = known.plain.as_ref().map(|p| &*p.text);
+        if let Some(text) = word.or(own) {
+            self.record(key, fonts, text, glyphs, unicode);
+        }
     }
 }
 
@@ -1425,6 +1543,10 @@ mod tests {
         /// Hyphenates between every two characters.
         struct Everywhere;
         impl Hyphenator for Everywhere {
+            fn is_builtin(&self) -> bool {
+                false
+            }
+
             fn supports(&self, _: &str) -> bool {
                 true
             }

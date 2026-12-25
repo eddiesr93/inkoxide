@@ -168,7 +168,8 @@ pub(super) fn prepare(
         let lang = opts
             .lang
             .filter(|_| !nowrap && !run.shows_number() && run.hyphenate.unwrap_or(opts.hyphenate));
-        let group = cache.group(key, None, set, lang);
+        let hyphenation = lang.map(|l| (opts.hyphenator, l));
+        let group = cache.group(key, None, set, hyphenation);
         let scale = font.scale(run.size);
         let letter_spacing = run.letter_spacing.unwrap_or(0.0);
         let (text_start, first) = (p.text.len(), p.glyphs.len());
@@ -181,7 +182,6 @@ pub(super) fn prepare(
             if token.is_empty() {
                 continue;
             }
-            let hyphenation = lang.map(|l| (opts.hyphenator, l));
             let word = cache.plain_word(group, token, fonts, hyphenation, unicode)?;
             let word = cache.shaped(word);
             if !nowrap && known_breaks {

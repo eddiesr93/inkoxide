@@ -11,6 +11,7 @@ mod builtin;
 mod color;
 mod emoji;
 mod hyphen;
+pub(crate) mod kept;
 mod objects;
 pub(crate) use hyphen::ResolvedHyphenator;
 pub use hyphen::{builtin_hyphenation_file, HyphenationStore};
@@ -38,6 +39,7 @@ pub(crate) use paint::{PageNumbers, PageRefs, TextPainter, WAVES_PER_GLYPH};
 pub(crate) use svg::{lay_out as lay_out_svg_text, LaidText, SvgGlyph};
 
 use crate::fonts::{Ask, FontKey, FontSet};
+use crate::hash::FastMap;
 use crate::layout::{AvailableSpace, LeafMeasure, LineBox, LineBoxes, Size, Wrapped};
 use crate::schema::{
     Direction, LengthPercent, Node, NodeKind, RunAlign, Style, TextAlign, TextRun, TextWrap,
@@ -763,11 +765,11 @@ fn leaf_size(l: &LineLayout, known: Size<Option<f32>>, width: f32) -> Size<f32> 
 pub(crate) struct TextCache<'s, S: TextShaper> {
     shaper: S,
     doc_lang: Option<&'s str>,
-    entries: HashMap<usize, Entry>,
+    entries: FastMap<usize, Entry>,
     /// Flow paragraphs laid out with page numbers ([`TextCache::set_numbers`]):
     /// their entries with the stand-in digits, and the numbers in place of
     /// them, one per run that shows one.
-    numbered: HashMap<usize, (Entry, Vec<u32>)>,
+    numbered: FastMap<usize, (Entry, Vec<u32>)>,
 }
 
 fn node_key(n: &Node) -> usize {
@@ -959,8 +961,8 @@ impl<'s, S: TextShaper> TextCache<'s, S> {
         Self {
             shaper,
             doc_lang,
-            entries: HashMap::new(),
-            numbered: HashMap::new(),
+            entries: FastMap::default(),
+            numbered: FastMap::default(),
         }
     }
 
@@ -1225,7 +1227,7 @@ pub(crate) struct PageText<'c, 's, S: TextShaper> {
     /// The paragraphs that show bookmark titles, as they read on each page.
     titled: &'c TitledText,
     /// Paragraphs with placeholders, by node.
-    entries: HashMap<usize, Entry>,
+    entries: FastMap<usize, Entry>,
 }
 
 impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
@@ -1238,7 +1240,7 @@ impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
             cache,
             numbers,
             titled,
-            entries: HashMap::new(),
+            entries: FastMap::default(),
         }
     }
 
