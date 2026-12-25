@@ -110,10 +110,8 @@ fn element(chars: &[(usize, char)], i: usize) -> Option<(usize, bool)> {
 /// text without any has no sequences.
 pub(super) fn in_sequence(c: char) -> bool {
     match c {
-        '\0'..='\u{A8}' => false,
-        '\u{A9}' | '\u{AE}' => true,
-        '\u{AA}'..='\u{203B}' => false,
-        VS16 | KEYCAP => true,
+        '\u{A9}' | '\u{AE}' | VS16 | KEYCAP => true,
+        '\0'..='\u{203B}' => false,
         _ => c.is_emoji_char(),
     }
 }
