@@ -19,6 +19,7 @@ mod flate;
 mod fonts;
 mod forms;
 mod geom;
+mod hash;
 mod icons;
 mod images;
 mod layout;

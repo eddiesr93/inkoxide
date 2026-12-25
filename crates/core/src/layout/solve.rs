@@ -16,8 +16,6 @@
 //! those as the last layout worked out put them; the node is laid out
 //! once more at the end if that was another one.
 
-use std::collections::HashMap;
-
 use taffy::{
     compute_cached_layout, compute_flexbox_layout, compute_grid_layout, compute_hidden_layout,
     compute_root_layout, AvailableSpace, Cache, CacheTree, CoreStyle, Display, Layout,
@@ -26,6 +24,7 @@ use taffy::{
 };
 
 use super::NodeIdx;
+use crate::hash::{FastMap, Seeded};
 
 /// Answers worked out for one subtree before it is refused, besides
 /// [`WORK_PER_NODE`] for each of its nodes: a backstop, for questions that
@@ -56,54 +55,68 @@ struct Slot {
 }
 
 /// A question about a node: every part of a [`LayoutInput`] that computes
-/// a size or lays the node out.
-#[derive(Clone, PartialEq, Eq, Hash)]
+/// a size or lays the node out. The lengths are the bits of their floats,
+/// two to a word, with what tells a length that is not set apart in `kind`.
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Asked {
-    node: usize,
-    layout: bool,
-    sizing: bool,
-    axis: u8,
-    known: [u64; 2],
-    definite: [bool; 2],
-    parent: [u64; 2],
-    available: [u64; 2],
-    collapsible: [bool; 2],
+    /// The node, and a bit or two for each part that is no length.
+    kind: u64,
+    known: u64,
+    parent: u64,
+    available: u64,
+}
+
+impl std::hash::Hash for Asked {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        state.write_u64(self.kind);
+        state.write_u64(self.known);
+        state.write_u64(self.parent);
+        state.write_u64(self.available);
+    }
 }
 
 impl Asked {
     fn new(node: usize, i: &LayoutInput) -> Self {
-        let length = |v: Option<f32>| v.map_or(1 << 32, |v| u64::from(v.to_bits()));
-        let space = |a: AvailableSpace| match a {
-            AvailableSpace::Definite(v) => u64::from(v.to_bits()),
-            AvailableSpace::MinContent => 1 << 32,
-            AvailableSpace::MaxContent => 2 << 32,
-        };
-        Self {
-            node,
-            layout: i.run_mode == RunMode::PerformLayout,
-            sizing: i.sizing_mode == SizingMode::ContentSize,
-            axis: match i.axis {
+        let mut kind = node as u64;
+        let mut note = |bits: u32, v: u64| kind = (kind << bits) | v;
+        note(1, u64::from(i.run_mode == RunMode::PerformLayout));
+        note(1, u64::from(i.sizing_mode == SizingMode::ContentSize));
+        note(
+            2,
+            match i.axis {
                 RequestedAxis::Horizontal => 0,
                 RequestedAxis::Vertical => 1,
                 RequestedAxis::Both => 2,
             },
-            known: [
-                length(i.known_dimensions.width),
-                length(i.known_dimensions.height),
-            ],
-            definite: [
-                i.known_dimensions_are_definite.width,
-                i.known_dimensions_are_definite.height,
-            ],
-            parent: [length(i.parent_size.width), length(i.parent_size.height)],
-            available: [
-                space(i.available_space.width),
-                space(i.available_space.height),
-            ],
-            collapsible: [
-                i.vertical_margins_are_collapsible.start,
-                i.vertical_margins_are_collapsible.end,
-            ],
+        );
+        note(1, u64::from(i.known_dimensions_are_definite.width));
+        note(1, u64::from(i.known_dimensions_are_definite.height));
+        note(1, u64::from(i.vertical_margins_are_collapsible.start));
+        note(1, u64::from(i.vertical_margins_are_collapsible.end));
+        let mut lengths = |s: Size<Option<f32>>| {
+            let mut bits = |v: Option<f32>| {
+                note(1, u64::from(v.is_some()));
+                u64::from(v.map_or(0, f32::to_bits))
+            };
+            bits(s.width) << 32 | bits(s.height)
+        };
+        let known = lengths(i.known_dimensions);
+        let parent = lengths(i.parent_size);
+        let mut space = |a: AvailableSpace| {
+            let (mode, v) = match a {
+                AvailableSpace::Definite(v) => (0, v.to_bits()),
+                AvailableSpace::MinContent => (1, 0),
+                AvailableSpace::MaxContent => (2, 0),
+            };
+            note(2, mode);
+            u64::from(v)
+        };
+        let available = space(i.available_space.width) << 32 | space(i.available_space.height);
+        Self {
+            kind,
+            known,
+            parent,
+            available,
         }
     }
 }
@@ -113,7 +126,7 @@ struct Solve<F> {
     slots: Vec<Slot>,
     measure: F,
     /// The answers worked out.
-    answers: HashMap<Asked, LayoutOutput>,
+    answers: FastMap<Asked, LayoutOutput>,
     /// Answers worked out, and the most there may be.
     work: u64,
     budget: u64,
@@ -131,17 +144,20 @@ where
     F: FnMut(LayoutInput, Option<NodeIdx>, &Style) -> LayoutOutput,
 {
     let budget = BASE_WORK.saturating_add(WORK_PER_NODE.saturating_mul(nodes.len() as u64));
-    let slots = nodes.into_iter().map(|node| Slot {
-        node,
-        cache: Cache::new(),
-        layout: Layout::new(),
-        placed: None,
-        wanted: None,
-    });
+    let slots: Vec<Slot> = nodes
+        .into_iter()
+        .map(|node| Slot {
+            node,
+            cache: Cache::new(),
+            layout: Layout::new(),
+            placed: None,
+            wanted: None,
+        })
+        .collect();
     let mut solve = Solve {
-        slots: slots.collect(),
+        answers: FastMap::with_capacity_and_hasher(slots.len() * 4, Seeded::default()),
+        slots,
         measure,
-        answers: HashMap::new(),
         work: 0,
         budget,
     };
@@ -242,7 +258,7 @@ where
         let before = self.work;
         let out = compute_cached_layout(self, id, inputs, Self::compute);
         if layout {
-            self.slots[k].placed = Some(asked.clone());
+            self.slots[k].placed = Some(asked);
             self.slots[k].wanted = None;
         }
         if self.work != before && self.work <= self.budget {
