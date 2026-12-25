@@ -17,6 +17,7 @@ pub use hyphen::{builtin_hyphenation_file, HyphenationStore};
 mod lines;
 mod optimal;
 mod paint;
+mod plain;
 mod prepare;
 mod romanian;
 mod svg;
