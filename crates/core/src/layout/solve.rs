@@ -88,7 +88,8 @@ struct Slot {
     last: Option<u32>,
     listed: u32,
     /// Whether how wide and how high it is has nothing to do with the
-    /// heights around it ([`Asked::of_steady`]).
+    /// heights around it ([`Asked::of_steady`]). Its sizes are only kept in
+    /// [`Answers`], which know more of them alike than `cache` does.
     steady: bool,
 }
 
@@ -399,7 +400,11 @@ where
             return answer;
         }
         let before = self.work;
-        let out = compute_cached_layout(self, id, inputs, Self::compute);
+        let out = if slot.steady && inputs.run_mode == RunMode::ComputeSize {
+            self.compute(id, inputs)
+        } else {
+            compute_cached_layout(self, id, inputs, Self::compute)
+        };
         if layout {
             self.slots[k].placed = Some(asked);
             self.slots[k].wanted = None;
