@@ -625,9 +625,9 @@ pub fn validate_with_options(
 
 /// Empties the process-wide caches renders share: decoded images, font
 /// subsets, SVG converted with its text, CMYK JPEGs converted to RGB for
-/// PDF/A, and shaped words. Later renders fill them
-/// again, with the same output. In WebAssembly the memory goes back to the
-/// instance for reuse, not to the host.
+/// PDF/A, and shaped words. Later renders fill them again, with the same
+/// output. In WebAssembly the memory goes back to the instance for reuse,
+/// not to the host.
 pub fn clear_caches() {
     images::CACHE.clear();
     images::svg::TEXT_TREES.clear();

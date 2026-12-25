@@ -2051,7 +2051,7 @@ engine's nested worker), the engine renders on one thread.
   isolated ([threads](#threads-in-the-browser)); without a pool `threads` may only be `1`, and
   with one, any larger number uses the whole pool.
 - `renderToFile` and image files are not available.
-- The engine module is about 1.4 MB to download with brotli, once, and Tailwind's compiler
+- The engine module is about 1.5 MB to download with brotli, once, and Tailwind's compiler
   about 90 KB when templates use `className`, or a few KB with the [build plugin](#tailwind).
   A bundled font (65 to
   245 KB with brotli) is downloaded when a document first draws with it: Noto Sans, the

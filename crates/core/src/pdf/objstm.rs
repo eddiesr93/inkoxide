@@ -1,9 +1,10 @@
 //! Objects packed into object streams (ISO 32000-1, 7.5.7): pages, links,
 //! bookmarks, fonts, and the structure elements and parent tree of tagged
 //! output, small dictionaries that compress well together and otherwise
-//! cost a line of cross-reference table each. A file with object streams ends in a cross-reference stream
-//! (7.5.8), which pdf-writer writes with its own entries only, so the
-//! entries of the packed objects are filled in here.
+//! cost a line of cross-reference table each. A file with object streams
+//! ends in a cross-reference stream (7.5.8), which pdf-writer writes with
+//! its own entries only, so the entries of the packed objects are filled
+//! in here.
 
 use std::fmt::Write as _;
 

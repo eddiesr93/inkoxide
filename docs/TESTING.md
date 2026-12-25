@@ -248,7 +248,11 @@ only on demand, from the Actions tab, with the ID of that release run.
     pool's threads wait on, their blocks of stack and thread-locals, and the
     allocator's cache of blocks;
   - the engine's tests that need MessagePack are left out of a build
-    without its feature (`--no-default-features`), which reads JSON only.
+    without its feature (`--no-default-features --features full`), which
+    reads JSON only;
+  - `crates/core/tests/parts.rs`, on a build without any part
+    (`--no-default-features`), checks that a document that needs one is
+    refused with its name.
 - `examples/browser`, in the `wasm` job of `ci.yml` only (`scripts/ci.sh`
   does not run it): `pnpm test` there, after `scripts/build-node.sh`,
   `scripts/build-wasm.sh`, `scripts/build-wasm.sh --threads` and

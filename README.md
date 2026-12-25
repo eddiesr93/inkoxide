@@ -49,7 +49,8 @@ browser, are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
   footers, page numbers, keep-together blocks and page breaks.
 - **Content.** JPEG, PNG, GIF, WebP and SVG images, pages of other PDFs, vector drawing, links,
   bookmarks, fillable form fields, text notes and file attachments.
-- **Output.** Font subsetting (TrueType and CFF), variable fonts as static instances, PDF/A-1b,
+- **Output.** Small files: font subsetting (TrueType and CFF), compressed object streams, variable
+  fonts as static instances. PDF/A-1b,
   2b, 2a, 3b and 3a, tagged PDF and PDF/UA-1, AES-256 encryption with passwords and permissions,
   digital signatures, parallel rendering across pages, and byte-identical output for identical input.
 - **Validation.** Every document is checked against a JSON Schema, with the path of each error.
@@ -231,9 +232,20 @@ MessagePack. [`@inkoxide/schema`](packages/schema) has its TypeScript types and 
 
 ## Performance
 
-Layout and PDF writing run in parallel across pages, and fonts are parsed once per process.
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md) has the render times, on the server and in the browser,
-with the machines and the methodology.
+The engine alone, from a JSON document to a PDF, on an Apple M4 Pro with 14 cores:
+
+| Document | Pages | One thread | All cores | PDF |
+|---|---:|---:|---:|---:|
+| Invoice | 1 | 0.3 ms | 0.3 ms | 14 KB |
+| Report: 40 tables, header and footer | 98 | 28 ms | 10 ms | 318 KB |
+| Table of 20,000 rows | 435 | 273 ms | 179 ms | 923 KB |
+
+With React on top, an invoice styled with Tailwind classes takes 1 ms and a 43-page report 21 ms.
+Text is laid out and pages are written in parallel, and fonts and the words already shaped are kept
+from one render to the next. In a browser the engine is a download of 1.5 MB, once.
+
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md) has the rest, with the machines, the methodology and the
+commands to measure it yourself.
 
 ## Platforms
 

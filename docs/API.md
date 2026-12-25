@@ -36,7 +36,7 @@ versions; removing or renaming any of them is a major version.
 | Render, blocking | (same `render`) | `renderSync(doc, options?): Uint8Array` |
 | Render, with the characters no font has | `render_report(doc, format, &options, &fonts, &images) -> Result<RenderReport, InkoxideError>`, `RenderReport { pdf, missing_characters: Vec<MissingCharacters { font, characters }> }` | `renderReport(doc, options?): Promise<{ pdf, missingCharacters: { font, characters }[] }>` |
 | Input format | `InputFormat::Json` (default), `InputFormat::MessagePack` (cargo feature `msgpack`, on by default; without it, `PARSE_ERROR`) | `options.format` / `format`: `'json'` (default) or `'msgpack'` |
-| Empty the caches renders share (decoded images, font subsets, SVG with its text, CMYK JPEGs converted for PDF/A) | `clear_caches()` | (not available) |
+| Empty the caches renders share (decoded images, font subsets, SVG with its text, CMYK JPEGs converted for PDF/A, shaped words) | `clear_caches()` | (not available) |
 | Version | `ENGINE_VERSION`, `SCHEMA_VERSION` | `version(): { engine, schema, gitSha }` |
 | Error | `InkoxideError` (`.code()`), `ValidationError { code, path, message }` | `InkoxideError extends Error { code, path, message }` |
 
@@ -53,7 +53,7 @@ of the Node package, and four more:
 | `init(source?, { hyphenation?, threads?, trapChannel?, fetch? }): Promise<void>` | Compiles and instantiates the module once: from a URL (default: `inkoxide.wasm` next to the package), a `Response`, its bytes or a compiled `WebAssembly.Module`, of either module. Every other function throws `NOT_LOADED` until it resolves, and a module that cannot be fetched or compiled rejects it with `NOT_LOADED`. `hyphenation` is the folder of the built-in hyphenation patterns (default: the package's `hyphenation/`). `threads` above 1 (at most 256) loads `inkoxide-threads.wasm` and starts a pool of that many workers, where memory can be shared; `trapChannel` names the `BroadcastChannel` a pool thread reports a bug on; `fetch` fetches the hyphenation patterns and deferred fonts in place of the global `fetch`, for a runtime that cannot fetch them (an edge runtime's bundled files) |
 | `threadCount(): number` | The threads renders use: the pool's size, or 1 |
 | `loadHyphenation(langs): Promise<void>` | Fetches the built-in hyphenation patterns of BCP-47 tags, for `renderSync` |
-| `clearCaches(): void` | Rust `clear_caches()`: empties the caches renders share (decoded images, font subsets, SVG with its text, CMYK JPEGs converted for PDF/A). The memory stays with the instance. |
+| `clearCaches(): void` | Rust `clear_caches()`: empties the caches renders share (decoded images, font subsets, SVG with its text, CMYK JPEGs converted for PDF/A, shaped words). The memory stays with the instance. |
 
 How it differs from the Node package:
 
@@ -505,7 +505,7 @@ Handle unknown codes, because new ones may be added in minor versions.
 | `LAYOUT_ERROR` | `InkoxideError::Layout` | same | Layout failed, for example the page limit (100,000 pages) or the limit on content repeated on every page was exceeded |
 | `PDF_ERROR` | `InkoxideError::Pdf` | same | Writing the PDF failed, or a PDF/A-1b file would pass one of the limits of PDF/A-1 |
 | `HYPHENATION_ERROR` | `InkoxideError::Hyphenation` | same | Hyphenation patterns cannot be parsed |
-| `NOT_LOADED` | `InkoxideError::NotLoaded` (`NotLoaded { fonts, hyphenation }`) | `@inkoxide/wasm` only: from `renderSync`, from `render` when it cannot fetch what the document needs, from `init` when the module cannot be fetched or compiled, and from any call before `init` has resolved | The render needs a font of `deferred_fonts`, or built-in hyphenation patterns that a build without the `embedded-hyphenation` feature has not been given: register them and render again, until it renders: a deferred fallback is needed only once the font of its run is registered (`@inkoxide/wasm`'s `render` fetches them and does). `@inkoxide/render/browser` reports a file it could not fetch as `INTERNAL` |
+| `NOT_LOADED` | `InkoxideError::NotLoaded` (`NotLoaded { fonts, hyphenation, parts }`) | `@inkoxide/wasm` only: from `renderSync`, from `render` when it cannot fetch what the document needs, from `init` when the module cannot be fetched or compiled, and from any call before `init` has resolved | The render needs a font of `deferred_fonts`, or built-in hyphenation patterns that a build without the `embedded-hyphenation` feature has not been given: register them and render again, until it renders: a deferred fallback is needed only once the font of its run is registered (`@inkoxide/wasm`'s `render` fetches them and does). `parts` names the cargo features of the crate the document needs and the build was made without (`svg`, `woff`, …): only another build renders it. `@inkoxide/render/browser` reports a file it could not fetch as `INTERNAL` |
 | `INTERNAL` | `InkoxideError::Internal`, also for a panic in `render` | same, plus caught panics in any call | A bug in the engine; the process keeps running |
 | `INVALID_ARGUMENT` | n/a (types are checked at compile time) | Node only | A JS argument has the wrong type or is out of range |
 

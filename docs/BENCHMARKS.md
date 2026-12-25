@@ -12,11 +12,12 @@ Node 24.14; median of 20 renders after a warm-up (10 for the report), in one pro
 
 | Document | Pages | All cores | 1 thread |
 |---|---:|---:|---:|
-| Invoice | 1 | 1.5 ms | 1.2 ms |
-| Report: 40 sections, 1,000 table rows | 43 | 41 ms | 54 ms |
+| Invoice | 1 | 1.0 ms | 0.7 ms |
+| Report: 40 sections, 1,000 table rows | 43 | 21 ms | 23 ms |
 
-The first render in a new process, including loading the library, takes 166 ms for the invoice
-and 207 ms for the report (median of 5 processes).
+The first render in a new process, including loading the library, takes about 210 ms for the
+invoice and 220 ms for the report (median of 5 processes). Nearly all of it is Node loading React
+and the Tailwind compiler: the engine alone loads in 4 ms and renders its first invoice in 1.6 ms.
 
 ### In the browser
 
@@ -25,17 +26,17 @@ and served from localhost. Median of 20 renders after a warm-up (10 for the repo
 
 | Browser | Document | Pages | Render | Longest main-thread task |
 |---|---|---:|---:|---:|
-| Chromium 153 | Invoice | 1 | 2.3 ms | none over 50 ms |
-| Chromium 153 | Report | 43 | 56 ms | none over 50 ms |
-| WebKit 26.6 | Invoice | 1 | 3.0 ms | not reported |
-| WebKit 26.6 | Report | 43 | 47 ms | not reported |
+| Chromium 153 | Invoice | 1 | 1.4 ms | none over 50 ms |
+| Chromium 153 | Report | 43 | 31 ms | none over 50 ms |
+| WebKit 26.6 | Invoice | 1 | 2.4 ms | not reported |
+| WebKit 26.6 | Report | 43 | 28 ms | not reported |
 
 - **Main thread.** The engine renders in its worker: what stays on the main thread (React,
   building the document tree) takes no task over 50 ms.
 - **First render.** From the start of the page's navigation to the first invoice, the download
-  of the library, its engine and its fonts included, takes 104 ms in Chromium and 106 ms in
+  of the library, its engine and its fonts included, takes 157 ms in Chromium and 322 ms in
   WebKit (median of 3 page loads). From localhost: on a real network, the download dominates.
-- **Download, with brotli.** 1.87 MB: 1.37 MB of WebAssembly, 0.18 MB of JavaScript and 0.32 MB
+- **Download, with brotli.** 2.07 MB: 1.51 MB of WebAssembly, 0.24 MB of JavaScript and 0.32 MB
   of fonts (Inter regular and bold). The page is built with the Tailwind build plugin, which
   replaces Tailwind's compiler (about 0.09 MB of that JavaScript without it) with a table of the
   documents' classes. The module is downloaded once, and cached. Hyphenation
@@ -49,18 +50,18 @@ cores) running other jobs:
 
 | Browser | 1 thread | 4 threads | 8 threads |
 |---|---:|---:|---:|
-| Chromium 153 | 51 ms | 40 ms | 39 ms |
-| WebKit 26.6 | 45 ms | 35 ms | 35 ms |
+| Chromium 153 | 31 ms | 26 ms | 28 ms |
+| WebKit 26.6 | 28 ms | 33 ms | 34 ms |
 
-The engine alone gains more: building the React tree stays on one thread, and past 4 threads the
-page gains little. The engine with threads renders `fixtures/docs/report-100p-realistic.json`
-(98 pages) in Node, median of 15, as fast as the one-thread module (121 ms) on one thread, and
+The engine alone gains more: building the React tree stays on one thread, and the
+page gains little, or loses in WebKit. The engine with threads renders `fixtures/docs/report-100p-realistic.json`
+(98 pages) in Node, median of 15, as fast as the one-thread module (58 ms) on one thread, and
 faster on more, for the same bytes:
 
 | Threads | 1 | 2 | 4 | 8 |
 |---|---:|---:|---:|---:|
-| Render | 121 ms | 79 ms | 56 ms | 42 ms |
-| Speedup | 1.0× | 1.5× | 2.2× | 2.9× |
+| Render | 55 ms | 39 ms | 29 ms | 24 ms |
+| Speedup | 1.0× | 1.4× | 1.9× | 2.3× |
 
 The documents and the harnesses are in [`benchmarks/`](../benchmarks), whose
 [README](../benchmarks/README.md) gives the commands that build and run them.
@@ -69,26 +70,23 @@ The documents and the harnesses are in [`benchmarks/`](../benchmarks), whose
 
 These numbers measure the engine alone, from a JSON document to PDF bytes, without React.
 
-**Headline.** `scripts/bench-headline.sh` renders
-`fixtures/docs/report-100p-realistic.json` (98 pages, 40 tables, two fonts, a header, and a
-footer with page numbers) 10 times with the release CLI and prints the median:
+Apple M4 Pro (14 cores), the CLI built with the `dist` profile, as the published packages are;
+median of 200 renders for the invoice, 15 for the report and 5 for the table, in one process.
+Between brackets, version 2.0.0 on the same machine:
 
-| Machine | All cores | One thread |
-|---|---:|---:|
-| 4-vCPU Intel Xeon @ 2.8 GHz (cloud container) | 130 ms | 277 ms |
+| Document | Pages | One thread | All cores | PDF |
+|---|---:|---:|---:|---:|
+| `invoice` | 1 | 0.29 ms (0.83) | 0.31 ms (0.87) | 14.4 KB (28.6) |
+| `report-100p-realistic`: 40 tables, two fonts, a header and a footer | 98 | 28 ms (93) | 9.8 ms (24) | 318 KB (519) |
+| `table-dump-500p`: 20,000 rows, 27 MB of JSON | 435 | 273 ms (681) | 179 ms (339) | 923 KB (2,650) |
 
-**Larger documents.** `inkoxide bench` on the same container (release, fat LTO, font
-subsetting on):
+Rendering `table-dump-500p` takes at most some 310 MB of memory (344).
+[ADR 0007](adr/0007-smaller-and-faster.md) says what changed since 2.0.0.
 
-| Document | One thread | 4 threads |
-|---|---:|---:|
-| `invoice`: 1 page, median of 200 | 2.9 ms | 3.0 ms |
-| `table-dump-500p`: 435 pages, 20,000 rows, 27 MB of JSON | 2.59 s | 1.51 s |
-| First render in a process: `invoice` with 2 fonts | 5–8 ms | |
-| Peak RSS: `table-dump-500p` | 213 MB | 209 MB |
-
-`table-dump-500p` is generated by `scripts/fixtures/table_dump.py` into `target/generated/`.
-Times vary by about ±10% between runs on a shared machine.
+`scripts/bench-headline.sh` renders the report 10 times and prints the median. `inkoxide bench`
+measures any document: `target/dist/inkoxide bench <document> --fonts fixtures/fonts --iterations 200
+--threads 1`. `table-dump-500p` is generated by `scripts/fixtures/table_dump.py` into
+`target/generated/`.
 
 **Micro-benchmarks.** `cargo bench -p inkoxide --bench render` runs the criterion
 benchmarks in `crates/core/benches/render.rs`, one per fixture. `render/svg-text` renders an
@@ -100,27 +98,3 @@ with that layout from an earlier render. On an Apple M4 Pro it takes about 0.8 m
 same paragraphs first fit. With those three paragraphs first fit as well, the page renders in
 0.58 ms against 0.66 ms: `pretty` costs about 25 µs per paragraph (Apple M4 Pro, median of
 criterion's samples).
-
-## Where the time goes
-
-A single-thread profile of `table-dump-500p`. Wall times come from an instrumented build;
-instruction shares from `valgrind --tool=callgrind` on a 2,000-row version of the same table,
-counted inside `render`.
-
-| Stage | Wall time | Share of instructions | Notes |
-|---|---:|---:|---|
-| Parse | 0.25–0.45 s | 18.7% | serde_json over 27 MB and 100,000 styled nodes; MessagePack input is faster |
-| Validate | 0.05–0.09 s | ~2% | |
-| Shape | 0.44–0.58 s | 26.5% | the shaper on every distinct word; repeated words come from a cache |
-| Layout and pagination | 0.31–0.45 s | 5.4% | simple table cells skip Taffy entirely |
-| Paint | 0.36–0.39 s | ~9% | display lists for 100,000 cells and their borders |
-| Content streams | 0.15–0.19 s | ~6% | 19 MB of PDF operators |
-| Deflate (level 6) | 0.49–0.58 s | 26.6% | 19 MB in, 2.6 MB out; `compressionLevel` trades size for speed |
-
-On several threads, shaping, painting, content streams and compression run in parallel per
-page.
-
-The profile was taken with rustybuzz and ttf-parser. With HarfRust and read-fonts in their
-place, the release CLI on an Apple M4 Pro renders `report-100p-realistic` 13% faster on all
-cores and 10% faster on one thread, and the small fixtures with text 20–40% faster, but
-`emoji-colr`, a page of `COLR` emoji, 6% slower (median of three runs each, against 1.0.0).

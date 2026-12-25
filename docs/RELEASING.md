@@ -38,8 +38,9 @@ A run that fails part way can be dispatched again: every step skips what is alre
 1. **Builds**, all in parallel, one job per target: the native bindings on Linux (x64 glibc, x64
    musl, arm64), macOS (arm64, x64) and Windows (x64), and the two WebAssembly modules,
    `inkoxide.wasm` and `inkoxide-threads.wasm`, which must stay under their size budget
-   (`scripts/wasm-size.mjs`). The module with threads is built on the nightly that
-   `scripts/build-wasm.sh --toolchain` prints, with `rust-src`. The platforms come from
+   (`scripts/wasm-size.mjs`). Both are built on the nightly that
+   `scripts/build-wasm.sh --toolchain` prints, with `rust-src`. The native bindings and the
+   Python wheels are built with cargo's `dist` profile, as `scripts/build-node.sh --dist` does. The platforms come from
    `napi.targets` in `packages/inkoxide/package.json` (`scripts/platforms.mjs`).
 2. **`ci-passed`**, alongside the builds, stops the release unless the `ci` workflow passed for the
    commit. A dry run only warns. Nothing is published before it and every build have passed.
