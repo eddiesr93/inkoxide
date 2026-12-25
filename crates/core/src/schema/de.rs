@@ -1140,11 +1140,11 @@ impl<'de, A: de::MapAccess<'de>> de::MapAccess<'de> for PayloadApart<'_, A> {
 
 /// Payload `T` from the keys read apart, with an error at its own path.
 fn payload<T: de::DeserializeOwned>(keys: Payload) -> Result<Box<T>, String> {
-    serde_path_to_error::deserialize(serde_json::Value::Object(keys))
+    T::deserialize(crate::validate::read::Reader::of(keys))
         .map(Box::new)
         .map_err(|e| {
-            let path = crate::validate::format_path(e.path());
-            let raw = e.into_inner().to_string();
+            let raw = e.to_string();
+            let (path, _) = e.into_parts();
             let e = crate::validate::classify(path, &raw);
             let message = if e.code == crate::ValidationCode::UnknownField {
                 &raw
