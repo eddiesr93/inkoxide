@@ -24,7 +24,7 @@ use taffy::{
 };
 
 use super::NodeIdx;
-use crate::hash::{FastMap, Seeded};
+use crate::hash::FastMap;
 
 /// Answers worked out for one subtree before it is refused, besides
 /// [`WORK_PER_NODE`] for each of its nodes: a backstop, for questions that
@@ -52,6 +52,54 @@ struct Slot {
     placed: Option<Asked>,
     /// The layout it was last asked for, when the answer was reused.
     wanted: Option<LayoutInput>,
+    /// The last of its answers in [`Answers::listed`], and how many of
+    /// them are there.
+    last: Option<u32>,
+    listed: u32,
+}
+
+/// Most answers of a node that are looked through in turn. Ordinary nodes
+/// are asked some ten questions; those with more have the rest hashed, so
+/// that no document makes the search long.
+const LISTED: u32 = 16;
+
+/// The answers worked out for the nodes of a subtree.
+#[derive(Default)]
+struct Answers {
+    /// The first [`LISTED`] of each node, with the one before it of the
+    /// same node.
+    listed: Vec<(Asked, LayoutOutput, Option<u32>)>,
+    /// The others.
+    hashed: FastMap<Asked, LayoutOutput>,
+}
+
+impl Answers {
+    fn get(&self, slot: &Slot, asked: &Asked) -> Option<LayoutOutput> {
+        let mut next = slot.last;
+        while let Some(k) = next {
+            let (a, out, before) = &self.listed[k as usize];
+            if a == asked {
+                return Some(*out);
+            }
+            next = *before;
+        }
+        if slot.listed < LISTED {
+            return None;
+        }
+        self.hashed.get(asked).copied()
+    }
+
+    /// Keeps the answer to a question that has none.
+    fn insert(&mut self, slot: &mut Slot, asked: Asked, out: LayoutOutput) {
+        if slot.listed == LISTED {
+            self.hashed.insert(asked, out);
+            return;
+        }
+        let k = u32::try_from(self.listed.len()).unwrap_or(u32::MAX);
+        self.listed.push((asked, out, slot.last));
+        slot.last = Some(k);
+        slot.listed += 1;
+    }
 }
 
 /// A question about a node: every part of a [`LayoutInput`] that computes
@@ -126,7 +174,7 @@ struct Solve<F> {
     slots: Vec<Slot>,
     measure: F,
     /// The answers worked out.
-    answers: FastMap<Asked, LayoutOutput>,
+    answers: Answers,
     /// Answers worked out, and the most there may be.
     work: u64,
     budget: u64,
@@ -152,10 +200,15 @@ where
             layout: Layout::new(),
             placed: None,
             wanted: None,
+            last: None,
+            listed: 0,
         })
         .collect();
     let mut solve = Solve {
-        answers: FastMap::with_capacity_and_hasher(slots.len() * 4, Seeded::default()),
+        answers: Answers {
+            listed: Vec::with_capacity(slots.len() * 8),
+            hashed: FastMap::default(),
+        },
         slots,
         measure,
         work: 0,
@@ -249,7 +302,7 @@ where
             return compute_hidden_layout(self, id);
         }
         let asked = Asked::new(k, &inputs);
-        if let Some(&answer) = self.answers.get(&asked) {
+        if let Some(answer) = self.answers.get(&self.slots[k], &asked) {
             if layout {
                 self.slots[k].wanted = Some(inputs);
             }
@@ -262,7 +315,7 @@ where
             self.slots[k].wanted = None;
         }
         if self.work != before && self.work <= self.budget {
-            self.answers.insert(asked, out);
+            self.answers.insert(&mut self.slots[k], asked, out);
         }
         out
     }
