@@ -24,7 +24,7 @@ use crate::layout::{compute, AvailableSpace, LeafMeasure, LineBoxes, Size, Tree,
 use crate::paginate::{balance, paginate_with, Placement, PAGED_EPS};
 use crate::paint::PageContent;
 use crate::pdf::Profile;
-use crate::schema::{Document, Edges, Node, NodeKind, PageSpec, Position};
+use crate::schema::{Document, Edges, Length, Node, NodeKind, PageSpec, Position};
 use crate::text::{ColorGlyphs, HarfRustShaper, PageNumbers, TextCache};
 use crate::InkoxideError;
 
@@ -174,6 +174,10 @@ pub(crate) fn run<'d, T: Send>(
     text.prepare_all(&texts, parallel);
     if let Some(e) = text.shaping_error() {
         return Err(e);
+    }
+
+    if parallel {
+        text.break_ahead(&full_width_texts(doc));
     }
 
     let mut laid = Vec::with_capacity(doc.pages.len());
@@ -360,6 +364,42 @@ fn page_count(laid: &[Laid<'_>]) -> Result<u32, InkoxideError> {
     }
     Ok(total as u32)
 }
+
+/// The paragraphs of the flows that are as wide as their page's content,
+/// with that width, unless there are too few to break at once.
+fn full_width_texts(doc: &Document) -> Vec<(&Node, f32)> {
+    let full = |n: &&Node| {
+        let s = &n.style;
+        matches!(n.kind, NodeKind::Text { .. })
+            && !n.hidden()
+            && !is_overlay(n)
+            && s.position != Some(Position::Absolute)
+            && s.align_self.is_none()
+            && s.padding.is_none()
+            && s.border_width.is_none()
+            && (s.width, s.min_width, s.max_width) == (None, None, None)
+    };
+    let points = |l: Option<Length>| match l {
+        None => Some(0.0),
+        Some(Length::Points(v)) => Some(v),
+        Some(_) => None,
+    };
+    let widths = doc.pages.iter().flat_map(|spec| {
+        let width = spec.content_size(spec.margin).0;
+        spec.children.iter().filter(full).filter_map(move |n| {
+            let (left, right) = n.style.margin.map_or((None, None), |m| (m.left, m.right));
+            Some((n, width - (points(left)? + points(right)?)))
+        })
+    });
+    let texts: Vec<_> = widths.collect();
+    if texts.len() < MIN_AHEAD {
+        return Vec::new();
+    }
+    texts
+}
+
+/// See [`full_width_texts`].
+const MIN_AHEAD: usize = 32;
 
 /// Text nodes under `node`, in document order.
 fn collect_texts<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {

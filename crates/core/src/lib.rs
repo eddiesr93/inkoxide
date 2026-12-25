@@ -801,7 +801,7 @@ fn render_inner(
     }
     let (pages, marks, colors) = laid_out?;
     let missing_characters = missing_characters(text.missing(), &font_set);
-    let unicode: UnicodeMap = text.into_unicode();
+    let unicode: UnicodeMap = text.into_unicode(parallel);
     let files = attachments::prepare(
         &document.attachments,
         &options.attachments,

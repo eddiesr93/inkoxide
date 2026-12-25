@@ -760,6 +760,14 @@ fn leaf_size(l: &LineLayout, known: Size<Option<f32>>, width: f32) -> Size<f32> 
     }
 }
 
+/// Most glyphs of a text that [`TextCache::prepare_all`] sets on one line
+/// ahead of layout: a label, a number, a table cell. Longer ones are more
+/// likely to take several.
+const SHORT_TEXT: usize = 48;
+
+/// Fewest entries [`TextCache::into_unicode`] frees in parallel.
+const MANY_ENTRIES: usize = 2048;
+
 /// Per-render cache of shaped paragraphs, keyed by node identity. Also
 /// the layout engine's measure function for text leaves.
 pub(crate) struct TextCache<'s, S: TextShaper> {
@@ -886,7 +894,9 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
     /// parallel on the current rayon pool unless `parallel` is false. Each
     /// worker has its own shaper; glyph-to-Unicode maps are merged in
     /// document order, keeping the first mapping of each glyph, so the
-    /// result does not depend on the thread count.
+    /// result does not depend on the thread count. In parallel, text of
+    /// [`SHORT_TEXT`] is also set on one line, which layout, on a single
+    /// thread, takes for every width it fits in.
     pub fn prepare_all(&mut self, nodes: &[&Node], parallel: bool) {
         const MIN_CHUNK: usize = 64;
         let todo: Vec<&Node> = nodes
@@ -918,7 +928,12 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
                     .iter()
                     .filter_map(|n| match &n.kind {
                         NodeKind::Text { runs } => {
-                            Some((node_key(n), Entry::shape(&mut shaper, n, runs, lang)))
+                            let mut entry = Entry::shape(&mut shaper, n, runs, lang);
+                            if entry.prepared.glyphs.len() <= SHORT_TEXT {
+                                let line = LineBoxes::plain(f32::INFINITY);
+                                entry.layout(shaper.fonts, runs, &line);
+                            }
+                            Some((node_key(n), entry))
                         }
                         _ => None,
                     })
@@ -930,6 +945,28 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
             self.entries.extend(entries);
             self.shaper.unicode.merge_first(unicode);
         }
+    }
+
+    /// Breaks the lines of shaped text nodes `nodes` at the widths layout
+    /// is expected to give them, in parallel. A width that turns out to be
+    /// another costs only the time.
+    pub fn break_ahead(&mut self, nodes: &[(&Node, f32)]) {
+        let mut ahead: Vec<_> = nodes
+            .iter()
+            .filter_map(|&(n, width)| match &n.kind {
+                NodeKind::Text { runs } => {
+                    let entry = self.entries.remove(&node_key(n))?;
+                    Some((n, runs, width, entry))
+                }
+                _ => None,
+            })
+            .collect();
+        let fonts = self.shaper.fonts;
+        ahead.par_iter_mut().for_each(|(_, runs, width, entry)| {
+            entry.layout(fonts, runs, &LineBoxes::plain(*width));
+        });
+        let done = ahead.into_iter().map(|(n, _, _, e)| (node_key(n), e));
+        self.entries.extend(done);
     }
 
     /// The error the render fails with when shaping its text failed.
@@ -946,7 +983,12 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
     }
 
     /// The glyph → text mappings of every paragraph shaped, for the PDF.
-    pub fn into_unicode(self) -> UnicodeMap {
+    /// Large documents have hundreds of thousands of allocations to free:
+    /// with `parallel`, that is shared out too.
+    pub fn into_unicode(self, parallel: bool) -> UnicodeMap {
+        if parallel && self.entries.len() >= MANY_ENTRIES {
+            self.entries.into_par_iter().for_each(drop);
+        }
         self.shaper.unicode
     }
 
