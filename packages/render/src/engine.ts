@@ -340,8 +340,8 @@ export async function untilAborted<T>(promise: Promise<T>, signal: AbortSignal |
 }
 
 /**
- * The page count of an engine PDF: `/Count` of the page tree root. The engine writes no object
- * streams, so the dictionary is plain text.
+ * The page count of an engine PDF: `/Count` of the page tree root, which the
+ * engine keeps out of the object streams, so the dictionary is plain text.
  */
 export function countPages(pdf: Uint8Array): number {
   const s = latin1(pdf);

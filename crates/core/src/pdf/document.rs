@@ -750,7 +750,8 @@ pub(super) fn pdf_date(t: Timestamp) -> String {
 }
 
 /// Page tree: flat when small, otherwise intermediate nodes of at most
-/// [`PAGE_TREE_FANOUT`] kids.
+/// [`PAGE_TREE_FANOUT`] kids. The root stays out of the object streams: the
+/// JavaScript packages read the page count from it.
 pub(super) struct PageTree {
     root: Ref,
     /// Parent of pages `[i * FANOUT, (i + 1) * FANOUT)`.
@@ -760,7 +761,7 @@ pub(super) struct PageTree {
 pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
     let root = w.alloc.next();
     if pages.len() <= PAGE_TREE_FANOUT {
-        w.packable()
+        w.pdf
             .pages(root)
             .kids(pages.iter().copied())
             .count(pages.len() as i32);
@@ -802,11 +803,11 @@ pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
     }
     nodes.extend(level.iter().cloned());
     let total = pages.len() as i32;
-    let dicts = w.packable();
-    dicts
+    w.pdf
         .pages(root)
         .kids(level.iter().map(|n| n.0))
         .count(total);
+    let dicts = w.packable();
     for (r, kids, count) in nodes {
         let parent = parent_of.get(&r).copied().unwrap_or(root);
         dicts.pages(r).parent(parent).kids(kids).count(count as i32);

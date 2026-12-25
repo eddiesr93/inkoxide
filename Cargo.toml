@@ -99,7 +99,7 @@ panic = "unwind"
 inherits = "release"
 lto = "fat"
 codegen-units = 1
-strip = true
+strip = false
 
 # The WebAssembly module (scripts/build-wasm.sh): the standard library of
 # wasm32-unknown-unknown aborts on a panic anyway.
