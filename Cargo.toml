@@ -94,12 +94,13 @@ codegen-units = 16
 panic = "unwind"
 
 # The published native packages: some 40% smaller than `release`, for a build
-# that takes several times as long.
+# that takes several times as long. For macOS, set CARGO_PROFILE_DIST_STRIP to
+# false and run `strip -x`: Node cannot load the library rustc strips there.
 [profile.dist]
 inherits = "release"
 lto = "fat"
 codegen-units = 1
-strip = false
+strip = true
 
 # The WebAssembly module (scripts/build-wasm.sh): the standard library of
 # wasm32-unknown-unknown aborts on a panic anyway.

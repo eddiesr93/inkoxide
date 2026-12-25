@@ -45,8 +45,9 @@ else
 fi
 
 step "WebAssembly (packages/wasm)"
-cargo test -p inkoxide --no-default-features --locked --test fixtures msgpack
-cargo test -p inkoxide --no-default-features --locked --test builtin_hyphenation
+cargo test -p inkoxide --no-default-features --features full --locked --test fixtures msgpack
+cargo test -p inkoxide --no-default-features --features full --locked --test builtin_hyphenation
+cargo test -p inkoxide --no-default-features --locked --test parts
 if ! rustup target list --installed | grep -qx wasm32-unknown-unknown; then
   echo "the wasm32-unknown-unknown target is not installed; skipped (rustup target add wasm32-unknown-unknown)"
 elif ! command -v pnpm >/dev/null; then

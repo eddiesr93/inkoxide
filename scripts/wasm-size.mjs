@@ -1,11 +1,13 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const BUDGET = 1_850_000;
+const DIST = process.argv.includes('--dist');
+const BUDGET = DIST ? 1_600_000 : 1_850_000;
 
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 let failed = false;
-const names = process.argv.length > 2 ? process.argv.slice(2) : ['inkoxide.wasm', 'inkoxide-threads.wasm'];
+const args = process.argv.slice(2).filter((a) => a !== '--dist');
+const names = args.length > 0 ? args : ['inkoxide.wasm', 'inkoxide-threads.wasm'];
 for (const name of names) {
   const path = new URL(`../packages/wasm/${name}`, import.meta.url);
   if (name !== 'inkoxide.wasm' && !existsSync(path)) {

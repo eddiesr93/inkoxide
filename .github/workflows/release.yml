@@ -90,8 +90,8 @@ jobs:
       # libgcc_s (for unwinding) is exposed from a directory of its own.
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
       CC_x86_64_unknown_linux_musl: musl-gcc
-      # arm64: linker and C compiler from gcc-aarch64-linux-gnu. No crate in
-      # the inkoxide-node graph compiles C today; CC_* covers a future one.
+      # arm64: linker and C compiler from gcc-aarch64-linux-gnu. mimalloc
+      # compiles C, hence CC_*.
       CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
       CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
     steps:
@@ -125,8 +125,8 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           mkdir -p out
-          cargo build -p inkoxide-node --release --locked --target "$TARGET"
-          cp "target/$TARGET/release/libinkoxide_node.so" "out/inkoxide.$PLATFORM.node"
+          cargo build -p inkoxide-node --profile dist --locked --target "$TARGET"
+          cp "target/$TARGET/dist/libinkoxide_node.so" "out/inkoxide.$PLATFORM.node"
           file out/*.node
       - name: Check that the musl binary does not depend on glibc
         if: ${{ matrix.platform == 'linux-x64-musl' }}
@@ -167,10 +167,14 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PLATFORM: ${{ matrix.platform }}
+          # Node cannot load the library rustc strips on macOS ("mis-aligned LINKEDIT string pool").
+          CARGO_PROFILE_DIST_STRIP: 'false'
         run: |
           mkdir -p out
-          cargo build -p inkoxide-node --release --locked --target "$TARGET"
-          cp "target/$TARGET/release/libinkoxide_node.dylib" "out/inkoxide.$PLATFORM.node"
+          cargo build -p inkoxide-node --profile dist --locked --target "$TARGET"
+          cp "target/$TARGET/dist/libinkoxide_node.dylib" "out/inkoxide.$PLATFORM.node"
+          strip -x out/*.node
+          codesign --force --sign - out/*.node
           file out/*.node
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,8 +201,8 @@ jobs:
       - name: Build
         run: |
           mkdir -p out
-          cargo build -p inkoxide-node --release --locked --target x86_64-pc-windows-msvc
-          cp target/x86_64-pc-windows-msvc/release/inkoxide_node.dll out/inkoxide.win32-x64-msvc.node
+          cargo build -p inkoxide-node --profile dist --locked --target x86_64-pc-windows-msvc
+          cp target/x86_64-pc-windows-msvc/dist/inkoxide_node.dll out/inkoxide.win32-x64-msvc.node
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -215,7 +219,7 @@ jobs:
       matrix:
         include:
           - module: inkoxide.wasm
-            flags: ''
+            flags: --dist
           - module: inkoxide-threads.wasm
             flags: --threads
           - module: inkoxide-preview.wasm
@@ -228,8 +232,8 @@ jobs:
         uses: ./.github/actions/install-rust
         with:
           targets: wasm32-unknown-unknown
-      - name: Install the nightly toolchain of the module with threads
-        if: ${{ matrix.flags == '--threads' }}
+      - name: Install the nightly toolchain, which rebuilds the standard library
+        if: ${{ matrix.flags != '' }}
         run: >-
           rustup toolchain install "$(scripts/build-wasm.sh --toolchain)"
           --profile minimal --component rust-src --no-self-update
@@ -246,7 +250,7 @@ jobs:
             cp "packages/preview/src/$MODULE" out/
           else
             scripts/build-wasm.sh $FLAGS
-            node scripts/wasm-size.mjs "$MODULE"
+            node scripts/wasm-size.mjs "$MODULE" $FLAGS
             cp "packages/wasm/$MODULE" out/
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
