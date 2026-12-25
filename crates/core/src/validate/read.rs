@@ -12,6 +12,7 @@ use serde::de::{self, DeserializeSeed, Deserializer, Expected, Unexpected, Visit
 use serde_json::{Map, Number, Value};
 
 use super::parse::push_key;
+use crate::schema::{NodeStyle, NODE_STYLE};
 
 /// Nesting `serde_json` allows.
 const MAX_DEPTH: u8 = 128;
@@ -141,7 +142,25 @@ pub(crate) struct Text<'de> {
     input: &'de [u8],
     at: usize,
     depth: u8,
+    styles: Vec<Written<'de>>,
+    /// Which of `styles` the next one replaces, once there are [`STYLES`].
+    oldest: usize,
 }
+
+/// A style as the text writes it, and what it read as.
+#[derive(Debug)]
+struct Written<'de> {
+    text: &'de [u8],
+    /// The nesting left where it was read: a style is not taken from its
+    /// text where it might be nested too deep.
+    depth: u8,
+    style: NodeStyle,
+}
+
+/// Styles remembered with their text. A template writes the same few
+/// styles for thousands of nodes, and comparing the text of one costs far
+/// less than reading it.
+const STYLES: usize = 32;
 
 impl<'de> Text<'de> {
     pub fn new(input: &'de [u8]) -> Self {
@@ -149,6 +168,35 @@ impl<'de> Text<'de> {
             input,
             at: 0,
             depth: MAX_DEPTH,
+            styles: Vec::new(),
+            oldest: 0,
+        }
+    }
+
+    /// Passes a style written before, when one is next.
+    fn known_style(&mut self) -> Option<NodeStyle> {
+        self.peek()?;
+        let rest = &self.input[self.at..];
+        let known = self
+            .styles
+            .iter()
+            .find(|w| rest.starts_with(w.text) && w.depth <= self.depth)?;
+        self.at += known.text.len();
+        Some(known.style.clone())
+    }
+
+    /// Remembers `style`, read from `start` to here.
+    fn remember(&mut self, start: usize, style: NodeStyle) {
+        let written = Written {
+            text: &self.input[start..self.at],
+            depth: self.depth,
+            style,
+        };
+        if self.styles.len() < STYLES {
+            self.styles.push(written);
+        } else {
+            self.styles[self.oldest] = written;
+            self.oldest = (self.oldest + 1) % STYLES;
         }
     }
 
@@ -816,10 +864,23 @@ impl<'de> Deserializer<'de> for Reader<'_, 'de> {
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(
         self,
-        _: &'static str,
+        name: &'static str,
         visitor: V,
     ) -> Result<V::Value, Error> {
-        visitor.visit_newtype_struct(self)
+        let text = match self {
+            Self::Text(text) if name == NODE_STYLE => text,
+            other => return visitor.visit_newtype_struct(other),
+        };
+        if let Some(style) = text.known_style() {
+            style.pass();
+            return visitor.visit_unit();
+        }
+        let start = text.at;
+        let v = visitor.visit_newtype_struct(Reader::Text(text))?;
+        if let Some(style) = NodeStyle::passed() {
+            text.remember(start, style);
+        }
+        Ok(v)
     }
 
     fn deserialize_seq<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {

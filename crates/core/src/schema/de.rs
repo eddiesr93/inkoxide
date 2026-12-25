@@ -15,7 +15,7 @@ use super::{
     BorderStyles, Break, ColumnSpec, ColumnWidth, Corners, Edges, Field, FieldValue, FontFeature,
     FontVariation, Gradient, ImageFit, ImageSource, InlineData, Node, NodeKind, Note,
     ObjectPosition, OptEdges, PageFilter, PagePattern, PdfPages, Relationship, Role, RunAlign,
-    RunImage, ShapeOutside, Style, Table, TableRow, TextRun, TransformOp,
+    RunImage, ShapeOutside, Table, TableRow, TextRun, TransformOp,
 };
 
 /// A length: points, a fraction of the containing block, or `auto`.
@@ -938,8 +938,7 @@ pub struct RawNode {
     #[serde(rename = "type")]
     ty: NodeType,
     id: Option<String>,
-    /// Boxed: the parser's frame for each level of nesting holds it.
-    style: Option<Box<Style>>,
+    style: Option<super::NodeStyle>,
     #[serde(rename = "break")]
     brk: Option<Break>,
     link: Option<Box<str>>,
@@ -1242,10 +1241,7 @@ fn node(r: RawNode, payload_keys: Payload) -> Result<Node, String> {
     };
     Ok(Node {
         id: r.id,
-        style: r
-            .style
-            .map(|s| super::NodeStyle::new(*s))
-            .unwrap_or_default(),
+        style: r.style.unwrap_or_default(),
         brk: r.brk.unwrap_or_default(),
         link: r.link,
         link_slop: r.link_slop,
