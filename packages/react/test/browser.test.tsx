@@ -12,6 +12,8 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
+
 const WASM = new URL('../../wasm/inkoxide.wasm', import.meta.url);
 const built = existsSync(WASM);
 if (!built && process.env.CI)
@@ -132,7 +134,7 @@ describe.skipIf(!built)('@inkoxide/react/browser', () => {
     await browser.init({ worker: false });
     const pdf = await browser.renderToBuffer(doc(browser), OPTS);
     expect(Buffer.from(pdf).equals(Buffer.from(expected))).toBe(true);
-    expect(Buffer.from(pdf).toString('latin1')).toMatch(/NotoSans-Regular/);
+    expect(expandPdf(pdf).toString('latin1')).toMatch(/NotoSans-Regular/);
   });
 
   it('refuses what needs a file system', async () => {

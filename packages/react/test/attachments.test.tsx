@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 /**
  * Attachments: files a PDF carries, from `<Document attachments>` or, for a JSON document, the
  * render option `attachments`; and an e-invoice's metadata.
@@ -18,7 +19,7 @@ import {
 import { renderDocument } from '../src/templates.ts';
 
 const XML = '<?xml version="1.0"?><Invoice><Total>9.70</Total></Invoice>';
-const latin1 = (pdf: Uint8Array) => Buffer.from(pdf).toString('latin1');
+const latin1 = (pdf: Uint8Array) => expandPdf(pdf).toString('latin1');
 
 const Invoice = ({ pdfA }: { pdfA?: '3b' | '2b' }) => (
   <Document

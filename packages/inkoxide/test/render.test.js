@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 import ink, { pooled, wasm } from './binding.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -40,12 +41,12 @@ test('fonts are subset unless subsetFonts is false', () => {
   const sub = ink.renderSync(doc);
   const full = ink.renderSync(doc, { subsetFonts: false });
   assert.ok(sub.length * 5 < full.length, `${sub.length} vs ${full.length}`);
-  assert.match(Buffer.from(sub).toString('latin1'), /\/BaseFont \/[A-Z]{6}\+Inter-Regular/);
+  assert.match(expandPdf(sub).toString('latin1'), /\/BaseFont ?\/[A-Z]{6}\+Inter-Regular/);
 });
 
 test('pdfA writes PDF/A metadata and an output intent', () => {
   const render = (pdfA) =>
-    Buffer.from(ink.renderSync(fixture('docs/invoice.json'), { pdfA })).toString('latin1');
+    expandPdf(ink.renderSync(fixture('docs/invoice.json'), { pdfA })).toString('latin1');
   const pdf = render(true);
   assert.match(pdf, /<pdfaid:part>2<\/pdfaid:part>/);
   assert.match(pdf, /\/S \/GTS_PDFA1/);
@@ -89,7 +90,7 @@ test('tagged writes a structure tree, and pdfUA PDF/UA-1 or -2 or the first thin
         },
       ],
     });
-  const render = (input, options) => Buffer.from(ink.renderSync(input, options)).toString('latin1');
+  const render = (input, options) => expandPdf(ink.renderSync(input, options)).toString('latin1');
   const ok = doc({ title: 'Form', lang: 'en' });
   assert.doesNotMatch(render(ok), /StructTreeRoot/);
   assert.match(render(ok, { tagged: true }), /\/StructTreeRoot/);
@@ -490,7 +491,7 @@ test('PDF/A-1b masks binary alpha, and flattenAlpha draws partial alpha on white
     });
   const options = { pdfA: '1b', images: { gif: images['anim.gif'], logo: images.logo } };
   const render = (src, extra) =>
-    Buffer.from(ink.renderSync(doc(src), { ...options, ...extra })).toString('latin1');
+    expandPdf(ink.renderSync(doc(src), { ...options, ...extra })).toString('latin1');
   assert.deepStrictEqual(ink.validate(doc('gif'), undefined, undefined, options), []);
   assert.match(render('gif'), /\/ImageMask true/);
   assert.doesNotMatch(render('gif'), /\/SMask/);
