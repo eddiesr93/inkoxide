@@ -20,7 +20,7 @@ mod solve;
 mod style;
 pub(crate) mod table;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -33,6 +33,7 @@ pub(crate) use flow::Wrapped;
 pub(crate) use table::TableLayout;
 
 use crate::geom::Rect;
+use crate::hash::FastMap;
 use crate::schema::{Edges, FieldKind, Node, NodeKind, Style, TableCell, TableRow, VerticalAlign};
 use crate::InkoxideError;
 
@@ -413,12 +414,12 @@ pub(crate) struct CellSpace {
 pub(crate) struct LayoutCtx<'m> {
     pub leaves: &'m mut dyn LeafMeasure,
     /// Table layouts by (table node, width key).
-    tables: HashMap<(NodeIdx, SpaceKey), Arc<TableLayout>>,
+    tables: FastMap<(NodeIdx, SpaceKey), Arc<TableLayout>>,
     /// Cell sizes by (cell node, width key); insets are fixed per cell
     /// within a table.
-    cells: HashMap<(NodeIdx, SpaceKey), Size<f32>>,
+    cells: FastMap<(NodeIdx, SpaceKey), Size<f32>>,
     /// Float container sizes by (container, width key).
-    flow_sizes: HashMap<(NodeIdx, SpaceKey), Size<f32>>,
+    flow_sizes: FastMap<(NodeIdx, SpaceKey), Size<f32>>,
     /// Closed-form layout of simple cells (`fast.rs`): off only in tests,
     /// to check it against Taffy.
     #[cfg(test)]
@@ -466,9 +467,9 @@ impl<'m> LayoutCtx<'m> {
     pub fn new(leaves: &'m mut dyn LeafMeasure) -> Self {
         Self {
             leaves,
-            tables: HashMap::new(),
-            cells: HashMap::new(),
-            flow_sizes: HashMap::new(),
+            tables: FastMap::default(),
+            cells: FastMap::default(),
+            flow_sizes: FastMap::default(),
             #[cfg(test)]
             fast_cells: true,
             #[cfg(test)]
