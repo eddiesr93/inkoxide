@@ -538,7 +538,7 @@ pub(super) struct Shapes {
     bytes: usize,
     /// Whether a word was hyphenated with patterns of the render's own.
     own_patterns: bool,
-    plans: HashMap<
+    plans: FastMap<
         (
             FontKey,
             FeatureSet,
@@ -569,7 +569,7 @@ impl Shapes {
             render: 0,
             bytes: 0,
             own_patterns: false,
-            plans: HashMap::new(),
+            plans: FastMap::default(),
             groups: Vec::new(),
             group_of: FastMap::default(),
             langs: Vec::new(),

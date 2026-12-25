@@ -426,10 +426,26 @@ pub(crate) fn baseline_shift(run: &TextRun, fonts: &FontSet<'_>) -> f32 {
 #[derive(Debug, Default)]
 pub(crate) struct UnicodeMap {
     pub fonts: BTreeMap<FontKey, BTreeMap<u16, String>>,
+    /// The glyphs known to be in `fonts`, a bit each, by font: text records
+    /// each of its glyphs again and again.
+    seen: Vec<Vec<u64>>,
 }
 
 impl UnicodeMap {
     pub fn record(&mut self, font: FontKey, gid: u16, text: &str) {
+        let (key, word) = (usize::from(font), usize::from(gid) / 64);
+        if self.seen.len() <= key {
+            self.seen.resize_with(key + 1, Vec::new);
+        }
+        let seen = &mut self.seen[key];
+        if seen.len() <= word {
+            seen.resize(word + 1, 0);
+        }
+        let bit = 1 << (gid % 64);
+        if seen[word] & bit != 0 {
+            return;
+        }
+        seen[word] |= bit;
         self.fonts
             .entry(font)
             .or_default()

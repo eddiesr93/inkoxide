@@ -118,6 +118,10 @@ pub(super) fn line_breaks_of(word: &str) -> Option<(Joins, Vec<(usize, BreakKind
     Some((joins, inside))
 }
 
+/// Fewest bytes of a text that room for line breaks is made for before one
+/// is found: numbers and labels have none.
+const FEW_BYTES: usize = 24;
+
 /// The paragraph of `opts`, when it is plain. The words of one that turns
 /// out not to be may have been shaped, in order, as `prepare` will shape
 /// them again.
@@ -150,7 +154,11 @@ pub(super) fn prepare(
         text: String::with_capacity(room),
         segments: Vec::with_capacity(opts.runs.len()),
         glyphs: Vec::with_capacity(room),
-        breaks: Vec::with_capacity(if nowrap { 0 } else { room / 4 }),
+        breaks: Vec::with_capacity(if nowrap || length < FEW_BYTES {
+            0
+        } else {
+            room / 4
+        }),
         placeholders: opts.runs.iter().any(TextRun::shows_number),
         ..Prepared::default()
     };
