@@ -43,6 +43,8 @@ usvg = { version = "=0.48.1", default-features = false }
 simplecss = "=0.2.2"
 svgtypes = "=0.16.1"
 data-url = "=0.3.2"
+# Compresses what the engine writes: as small as zlib, at two to three times its speed.
+sirocco = "=0.4.2"
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 wuff = { version = "=0.2.9", default-features = false, features = ["brotli"] }
 hayro = "=0.10.0"
