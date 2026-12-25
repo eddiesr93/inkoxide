@@ -921,6 +921,7 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
             .filter(|n| matches!(n.kind, NodeKind::Text { .. }))
             .filter(|n| !self.entries.contains_key(&node_key(n)))
             .collect();
+        self.entries.reserve(todo.len());
         let threads = if parallel {
             rayon::current_num_threads()
         } else {

@@ -456,12 +456,9 @@ fn space_key(a: AvailableSpace) -> SpaceKey {
     }
 }
 
-/// Result of laying out a subtree: geometry relative to the subtree root's
-/// top-left corner, for the root and each descendant (tables are leaves).
-pub(crate) struct SubLayout {
-    pub size: Size<f32>,
-    pub geos: Vec<(NodeIdx, Geometry)>,
-}
+/// The geometry of the root of a subtree and of each descendant (tables are
+/// leaves), relative to the root's top-left corner.
+pub(crate) type Geometries = Vec<(NodeIdx, Geometry)>;
 
 impl<'m> LayoutCtx<'m> {
     pub fn new(leaves: &'m mut dyn LeafMeasure) -> Self {
@@ -537,22 +534,24 @@ impl<'m> LayoutCtx<'m> {
         }
     }
 
-    /// Lays out the subtree under `root` with Taffy.
+    /// Lays out the subtree under `root` with Taffy: its size, and into
+    /// `geos`, where each node is.
     pub fn layout_subtree(
         &mut self,
         tree: &Tree<'_>,
         root: NodeIdx,
         mode: RootMode,
-        collect: bool,
-    ) -> Result<SubLayout, InkoxideError> {
+        mut geos: Option<&mut Geometries>,
+    ) -> Result<Size<f32>, InkoxideError> {
         #[cfg(test)]
         let fast = self.fast_cells;
         #[cfg(not(test))]
         let fast = true;
         if let (true, RootMode::Cell(space)) = (fast, mode) {
             if let Some((child, pad)) = fast::simple_cell(tree, root) {
-                if let Some(sub) = fast::cell(tree, root, child, pad, self.leaves, space, collect) {
-                    return Ok(sub);
+                let geos = geos.as_deref_mut();
+                if let Some(size) = fast::cell(tree, root, child, pad, self.leaves, space, geos) {
+                    return Ok(size);
                 }
             }
         }
@@ -687,8 +686,7 @@ impl<'m> LayoutCtx<'m> {
         })?;
 
         let size = layouts[0].size.into();
-        let mut geos = Vec::new();
-        if collect {
+        if let Some(geos) = geos {
             let mut abs: Vec<(f32, f32)> = vec![(0.0, 0.0); list.len()];
             let mut parent_pos: Vec<usize> = vec![0; list.len()];
             for k in 0..list.len() {
@@ -725,7 +723,7 @@ impl<'m> LayoutCtx<'m> {
                 ));
             }
         }
-        Ok(SubLayout { size, geos })
+        Ok(size)
     }
 
     /// Size of table leaf `idx` for Taffy.
@@ -780,9 +778,7 @@ impl<'m> LayoutCtx<'m> {
             height: None,
             insets,
         };
-        let s = self
-            .layout_subtree(tree, idx, RootMode::Cell(space), false)?
-            .size;
+        let s = self.layout_subtree(tree, idx, RootMode::Cell(space), None)?;
         self.cells.insert(key, s);
         Ok(s)
     }
@@ -917,8 +913,10 @@ fn lay_out_tree(
     width: f32,
     min_height: f32,
 ) -> Result<(), InkoxideError> {
-    let sub = ctx.layout_subtree(tree, 0, RootMode::Flow { width, min_height }, true)?;
-    for (idx, g) in sub.geos {
+    let mut geos = Geometries::new();
+    let mode = RootMode::Flow { width, min_height };
+    ctx.layout_subtree(tree, 0, mode, Some(&mut geos))?;
+    for (idx, g) in geos.drain(..) {
         tree.nodes[idx as usize].geo = g;
     }
 
@@ -963,10 +961,10 @@ fn lay_out_tree(
                     height: Some(height),
                     insets: cell.insets,
                 };
-                let sub = ctx.layout_subtree(tree, cell.idx, RootMode::Cell(space), true)?;
+                ctx.layout_subtree(tree, cell.idx, RootMode::Cell(space), Some(&mut geos))?;
                 let (ox, oy) = (cx + cell.x, cy + cell.y);
                 let dy = (cell.h - height) * at;
-                for (n, mut g) in sub.geos {
+                for (n, mut g) in geos.drain(..) {
                     g = g.offset(ox, oy);
                     if n == cell.idx {
                         g.h = cell.h;
