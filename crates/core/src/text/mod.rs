@@ -28,8 +28,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
-use rayon::prelude::*;
-
 pub(crate) use color::{ColorGlyphs, Type3Font};
 pub(crate) use emoji::sequences as emoji_sequences;
 pub(crate) use objects::{emoji_key, run_key, InlineObjects, Source as ObjectSource};
@@ -922,11 +920,7 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
             .filter(|n| !self.entries.contains_key(&node_key(n)))
             .collect();
         self.entries.reserve(todo.len());
-        let threads = if parallel {
-            rayon::current_num_threads()
-        } else {
-            1
-        };
+        let threads = crate::pool::threads(parallel);
         if threads <= 1 || todo.len() < 2 * MIN_CHUNK {
             for n in todo {
                 if let NodeKind::Text { runs } = &n.kind {
@@ -937,27 +931,25 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
         }
         let chunk = todo.len().div_ceil(threads * 4).max(MIN_CHUNK);
         let (shaper, lang) = (&self.shaper, self.doc_lang);
-        let parts: Vec<(Vec<(usize, Entry)>, UnicodeMap)> = todo
-            .par_chunks(chunk)
-            .map(|nodes| {
-                let mut shaper = shaper.worker();
-                let entries = nodes
-                    .iter()
-                    .filter_map(|n| match &n.kind {
-                        NodeKind::Text { runs } => {
-                            let mut entry = Entry::shape(&mut shaper, n, runs, lang);
-                            if entry.prepared.glyphs.len() <= SHORT_TEXT {
-                                let line = LineBoxes::plain(f32::INFINITY);
-                                entry.layout(shaper.fonts, runs, &line);
-                            }
-                            Some((node_key(n), entry))
+        let chunks: Vec<&[&Node]> = todo.chunks(chunk).collect();
+        let parts = crate::pool::map(parallel, &chunks, |nodes| {
+            let mut shaper = shaper.worker();
+            let entries: Vec<(usize, Entry)> = nodes
+                .iter()
+                .filter_map(|n| match &n.kind {
+                    NodeKind::Text { runs } => {
+                        let mut entry = Entry::shape(&mut shaper, n, runs, lang);
+                        if entry.prepared.glyphs.len() <= SHORT_TEXT {
+                            let line = LineBoxes::plain(f32::INFINITY);
+                            entry.layout(shaper.fonts, runs, &line);
                         }
-                        _ => None,
-                    })
-                    .collect();
-                (entries, shaper.unicode)
-            })
-            .collect();
+                        Some((node_key(n), entry))
+                    }
+                    _ => None,
+                })
+                .collect();
+            (entries, shaper.unicode)
+        });
         for (entries, unicode) in parts {
             self.entries.extend(entries);
             self.shaper.unicode.merge_first(unicode);
@@ -979,7 +971,7 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
             })
             .collect();
         let fonts = self.shaper.fonts;
-        ahead.par_iter_mut().for_each(|(_, runs, width, entry)| {
+        crate::pool::each_mut(&mut ahead, |(_, runs, width, entry)| {
             entry.layout(fonts, runs, &LineBoxes::plain(*width));
         });
         let done = ahead.into_iter().map(|(n, _, _, e)| (node_key(n), e));
@@ -1004,7 +996,7 @@ impl TextCache<'_, HarfRustShaper<'_, '_>> {
     /// with `parallel`, that is shared out too.
     pub fn into_unicode(self, parallel: bool) -> UnicodeMap {
         if parallel && self.entries.len() >= MANY_ENTRIES {
-            self.entries.into_par_iter().for_each(drop);
+            crate::pool::free(self.entries);
         }
         self.shaper.unicode
     }

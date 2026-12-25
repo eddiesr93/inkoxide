@@ -21,8 +21,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use rayon::prelude::*;
-
 use crate::fonts::{ColorGlyph, FontKey, FontSet, LoadedFont, TextColor, BLACK_TEXT};
 use crate::geom::Rect;
 use crate::images::{
@@ -109,8 +107,8 @@ fn bytes_of(glyph: ColorGlyph) -> (Vec<u8>, [f32; 4]) {
 /// A colour glyph's image, through the checks of an image in a document:
 /// its header first (a bitmap's size), then the decode, through the
 /// process-wide cache, with the SVG limits.
-fn decode(bytes: Vec<u8>) -> Option<Arc<DecodedImage>> {
-    crate::images::probe(&bytes).ok()?;
+fn decode(bytes: &[u8]) -> Option<Arc<DecodedImage>> {
+    crate::images::probe(bytes).ok()?;
     ImageData::new(bytes.into())
         .decoded(&ImageCrateDecoder)
         .ok()
@@ -150,19 +148,10 @@ fn tints(
     let mut bytes = 0;
     for batch in colors.chunks(BATCH) {
         let paint = |&c: &TextColor| (c, font.color_glyph_in(gid, c).map(bytes_of));
-        let painted: Vec<_> = if parallel {
-            batch
-                .par_iter()
-                .filter(|&&c| c != BLACK_TEXT)
-                .map(paint)
-                .collect()
-        } else {
-            batch
-                .iter()
-                .filter(|&&c| c != BLACK_TEXT)
-                .map(paint)
-                .collect()
-        };
+        let tinted: Vec<TextColor> = (batch.iter().copied())
+            .filter(|&c| c != BLACK_TEXT)
+            .collect();
+        let painted = crate::pool::map(parallel, &tinted, paint);
         let black = batch
             .contains(&BLACK_TEXT)
             .then(|| black.take())
@@ -214,11 +203,7 @@ impl ColorGlyphs {
             let make = |&(&(font, gid), _): &(&(FontKey, u16), &BTreeSet<TextColor>)| {
                 fonts.get(font).color_glyph_tinted(gid)
             };
-            let made: Vec<_> = if parallel {
-                batch.par_iter().map(make).collect()
-            } else {
-                batch.iter().map(make).collect()
-            };
+            let made = crate::pool::map(parallel, batch, make);
             let mut kept = Vec::with_capacity(batch.len());
             let mut over = false;
             for (&(&glyph, colors), made) in batch.iter().zip(made) {
@@ -240,13 +225,8 @@ impl ColorGlyphs {
                 left.bytes -= made.iter().map(|m| m.1.len()).sum::<usize>();
                 kept.extend(made.into_iter().map(|(c, b, bbox)| (glyph, c, b, bbox)));
             }
-            let decode = |(g, c, bytes, bbox)| (g, c, decode(bytes), bbox);
-            let decoded: Vec<_> = if parallel {
-                kept.into_par_iter().map(decode).collect()
-            } else {
-                kept.into_iter().map(decode).collect()
-            };
-            for (glyph, color, image, bbox) in decoded {
+            let decoded = crate::pool::map(parallel, &kept, |(_, _, bytes, _)| decode(bytes));
+            for ((glyph, color, _, bbox), image) in kept.into_iter().zip(decoded) {
                 let Some(image) = image else { continue };
                 let key = images.add(image);
                 let advance = fonts.get(glyph.0).advance(glyph.1);

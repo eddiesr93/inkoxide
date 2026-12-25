@@ -17,7 +17,11 @@ workspace = true
 [dependencies]
 inkoxide.workspace = true
 inkoxide-binding = { workspace = true, features = ["json"] }
-rayon.workspace = true
+rayon = { workspace = true, optional = true }
+
+[features]
+# The module with threads (`scripts/build-wasm.sh --threads`), on shared memory.
+threads = ["dep:rayon", "inkoxide/parallel"]
 
 [dev-dependencies]
 serde_json.workspace = true

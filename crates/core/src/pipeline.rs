@@ -16,8 +16,6 @@ use page::paint_page;
 use pdfa::{transparent_color_glyph, transparent_svg_color_glyph};
 use titles::titled_text;
 
-use rayon::prelude::*;
-
 use crate::fonts::FontSet;
 use crate::images::ImageSet;
 use crate::layout::{compute, AvailableSpace, LeafMeasure, LineBoxes, Size, Tree, Wrapped};
@@ -251,12 +249,13 @@ pub(crate) fn run<'d, T: Send>(
         }
     }
     let images: &ImageSet = images;
-    let jobs: Vec<(&Laid<'_>, u32)> = laid
+    let jobs: Vec<(usize, (&Laid<'_>, u32))> = laid
         .iter()
         .flat_map(|l| (0..l.placement.pages).map(move |k| (l, k)))
+        .enumerate()
         .collect();
     let text: &Cache<'_, '_, '_> = text;
-    let page = |(i, &(l, k)): (usize, &(&Laid<'_>, u32))| {
+    let page = |&(i, (l, k)): &(usize, (&Laid<'_>, u32))| {
         let numbers = PageNumbers {
             current: i as u32 + 1,
             total,
@@ -272,17 +271,7 @@ pub(crate) fn run<'d, T: Send>(
             plan,
         )?)
     };
-    let pages = if parallel {
-        jobs.par_iter()
-            .enumerate()
-            .map(page)
-            .collect::<Result<_, _>>()?
-    } else {
-        jobs.iter()
-            .enumerate()
-            .map(page)
-            .collect::<Result<_, _>>()?
-    };
+    let pages = crate::pool::try_map(parallel, &jobs, page)?;
     Ok((pages, marks, colors))
 }
 

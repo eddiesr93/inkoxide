@@ -10,7 +10,7 @@ fi
 
 if [[ "${1:-}" == "--threads" ]]; then
   RUSTFLAGS="-C target-feature=+atomics,+bulk-memory" cargo "+$NIGHTLY" build -p inkoxide-wasm \
-    --target wasm32-unknown-unknown --profile wasm --locked \
+    --target wasm32-unknown-unknown --profile wasm --locked --features threads \
     -Zbuild-std=panic_abort,std --target-dir target/wasm-threads
   out=packages/wasm/inkoxide-threads.wasm
   cp target/wasm-threads/wasm32-unknown-unknown/wasm/inkoxide_wasm.wasm "$out"

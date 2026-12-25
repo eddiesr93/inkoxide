@@ -37,7 +37,7 @@ xxhash-rust.workspace = true
 aes.workspace = true
 sha2.workspace = true
 stringprep.workspace = true
-rayon.workspace = true
+rayon = { workspace = true, optional = true }
 subsetter.workspace = true
 usvg.workspace = true
 simplecss.workspace = true
@@ -47,12 +47,15 @@ rmp-serde = { workspace = true, optional = true }
 wuff.workspace = true
 
 [features]
-default = ["msgpack", "embedded-hyphenation"]
+default = ["msgpack", "embedded-hyphenation", "parallel"]
 # The built-in hyphenation patterns in the binary (1.2 MB). Without it,
 # `HyphenationStore::register_builtin` gives them at run time.
 embedded-hyphenation = []
 # `InputFormat::MessagePack`. Without it, MessagePack input is a parse error.
 msgpack = ["dep:rmp-serde"]
+# Renders on the threads of a pool (`RenderOptions::threads`). Without it, a
+# render runs on the calling thread.
+parallel = ["dep:rayon"]
 
 [dev-dependencies]
 criterion.workspace = true

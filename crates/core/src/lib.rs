@@ -691,13 +691,10 @@ pub fn render_report(
     images: &ImageStore,
 ) -> Result<RenderReport, InkoxideError> {
     let _span = tracing::debug_span!("render", bytes = doc.len()).entered();
-    catch_unwind(AssertUnwindSafe(|| match options.threads {
-        None => render_inner(doc, format, options, fonts, images, true),
-        Some(0 | 1) => render_inner(doc, format, options, fonts, images, false),
-        Some(n) => {
-            let pool = pool::get(n)?;
-            pool.install(|| render_inner(doc, format, options, fonts, images, true))
-        }
+    catch_unwind(AssertUnwindSafe(|| {
+        pool::run(options.threads, |parallel| {
+            render_inner(doc, format, options, fonts, images, parallel)
+        })
     }))
     .unwrap_or_else(|payload| Err(panic_error(payload.as_ref())))
 }

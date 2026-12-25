@@ -22,7 +22,6 @@ mod type3;
 use std::collections::{BTreeMap, BTreeSet};
 
 use pdf_writer::{Chunk, Content, Obj, Pdf, Ref};
-use rayon::prelude::*;
 
 use crate::date::Timestamp;
 use crate::fonts::{FontKey, FontSet};
@@ -366,14 +365,10 @@ impl PdfWriterSink {
             }
             vertical.extend(uses.upright);
         }
-        let program = |(key, glyphs): (&FontKey, &BTreeSet<u16>)| {
+        let fonts: Vec<(&FontKey, &BTreeSet<u16>)> = used.iter().collect();
+        let programs = crate::pool::try_map(self.parallel, &fonts, |&(key, glyphs)| {
             font::program(doc.fonts.get(*key), glyphs, self.subset_fonts)
-        };
-        let programs: Vec<font::Program> = if self.parallel {
-            used.par_iter().map(program).collect::<Result<_, _>>()?
-        } else {
-            used.iter().map(program).collect::<Result<_, _>>()?
-        };
+        })?;
         Ok(FontPrograms {
             used,
             programs,

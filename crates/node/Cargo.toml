@@ -15,7 +15,7 @@ crate-type = ["cdylib"]
 workspace = true
 
 [dependencies]
-inkoxide = { workspace = true, features = ["msgpack", "embedded-hyphenation"] }
+inkoxide = { workspace = true, features = ["msgpack", "embedded-hyphenation", "parallel"] }
 inkoxide-binding.workspace = true
 mimalloc = { workspace = true, features = ["local_dynamic_tls"] }
 napi.workspace = true
