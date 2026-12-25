@@ -174,32 +174,53 @@ impl Profile {
                 "PDF/A-1b does not allow {what}"
             )))
         };
-        if l.real() > limits::REAL {
+        self.check_lengths(l.real(), l.str_len(), l.array_len())?;
+        if l.name_len() > limits::NAME {
             return past(format!(
-                "a real number past ±{}, and the document needs {}",
-                limits::REAL,
-                l.real()
+                "a name longer than {} bytes, and the document needs {}",
+                limits::NAME,
+                l.name_len()
             ));
         }
-        for (what, value, max) in [
-            ("a string", l.str_len(), limits::STRING),
-            ("a name", l.name_len(), limits::NAME),
-        ] {
-            if value > max {
-                return past(format!(
-                    "{what} longer than {max} bytes, and the document needs {value}"
-                ));
-            }
+        if l.dict_entries() > limits::DICT {
+            return past(format!(
+                "a dictionary of more than {} entries, and the document needs {}",
+                limits::DICT,
+                l.dict_entries()
+            ));
         }
-        for (what, value, max) in [
-            ("an array", l.array_len(), limits::ARRAY),
-            ("a dictionary", l.dict_entries(), limits::DICT),
-        ] {
-            if value > max {
-                return past(format!(
-                    "{what} of more than {max} entries, and the document needs {value}"
-                ));
-            }
+        Ok(())
+    }
+
+    /// Checks the largest real number, `real`, the length of the longest
+    /// string, `string`, and the most entries of an array, `array`, against
+    /// the PDF/A-1 [`limits`].
+    pub fn check_lengths(
+        self,
+        real: f32,
+        string: usize,
+        array: usize,
+    ) -> Result<(), InkoxideError> {
+        if !self.is_1b() {
+            return Ok(());
+        }
+        if real > limits::REAL {
+            return Err(InkoxideError::Pdf(format!(
+                "PDF/A-1b does not allow a real number past ±{}, and the document needs {real}",
+                limits::REAL
+            )));
+        }
+        if string > limits::STRING {
+            return Err(InkoxideError::Pdf(format!(
+                "PDF/A-1b does not allow a string longer than {} bytes, and the document needs {string}",
+                limits::STRING
+            )));
+        }
+        if array > limits::ARRAY {
+            return Err(InkoxideError::Pdf(format!(
+                "PDF/A-1b does not allow an array of more than {} entries, and the document needs {array}",
+                limits::ARRAY
+            )));
         }
         Ok(())
     }

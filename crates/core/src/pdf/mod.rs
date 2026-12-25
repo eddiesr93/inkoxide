@@ -1,6 +1,7 @@
 //! Display list → PDF bytes, through `pdf-writer`.
 
 mod attach;
+mod cmap;
 mod content;
 pub(crate) mod crypt;
 mod document;
@@ -17,6 +18,7 @@ mod nav;
 mod notes;
 mod objstm;
 mod out;
+mod page_stream;
 mod pdfa;
 mod signature;
 mod svg;
@@ -256,32 +258,39 @@ impl Writer {
         }
     }
 
-    /// Puts the objects written with [`Writer::packable`] from now on into
+    /// Puts the objects written into [`Writer::packable`] from now on into
     /// object streams, deflated at `level`.
     pub fn pack(&mut self, level: u32) {
         self.packed = Some(objstm::Packed::new(level));
     }
 
-    /// Writes object `r` with `f`: into an object stream when the file
-    /// has them, or else into the file. Its strings come from
-    /// [`Writer::packable_text`].
-    pub fn packable(&mut self, r: Ref, f: impl FnOnce(Obj<'_>)) {
-        let Some(packed) = &mut self.packed else {
-            return f(self.pdf.indirect(r));
-        };
-        let mut chunk = Chunk::new();
-        f(chunk.indirect(r));
-        self.pdf.merge_limits(chunk.limits());
-        packed.push(r, chunk.as_bytes());
+    /// Where to write objects that are not streams: into object streams
+    /// when the file has them, or else into the file. Their strings come
+    /// from [`Writer::packable_text`] and [`Writer::packable_bytes`].
+    pub fn packable(&mut self) -> &mut Chunk {
+        match &mut self.packed {
+            Some(packed) => &mut packed.objects,
+            None => &mut self.pdf,
+        }
     }
 
-    /// A text string of an object written with [`Writer::packable`]: in an
+    /// Writes object `r` with `f` into [`Writer::packable`].
+    pub fn packable_one(&mut self, r: Ref, f: impl FnOnce(Obj<'_>)) {
+        f(self.packable().indirect(r));
+    }
+
+    /// A text string of an object written into [`Writer::packable`].
+    pub fn packable_text(&mut self, s: &str) -> Vec<u8> {
+        self.packable_bytes(&out::text_bytes(s))
+    }
+
+    /// A string of an object written into [`Writer::packable`]: in an
     /// object stream, as it is, since the whole stream is encrypted
     /// (ISO 32000-2, 7.6.2).
-    pub fn packable_text(&mut self, s: &str) -> Vec<u8> {
+    pub fn packable_bytes(&mut self, b: &[u8]) -> Vec<u8> {
         match self.packed {
-            Some(_) => out::text_bytes(s),
-            None => self.out.text(s),
+            Some(_) => b.to_vec(),
+            None => self.out.bytes(b),
         }
     }
 

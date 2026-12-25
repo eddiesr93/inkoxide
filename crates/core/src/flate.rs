@@ -13,8 +13,16 @@ use sirocco::Format;
 pub(crate) const LEVEL: u32 = 6;
 
 /// `data` as a zlib stream, at `level` from 0 (stored) to 9.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "its callers report a compressor that can fail"
+)]
 pub(crate) fn deflate(data: &[u8], level: u32) -> std::io::Result<Vec<u8>> {
-    Ok(sirocco::compress(Format::Zlib, Level::new(level.min(9) as u8), data))
+    Ok(sirocco::compress(
+        Format::Zlib,
+        Level::new(level.min(9) as u8),
+        data,
+    ))
 }
 
 /// The `len` bytes `data` holds, which [`deflate`] compressed: data that
