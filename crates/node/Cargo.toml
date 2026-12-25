@@ -17,6 +17,7 @@ workspace = true
 [dependencies]
 inkoxide = { workspace = true, features = ["msgpack", "embedded-hyphenation"] }
 inkoxide-binding.workspace = true
+mimalloc = { workspace = true, features = ["local_dynamic_tls"] }
 napi.workspace = true
 napi-derive.workspace = true
 

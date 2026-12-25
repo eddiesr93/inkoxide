@@ -22,6 +22,9 @@ use napi::bindgen_prelude::{AsyncTask, Buffer, Either, Uint8Array};
 use napi::{Env, Error, Result, Task};
 use napi_derive::napi;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Fonts registered through `registerFont`, shared by all renders.
 static FONTS: LazyLock<RwLock<FontStore>> = LazyLock::new(Default::default);
 /// Patterns registered through `registerHyphenationPatterns`, shared by all

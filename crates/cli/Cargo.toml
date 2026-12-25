@@ -22,4 +22,5 @@ workspace = true
 [dependencies]
 inkoxide = { workspace = true, features = ["msgpack", "embedded-hyphenation"] }
 clap.workspace = true
+mimalloc.workspace = true
 serde_json.workspace = true
