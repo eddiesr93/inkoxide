@@ -240,6 +240,9 @@ impl FontData {
     fn parse(id: &str, bytes: Arc<[u8]>) -> Result<Self, InkoxideError> {
         let err = |msg: &str| InkoxideError::Font(format!("font `{id}`: {msg}"));
         let invalid = |why: &str| err(&format!("not a valid TrueType/OpenType font ({why})"));
+        if !crate::parts::Part::Woff.built() && woff::is_woff(&bytes) {
+            return Err(crate::parts::Part::Woff.not_loaded());
+        }
         let bytes = match woff::decode(&bytes).map_err(|m| err(&m))? {
             Some(sfnt) => sfnt.into(),
             None => bytes,
@@ -422,6 +425,11 @@ impl FontData {
         Ok(cell.get_or_init(|| data).clone())
     }
 
+    /// Whether what is embedded is an instance of the font.
+    pub(crate) fn is_variable(&self) -> bool {
+        self.outlines == Outlines::Variable
+    }
+
     /// Number of glyphs in the font.
     fn glyph_count(&self) -> u16 {
         glyph_count(&self.font)
@@ -431,6 +439,7 @@ impl FontData {
 impl FontData {
     /// The glyphs `remapper` keeps of variable font instance `instance`
     /// (`None`: the default one), as a static TrueType program.
+    #[cfg(feature = "variable-fonts")]
     fn instance_program(
         &self,
         instance: Option<&Instance>,
@@ -442,6 +451,18 @@ impl FontData {
             .map(|(tag, v)| (subsetter::Tag::new(tag), *v))
             .collect();
         subsetter::subset_with_variations(&self.bytes, 0, &coords, remapper)
+    }
+
+    /// A render with a variable font fails before this, in
+    /// [`crate::parts::lacking`].
+    #[cfg(not(feature = "variable-fonts"))]
+    #[allow(clippy::unused_self)]
+    fn instance_program(
+        &self,
+        _: Option<&Instance>,
+        _: &subsetter::GlyphRemapper,
+    ) -> Result<Vec<u8>, subsetter::Error> {
+        Err(subsetter::Error::Unimplemented)
     }
 }
 
@@ -602,6 +623,16 @@ fn outlines(
     if raw(b"avar").is_some_and(|t| t.as_bytes().get(..2) != Some(&[0, 1])) {
         return Err("only version 1.0 of the avar table is supported (this font has another)");
     }
+    if !instances_read(&axes, bytes) {
+        return Err("the outlines of the variable font cannot be read");
+    }
+    Ok(Outlines::Variable)
+}
+
+/// Whether the instancer reads the variable font `bytes`, at the far end
+/// of each of its `axes`.
+#[cfg(feature = "variable-fonts")]
+fn instances_read(axes: &model::variation::Axes<'_>, bytes: &[u8]) -> bool {
     let coords: Vec<(subsetter::Tag, f32)> = axes
         .iter()
         .filter_map(|a| {
@@ -611,10 +642,14 @@ fn outlines(
         })
         .collect();
     let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(&[0]);
-    if subsetter::subset_with_variations(bytes, 0, &coords, &remapper).is_err() {
-        return Err("the outlines of the variable font cannot be read");
-    }
-    Ok(Outlines::Variable)
+    subsetter::subset_with_variations(bytes, 0, &coords, &remapper).is_ok()
+}
+
+/// Told at the render, which such a font fails in this build
+/// ([`crate::parts::lacking`]).
+#[cfg(not(feature = "variable-fonts"))]
+fn instances_read(_: &model::variation::Axes<'_>, _: &[u8]) -> bool {
+    true
 }
 
 /// Whether an instance at `ital` and `slnt` is italic: from `ital` 0.5,
@@ -1133,7 +1168,7 @@ impl<'a> FontSet<'a> {
                     }
                     InkoxideError::NotLoaded(crate::NotLoaded {
                         fonts,
-                        hyphenation: Vec::new(),
+                        ..crate::NotLoaded::default()
                     })
                 })?
             } else {

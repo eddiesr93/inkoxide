@@ -45,6 +45,8 @@ pub(crate) enum ImageBody {
     /// A parsed SVG, written as a Form `XObject` with vector content, and
     /// its root `viewBox`.
     Svg {
+        /// This build draws SVG.
+        built: crate::parts::Svg,
         tree: Arc<usvg::Tree>,
         view_box: Option<super::svg::ViewBox>,
         /// Its text, when it or a nested SVG has text: `tree` leaves it
@@ -106,6 +108,15 @@ impl DecodedImage {
 
     /// The 8-bit RGB samples of a CMYK JPEG, for output that cannot hold
     /// CMYK (PDF/A has an sRGB output intent only). Decoded on every call.
+    #[cfg(not(feature = "cmyk-to-rgb"))]
+    #[allow(clippy::unused_self)]
+    pub fn cmyk_to_rgb(&self) -> Result<Vec<u8>, crate::InkoxideError> {
+        Err(crate::parts::Part::CmykToRgb.not_loaded())
+    }
+
+    /// The 8-bit RGB samples of a CMYK JPEG, for output that cannot hold
+    /// CMYK (PDF/A has an sRGB output intent only). Decoded on every call.
+    #[cfg(feature = "cmyk-to-rgb")]
     pub fn cmyk_to_rgb(&self) -> Result<Vec<u8>, crate::InkoxideError> {
         let ImageBody::Jpeg {
             bytes,
@@ -195,6 +206,7 @@ impl ImageDecoder for ImageCrateDecoder {
     fn decode(&self, bytes: &[u8]) -> Result<DecodedImage, String> {
         if super::svg::is_svg(bytes) {
             let super::svg::Parsed {
+                built,
                 tree,
                 view_box,
                 text,
@@ -206,6 +218,7 @@ impl ImageDecoder for ImageCrateDecoder {
                 height: s.height().ceil() as u32,
                 orientation: 1,
                 body: ImageBody::Svg {
+                    built,
                     tree: Arc::new(tree),
                     view_box,
                     text: text.map(Arc::new),

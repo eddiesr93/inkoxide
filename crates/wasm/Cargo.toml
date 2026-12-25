@@ -23,6 +23,18 @@ rayon = { workspace = true, optional = true }
 ryu = { workspace = true, features = ["small"] }
 
 [features]
+default = ["full"]
+# Every part of the engine; without it, the small module.
+full = ["inkoxide/full"]
+svg = ["inkoxide/svg"]
+pdf-pages = ["inkoxide/pdf-pages"]
+woff = ["inkoxide/woff"]
+color-glyphs = ["inkoxide/color-glyphs"]
+variable-fonts = ["inkoxide/variable-fonts"]
+gif = ["inkoxide/gif"]
+webp = ["inkoxide/webp"]
+cmyk-to-rgb = ["inkoxide/cmyk-to-rgb"]
+encryption = ["inkoxide/encryption"]
 # The module with threads (`scripts/build-wasm.sh --threads`), on shared memory.
 threads = ["dep:rayon", "inkoxide/parallel"]
 

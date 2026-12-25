@@ -90,7 +90,7 @@ impl LoadedFont<'_> {
     /// in that colour anywhere (a `COLR` layer in the foreground colour, or
     /// one of the palette's that happens to match).
     fn painted(&self, gid: u16, text: TextColor) -> Option<(ColorGlyph, bool)> {
-        if !self.has_color() {
+        if !crate::parts::Part::ColorGlyphs.built() || !self.has_color() {
             return None;
         }
         let id = GlyphId::from(gid);

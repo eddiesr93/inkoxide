@@ -30,15 +30,14 @@ unicode-linebreak = "=0.1.5"
 unicode-properties = { version = "=0.1.4", default-features = false, features = ["emoji", "general-category"] }
 unicode-bidi = { version = "=0.3.18", default-features = false, features = ["hardcoded-data", "std"] }
 hypher = "=0.1.8"
-image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
 xxhash-rust = { version = "=0.8.19", features = ["xxh3"] }
 aes = "=0.9.3"
 sha2 = { version = "=0.11.1", default-features = false }
 stringprep = "=0.1.5"
 rayon = "=1.12.0"
 ryu = "=1.0.23"
-# `variable-fonts` is its instancer, which embeds variable fonts as static instances.
-subsetter = { version = "=0.2.6", default-features = false, features = ["variable-fonts"] }
+subsetter = { version = "=0.2.6", default-features = false }
 usvg = { version = "=0.48.1", default-features = false }
 # The versions usvg uses: SVG text resolves CSS and values exactly as usvg does.
 simplecss = "=0.2.2"

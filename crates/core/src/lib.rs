@@ -27,6 +27,7 @@ mod lru;
 mod notes;
 mod paginate;
 mod paint;
+mod parts;
 mod pdf;
 mod pipeline;
 mod pool;
@@ -720,6 +721,13 @@ fn render_inner(
 ) -> Result<RenderReport, InkoxideError> {
     let profile = options.profile();
     let mut document = validate::parse(doc, format)?;
+    let parts = parts::lacking(&document, options, fonts, images);
+    if !parts.is_empty() {
+        return Err(InkoxideError::NotLoaded(NotLoaded {
+            parts,
+            ..NotLoaded::default()
+        }));
+    }
     let checked = validate::check(
         &document,
         fonts,
@@ -792,6 +800,7 @@ fn render_inner(
     let not_loaded = NotLoaded {
         fonts: font_set.not_loaded(),
         hyphenation: hyphenator.not_loaded(),
+        parts: Vec::new(),
     };
     if not_loaded != NotLoaded::default() {
         return Err(InkoxideError::NotLoaded(not_loaded));

@@ -22,7 +22,7 @@ workspace = true
 base64.workspace = true
 icu_casemap.workspace = true
 icu_locale_core.workspace = true
-inkoxide = { workspace = true, features = ["embedded-hyphenation", "parallel"] }
+inkoxide = { workspace = true, features = ["embedded-hyphenation", "parallel", "full"] }
 inkoxide-binding = { workspace = true, features = ["json"] }
 pyo3.workspace = true
 rquickjs.workspace = true

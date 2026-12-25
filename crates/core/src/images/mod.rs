@@ -12,6 +12,10 @@
 pub(crate) mod base64;
 mod cache;
 mod decode;
+#[cfg(feature = "pdf-pages")]
+pub(crate) mod pdf;
+#[cfg(not(feature = "pdf-pages"))]
+#[path = "no_pdf.rs"]
 pub(crate) mod pdf;
 mod probe;
 pub(crate) mod svg;
@@ -32,9 +36,10 @@ pub(crate) use probe::{probe, ProbeError};
 
 use crate::geom::{Rect, CLIP_EPS};
 use crate::layout::{AvailableSpace, Size};
+use crate::parts::Part;
 use crate::schema::{
-    ImageFit, ImageSource, Length, LengthPercent, Node, NodeKind, ObjectPosition, PageSpec,
-    Position, Style,
+    Document, ImageFit, ImageSource, Length, LengthPercent, Node, NodeKind, ObjectPosition,
+    PageSpec, Position, Style, TextRun,
 };
 use crate::InkoxideError;
 pub(crate) use cache::CACHE;
@@ -278,6 +283,81 @@ impl ImageStore {
     }
 }
 
+/// Tells `need` the parts of the engine that showing the images of
+/// `document` takes, `pdf_a` when the output is PDF/A.
+pub(crate) fn needed(
+    document: &Document,
+    pdf_a: bool,
+    store: &ImageStore,
+    need: &mut dyn FnMut(Part),
+) {
+    let mut look = |data: &ImageData| {
+        if data.is_pdf() {
+            return need(Part::PdfPages);
+        }
+        match probe::sniff(&data.bytes) {
+            Some(probe::ImageFormat::Svg) => need(Part::Svg),
+            Some(probe::ImageFormat::Gif) => need(Part::Gif),
+            Some(probe::ImageFormat::WebP) => need(Part::Webp),
+            Some(probe::ImageFormat::Jpeg)
+                if pdf_a && data.probed().is_ok_and(|i| i.components == 4) =>
+            {
+                need(Part::CmykToRgb);
+            }
+            _ => {}
+        }
+    };
+    let mut look_at = |source: &ImageSource| {
+        if let Ok(data) = source_data(source, store) {
+            look(&data);
+        }
+    };
+    let pdfs = document.pages.iter().filter_map(|p| p.pdf.as_ref());
+    pdfs.for_each(|pdf| look_at(&pdf.source));
+    each_source(&document.pages, &mut |_, source| look_at(source));
+    for id in document.emoji_images.values() {
+        if let Some(data) = store.get(id) {
+            look(data);
+        }
+    }
+}
+
+/// What shows an image.
+#[derive(Clone, Copy)]
+enum Shown<'d> {
+    Image(&'d Node, u32),
+    Background(&'d Node),
+    Run(&'d TextRun),
+}
+
+/// Calls `f` on each image `pages` show, the PDFs whose pages they are
+/// apart.
+fn each_source<'d>(pages: &'d [PageSpec], f: &mut dyn FnMut(Shown<'d>, &'d ImageSource)) {
+    let mut stack: Vec<&Node> = Vec::new();
+    for p in pages {
+        stack.extend(p.children.iter());
+        stack.extend(p.header.as_deref());
+        stack.extend(p.footer.as_deref());
+    }
+    while let Some(n) = stack.pop() {
+        if let Some(bg) = &n.background_image {
+            f(Shown::Background(n), &bg.source);
+        }
+        match &n.kind {
+            NodeKind::Image { source, page, .. } => f(Shown::Image(n, *page), source),
+            NodeKind::Text { runs } => {
+                for r in runs {
+                    if let Some(image) = &r.image {
+                        f(Shown::Run(r), &image.source);
+                    }
+                }
+                stack.extend(n.footnotes());
+            }
+            _ => stack.extend(n.children()),
+        }
+    }
+}
+
 /// Puts the pages of each PDF the document asks for in the place of the
 /// page that does: each as large as the page is, with it as its content.
 /// Assumes the document validated.
@@ -386,34 +466,23 @@ impl ImageSet {
         store: &ImageStore,
         decoder: &dyn ImageDecoder,
     ) -> Result<Self, InkoxideError> {
-        let source_data = |source: &ImageSource| source_data(source, store);
         let mut found: Vec<(usize, Arc<ImageData>)> = Vec::new();
         let mut backgrounds: Vec<(usize, Arc<ImageData>)> = Vec::new();
         let mut runs: Vec<(usize, Arc<ImageData>)> = Vec::new();
-        let mut stack: Vec<&Node> = Vec::new();
-        for p in pages {
-            stack.extend(p.children.iter());
-            stack.extend(p.header.as_deref());
-            stack.extend(p.footer.as_deref());
-        }
-        while let Some(n) = stack.pop() {
-            if let Some(bg) = &n.background_image {
-                backgrounds.push((node_key(n), source_data(&bg.source)?));
-            }
-            match &n.kind {
-                NodeKind::Image { source, page, .. } => {
-                    found.push((node_key(n), source_data(source)?.at_page(*page)));
-                }
-                NodeKind::Text { runs: text } => {
-                    for r in text {
-                        if let Some(image) = &r.image {
-                            runs.push((crate::text::run_key(r), source_data(&image.source)?));
-                        }
-                    }
-                    stack.extend(n.footnotes());
-                }
-                _ => stack.extend(n.children()),
-            }
+        let mut failed = None;
+        each_source(
+            pages,
+            &mut |shown, source| match source_data(source, store) {
+                Ok(data) => match shown {
+                    Shown::Image(n, page) => found.push((node_key(n), data.at_page(page))),
+                    Shown::Background(n) => backgrounds.push((node_key(n), data)),
+                    Shown::Run(r) => runs.push((crate::text::run_key(r), data)),
+                },
+                Err(e) => failed = Some(failed.take().unwrap_or(e)),
+            },
+        );
+        if let Some(e) = failed {
+            return Err(e);
         }
 
         let mut seen = HashSet::new();
@@ -519,6 +588,7 @@ impl ImageSet {
         }
         for image in &mut self.images {
             let ImageBody::Svg {
+                built,
                 tree,
                 text: Some(source),
                 view_box,
@@ -537,6 +607,7 @@ impl ImageSet {
                 height: image.height,
                 orientation: 1,
                 body: ImageBody::Svg {
+                    built: *built,
                     tree,
                     view_box: *view_box,
                     text: None,

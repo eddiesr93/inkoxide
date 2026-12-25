@@ -5,6 +5,10 @@ mod content;
 pub(crate) mod crypt;
 mod document;
 mod effects;
+#[cfg(feature = "pdf-pages")]
+mod embed;
+#[cfg(not(feature = "pdf-pages"))]
+#[path = "no_embed.rs"]
 mod embed;
 mod font;
 mod forms;

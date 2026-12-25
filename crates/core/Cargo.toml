@@ -23,7 +23,7 @@ serde_path_to_error = { workspace = true, optional = true }
 thiserror.workspace = true
 tracing.workspace = true
 pdf-writer.workspace = true
-hayro-syntax.workspace = true
+hayro-syntax = { workspace = true, optional = true }
 taffy.workspace = true
 harfrust.workspace = true
 read-fonts.workspace = true
@@ -36,7 +36,7 @@ image.workspace = true
 xxhash-rust.workspace = true
 aes.workspace = true
 sha2.workspace = true
-stringprep.workspace = true
+stringprep = { workspace = true, optional = true }
 rayon = { workspace = true, optional = true }
 subsetter.workspace = true
 usvg.workspace = true
@@ -44,10 +44,34 @@ simplecss.workspace = true
 svgtypes.workspace = true
 data-url.workspace = true
 rmp-serde = { workspace = true, optional = true }
-wuff.workspace = true
+wuff = { workspace = true, optional = true }
 
 [features]
-default = ["msgpack", "embedded-hyphenation", "parallel"]
+default = ["msgpack", "embedded-hyphenation", "parallel", "full"]
+# Every part a small build leaves out (`parts.rs`): a document that needs one
+# this build has not got fails with `NotLoaded` before it renders.
+full = [
+  "svg",
+  "pdf-pages",
+  "woff",
+  "color-glyphs",
+  "variable-fonts",
+  "gif",
+  "webp",
+  "cmyk-to-rgb",
+  "encryption",
+]
+svg = []
+pdf-pages = ["dep:hayro-syntax"]
+woff = ["dep:wuff"]
+# Colour glyphs are drawn as SVG.
+color-glyphs = ["svg"]
+# The instancer, which embeds variable fonts as static instances.
+variable-fonts = ["subsetter/variable-fonts"]
+gif = ["image/gif"]
+webp = ["image/webp"]
+cmyk-to-rgb = ["image/jpeg"]
+encryption = ["dep:stringprep"]
 # The built-in hyphenation patterns in the binary (1.2 MB). Without it,
 # `HyphenationStore::register_builtin` gives them at run time.
 embedded-hyphenation = []
