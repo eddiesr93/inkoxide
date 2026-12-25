@@ -302,7 +302,11 @@ fn paint_line(
         a => a,
     };
 
-    let space_count = p.glyphs[s..e].iter().filter(|g| g.is_space()).count();
+    let space_count = if align == TextAlign::Justify {
+        p.glyphs[s..e].iter().filter(|g| g.is_space()).count()
+    } else {
+        0
+    };
     let led = p
         .segments_in(s, e)
         .any(|seg| runs[seg.run as usize].leader.is_some());
@@ -376,12 +380,9 @@ fn paint_line(
             }
             piece.count = piece.glyphs.len();
         } else {
-            let visual: Box<dyn Iterator<Item = usize>> = if seg.level % 2 == 1 {
-                Box::new((a..b).rev())
-            } else {
-                Box::new(a..b)
-            };
-            for k in visual {
+            let backwards = seg.level % 2 == 1;
+            for i in 0..b - a {
+                let k = if backwards { b - 1 - i } else { a + i };
                 let g = &p.glyphs[k];
                 if !g.is_invisible() && !g.is_object() {
                     piece.glyphs.push(TextGlyph {

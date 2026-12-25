@@ -25,7 +25,7 @@ mod vertical;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use rayon::prelude::*;
 
@@ -405,14 +405,18 @@ impl Para<'_> {
 /// below): its `verticalAlign`, by its font's superscript or subscript
 /// offset for text of its size.
 pub(crate) fn baseline_shift(run: &TextRun, fonts: &FontSet<'_>) -> f32 {
+    let align = run.vertical_align.unwrap_or_default();
+    if !matches!(align, RunAlign::Super | RunAlign::Sub) {
+        return 0.0;
+    }
     let Some(key) = fonts.key(&run.font) else {
         return 0.0;
     };
     let m = fonts.get(key).metrics();
-    match run.vertical_align.unwrap_or_default() {
-        RunAlign::Super => m.superscript_shift() * run.size,
-        RunAlign::Sub => -m.subscript_shift() * run.size,
-        _ => 0.0,
+    if align == RunAlign::Super {
+        m.superscript_shift() * run.size
+    } else {
+        -m.subscript_shift() * run.size
     }
 }
 
@@ -480,6 +484,8 @@ pub(crate) struct HarfRustShaper<'f, 'a> {
     hyphenator: &'f dyn hyphen::Hyphenator,
     shapes: prepare::ShapeCache,
     objects: Arc<InlineObjects>,
+    /// The language asked about last, and whether `hyphenator` supports it.
+    supported: Option<(String, bool)>,
 }
 
 impl<'f, 'a> HarfRustShaper<'f, 'a> {
@@ -493,7 +499,11 @@ impl<'f, 'a> HarfRustShaper<'f, 'a> {
 
     /// This shaper, hyphenating with `hyphenator`.
     pub fn with_hyphenator(self, hyphenator: &'f dyn hyphen::Hyphenator) -> Self {
-        Self { hyphenator, ..self }
+        Self {
+            hyphenator,
+            supported: None,
+            ..self
+        }
     }
 
     /// This shaper, placing the images of `objects` in lines.
@@ -535,16 +545,21 @@ impl<'f, 'a> HarfRustShaper<'f, 'a> {
             hyphenator: hyphen::builtin_only(),
             shapes,
             objects: Arc::default(),
+            supported: None,
         }
     }
 }
 
 impl TextShaper for HarfRustShaper<'_, '_> {
     fn prepare(&mut self, runs: &[TextRun], style: &ParaStyle) -> Prepared {
-        let lang = style
-            .lang
-            .as_deref()
-            .filter(|l| self.hyphenator.supports(l));
+        let lang = style.lang.as_deref().filter(|&l| match &self.supported {
+            Some((known, supported)) if known == l => *supported,
+            _ => {
+                let supported = self.hyphenator.supports(l);
+                self.supported = Some((l.to_owned(), supported));
+                supported
+            }
+        });
         let opts = prepare::ParagraphOptions {
             white_space: style.white_space,
             direction: style.direction,
@@ -566,22 +581,19 @@ impl TextShaper for HarfRustShaper<'_, '_> {
 struct Entry {
     style: ParaStyle,
     prepared: Prepared,
-    /// Widest unbreakable piece (min-content width).
-    min_content: f32,
+    /// Widest unbreakable piece (min-content width), once asked for.
+    min_content: OnceLock<f32>,
+    /// Whether no glyph has a negative advance, once asked for.
+    only_forward: OnceLock<bool>,
     /// Line layouts by the boxes they were broken in.
     layouts: Vec<(LineBoxes, Arc<LineLayout>)>,
 }
 
 impl Entry {
-    fn new(fonts: &FontSet<'_>, runs: &[TextRun], style: ParaStyle, prepared: Prepared) -> Self {
-        let para = Para {
-            prepared: &prepared,
-            runs,
-            style: &style,
-            fonts,
-        };
+    fn new(style: ParaStyle, prepared: Prepared) -> Self {
         Self {
-            min_content: lines::min_content(&para),
+            min_content: OnceLock::new(),
+            only_forward: OnceLock::new(),
             style,
             prepared,
             layouts: Vec::new(),
@@ -595,10 +607,11 @@ impl Entry {
         runs: &[TextRun],
         lang: Option<&str>,
     ) -> Self {
+        let hyphenates =
+            node.style.hyphenate == Some(true) || runs.iter().any(|r| r.hyphenate == Some(true));
+        let lang = lang.filter(|_| hyphenates);
         let style = ParaStyle::from_style(&node.style, lang);
-        if style.lang.is_none()
-            && (style.hyphenate || runs.iter().any(|r| r.hyphenate == Some(true)))
-        {
+        if style.lang.is_none() && hyphenates {
             tracing::warn!(
                 node = node.id.as_deref().unwrap_or(""),
                 "`hyphenate` is on but the text has no language, so its words are not \
@@ -606,7 +619,7 @@ impl Entry {
             );
         }
         let prepared = shaper.prepare(runs, &style);
-        Self::new(shaper.fonts(), runs, style, prepared)
+        Self::new(style, prepared)
     }
 
     /// The entry with `numbers` in place of its placeholders' stand-in
@@ -618,7 +631,7 @@ impl Entry {
         numbers: PageNumbers<'_>,
     ) -> Self {
         let prepared = prepare::fill_numbers(&self.para(fonts, runs), numbers);
-        Self::new(fonts, runs, self.style.clone(), prepared)
+        Self::new(self.style.clone(), prepared)
     }
 
     fn para<'p>(&'p self, fonts: &'p FontSet<'_>, runs: &'p [TextRun]) -> Para<'p> {
@@ -633,8 +646,28 @@ impl Entry {
     fn cached(&self, boxes: &LineBoxes) -> Option<Arc<LineLayout>> {
         self.layouts
             .iter()
-            .find(|(k, _)| k.same(boxes))
+            .find(|(k, l)| k.same(boxes) || self.fits_alike(k, l, boxes))
             .map(|(_, l)| l.clone())
+    }
+
+    /// Whether the lines in `boxes` are `l`, those in `broken`: one line of
+    /// the whole text, which fits in `boxes` too. With a negative advance,
+    /// a part of the line could be wider than all of it; with an indent in
+    /// percent, the line starts elsewhere.
+    fn fits_alike(&self, broken: &LineBoxes, l: &LineLayout, boxes: &LineBoxes) -> bool {
+        let [line] = &l.lines[..] else {
+            return false;
+        };
+        line.forced
+            && line.ellipsis.is_none()
+            && self.style.max_lines.is_none()
+            && self.style.indent_fraction == 0.0
+            && !broken.banded()
+            && !boxes.banded()
+            && line.width <= boxes.width.max(0.0) - line.indent + WIDTH_EPS
+            && *self
+                .only_forward
+                .get_or_init(|| self.prepared.glyphs.iter().all(|g| g.advance >= 0.0))
     }
 
     fn break_lines(&self, fonts: &FontSet<'_>, runs: &[TextRun], boxes: &LineBoxes) -> LineLayout {
@@ -687,12 +720,14 @@ impl Entry {
     }
 
     /// The width to break lines at in the available space.
-    fn width_in(&self, available: AvailableSpace) -> f32 {
+    fn width_in(&self, fonts: &FontSet<'_>, runs: &[TextRun], available: AvailableSpace) -> f32 {
         match available {
             AvailableSpace::Definite(w) => w,
             AvailableSpace::MaxContent => f32::INFINITY,
             AvailableSpace::MinContent if self.style.ellipsis => 0.0,
-            AvailableSpace::MinContent => self.min_content,
+            AvailableSpace::MinContent => *self
+                .min_content
+                .get_or_init(|| lines::min_content(&self.para(fonts, runs))),
         }
     }
 
@@ -704,7 +739,7 @@ impl Entry {
         known: Size<Option<f32>>,
         available: Size<AvailableSpace>,
     ) -> Size<f32> {
-        let width = self.width_in(available.width);
+        let width = self.width_in(fonts, runs, available.width);
         leaf_size(
             &self.layout(fonts, runs, &LineBoxes::plain(width)),
             known,
@@ -1214,7 +1249,7 @@ impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
     fn lines(
         &mut self,
         node: &Node,
-        boxes: impl FnOnce(&Entry) -> LineBoxes,
+        boxes: impl FnOnce(&Entry, &FontSet<'_>, &[TextRun]) -> LineBoxes,
     ) -> Option<(Arc<LineLayout>, LineBoxes)> {
         let titled = self.titled;
         let node = titled.on(node, self.numbers.current - 1);
@@ -1225,7 +1260,7 @@ impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
         let shared = self.cache.entries.get(&key)?;
         let fonts = self.cache.shaper.fonts();
         if !shared.prepared.placeholders {
-            let boxes = boxes(shared);
+            let boxes = boxes(shared, fonts, runs);
             return Some((shared.layout_at(fonts, runs, &boxes), boxes));
         }
         let numbers = self.numbers;
@@ -1233,7 +1268,7 @@ impl<'c, 's, S: TextShaper> PageText<'c, 's, S> {
             .entries
             .entry(key)
             .or_insert_with(|| shared.with_numbers(fonts, runs, numbers));
-        let boxes = boxes(own);
+        let boxes = boxes(own, fonts, runs);
         Some((own.layout(fonts, runs, &boxes), boxes))
     }
 
@@ -1265,17 +1300,19 @@ impl<S: TextShaper> LeafMeasure for PageText<'_, '_, S> {
         known: Size<Option<f32>>,
         available: Size<AvailableSpace>,
     ) -> Size<f32> {
-        self.lines(node, |e| LineBoxes::plain(e.width_in(available.width)))
-            .map_or(Size::ZERO, |(l, boxes)| leaf_size(&l, known, boxes.width))
+        self.lines(node, |e, fonts, runs| {
+            LineBoxes::plain(e.width_in(fonts, runs, available.width))
+        })
+        .map_or(Size::ZERO, |(l, boxes)| leaf_size(&l, known, boxes.width))
     }
 
     fn first_baseline(&mut self, node: &Node, width: f32) -> Option<f32> {
-        let (l, _) = self.lines(node, |_| LineBoxes::plain(width))?;
+        let (l, _) = self.lines(node, |_, _, _| LineBoxes::plain(width))?;
         first_baseline(&l)
     }
 
     fn measure_lines(&mut self, node: &Node, boxes: &LineBoxes) -> Wrapped {
-        self.lines(node, |_| boxes.clone())
+        self.lines(node, |_, _, _| boxes.clone())
             .map_or_else(Wrapped::default, |(l, _)| wrapped(&l, boxes))
     }
 }
