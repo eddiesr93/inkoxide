@@ -600,6 +600,12 @@ impl<'m> LayoutCtx<'m> {
             solve_nodes.push(solve::SolveNode {
                 style,
                 children: start..start + len,
+                steady: !leaf_root
+                    && ln.node().is_none_or(|n| {
+                        matches!(n.kind, NodeKind::Text { .. } | NodeKind::Box { .. })
+                    })
+                    && !ln.is_table()
+                    && !self.flows(tree, idx),
                 leaf: (len == 0 && (k > 0 || leaf_root)).then_some(idx),
             });
         }
