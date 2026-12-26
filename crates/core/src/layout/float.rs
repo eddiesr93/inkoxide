@@ -66,7 +66,32 @@ impl Insets {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct LineBoxes {
     pub width: f32,
-    pub bands: Arc<[Band]>,
+    pub bands: Bands,
+}
+
+/// The [`Band`]s of [`LineBoxes`]; nearly all text has none, and then
+/// nothing is allocated.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Bands(Option<Arc<[Band]>>);
+
+impl std::ops::Deref for Bands {
+    type Target = [Band];
+
+    fn deref(&self) -> &[Band] {
+        self.0.as_deref().unwrap_or_default()
+    }
+}
+
+impl PartialEq for Bands {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl From<Vec<Band>> for Bands {
+    fn from(bands: Vec<Band>) -> Self {
+        Self((!bands.is_empty()).then(|| bands.into()))
+    }
 }
 
 impl LineBoxes {
@@ -74,7 +99,7 @@ impl LineBoxes {
     pub fn plain(width: f32) -> Self {
         Self {
             width,
-            bands: Arc::from([]),
+            bands: Bands::default(),
         }
     }
 
@@ -455,7 +480,7 @@ mod tests {
     fn boxes(bands: &[Band]) -> LineBoxes {
         LineBoxes {
             width: 100.0,
-            bands: bands.into(),
+            bands: bands.to_vec().into(),
         }
     }
 

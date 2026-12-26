@@ -4,7 +4,7 @@
 //! layout is closed-form; building a Taffy tree per cell would dominate
 //! the layout of large tables. Anything else goes to Taffy.
 
-use super::{AvailableSpace, CellSpace, Geometry, LeafMeasure, NodeIdx, Size, SubLayout, Tree};
+use super::{AvailableSpace, CellSpace, Geometries, Geometry, LeafMeasure, NodeIdx, Size, Tree};
 use crate::schema::{AlignItems, AlignSelf, Display, Edges, NodeKind, Style, VerticalAlign};
 
 /// A set height short of the content by less than this (points) is float
@@ -84,8 +84,8 @@ pub(super) fn cell(
     pad: Edges<f32>,
     leaves: &mut dyn LeafMeasure,
     space: CellSpace,
-    collect: bool,
-) -> Option<SubLayout> {
+    geos: Option<&mut Geometries>,
+) -> Option<Size<f32>> {
     let CellSpace {
         width,
         height,
@@ -131,8 +131,7 @@ pub(super) fn cell(
         Some(h) => h,
         None => natural,
     };
-    let mut geos = Vec::new();
-    if collect {
+    if let Some(geos) = geos {
         let free = h - natural;
         let dy = match tree.nodes[idx as usize].cell_align() {
             Some(VerticalAlign::Middle) => free / 2.0,
@@ -162,11 +161,8 @@ pub(super) fn cell(
             },
         ));
     }
-    Some(SubLayout {
-        size: Size {
-            width: w,
-            height: h,
-        },
-        geos,
+    Some(Size {
+        width: w,
+        height: h,
     })
 }

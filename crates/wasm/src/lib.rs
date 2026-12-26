@@ -381,9 +381,10 @@ pub unsafe extern "C" fn ink_render(
                 format!("[{}]", quoted.join(","))
             };
             let json = format!(
-                "{{\"fonts\":{},\"hyphenation\":{}}}",
+                "{{\"fonts\":{},\"hyphenation\":{},\"parts\":{}}}",
                 list(&missing.fonts),
-                list(&missing.hyphenation)
+                list(&missing.hyphenation),
+                list(&missing.parts)
             );
             finish(Ok(json.into_bytes()));
             2

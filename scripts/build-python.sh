@@ -22,6 +22,7 @@ case "${1:-}" in
     (cd "$py" && VIRTUAL_ENV=$PWD/.venv .venv/bin/maturin develop --locked "$@")
     ;;
   *)
-    (cd "$py" && uvx --quiet "$maturin" build --release --locked --out ../../target/wheels "$@")
+    [[ "$(uname -s)" == Darwin ]] && export CARGO_PROFILE_DIST_STRIP=false
+    (cd "$py" && uvx --quiet "$maturin" build --profile dist --locked --out ../../target/wheels "$@")
     ;;
 esac

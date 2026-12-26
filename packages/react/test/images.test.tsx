@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 import {
   countPages,
   Document,
@@ -41,7 +42,7 @@ const PHOTO = '320x200';
 
 /** The sizes of the images each page of an uncompressed PDF draws, page by page. */
 function pageImages(pdf: Uint8Array): string[][] {
-  const text = Buffer.from(pdf).toString('latin1');
+  const text = expandPdf(pdf).toString('latin1');
   const objects = new Map<string, string>();
   for (const m of text.matchAll(/(\d+) 0 obj([\s\S]*?)(?:stream|endobj)/g))
     objects.set(m[1] ?? '', m[2] ?? '');
@@ -741,7 +742,7 @@ describe('Image inside Text', () => {
       { compress: false },
     );
     expect(pageImages(pdf)).toEqual([[LOGO]]);
-    expect(Buffer.from(pdf).toString('latin1')).toContain('/ActualText (Inkoxide)');
+    expect(expandPdf(pdf).toString('latin1')).toMatch(/\/ActualText ?\(Inkoxide\)/);
   });
 });
 
@@ -880,7 +881,7 @@ describe('objectPosition', () => {
       </Document>,
       { compress: false },
     );
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     const m = /([-\d.]+) 0 0 ([-\d.]+) ([-\d.]+) [-\d.]+ cm\s*\/\S+ Do/.exec(text);
     expect(m, 'an image drawn with a scale and a translation').not.toBeNull();
     return { pdf, w: Number(m?.[1]), h: Number(m?.[2]), x: Number(m?.[3]) };
@@ -925,7 +926,7 @@ describe('objectPosition', () => {
     );
     const draws = (pdf: Uint8Array) =>
       [
-        ...Buffer.from(pdf)
+        ...expandPdf(pdf)
           .toString('latin1')
           .matchAll(/((?:[-\d.]+ ){6})cm\s*\/\S+ Do/g),
       ].map((m) => (m[1] ?? '').trim().split(' ').map(Number));

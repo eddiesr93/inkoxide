@@ -17,6 +17,9 @@ pub(crate) trait Hyphenator: Send + Sync {
     fn supports(&self, lang: &str) -> bool;
     /// Byte offsets inside `word` where a hyphen may be inserted.
     fn hyphenate(&self, word: &str, lang: &str) -> Vec<usize>;
+    /// Whether it hyphenates every word as the patterns built into this
+    /// build do: a word then has the same hyphens in any render.
+    fn is_builtin(&self) -> bool;
 }
 
 /// The built-in patterns alone, without registered ones: what a shaper
@@ -60,6 +63,10 @@ impl Hyphenator for NoHyphenation {
 
     fn hyphenate(&self, _: &str, _: &str) -> Vec<usize> {
         Vec::new()
+    }
+
+    fn is_builtin(&self) -> bool {
+        false
     }
 }
 
@@ -277,6 +284,10 @@ impl Hyphenator for ResolvedHyphenator<'_> {
             self.missing.note(l.file);
             Vec::new()
         }
+    }
+
+    fn is_builtin(&self) -> bool {
+        cfg!(feature = "embedded-hyphenation") && self.store.langs.is_empty()
     }
 }
 

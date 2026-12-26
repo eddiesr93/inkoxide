@@ -99,19 +99,24 @@ jobs:
       - name: Engine without MessagePack and embedded hyphenation patterns
         # As the WebAssembly build has it.
         run: |
-          cargo test -p inkoxide --no-default-features --locked --test fixtures msgpack
-          cargo test -p inkoxide --no-default-features --locked --test builtin_hyphenation
-      - name: Install the nightly toolchain of the module with threads
-        # With the sources of the standard library, which scripts/build-wasm.sh --threads rebuilds.
+          cargo test -p inkoxide --no-default-features --features full --locked --test fixtures msgpack
+          cargo test -p inkoxide --no-default-features --features full --locked --test builtin_hyphenation
+          cargo test -p inkoxide --no-default-features --locked --test parts
+      - name: Install the nightly toolchain
+        # With the sources of the standard library, which scripts/build-wasm.sh rebuilds with
+        # --dist and --threads.
         run: >-
           rustup toolchain install "$(scripts/build-wasm.sh --toolchain)"
           --profile minimal --component rust-src --no-self-update
       - name: Build the WebAssembly engine
+        # As the release workflow builds the modules it publishes.
         run: |
-          scripts/build-wasm.sh
+          scripts/build-wasm.sh --dist
           scripts/build-wasm.sh --threads
       - name: Size
-        run: node scripts/wasm-size.mjs
+        run: |
+          node scripts/wasm-size.mjs inkoxide.wasm --dist
+          node scripts/wasm-size.mjs inkoxide-threads.wasm
       - name: Build the native binding
         # What the parity check compares against.
         run: scripts/build-node.sh --debug

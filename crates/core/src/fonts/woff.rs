@@ -6,10 +6,12 @@
 //! transformed form that `wuff` reconstructs. Decoding is a pure function
 //! of the bytes, so a registered web font renders the same every time.
 
+#[cfg(feature = "woff")]
 use std::io::Read;
 
 /// Largest font a WOFF or WOFF2 file may decode to. `wuff` applies the
 /// same bound to WOFF2 itself; WOFF tables are inflated against it here.
+#[cfg(feature = "woff")]
 const MAX_SFNT_SIZE: usize = 128 << 20;
 
 /// The sfnt inside a WOFF or WOFF2 file, or `None` when `bytes` is not in
@@ -18,6 +20,7 @@ const MAX_SFNT_SIZE: usize = 128 << 20;
 /// # Errors
 ///
 /// A message for a WOFF or WOFF2 file that cannot be decoded.
+#[cfg(feature = "woff")]
 pub(super) fn decode(bytes: &[u8]) -> Result<Option<Vec<u8>>, String> {
     match bytes.get(..4) {
         Some(b"wOFF") => woff(bytes).map(Some),
@@ -28,6 +31,19 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Option<Vec<u8>>, String> {
     }
 }
 
+/// Whether `bytes` is a WOFF or WOFF2 file.
+pub(super) fn is_woff(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"wOFF") || bytes.starts_with(b"wOF2")
+}
+
+/// A build without WOFF refuses such a file before this.
+#[cfg(not(feature = "woff"))]
+#[allow(clippy::unnecessary_wraps)]
+pub(super) fn decode(_: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    Ok(None)
+}
+
+#[cfg(feature = "woff")]
 fn woff(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let too_large = || format!("WOFF font decodes to more than {} MiB", MAX_SFNT_SIZE >> 20);
     if declared_size(bytes).is_some_and(|n| n > MAX_SFNT_SIZE as u64) {
@@ -45,6 +61,7 @@ fn woff(bytes: &[u8]) -> Result<Vec<u8>, String> {
 
 /// The sum of the sizes a WOFF file's tables declare (`origLength`), or
 /// `None` when its directory is cut short (`wuff` then refuses the file).
+#[cfg(feature = "woff")]
 fn declared_size(bytes: &[u8]) -> Option<u64> {
     let be_u32 = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
     let tables = u16::from_be_bytes(bytes.get(12..14)?.try_into().ok()?);

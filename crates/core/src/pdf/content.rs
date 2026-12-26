@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use pdf_writer::types::{LineCapStyle, TextRenderingMode};
 use pdf_writer::{Content, Name, Str};
 
-use crate::fonts::{FontKey, FontSet};
+use crate::fonts::{Codes, FontKey, FontSet};
 use crate::geom::{apply, bounds, mul};
 use crate::images::ImageKey;
 use crate::paint::{
@@ -17,9 +17,8 @@ use crate::tag::{Kind, Plan, StructId};
 use crate::InkoxideError;
 
 use super::effects::{gradient_alpha_name, gradient_name, shadow_name, Effects};
-use super::{
-    content_bytes, deflate, out, round_pt, round_to, EncodedPage, LinkArea, Placement, Profile,
-};
+use super::page_stream::{PageStream, Properties};
+use super::{deflate, out, round_pt, round_to, EncodedPage, LinkArea, Placement, Profile};
 
 /// A glyph closer than this (points) to where the previous glyph's advance
 /// puts it needs no `TJ` adjustment.
@@ -186,20 +185,20 @@ struct Marker<'p> {
 }
 
 impl Marker<'_> {
-    fn tag(&mut self, c: &mut Content, id: StructId) {
+    fn tag(&mut self, c: &mut PageStream, id: StructId) {
         self.end_tag(c);
         self.tag = Some((id, false));
     }
 
-    fn end_tag(&mut self, c: &mut Content) {
+    fn end_tag(&mut self, c: &mut PageStream) {
         if let Some((_, true)) = self.tag.take() {
-            c.end_marked_content();
+            c.end_mark();
         }
     }
 
     /// Before an operator that draws: in the sequence of the element drawn,
-    /// else in an artifact.
-    fn draw(&mut self, c: &mut Content) {
+    /// else in an artifact. `rest` is that operator and those after it.
+    fn draw(&mut self, c: &mut PageStream, rest: &[Op]) {
         if self.spans > 0 {
             return;
         }
@@ -207,28 +206,18 @@ impl Marker<'_> {
             Some((id, false)) => {
                 self.close_artifact(c);
                 let name = self.plan.elems[id as usize].kind.name();
-                c.begin_marked_content_with_properties(Name(name))
-                    .properties()
-                    .pair(Name(b"MCID"), self.mcids.len() as i32);
+                let mcid = Properties::Mcid(self.mcids.len() as u64);
+                c.begin_mark(name, draws_text(rest, true), mcid);
                 self.mcids.push(id);
                 self.tag = Some((id, true));
             }
             None if !self.artifact => {
-                match self.band {
-                    Some(band) => {
-                        let subtype: &[u8] = match band {
-                            PageBand::Header => b"Header",
-                            PageBand::Footer => b"Footer",
-                        };
-                        c.begin_marked_content_with_properties(Name(b"Artifact"))
-                            .properties()
-                            .pair(Name(b"Type"), Name(b"Pagination"))
-                            .pair(Name(b"Subtype"), Name(subtype));
-                    }
-                    None => {
-                        c.begin_marked_content(Name(b"Artifact"));
-                    }
-                }
+                let band = match self.band {
+                    Some(PageBand::Header) => Properties::Pagination("Header"),
+                    Some(PageBand::Footer) => Properties::Pagination("Footer"),
+                    None => Properties::None,
+                };
+                c.begin_mark(b"Artifact", draws_text(rest, false), band);
                 self.artifact = true;
             }
             _ => {}
@@ -237,7 +226,7 @@ impl Marker<'_> {
 
     /// Starts or ends a header or footer: its artifacts are apart from the
     /// others.
-    fn band(&mut self, c: &mut Content, band: Option<PageBand>) {
+    fn band(&mut self, c: &mut PageStream, band: Option<PageBand>) {
         if self.band != band {
             self.close_artifact(c);
             self.band = band;
@@ -245,23 +234,23 @@ impl Marker<'_> {
     }
 
     /// Suspends the element's content: what is drawn next is an artifact.
-    fn decoration(&mut self, c: &mut Content) {
+    fn decoration(&mut self, c: &mut PageStream) {
         self.resume = self.tag.map(|(id, _)| id);
         self.end_tag(c);
     }
 
     /// Ends the decoration: the suspended element's content goes on, in a
     /// sequence of its own.
-    fn end_decoration(&mut self, c: &mut Content) {
+    fn end_decoration(&mut self, c: &mut PageStream) {
         self.close_artifact(c);
         if let Some(id) = self.resume.take() {
             self.tag = Some((id, false));
         }
     }
 
-    fn close_artifact(&mut self, c: &mut Content) {
+    fn close_artifact(&mut self, c: &mut PageStream) {
         if std::mem::take(&mut self.artifact) {
-            c.end_marked_content();
+            c.end_mark();
         }
     }
 
@@ -288,16 +277,46 @@ impl Marker<'_> {
     /// Before a `q` or a `Q`: a sequence never crosses one (ISO 32000-1,
     /// 14.6: marked content and save levels nest). What the element draws
     /// after it goes in a sequence of its own.
-    fn save_level(&mut self, c: &mut Content) {
+    fn save_level(&mut self, c: &mut PageStream) {
         if self.spans > 0 {
             return;
         }
         self.close_artifact(c);
         if let Some((id, true)) = self.tag {
-            c.end_marked_content();
+            c.end_mark();
             self.tag = Some((id, false));
         }
     }
+}
+
+/// Most operators [`draws_text`] looks at.
+const LOOK_AHEAD: usize = 64;
+
+/// Whether a marked-content sequence opened at the start of `ops` draws
+/// only text: then it can be inside a text object. The sequence of an
+/// element (`tagged`) ends with its tag; an artifact goes on over tags
+/// without content.
+fn draws_text(ops: &[Op], tagged: bool) -> bool {
+    for (n, op) in ops.iter().enumerate() {
+        match op {
+            _ if n == LOOK_AHEAD => return false,
+            Op::Text(_)
+            | Op::ColorGlyph(_)
+            | Op::SetOpacity(_)
+            | Op::Link { .. }
+            | Op::Field(_)
+            | Op::Icon(_)
+            | Op::FigureArea { .. } => {}
+            Op::Save | Op::Restore => return true,
+            Op::Tag(_) | Op::EndTag | Op::Decoration | Op::EndDecoration | Op::Band(_) => {
+                if tagged {
+                    return true;
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// Opacity quantised to 1/1000: the key of its shared graphics state.
@@ -373,7 +392,9 @@ pub(super) fn show_text(
                     .properties()
                     .pair(Name(b"ActualText"), Str(b""));
             }
-            c.show(Str(&g0.id.to_be_bytes()));
+            let mut code = Vec::with_capacity(2);
+            font.codes().write(g0.id, &mut code);
+            c.show(Str(&code));
             if silent(&g0) {
                 c.end_marked_content();
             }
@@ -401,7 +422,7 @@ pub(super) fn show_text(
             .iter()
             .filter(|g| !(skip_notdef && g.id == 0));
         let run = run.map(|g| (g.id, g.x, font.advance(g.id) * scale));
-        show_kerned(c, g0.x, t.size, round_pt, run);
+        show_kerned(c, font.codes(), g0.x, t.size, round_pt, run);
         i = end;
     }
     c.end_text();
@@ -410,9 +431,11 @@ pub(super) fn show_text(
 /// Shows `glyphs` (id, x, advance, in points) as one `TJ` array, the pen
 /// starting at `x`, with an adjustment wherever a glyph is not where the
 /// previous one's advance ends (kerning, letter spacing). `em` is the
-/// text space unit in points, and `round` rounds the adjustments.
+/// text space unit in points, `round` rounds the adjustments, and `codes`
+/// are the font's.
 pub(super) fn show_kerned(
     c: &mut Content,
+    codes: &Codes,
     x: f32,
     em: f32,
     round: fn(f32) -> f32,
@@ -431,7 +454,7 @@ pub(super) fn show_kerned(
             }
             items.adjust(round(-delta * 1000.0 / em));
         }
-        buf.extend_from_slice(&id.to_be_bytes());
+        codes.write(id, &mut buf);
         pen = x + advance;
     }
     if !buf.is_empty() {
@@ -540,7 +563,7 @@ pub(crate) fn marked_content_stream(
 ) -> Result<MarkedContent, InkoxideError> {
     let mut placements = Vec::new();
     let mut effects = Effects::default();
-    let mut c = Content::new();
+    let mut c = PageStream::new();
     let mut marker = plan.map(|plan| Marker {
         plan,
         mcids: Vec::new(),
@@ -550,7 +573,9 @@ pub(crate) fn marked_content_stream(
         resume: None,
         spans: 0,
     });
-    c.transform([1.0, 0.0, 0.0, -1.0, 0.0, round_pt(page.height)]);
+    c.other(|c| {
+        c.transform([1.0, 0.0, 0.0, -1.0, 0.0, round_pt(page.height)]);
+    });
     let mut unspanned = HashSet::new();
     for (i, op) in page.ops.iter().enumerate() {
         if unspanned.contains(&i) {
@@ -578,7 +603,7 @@ pub(crate) fn marked_content_stream(
                 Op::EndDecoration => m.end_decoration(&mut c),
                 Op::Save | Op::Restore => m.save_level(&mut c),
                 Op::Span { .. } => {
-                    m.draw(&mut c);
+                    m.draw(&mut c, &page.ops[i..]);
                     m.spans += 1;
                 }
                 Op::EndSpan => m.spans = m.spans.saturating_sub(1),
@@ -591,7 +616,7 @@ pub(crate) fn marked_content_stream(
                 | Op::Text(_)
                 | Op::Image { .. }
                 | Op::InvisibleText(_)
-                | Op::ColorGlyph(_) => m.draw(&mut c),
+                | Op::ColorGlyph(_) => m.draw(&mut c, &page.ops[i..]),
                 Op::Transform(_)
                 | Op::ClipRect(_)
                 | Op::ClipPath { .. }
@@ -603,43 +628,18 @@ pub(crate) fn marked_content_stream(
             }
         }
         match op {
-            Op::Save => {
-                c.save_state();
-            }
-            Op::Restore => {
-                c.restore_state();
-            }
+            Op::Save => c.save(),
+            Op::Restore => c.restore(),
             Op::Transform(m) => {
-                c.transform(m.map(|v| round_to(v, 1e5)));
+                c.other(|c| {
+                    c.transform(m.map(|v| round_to(v, 1e5)));
+                });
             }
-            Op::ClipRect(r) => {
-                c.rect(round_pt(r.x), round_pt(r.y), round_pt(r.w), round_pt(r.h));
-                c.clip_nonzero();
-                c.end_path();
-            }
-            Op::ClipPath { path: p, rule } => {
-                path(&mut c, &p.segs);
-                clip(&mut c, *rule);
-                c.end_path();
-            }
-            Op::FillRect { rect, color } => {
-                set_fill(&mut c, color);
-                c.rect(
-                    round_pt(rect.x),
-                    round_pt(rect.y),
-                    round_pt(rect.w),
-                    round_pt(rect.h),
-                );
-                c.fill_nonzero();
-            }
-            Op::FillPath {
-                path: p,
-                color,
-                rule,
-            } => {
-                set_fill(&mut c, color);
-                path(&mut c, &p.segs);
-                fill(&mut c, *rule);
+            Op::ClipRect(r) => c.clip_rect(*r),
+            Op::ClipPath { path, rule } => c.clip_path(&path.segs, *rule == FillRule::EvenOdd),
+            Op::FillRect { rect, color } => c.fill_rect(*rect, color),
+            Op::FillPath { path, color, rule } => {
+                c.fill_path(&path.segs, color, *rule == FillRule::EvenOdd);
             }
             Op::StrokePath {
                 path: p,
@@ -647,41 +647,47 @@ pub(crate) fn marked_content_stream(
                 width,
                 dash,
             } => {
-                c.save_state();
-                c.set_stroke_rgb(round_pt(color[0]), round_pt(color[1]), round_pt(color[2]));
-                c.set_line_width(round_pt(*width));
-                if let Some(d) = dash {
-                    c.set_dash_pattern(d.pattern.map(round_pt), 0.0);
-                    if d.round_cap {
-                        c.set_line_cap(LineCapStyle::RoundCap);
+                c.other(|c| {
+                    c.save_state();
+                    c.set_stroke_rgb(round_pt(color[0]), round_pt(color[1]), round_pt(color[2]));
+                    c.set_line_width(round_pt(*width));
+                    if let Some(d) = dash {
+                        c.set_dash_pattern(d.pattern.map(round_pt), 0.0);
+                        if d.round_cap {
+                            c.set_line_cap(LineCapStyle::RoundCap);
+                        }
                     }
-                }
-                path(&mut c, &p.segs);
-                c.stroke();
-                c.restore_state();
+                    path(c, &p.segs);
+                    c.stroke();
+                    c.restore_state();
+                });
             }
             Op::Gradient(g) => {
                 let n = effects.gradient(g);
-                c.save_state();
-                path(&mut c, &g.path.segs);
-                c.clip_nonzero();
-                c.end_path();
-                c.transform([1.0, 0.0, 0.0, 1.0, round_pt(g.rect.x), round_pt(g.rect.y)]);
-                if g.fill.translucent() {
-                    c.set_parameters(Name(gradient_alpha_name(n).as_bytes()));
-                }
-                c.transform(g.matrix.map(round_pt));
-                c.shading(Name(gradient_name(n).as_bytes()));
-                c.restore_state();
+                c.other(|c| {
+                    c.save_state();
+                    path(c, &g.path.segs);
+                    c.clip_nonzero();
+                    c.end_path();
+                    c.transform([1.0, 0.0, 0.0, 1.0, round_pt(g.rect.x), round_pt(g.rect.y)]);
+                    if g.fill.translucent() {
+                        c.set_parameters(Name(gradient_alpha_name(n).as_bytes()));
+                    }
+                    c.transform(g.matrix.map(round_pt));
+                    c.shading(Name(gradient_name(n).as_bytes()));
+                    c.restore_state();
+                });
             }
             Op::Shadow(s) => {
                 let rgb = [0, 1, 2].map(|k| (s.color[k].clamp(0.0, 1.0) * 255.0).round() as u8);
                 let n = effects.shadow((s.mask, rgb));
                 let r = s.rect;
-                c.save_state();
-                c.transform([r.w, 0.0, 0.0, -r.h, r.x, r.y + r.h].map(round_pt));
-                c.x_object(Name(shadow_name(n).as_bytes()));
-                c.restore_state();
+                c.other(|c| {
+                    c.save_state();
+                    c.transform([r.w, 0.0, 0.0, -r.h, r.x, r.y + r.h].map(round_pt));
+                    c.x_object(Name(shadow_name(n).as_bytes()));
+                    c.restore_state();
+                });
             }
             Op::Link { .. }
             | Op::Field(_)
@@ -693,9 +699,12 @@ pub(crate) fn marked_content_stream(
             | Op::Band(_)
             | Op::FigureArea { .. } => {}
             Op::SetOpacity(a) => {
-                c.set_parameters(Name(gs_name(alpha_key(*a)).as_bytes()));
+                c.set_parameters(&gs_name(alpha_key(*a)));
             }
-            Op::Text(t) => show_text(&mut c, t, fonts, profile.skips_notdef(), plan.is_some()),
+            Op::Text(t) => {
+                let font = fonts.get(t.font);
+                c.text(t, font, profile.skips_notdef(), plan.is_some());
+            }
             Op::Image { key, matrix } => {
                 let name = match placed {
                     Some(p) => {
@@ -704,29 +713,22 @@ pub(crate) fn marked_content_stream(
                     }
                     None => image_name(*key),
                 };
-                c.save_state();
-                c.transform(matrix.map(round_pt));
-                c.x_object(Name(name.as_bytes()));
-                c.restore_state();
+                c.other(|c| {
+                    c.save_state();
+                    c.transform(matrix.map(round_pt));
+                    c.x_object(Name(name.as_bytes()));
+                    c.restore_state();
+                });
             }
             Op::Span { actual_text } => {
-                c.begin_marked_content_with_properties(Name(b"Span"))
-                    .properties()
-                    .pair(Name(b"ActualText"), Str(&out::text_bytes(actual_text)));
+                let text = out::text_bytes(actual_text);
+                c.begin_mark(b"Span", false, Properties::ActualText(&text));
             }
-            Op::EndSpan => {
-                c.end_marked_content();
-            }
+            Op::EndSpan => c.end_mark(),
             Op::InvisibleText(g) => {
-                invisible_glyph(&mut c, g, font_name(g.font).as_bytes(), fonts, profile);
+                c.other(|c| invisible_glyph(c, g, font_name(g.font).as_bytes(), fonts, profile));
             }
-            Op::ColorGlyph(g) => {
-                c.begin_text();
-                c.set_font(Name(type3_name(g.font).as_bytes()), round_pt(g.size));
-                c.set_text_matrix([1.0, 0.0, 0.0, -1.0, round_pt(g.x), round_pt(g.y)]);
-                c.show(Str(&[g.code]));
-                c.end_text();
-            }
+            Op::ColorGlyph(g) => c.type3_glyph(g.font, g.code, g.size, (g.x, g.y)),
         }
     }
     let mcids = match marker {
@@ -737,7 +739,7 @@ pub(crate) fn marked_content_stream(
         }
         None => Vec::new(),
     };
-    Ok((content_bytes(c, profile)?, mcids, placements, effects))
+    Ok((c.finish(profile)?, mcids, placements, effects))
 }
 
 /// An invisible glyph (`3 Tr`) in the font named `name`, horizontally
@@ -769,7 +771,9 @@ pub(super) fn invisible_glyph(
     c.set_text_rendering_mode(TextRenderingMode::Invisible);
     c.set_horizontal_scaling(round_pt(scaling));
     c.set_text_matrix([1.0, 0.0, 0.0, -1.0, round_pt(g.x), round_pt(g.y)]);
-    c.show(Str(&g.glyph.to_be_bytes()));
+    let mut code = Vec::with_capacity(2);
+    font.codes().write(g.glyph, &mut code);
+    c.show(Str(&code));
     c.end_text();
     c.restore_state();
 }

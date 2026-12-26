@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/preview",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "PDF to PNG: the pages of any PDF as images, in Node.js and in browsers. One WebAssembly module, no native dependency.",

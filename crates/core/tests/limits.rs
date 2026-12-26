@@ -439,7 +439,7 @@ fn colour_glyphs_carry_their_own_text() {
         assert!(pdf.len() < 4 << 20, "{what}: {} KiB", pdf.len() >> 10);
         assert!(peak < 64 << 20, "{what}: {} MiB", peak >> 20);
         if what == "page text" {
-            let own = b"/ActualText <FEFFD83DDE00>";
+            let own = b"/ActualText(\xFE\xFF\xD8\x3D\xDE\x00)";
             let found = pdf.windows(own.len()).filter(|w| w == own).count();
             assert!(found >= 2000, "{found} spans");
         }
@@ -502,7 +502,17 @@ fn tagged_links_repeated_on_every_page_count_their_elements() {
 fn a_field_taller_than_a_page_is_one_widget() {
     let field = r#"{"type":"field","style":{"width":10,"aspectRatio":0.0001},
         "name":"f","kind":"select","font":"Inter-Regular","options":["a","b"]}"#;
-    let pdf = render(&doc(field), Some(1)).unwrap();
+    let options = RenderOptions::default().with_compress(false);
+    let images = ImageStore::new();
+    let doc = doc(field);
+    let pdf = inkoxide::render(
+        doc.as_bytes(),
+        InputFormat::Json,
+        &options,
+        &fonts(),
+        &images,
+    )
+    .unwrap();
     let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|w| w == &needle).count();
     assert_eq!(count(b"/Type /Page\n"), 119);
     assert_eq!(count(b"/Widget"), 1);

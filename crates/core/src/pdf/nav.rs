@@ -30,12 +30,12 @@ pub(super) fn write_link(
         },
         None => None,
     };
-    let uri = dest.is_none().then(|| w.out.bytes(&uri_bytes(target)));
+    let uri = dest.is_none().then(|| w.packable_bytes(&uri_bytes(target)));
     let contents = struct_parent.map(|_| {
         let label = link.label.as_deref().filter(|l| !l.trim().is_empty());
-        w.out.text(label.unwrap_or_else(|| link_text(target)))
+        w.packable_text(label.unwrap_or_else(|| link_text(target)))
     });
-    let mut a = w.pdf.annotation(r);
+    let mut a = w.packable().annotation(r);
     a.subtype(AnnotationType::Link)
         .rect(annot_rect(link.rect, page_h))
         .border(0.0, 0.0, 0.0, None);
@@ -171,11 +171,8 @@ pub(super) fn write_outline(
     if entries.is_empty() {
         return None;
     }
-    let Writer {
-        pdf, alloc, out, ..
-    } = w;
-    let root = alloc.next();
-    let refs: Vec<Ref> = entries.iter().map(|_| alloc.next()).collect();
+    let root = w.alloc.next();
+    let refs: Vec<Ref> = entries.iter().map(|_| w.alloc.next()).collect();
     let n = entries.len();
     let mut parent: Vec<Option<usize>> = vec![None; n];
     let mut stack: Vec<usize> = Vec::new();
@@ -203,14 +200,14 @@ pub(super) fn write_outline(
     let visible = |i: usize| 1 + if entries[i].expanded { shown[i] } else { 0 };
     let (mut prev, mut next) = (vec![None; n], vec![None; n]);
     for sib in kids.iter().chain([&top]) {
-        for w in sib.windows(2) {
-            next[w[0]] = Some(w[1]);
-            prev[w[1]] = Some(w[0]);
+        for pair in sib.windows(2) {
+            next[pair[0]] = Some(pair[1]);
+            prev[pair[1]] = Some(pair[0]);
         }
     }
     for (i, e) in entries.iter().enumerate() {
-        let title = out.text(e.title);
-        let mut item = pdf.outline_item(refs[i]);
+        let title = w.packable_text(e.title);
+        let mut item = w.packable().outline_item(refs[i]);
         item.pair(Name(b"Title"), Str(&title));
         item.parent(parent[i].map_or(root, |p| refs[p]));
         if let Some(p) = prev[i] {
@@ -235,7 +232,7 @@ pub(super) fn write_outline(
             _ => page_view(item.dest(), e.dest, page_refs, e.zoom),
         }
     }
-    let mut o = pdf.outline(root);
+    let mut o = w.packable().outline(root);
     if let (Some(&f), Some(&l)) = (top.first(), top.last()) {
         o.first(refs[f]).last(refs[l]);
     }

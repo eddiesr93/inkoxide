@@ -23,6 +23,30 @@ fn one(doc: &str) -> (C, String) {
     (errs[0].code, errs[0].path.clone())
 }
 
+/// A style reads the same the first time and again, however it is written,
+/// and one that is wrong fails at its own path after others were read.
+#[test]
+fn styles_written_again_read_the_same() {
+    let boxes = |style: &str| format!(r#"{{"type":"box","style":{style}}}"#);
+    let written = [
+        r#"{"padding":{"top":4},"backgroundColor":[1,0,0,1]}"#,
+        r##"{ "backgroundColor": "#f00", "padding": {"top": 4.0} }"##,
+        r#"{"padding":{"top":5},"backgroundColor":[1,0,0,1]}"#,
+    ];
+    let children: Vec<_> = written.iter().chain(&written).map(|s| boxes(s)).collect();
+    let d = super::parse(doc(&children.join(",")).as_bytes(), InputFormat::Json).unwrap();
+    let nodes = &d.pages[0].children;
+    assert_eq!(*nodes[0].style, *nodes[1].style);
+    assert_ne!(*nodes[0].style, *nodes[2].style);
+    for k in 0..3 {
+        assert_eq!(*nodes[k].style, *nodes[k + 3].style);
+    }
+
+    let wrong = boxes(r#"{"padding":{"top":"x"},"backgroundColor":[1,0,0,1]}"#);
+    let (_, path) = one(&doc(&format!("{},{},{wrong}", children[0], children[0])));
+    assert_eq!(path, "pages[0].children[2].style.padding.top");
+}
+
 #[test]
 fn valid_document_has_no_errors() {
     let d = doc(

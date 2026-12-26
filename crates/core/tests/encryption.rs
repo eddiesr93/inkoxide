@@ -545,7 +545,7 @@ fn width_entries(pdf: &[u8]) -> Vec<String> {
     entries
 }
 
-/// Font dictionaries are not encrypted, so the widths an encrypted file
+/// Font dictionaries outside object streams are not encrypted, so the widths an encrypted file
 /// gives a font are those of all its glyphs, whatever the text: TrueType
 /// and CFF fonts alike.
 #[test]
@@ -571,8 +571,8 @@ fn encrypted_font_widths_do_not_depend_on_the_text() {
         .unwrap()
     };
     let (a, b) = ("Pay 120 to Ana", "Owe 9 to Zoë");
-    let plain = options(None);
-    let encrypted = options(Some(both()));
+    let plain = options(None).with_compress(false);
+    let encrypted = options(Some(both())).with_compress(false);
     let plain_a = width_entries(&render(a, &plain));
     assert_eq!(plain_a.len(), 2);
     assert_ne!(plain_a, width_entries(&render(b, &plain)));

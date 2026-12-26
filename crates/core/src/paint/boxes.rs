@@ -1,6 +1,8 @@
 //! Box painting: background, borders, clipping, opacity, rotation, then
 //! content and children, in document order.
 
+use std::ops::Range;
+
 use super::debug::{DebugBox, DebugBoxes, DebugLine};
 use super::shapes::{
     corner_radii, inset_radii, line, polygon, rounded_rect, uniform_radii, Radii, NO_RADII,
@@ -158,9 +160,7 @@ pub(crate) fn paint_flow(
         p.save();
         p.state(Op::ClipRect(band));
     }
-    for c in paint_order(tree, 0) {
-        p.node(c);
-    }
+    p.children(0);
     if band.is_some() {
         p.restore();
     }
@@ -304,7 +304,7 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
                 let (shift, extra) = self.mode.shifts(i);
                 self.outline(&ln.geo, shift, extra, self.window, None);
             }
-            for c in self.tree.children(i) {
+            for c in self.children_shown(i) {
                 self.node(c);
             }
             return;
@@ -498,17 +498,10 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         if tag.is_some() {
             self.ops.push(Op::EndTag);
         }
-        let tree = self.tree;
         if let Some((columns, down)) = self.placed_columns(i) {
             self.columns(i, columns, down);
-        } else if reordered(tree, i) {
-            for c in paint_order(tree, i) {
-                self.node(c);
-            }
         } else {
-            for c in tree.children(i) {
-                self.node(c);
-            }
+            self.children(i);
         }
         if let Some(t) = &table {
             self.repeat_header(i, &g, t);
@@ -520,6 +513,32 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         }
         self.opacity = outer_opacity;
         self.ctm = outer_ctm;
+    }
+
+    /// Paints the children of box `i`.
+    fn children(&mut self, i: NodeIdx) {
+        let shown = self.children_shown(i);
+        let tree = self.tree;
+        if shown == tree.nodes[i as usize].children && reordered(tree, i) {
+            for c in paint_order(tree, i) {
+                self.node(c);
+            }
+        } else {
+            for c in shown {
+                self.node(c);
+            }
+        }
+    }
+
+    /// The children of node `i` to look for what this page shows in: those
+    /// left out show nothing.
+    fn children_shown(&self, i: NodeIdx) -> Range<NodeIdx> {
+        match self.mode {
+            Mode::Paged {
+                placement, page, ..
+            } => placement.children_on(self.tree, i, page),
+            _ => self.tree.nodes[i as usize].children.clone(),
+        }
     }
 
     /// The part of box `i` shown in `win`, of a box split across pages whose
@@ -745,12 +764,18 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
     /// Row and cell backgrounds and collapsed borders of the rows on this
     /// page (or of the header rows, when repeating them).
     fn table_body(&mut self, i: NodeIdx, g: &Geometry, t: &TableLayout) {
-        let rows: Vec<NodeIdx> = self.tree.children(i).collect();
+        let rows = self.tree.nodes[i as usize].children.clone();
         let n = rows.len();
+        let row = |r: usize| rows.start + r as NodeIdx;
         let mode = self.mode;
         let header_pass = matches!(mode, Mode::Header { .. });
-        let range = if header_pass { 0..t.header_rows } else { 0..n };
-        let in_page = |r: usize| range.contains(&r) && mode.shows(rows[r]);
+        let range = if header_pass {
+            0..t.header_rows
+        } else {
+            let on = self.children_shown(i);
+            (on.start - rows.start) as usize..(on.end - rows.start) as usize
+        };
+        let in_page = |r: usize| range.contains(&r) && mode.shows(row(r));
         let lo = range.clone().find(|&r| in_page(r)).unwrap_or(n);
         let hi = range
             .clone()
@@ -758,8 +783,8 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
             .find(|&r| in_page(r))
             .map_or(lo, |r| r + 1);
         let visible = |r: usize| r >= lo && r < hi && in_page(r);
-        let shift = |r: usize| mode.shifts(rows[r]).0;
-        let extra = |r: usize| mode.shifts(rows[r]).1;
+        let shift = |r: usize| mode.shifts(row(r)).0;
+        let extra = |r: usize| mode.shifts(row(r)).1;
         let bshift = |r: usize| shift(r) + extra(r);
         let Rect { x: cx, y: cy, .. } = g.content_box();
         let (ox, oy) = (cx + self.dx, cy + self.dy);
@@ -771,14 +796,14 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
                 .take_while(|&k| t.cells[k].row < hi)
                 .filter(|&k| visible(t.cells[k].row))
                 .collect();
-            self.separate_cells(t, &rows, &cells, ox, oy);
+            self.separate_cells(t, rows.start, &cells, ox, oy);
             return;
         }
-        for (r, &row_idx) in rows.iter().enumerate().take(hi).skip(lo) {
+        for r in lo..hi {
             if !visible(r) {
                 continue;
             }
-            if let Part::Row(row) = self.tree.nodes[row_idx as usize].part {
+            if let Part::Row(row) = self.tree.nodes[row(r) as usize].part {
                 if let Some(bg) = row.style.background_color.filter(|c| c[3] > 0.0) {
                     let y = oy + t.row_y[r] + shift(r);
                     let rect = Rect::new(ox, y, t.width, t.row_h[r] + extra(r));
@@ -881,22 +906,24 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
 
     /// Separate borders: each visible cell paints the row background, its
     /// own background and its own borders, with its `borderRadius`.
-    /// `cells`: the visible cells, as indices into `t.cells`.
+    /// `cells`: the visible cells, as indices into `t.cells`, in the rows
+    /// from node `first_row` on.
     fn separate_cells(
         &mut self,
         t: &TableLayout,
-        rows: &[NodeIdx],
+        first_row: NodeIdx,
         cells: &[usize],
         ox: f32,
         oy: f32,
     ) {
         for &k in cells {
             let cell = &t.cells[k];
-            let (shift, extra) = self.mode.shifts(rows[cell.row]);
+            let row = first_row + cell.row as NodeIdx;
+            let (shift, extra) = self.mode.shifts(row);
             let style = self.tree.nodes[cell.idx as usize].style();
             let rect = Rect::new(ox + cell.x, oy + cell.y + shift, cell.w, cell.h + extra);
             let radii = radii(style, rect.w, rect.h);
-            let row_bg = match self.tree.nodes[rows[cell.row] as usize].part {
+            let row_bg = match self.tree.nodes[row as usize].part {
                 Part::Row(row) => row.style.background_color,
                 _ => None,
             };
@@ -926,17 +953,18 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         if !t.repeats_header(above, pl.page_h) {
             return;
         }
-        let rows: Vec<NodeIdx> = self.tree.children(i).collect();
-        if pl.on_page(rows[0], page) {
+        let rows = self.tree.nodes[i as usize].children.clone();
+        if pl.on_page(rows.start, page) {
             return;
         }
         let page_top = frames.top(page) + above;
-        let Some(first) = (t.header_rows..rows.len()).find(|&r| pl.on_page(rows[r], page)) else {
+        let body = rows.start + t.header_rows as NodeIdx;
+        let on = pl.children_on(self.tree, i, page);
+        let Some(fr) = (body.max(on.start)..on.end).find(|&r| pl.on_page(r, page)) else {
             return;
         };
         let Rect { y: cy, .. } = g.content_box();
-        let fr = rows[first];
-        let first_top = cy + t.row_y[first] + pl.shift(fr);
+        let first_top = cy + t.row_y[(fr - rows.start) as usize] + pl.shift(fr);
         let continued = pl.first_page(fr) < page && pl.is_split(fr);
         if !continued && (first_top - (page_top + t.header_height())).abs() > PAGED_EPS {
             return;
@@ -949,7 +977,7 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         let outer = std::mem::replace(&mut self.mode, header);
         let window = self.window.take();
         self.table_body(i, g, t);
-        for &r in &rows[..t.header_rows] {
+        for r in rows.start..body {
             self.node(r);
         }
         self.mode = outer;

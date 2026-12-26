@@ -97,10 +97,10 @@ bytes ──serde──▶ schema::Document ──validate──▶ (arena tree)
 
 | Stage | Module | What it does |
 |---|---|---|
-| Parse | `validate` (`parse`), `schema` | JSON or MessagePack into the typed structs of `schema` (hand-written deserialisers in `schema/de.rs`); serde errors become validation errors with their path and code |
+| Parse | `validate` (`parse`), `schema` | JSON or MessagePack into the typed structs of `schema` (hand-written deserialisers in `schema/de.rs`), read by one deserialiser that keeps the path it is at (`validate/read.rs`); its errors become validation errors with their path and code |
 | Validate | `validate/rules/` | Semantic checks, a file per area (attachments, fields, images, links, styles, tables, tagging, text): font ids, image ids (images must decode), anchors, value ranges |
-| Fonts | `fonts`, `pdf/font.rs` | Registry and metrics, WOFF/WOFF2 decoding, subsetting, CFF programs (`fonts/cff.rs`); Type0/CID embedding of TrueType and CFF, ToUnicode |
-| Text | `text` | HarfRust shaping, UAX #14 line breaking, hyphenation, font fallback, bidi, justification |
+| Fonts | `fonts`, `pdf/font.rs` | Registry and metrics, WOFF/WOFF2 decoding, subsetting, CFF programs (`fonts/cff.rs`); Type0/CID embedding of TrueType (without its hinting instructions) and CFF, ToUnicode. Printable ASCII is written in codes of one byte and other glyphs in two (`fonts/codes.rs`) |
+| Text | `text` | HarfRust shaping, UAX #14 line breaking, hyphenation, font fallback, bidi, justification. Plain paragraphs are put together from words shaped once (`text/plain.rs`), which the next render with the same fonts finds again (`text/kept.rs`) |
 | Layout | `layout` | An arena tree laid out by Taffy (flexbox and grid), with a fast path for simple table cells |
 | Tables | `layout/table.rs` | Column widths, spans, collapsed borders; splitting with repeated header rows |
 | Gradients and shadows | `paint/effects.rs`, `pdf/effects.rs` | A gradient is a shading in a space of its own (a line from 0 to 1, or a circle of radius 1), so boxes share it at any size; translucent colours add a luminosity soft mask. A blurred shadow is a one-pixel image in its colour whose soft mask is its alpha, drawn by three box blurs in integers (the same bytes on every platform), shared by boxes of the same size and drawn in parallel; a document's masks share a budget of pixels |
@@ -114,7 +114,7 @@ bytes ──serde──▶ schema::Document ──validate──▶ (arena tree)
 | Notes | `notes`, `icons` | Text notes, from `note` nodes and note runs, as icon annotations: shown at a fixed size at a point |
 | Attachments | `attachments`, `pdf/attach.rs` | Files a document carries: `AttachmentStore` holds the caller's bytes by id (or only the size of a file too large to read), `attachments::prepare` decodes and compresses each once per render, after layout; the writer embeds them as file specifications, with icon annotations and, under PDF/A-3b and 3a, associated files |
 | Geometry | `geom` | Rectangles and 2×3 matrices, shared by layout, pagination, fonts and paint |
-| Support | `date`, `pool`, `lru` | RFC 3339 parsing for `creationDate`; the thread pools of `threads`; the size-bounded LRU map of the process-wide caches |
+| Support | `date`, `pool`, `lru`, `hash`, `parts` | RFC 3339 parsing for `creationDate`; the thread pools of `threads`; the size-bounded LRU map of the process-wide caches; the seeded hash of the hot tables; the parts of the engine a build may leave out, and what a document needs of them ([ADR 0007](adr/0007-smaller-and-faster.md)) |
 
 ## Public API (core)
 
@@ -214,7 +214,7 @@ never the reverse, and `text` does not depend on `pdf`: the pipeline asks
 and how many bytes the text of a node's images takes. `fonts`
 subsets font programs and caches the compressed whole program, and the PDF
 writer supplies the compression; the writer and `images` both compress
-through `flate.rs`.
+through `flate.rs`, with sirocco.
 
 Tagged output (`tag.rs`, `pdf/tag.rs`) plans the structure from the
 document before layout: one element per node that is one (a paragraph, a
@@ -237,13 +237,15 @@ byte for byte what it was (`tests/output_hashes.rs` pins it).
 PDF/UA-2 is PDF 2.0: `Plan::new` takes whether the profile is PDF 2.0,
 and the writer then puts every element in a namespace (the standard
 ones of PDF 2.0) and points links at structure destinations. When
-the output is compressed and not PDF/A-1b, the writer hands the structure
-elements and the parent tree to `pdf/objstm.rs` instead of writing them
-as top-level objects. It packs them, 128 to an object stream (ISO
+the output is compressed and not PDF/A-1b, the writer hands small objects
+(pages, links, bookmarks, fonts, the structure elements and the parent
+tree) to `pdf/objstm.rs` instead of writing them as top-level objects. The
+root of the page tree stays a top-level object, where `@inkoxide/render`
+reads the page count. It packs them, 128 to an object stream (ISO
 32000-1, 7.5.7), and ends the file with a cross-reference stream, whose
 entries for the packed objects it fills in itself (pdf-writer writes
 only its own). Encryption (`pdf/out.rs`) encrypts each stream as a
-whole, not the objects in it. Untagged and uncompressed output keeps its
+whole, not the objects in it. Uncompressed output and PDF/A-1b keep their
 table.
 
 The named parts of an SVG image (`images/svg/parts.rs`) are found in the

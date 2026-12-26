@@ -11,10 +11,11 @@
 
 use std::collections::BTreeMap;
 
-use pdf_writer::types::{FontFlags, UnicodeCmap};
+use pdf_writer::types::FontFlags;
 use pdf_writer::{Content, Filter, Finish, Name, Rect, Ref};
 
-use super::font::{identity, system_info, IDENTITY};
+use super::cmap::{to_unicode, CodeSpace};
+use super::font::{identity, system_info};
 use super::{content_bytes, deflate, image_name, round_to, Profile, Writer};
 use crate::flate;
 use crate::fonts::LoadedFont;
@@ -135,16 +136,15 @@ pub(super) fn write_type3(
         });
     }
 
-    let mut cmap = UnicodeCmap::<u8>::new(Name(b"Custom"), IDENTITY);
-    for code in 1..=last {
-        match t.text.get(&code).filter(|s| !s.is_empty()) {
-            Some(text) => cmap.pair_with_multiple(code, text.chars()),
-            None if t.tagged => cmap.pair(code, '\u{34F}'),
-            None => {}
-        }
-    }
+    let texts = (1..=last).filter_map(|code| {
+        let text = t.text.get(&code).filter(|s| !s.is_empty());
+        let text = text.map(String::as_str).or(t.tagged.then_some("\u{34F}"))?;
+        Some((u16::from(code), text))
+    });
+    let cmap = deflate(&to_unicode(texts, CodeSpace::One), flate::LEVEL)?;
     let info = identity(out);
-    out.cmap(pdf, cmap_ref, &cmap.finish(), |c| {
+    out.cmap(pdf, cmap_ref, &cmap, |c| {
+        c.filter(Filter::FlateDecode);
         c.name(Name(b"Custom"));
         system_info(c.insert(Name(b"CIDSystemInfo")), &info);
     });

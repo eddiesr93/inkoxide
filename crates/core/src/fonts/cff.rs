@@ -140,34 +140,28 @@ fn real(data: &[u8]) -> Option<(f32, usize)> {
     None
 }
 
-/// The whole font as a CID-keyed CFF with CID = glyph id: `subsetter`
-/// keeping every glyph in order. `None` if the font cannot be converted.
-pub(super) fn full_program(otf: &[u8]) -> Option<Vec<u8>> {
-    if reals_fit(otf) != Some(true) {
-        return None;
-    }
-    let n = read_fonts::FontRef::new(otf)
-        .ok()?
-        .maxp()
-        .ok()?
-        .num_glyphs();
-    let glyphs: Vec<u16> = (0..n).collect();
-    let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(&glyphs);
-    let sub = subsetter::subset(otf, 0, &remapper).ok()?;
-    let cff = cff_table(&sub)?.to_vec();
-    charset_operand(&cff)?;
-    Some(cff)
+/// The whole font as a CID-keyed CFF whose CIDs `cid` gives. `None` if the
+/// font cannot be converted.
+pub(super) fn full_program(otf: &[u8], cid: impl Fn(u16) -> u16) -> Option<Vec<u8>> {
+    let maxp = read_fonts::FontRef::new(otf).ok()?.maxp().ok()?;
+    let mut glyphs: Vec<u16> = (0..maxp.num_glyphs()).collect();
+    glyphs.sort_by_key(|&g| cid(g));
+    subset_program(otf, &glyphs, cid)
 }
 
-/// A subset of `glyphs` (sorted) whose CIDs are the original glyph ids.
-pub(super) fn subset_program(otf: &[u8], glyphs: &[u16]) -> Option<Vec<u8>> {
+/// A subset of `glyphs`, sorted by their CIDs, which `cid` gives.
+pub(super) fn subset_program(
+    otf: &[u8],
+    glyphs: &[u16],
+    cid: impl Fn(u16) -> u16,
+) -> Option<Vec<u8>> {
     if reals_fit(otf) != Some(true) {
         return None;
     }
-    let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(glyphs);
+    let remapper = subsetter::GlyphRemapper::new_from_glyphs(glyphs);
     let sub = subsetter::subset(otf, 0, &remapper).ok()?;
     let mut cff = cff_table(&sub)?.to_vec();
-    let cids: Vec<u16> = remapper.remapped_gids().skip(1).collect();
+    let cids: Vec<u16> = remapper.remapped_gids().skip(1).map(cid).collect();
     set_charset(&mut cff, &cids)?;
     Some(cff)
 }

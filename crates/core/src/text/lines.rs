@@ -1,6 +1,8 @@
 //! Line breaking (greedy, first fit, or optimal with `optimal.rs`) and
 //! line metrics.
 
+use std::cell::Cell;
+
 use super::{
     baseline_shift, optimal, BreakKind, BreakPoint, ExtraGlyph, Line, LineLayout, Para, WIDTH_EPS,
 };
@@ -17,6 +19,13 @@ const MAX_BALANCED_LINES: usize = 10;
 /// Steps of the search for a balanced chunk's width: each halves the
 /// interval, so the width is found to within a millionth of the line.
 const BALANCE_STEPS: u32 = 20;
+
+/// Fewest break opportunities of a chunk for which first fit looks for the
+/// end of each line rather than trying them in turn.
+const MANY_BREAKS: usize = 16;
+/// Most segments of a paragraph for it to do so: it looks at each for
+/// every chunk.
+const FEW_SEGMENTS: usize = 8;
 
 /// Breaks `para` into lines in `boxes`: no wider than their box
 /// (`f32::INFINITY` wide for max-content), each chunk between forced breaks
@@ -104,6 +113,9 @@ pub(super) struct Breaker<'a, 'p> {
     /// The first line's indent, a percentage resolved against the width of
     /// the boxes.
     indent: f32,
+    /// The glyphs of the segment [`Self::hyphen_width`] was last asked
+    /// about, and the width of its hyphen.
+    hyphen: Cell<(u32, u32, f32)>,
 }
 
 impl<'a, 'p> Breaker<'a, 'p> {
@@ -131,6 +143,7 @@ impl<'a, 'p> Breaker<'a, 'p> {
             y: 0.0,
             cap: f32::INFINITY,
             indent: para.style.indent_in(boxes.width),
+            hyphen: Cell::new((0, 0, 0.0)),
         }
     }
 
@@ -143,11 +156,43 @@ impl<'a, 'p> Breaker<'a, 'p> {
     /// Width of the hyphen a line ending at a break of `kind` before glyph
     /// `at` shows.
     pub fn hyphen_width(&self, at: usize, kind: BreakKind) -> f32 {
-        if kind == BreakKind::Hyphen {
-            hyphen_for(self.para, at).map_or(0.0, |h| h.advance)
-        } else {
-            0.0
+        if kind != BreakKind::Hyphen || at == 0 {
+            return 0.0;
         }
+        let glyph = at as u32 - 1;
+        let (start, end, width) = self.hyphen.get();
+        if (start..end).contains(&glyph) {
+            return width;
+        }
+        let width = hyphen_for(self.para, at).map_or(0.0, |h| h.advance);
+        if let Some(seg) = self.para.prepared.segment_of(glyph as usize) {
+            self.hyphen.set((seg.glyphs.start, seg.glyphs.end, width));
+        }
+        width
+    }
+
+    /// The widest hyphen one of `breaks` shows, at most.
+    fn widest_hyphen(&self, breaks: &[BreakPoint]) -> f32 {
+        let p = self.para.prepared;
+        if !breaks.iter().any(|b| b.kind == BreakKind::Hyphen) {
+            return 0.0;
+        }
+        p.segments
+            .iter()
+            .filter(|s| s.glyphs.start < s.glyphs.end)
+            .map(|s| self.hyphen_width(s.glyphs.end as usize, BreakKind::Hyphen))
+            .fold(0.0, f32::max)
+    }
+
+    /// How many of `breaks`, from the first, first fit takes at `limit`
+    /// on a line of glyphs from `start` without looking at each: those up
+    /// to which even all the glyphs, spaces at the end too, fit with the
+    /// widest hyphen. No glyph has a negative advance.
+    fn sure_to_fit(&self, start: usize, breaks: &[BreakPoint], hyphen: f32, limit: f32) -> usize {
+        breaks.partition_point(|b| {
+            let end = (b.glyph as usize).max(start);
+            self.prefix[end] - self.prefix[start] + hyphen <= limit + WIDTH_EPS
+        })
     }
 
     /// Whether glyphs `start..pos`, with the hyphen a break of `kind` before
@@ -346,7 +391,15 @@ impl<'a, 'p> Breaker<'a, 'p> {
         let mut start = start;
         let mut last_fit: Option<(usize, BreakKind)> = None;
         let mut bi = 0usize;
+        let skip = (inside.len() >= MANY_BREAKS
+            && p.segments.len() <= FEW_SEGMENTS
+            && p.glyphs[start..end].iter().all(|g| g.advance >= 0.0))
+        .then(|| self.widest_hyphen(inside));
         loop {
+            if let (Some(hyphen), None) = (skip, last_fit) {
+                let sure = self.sure_to_fit(start, &inside[bi..], hyphen, self.limit());
+                bi += sure.saturating_sub(1);
+            }
             let (pos, kind) = match inside.get(bi) {
                 Some(b) => (b.glyph as usize, b.kind),
                 None => (end, BreakKind::Mandatory),

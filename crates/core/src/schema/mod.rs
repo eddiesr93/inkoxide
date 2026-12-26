@@ -1585,7 +1585,48 @@ impl std::ops::Deref for NodeStyle {
 
 impl<'de> Deserialize<'de> for NodeStyle {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Style::deserialize(d).map(Self::new)
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = NodeStyle;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a style object")
+            }
+            fn visit_newtype_struct<D: serde::Deserializer<'de>>(
+                self,
+                d: D,
+            ) -> Result<NodeStyle, D::Error> {
+                let style = Style::deserialize(d).map(NodeStyle::new)?;
+                PASSED.set(Some(style.clone()));
+                Ok(style)
+            }
+            fn visit_unit<E: serde::de::Error>(self) -> Result<NodeStyle, E> {
+                PASSED
+                    .take()
+                    .ok_or_else(|| E::invalid_type(serde::de::Unexpected::Unit, &self))
+            }
+        }
+        d.deserialize_newtype_struct(NODE_STYLE, V)
+    }
+}
+
+/// The name a [`NodeStyle`] asks a deserialiser for. One that has read the
+/// same style before may hand it over with [`NodeStyle::pass`] and then
+/// give a unit, in place of reading it again.
+pub(crate) const NODE_STYLE: &str = "$inkoxide::NodeStyle";
+
+thread_local! {
+    static PASSED: std::cell::Cell<Option<NodeStyle>> = const { std::cell::Cell::new(None) };
+}
+
+impl NodeStyle {
+    /// Hands a style over to the [`NodeStyle`] being read.
+    pub(crate) fn pass(self) {
+        PASSED.set(Some(self));
+    }
+
+    /// The style read last on this thread, once.
+    pub(crate) fn passed() -> Option<Self> {
+        PASSED.take()
     }
 }
 

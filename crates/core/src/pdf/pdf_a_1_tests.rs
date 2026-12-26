@@ -77,13 +77,13 @@ fn glyphs_far_apart_are_placed_rather_than_adjusted() {
         .unwrap();
         let pdf = String::from_utf8_lossy(&pdf);
         let xs: Vec<f32> = pdf
-            .split(" Tm\n")
-            .filter_map(|s| s.rsplit("1 0 0 -1 ").next())
-            .filter_map(|s| s.split(' ').next()?.parse().ok())
+            .split_inclusive('\n')
+            .filter(|l| l.ends_with(" Td\n"))
+            .filter_map(|l| l.split(' ').next()?.parse().ok())
             .collect();
-        assert_eq!(xs.len(), 3, "{xs:?}");
-        assert!(xs[1] - xs[0] > 40.0 && xs[2] - xs[1] > 40.0, "{xs:?}");
-        assert_eq!(pdf.matches("] TJ").count(), 3);
+        assert_eq!(xs.len(), 2, "{xs:?}");
+        assert!(xs.iter().all(|&x| x > 40.0), "{xs:?}");
+        assert_eq!(pdf.matches("]TJ").count(), 3);
     }
     let near = spaced.replace(r#""letterSpacing":40"#, r#""letterSpacing":20"#);
     let pdf = render(&near, "", PdfALevel::A1b).unwrap();

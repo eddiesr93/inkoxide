@@ -13,6 +13,7 @@ import { imageSource, isImagePath, remoteAllowed } from '@inkoxide/tree';
 import type { ReactElement, ReactNode } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 import { boxStyle } from '../../tree/src/tree/style.ts';
 import {
   Attachment,
@@ -3125,7 +3126,7 @@ describe('signature fields', () => {
       </Document>,
       { compress: false },
     );
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     expect(text).toContain('/FT /Sig');
     expect(text).toContain('/TU (Customer signature)');
   });

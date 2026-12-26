@@ -10,7 +10,7 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 Python package `inkoxide`. The document schema has its own version and
 [changelog](packages/schema/CHANGELOG.md).
 
-## Unreleased
+## 2.1.0 - 2026-12-26
 
 ### Added
 
@@ -20,6 +20,29 @@ Python package `inkoxide`. The document schema has its own version and
   `@inkoxide/wasm`, `renderReport` gives them with the PDF, and in Rust `render_report`.
 - **`Link`:** its types have `role` and `alt`, which a link outside a `Text` already took, and
   `@inkoxide/json` accepts them.
+- **Rust:** the parts of the engine many documents do not need are cargo features (`svg`,
+  `pdf-pages`, `woff`, `color-glyphs`, `variable-fonts`, `gif`, `webp`, `cmyk-to-rgb`,
+  `encryption`), all in `full`, which is on by default, and so is `parallel`, the pool of threads. A
+  build without a part refuses the documents that need it with `NotLoaded`, whose new `parts` names
+  it.
+
+### Changed
+
+- **Speed:** the engine renders two and a half to three times as fast on one thread as 2.0.0, and
+  about two to three times on many: an invoice in 0.3 ms, a 98-page report in 10 ms on an Apple M4
+  Pro. In a browser it is about twice as fast. Words are shaped once and kept from one render to the
+  next, layout asks each question once, and compression uses sirocco in place of zlib.
+- **Smaller PDFs:** an invoice goes from 29 to 14 KB, a 98-page report from 519 to 318 KB and a table
+  of 20,000 rows from 2.65 to 0.92 MB. Text in ASCII is written in one byte a character, small objects are
+  compressed together in object streams, and TrueType subsets leave out their hinting instructions.
+  Pages look the same, with text within a hundredth of a point of where it was; the bytes of every PDF
+  change.
+- **Smaller downloads:** the native library is about 40% smaller installed (19.2 to 11.2 MB on macOS), and
+  the engine for browsers is 1.51 MB with brotli, from 1.82 MB.
+- **Rust, with `default-features = false`:** add the features `full` and `parallel` to keep what 2.0.0
+  had. Without them the parts above are left out, and a render uses one thread.
+- `clearCaches` in `@inkoxide/wasm`, and `clear_caches` in Rust, empty the words kept from one
+  render to the next too.
 
 ### Fixed
 

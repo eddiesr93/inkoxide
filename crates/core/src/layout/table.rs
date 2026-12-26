@@ -159,15 +159,15 @@ fn style_rank(s: BorderStyle) -> u8 {
 fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
     let cols = table.columns.len();
     let rows = table.rows.len();
-    let mut cells = Vec::new();
-    let mut owner: Vec<Vec<Option<usize>>> = vec![vec![None; cols]; rows];
+    let mut cells = Vec::with_capacity(rows * cols);
+    let mut owner: Vec<Option<usize>> = vec![None; cols * rows];
     for (r, row_idx) in tree.children(idx).enumerate() {
         let mut c = 0usize;
         for cell_idx in tree.children(row_idx) {
             let Part::Cell(cell) = tree.nodes[cell_idx as usize].part else {
                 continue;
             };
-            while c < cols && owner[r][c].is_some() {
+            while c < cols && owner[r * cols + c].is_some() {
                 c += 1;
             }
             if c >= cols {
@@ -178,7 +178,7 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
             let k = cells.len();
             for rr in r..r + rs {
                 for cc in c..c + cs {
-                    owner[rr][cc] = Some(k);
+                    owner[rr * cols + cc] = Some(k);
                 }
             }
             cells.push(GridCell {
@@ -226,8 +226,16 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
     let edge_cols = if separate { 0 } else { cols + 1 };
     for line in 0..edge_rows {
         for c in 0..cols {
-            let above = if line > 0 { owner[line - 1][c] } else { None };
-            let below = if line < rows { owner[line][c] } else { None };
+            let above = if line > 0 {
+                owner[(line - 1) * cols + c]
+            } else {
+                None
+            };
+            let below = if line < rows {
+                owner[line * cols + c]
+            } else {
+                None
+            };
             if above.is_some() && above == below {
                 continue;
             }
@@ -249,8 +257,16 @@ fn grid(tree: &Tree<'_>, idx: NodeIdx, table: &Table, separate: bool) -> Grid {
     for line in 0..edge_cols {
         let mut r = 0;
         while r < rows {
-            let left = if line > 0 { owner[r][line - 1] } else { None };
-            let right = if line < cols { owner[r][line] } else { None };
+            let left = if line > 0 {
+                owner[r * cols + line - 1]
+            } else {
+                None
+            };
+            let right = if line < cols {
+                owner[r * cols + line]
+            } else {
+                None
+            };
             let span_rows = [left, right]
                 .iter()
                 .flatten()

@@ -108,6 +108,7 @@ pub(crate) fn parse_with_text(
     size: usvg::Size,
     lay_out: &mut dyn FnMut(&SvgText) -> LaidText,
 ) -> Result<(Arc<usvg::Tree>, ProbedText), String> {
+    let built = crate::parts::svg()?;
     let mut probed = ProbedText {
         texts: Vec::new(),
         probes: Probes::new(),
@@ -136,6 +137,7 @@ pub(crate) fn parse_with_text(
     }
     let meter = Meter::default();
     let at = Nesting {
+        built,
         meter: &meter,
         level: 0,
         depth: 0,

@@ -45,7 +45,7 @@ How it differs from `inkoxide`:
   included: in a page, render in a Web Worker. `threads` may only be `1`,
   unless `init` started a pool (below).
 - **JSON only.** `format: 'msgpack'` is a `PARSE_ERROR`.
-- **Downloads on demand.** The module (about 1.4 MB with brotli) leaves out the built-in
+- **Downloads on demand.** The module (about 1.5 MB with brotli) leaves out the built-in
   hyphenation patterns: `render` fetches a language's from `hyphenation/` next to the module the
   first time a document hyphenates text in it, and the fonts of its `deferredFonts` option (id →
   URL) that a document draws with, or needs as a fallback. `renderSync` cannot fetch, and fails

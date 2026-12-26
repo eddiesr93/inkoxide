@@ -150,6 +150,9 @@ pub struct NotLoaded {
     /// Files of built-in hyphenation patterns ([`crate::builtin_hyphenation_file`]):
     /// register them with [`crate::HyphenationStore::register_builtin`].
     pub hyphenation: Vec<String>,
+    /// Parts of the engine this build was made without, by the name of their
+    /// cargo feature (`svg`, `woff`, …): render with a build that has them.
+    pub parts: Vec<String>,
 }
 
 /// Names of what a render found missing, for [`NotLoaded`], noted from any
@@ -186,6 +189,9 @@ impl std::fmt::Display for NotLoaded {
                 "the built-in hyphenation patterns {}",
                 self.hyphenation.join(", ")
             ));
+        }
+        if !self.parts.is_empty() {
+            parts.push(format!("the parts {}", self.parts.join(", ")));
         }
         write!(f, "not loaded: {}", parts.join(" and "))
     }

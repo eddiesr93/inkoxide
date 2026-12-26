@@ -3,7 +3,9 @@
 use std::fmt;
 
 use crate::error::{ValidationCode, ValidationError};
-use crate::pdf::crypt::{Params, MAX_PASSWORD};
+use crate::pdf::crypt::Params;
+#[cfg(feature = "encryption")]
+use crate::pdf::crypt::MAX_PASSWORD;
 
 /// Encrypts the PDF with AES-256 (PDF 2.0, revision 6): opening it needs
 /// the user password, and the owner password lifts the [`Permissions`].
@@ -62,7 +64,9 @@ impl fmt::Debug for Encryption {
 }
 
 /// Bounds of [`Encryption::entropy`], in bytes.
+#[cfg(feature = "encryption")]
 const MIN_ENTROPY: usize = 16;
+#[cfg(feature = "encryption")]
 const MAX_ENTROPY: usize = 256;
 
 /// Prints `<redacted>` in place of a secret.
@@ -111,6 +115,7 @@ impl Encryption {
 
     /// The checked passwords and permission bits. Errors name the option,
     /// never a password.
+    #[cfg(feature = "encryption")]
     pub(crate) fn params(&self) -> Result<Params, ValidationError> {
         let invalid = |path: &str, message: &str| ValidationError {
             code: ValidationCode::InvalidValue,
@@ -161,6 +166,18 @@ impl Encryption {
             owner,
             p: self.permissions.unwrap_or_default().bits(),
             entropy: self.entropy.clone(),
+            built: crate::parts::Token,
+        })
+    }
+
+    /// The error of a build without encryption.
+    #[cfg(not(feature = "encryption"))]
+    #[allow(clippy::unused_self)]
+    pub(crate) fn params(&self) -> Result<Params, ValidationError> {
+        Err(ValidationError {
+            code: ValidationCode::InvalidValue,
+            path: "options.encryption".into(),
+            message: crate::parts::Part::Encryption.missing(),
         })
     }
 }
@@ -272,6 +289,7 @@ impl Permissions {
     /// bits 7, 8 and 13 to 32 set, and bit 3 (print), 4 (modify), 5
     /// (copy), 6 (annotate), 9 (fill forms), 10 (accessibility), 11
     /// (assemble) and 12 (print at full quality) for what is allowed.
+    #[cfg(feature = "encryption")]
     pub(crate) fn bits(self) -> i32 {
         let mut p: u32 = 0xFFFF_F0C0;
         let mut set = |on: bool, bit: u32| {

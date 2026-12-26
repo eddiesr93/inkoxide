@@ -600,7 +600,8 @@ fn banded(width: f32, bands: &[(f32, f32, f32, f32)]) -> LineBoxes {
                 left,
                 right,
             })
-            .collect(),
+            .collect::<Vec<_>>()
+            .into(),
     }
 }
 

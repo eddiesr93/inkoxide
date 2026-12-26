@@ -67,8 +67,10 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<(usvg::Tree, Option<ViewBox>), Strin
 /// what converting its text needs, when it has text: the tree leaves the
 /// text out.
 pub(crate) fn parse_text(bytes: &[u8]) -> Result<Parsed, String> {
+    let built = crate::parts::svg()?;
     let meter = Meter::default();
     let at = Nesting {
+        built,
         meter: &meter,
         level: 0,
         depth: 0,
@@ -84,6 +86,8 @@ pub(crate) fn parse_text(bytes: &[u8]) -> Result<Parsed, String> {
 /// Where an SVG sits inside the outermost one.
 #[derive(Clone, Copy)]
 struct Nesting<'m> {
+    /// This build reads SVG.
+    built: crate::parts::Svg,
     meter: &'m Meter,
     /// SVG images around it.
     level: usize,
@@ -96,6 +100,7 @@ struct Nesting<'m> {
 /// Parses `bytes` as XML, with the limits on nodes and entities of an SVG
 /// image; the message of what failed.
 pub(crate) fn parse_document(bytes: &[u8]) -> Result<Document<'_>, String> {
+    crate::parts::svg()?;
     parse_xml(bytes).map_err(Reject::message)
 }
 
@@ -220,6 +225,8 @@ fn check_entities(text: &str) -> Result<usize, Reject> {
 /// A parsed SVG.
 #[derive(Debug)]
 pub(crate) struct Parsed {
+    /// This build reads SVG.
+    pub built: crate::parts::Svg,
     pub tree: usvg::Tree,
     /// Its root `viewBox`.
     pub view_box: Option<ViewBox>,
@@ -263,6 +270,7 @@ fn parse_with_parts(
     }
     at.meter.charge(checked.own, 0)?;
     let inner = Nesting {
+        built: at.built,
         meter: at.meter,
         level: at.level + 1,
         depth: checked.image_depth + 1,
@@ -313,6 +321,7 @@ fn parse_with_parts(
     }
     let text = TextSource::new(Arc::new(bytes.to_vec()), checked);
     Ok(Parsed {
+        built: at.built,
         tree,
         view_box,
         text,

@@ -46,8 +46,12 @@ pub(crate) struct Params {
     pub p: i32,
     /// The caller's random bytes mixed into `D`, if any.
     pub entropy: Option<Vec<u8>>,
+    /// This build encrypts.
+    #[allow(dead_code)]
+    pub built: crate::parts::Encryption,
 }
 
+#[allow(clippy::missing_fields_in_debug)]
 impl std::fmt::Debug for Params {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Params")
@@ -60,6 +64,7 @@ impl std::fmt::Debug for Params {
 }
 
 /// Longest password, in bytes (ISO 32000-2, 7.6.4.3.3).
+#[cfg(feature = "encryption")]
 pub(crate) const MAX_PASSWORD: usize = 127;
 
 /// The entries of the `Encrypt` dictionary and the file identifier.
@@ -385,6 +390,7 @@ mod tests {
             owner: b"owner".to_vec(),
             p: -3904,
             entropy: None,
+            built: crate::parts::Token,
         };
         let (crypt, dict) = Crypt::new(&params, &[7; 32]);
         assert_eq!(hash_2b(b"user", &dict.u[32..40], &[]), dict.u[..32]);
@@ -474,6 +480,7 @@ mod tests {
                 owner: owner.to_vec(),
                 p: -4,
                 entropy: None,
+                built: crate::parts::Token,
             };
             let (_, dict) = Crypt::new(&params, &[7; 32]);
             (dict.u[32..].to_vec(), dict.o[32..].to_vec())
@@ -544,6 +551,7 @@ mod tests {
             owner: b"o".to_vec(),
             p: -4,
             entropy: None,
+            built: crate::parts::Token,
         };
         let (mut crypt, _) = Crypt::new(&params, &[1; 32]);
         let a = crypt.string(b"same");

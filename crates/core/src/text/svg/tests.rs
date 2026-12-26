@@ -211,7 +211,7 @@ fn records_glyphs_for_the_text_layer() {
     let set = FontSet::load(&doc, &store).unwrap();
     let mut cache = crate::text::TextCache::new(HarfRustShaper::new(&set), None);
     let laid = lay_out(&text, cache.shaper());
-    let unicode = cache.into_unicode();
+    let unicode = cache.into_unicode(false);
     let map = &unicode.fonts[&0];
     let text: String = laid.glyphs.iter().map(|g| map[&g.id].as_str()).collect();
     assert_eq!(text, "Hi");

@@ -19,6 +19,7 @@ mod flate;
 mod fonts;
 mod forms;
 mod geom;
+mod hash;
 mod icons;
 mod images;
 mod layout;
@@ -26,6 +27,7 @@ mod lru;
 mod notes;
 mod paginate;
 mod paint;
+mod parts;
 mod pdf;
 mod pipeline;
 mod pool;
@@ -622,15 +624,16 @@ pub fn validate_with_options(
 }
 
 /// Empties the process-wide caches renders share: decoded images, font
-/// subsets, SVG converted with its text, and CMYK JPEGs converted to RGB
-/// for PDF/A. Later renders fill them
-/// again, with the same output. In WebAssembly the memory goes back to the
-/// instance for reuse, not to the host.
+/// subsets, SVG converted with its text, CMYK JPEGs converted to RGB for
+/// PDF/A, and shaped words. Later renders fill them again, with the same
+/// output. In WebAssembly the memory goes back to the instance for reuse,
+/// not to the host.
 pub fn clear_caches() {
     images::CACHE.clear();
     images::svg::TEXT_TREES.clear();
     pdf::SUBSETS.clear();
     pdf::CMYK_AS_RGB.clear();
+    text::kept::WORDS.clear();
 }
 
 /// Validates and renders a document to PDF bytes. Never renders a partial
@@ -689,13 +692,10 @@ pub fn render_report(
     images: &ImageStore,
 ) -> Result<RenderReport, InkoxideError> {
     let _span = tracing::debug_span!("render", bytes = doc.len()).entered();
-    catch_unwind(AssertUnwindSafe(|| match options.threads {
-        None => render_inner(doc, format, options, fonts, images, true),
-        Some(0 | 1) => render_inner(doc, format, options, fonts, images, false),
-        Some(n) => {
-            let pool = pool::get(n)?;
-            pool.install(|| render_inner(doc, format, options, fonts, images, true))
-        }
+    catch_unwind(AssertUnwindSafe(|| {
+        pool::run(options.threads, |parallel| {
+            render_inner(doc, format, options, fonts, images, parallel)
+        })
     }))
     .unwrap_or_else(|payload| Err(panic_error(payload.as_ref())))
 }
@@ -721,6 +721,13 @@ fn render_inner(
 ) -> Result<RenderReport, InkoxideError> {
     let profile = options.profile();
     let mut document = validate::parse(doc, format)?;
+    let parts = parts::lacking(&document, options, fonts, images);
+    if !parts.is_empty() {
+        return Err(InkoxideError::NotLoaded(NotLoaded {
+            parts,
+            ..NotLoaded::default()
+        }));
+    }
     let checked = validate::check(
         &document,
         fonts,
@@ -793,13 +800,14 @@ fn render_inner(
     let not_loaded = NotLoaded {
         fonts: font_set.not_loaded(),
         hyphenation: hyphenator.not_loaded(),
+        parts: Vec::new(),
     };
     if not_loaded != NotLoaded::default() {
         return Err(InkoxideError::NotLoaded(not_loaded));
     }
     let (pages, marks, colors) = laid_out?;
     let missing_characters = missing_characters(text.missing(), &font_set);
-    let unicode: UnicodeMap = text.into_unicode();
+    let unicode: UnicodeMap = text.into_unicode(parallel);
     let files = attachments::prepare(
         &document.attachments,
         &options.attachments,

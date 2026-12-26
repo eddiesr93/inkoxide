@@ -61,9 +61,10 @@
 //!   that room kept from the start.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use crate::geom::Rect;
-use crate::layout::{LineBoxes, NodeIdx, Tree};
+use crate::layout::{LNode, LineBoxes, NodeIdx, Tree};
 use crate::schema::{Display, InsideMode, Node, NodeKind, Overflow, Position};
 use crate::text::{LineLayout, TextCache, TextShaper};
 
@@ -107,6 +108,10 @@ pub(crate) struct Placement {
     /// The ancestors of [`Placement::fixed`] nodes: painted on every page
     /// to paint those.
     pub holds_fixed: Vec<bool>,
+    /// The nodes with many children whose children paint in the document's
+    /// order, hold no fixed nodes and go from page to page in order: those
+    /// on a page are next to each other ([`Placement::children_on`]).
+    pub in_order: BTreeSet<NodeIdx>,
     /// Tables nested in a row split across pages, or in a box that repeats
     /// its padding: the room above their repeated header rows on a
     /// continuation page (the header rows of the tables around them, and
@@ -133,6 +138,19 @@ impl Placement {
     pub fn on_page(&self, i: NodeIdx, page: u32) -> bool {
         let (a, b) = self.page_range[i as usize];
         a <= page && page <= b
+    }
+
+    /// The children of node `i` that page `page` may show: all of them, or
+    /// where they are in order, those on it.
+    pub fn children_on(&self, tree: &Tree<'_>, i: NodeIdx, page: u32) -> Range<NodeIdx> {
+        let all = tree.nodes[i as usize].children.clone();
+        if !self.in_order.contains(&i) {
+            return all;
+        }
+        let ranges = &self.page_range[all.start as usize..all.end as usize];
+        let first = ranges.partition_point(|r| r.1 < page) as NodeIdx;
+        let end = ranges.partition_point(|r| r.0 <= page) as NodeIdx;
+        all.start + first..all.start + end.max(first)
     }
 
     /// Whether node `i` holds a fixed node.
@@ -321,6 +339,25 @@ pub(crate) fn paginate_with(
     unreachable!("the last pass returns")
 }
 
+/// Fewest children for which finding those on a page is worth more than
+/// looking at each.
+const MANY_CHILDREN: usize = 16;
+
+/// Whether node `i` belongs in [`Placement::in_order`].
+fn in_order(tree: &Tree<'_>, placed: &Placement, i: NodeIdx) -> bool {
+    let children = tree.nodes[i as usize].children.clone();
+    children.len() >= MANY_CHILDREN
+        && placed.page_range[children.start as usize..children.end as usize]
+            .windows(2)
+            .all(|w| w[0].0 <= w[1].0 && w[0].1 <= w[1].1)
+        && children.into_iter().all(|c| {
+            !placed.holds_fixed(c)
+                && tree.nodes[c as usize].node().is_none_or(|n| {
+                    !n.brk.fixed && n.style.z_index.unwrap_or(0) == 0 && n.style.floats().is_none()
+                })
+        })
+}
+
 /// Whether a node lays its children out side by side (row, grid, wrapping)
 /// or in reverse: as a box taller than a page, it splits band by band.
 pub(crate) fn banded(node: &Node) -> bool {
@@ -433,6 +470,7 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
                 page_range: vec![(0, 0); n],
                 fixed: Vec::new(),
                 holds_fixed: vec![false; n],
+                in_order: BTreeSet::new(),
                 header_above: BTreeMap::new(),
                 cloned: BTreeSet::new(),
                 columns: BTreeMap::new(),
@@ -504,7 +542,11 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
         }
         out.page_range[0] = (0, last_page);
 
-        let mut stack = vec![0];
+        let is_fixed = |ln: &LNode<'_>| ln.node().is_some_and(|nd| nd.brk.fixed);
+        let mut stack = Vec::new();
+        if tree.nodes.iter().any(is_fixed) {
+            stack.push(0);
+        }
         while let Some(i) = stack.pop() {
             if i != 0 && tree.nodes[i as usize].node().is_some_and(|nd| nd.brk.fixed) {
                 out.fixed.push(i);
@@ -529,6 +571,9 @@ impl<'t, 'a, 'l, 'n> Paginator<'t, 'a, 'l, 'n> {
                 a = tree.nodes[a as usize].parent;
             }
         }
+        out.in_order = (0..n as NodeIdx)
+            .filter(|&i| in_order(tree, out, i))
+            .collect();
         self.out
     }
 

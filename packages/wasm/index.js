@@ -616,11 +616,16 @@ function renderOnce(doc, options) {
   });
 }
 
-function notLoaded({ fonts, hyphenation }) {
+function notLoaded({ fonts, hyphenation, parts: missing }) {
   const parts = [];
   if (fonts.length > 0) parts.push(`the fonts ${fonts.join(', ')}`);
   if (hyphenation.length > 0) parts.push(`the built-in hyphenation patterns ${hyphenation.join(', ')}`);
-  const message = `not loaded: ${parts.join(' and ')}; render with render(), which loads them`;
+  const load =
+    missing.length > 0
+      ? 'this build of the engine was made without them'
+      : 'render with render(), which loads them';
+  if (missing.length > 0) parts.push(`the parts ${missing.join(', ')}`);
+  const message = `not loaded: ${parts.join(' and ')}; ${load}`;
   return engineError('NOT_LOADED', '', message);
 }
 
@@ -652,6 +657,7 @@ export async function renderReport(doc, options) {
   for (;;) {
     const { needs, ...report } = renderOnce(doc, options);
     if (!needs) return report;
+    if (needs.parts.length > 0) throw notLoaded(needs);
     const fonts = needs.fonts.filter((id) => !loaded.has(id));
     if (fonts.length === 0 && needs.hyphenation.every((file) => builtins.has(file))) throw notLoaded(needs);
     await Promise.all([loadFonts(fonts, options?.deferredFonts), loadFiles(needs.hyphenation)]);

@@ -16,6 +16,7 @@ dist-cdn/
 # The WebAssembly engine, built by scripts/build-wasm.sh
 /packages/wasm/inkoxide.wasm
 /packages/wasm/inkoxide-threads.wasm
+/packages/wasm/inkoxide-small.wasm
 /packages/wasm/hyphenation/
 
 # Server builds and ahead-of-time Angular builds of the conformance tests
