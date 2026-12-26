@@ -14,7 +14,7 @@
     "timestamp",
     "inkoxide"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/sign",
   "exports": {
     ".": "./src/index.ts",
     "./*": "./src/*"

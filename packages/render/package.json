@@ -11,7 +11,7 @@
     "rust",
     "renderer"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/render",
   "exports": {
     ".": "./src/index.ts",
     "./templates": "./src/templates.ts",
@@ -23,7 +23,7 @@
     "@inkoxide/schema": "workspace:*",
     "@inkoxide/tree": "workspace:*",
     "inkoxide": "workspace:*",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@inkoxide/tailwind": "workspace:*",
