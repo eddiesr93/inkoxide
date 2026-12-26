@@ -225,7 +225,7 @@ fn write_ids(w: &mut Writer, root: Ref, ids: &[(String, Ref)], profile: Profile)
         .map(|(id, r)| (w.packable_text(id), *r))
         .collect();
     if written.len() <= per_leaf {
-        w.packable(root, |o| {
+        w.packable_one(root, |o| {
             let mut d = o.dict();
             let mut names = d.insert(Name(b"Names")).array();
             for (id, r) in &written {
@@ -238,14 +238,14 @@ fn write_ids(w: &mut Writer, root: Ref, ids: &[(String, Ref)], profile: Profile)
         .chunks(per_leaf)
         .map(|ids| (ids, w.alloc.next()))
         .collect();
-    w.packable(root, |o| {
+    w.packable_one(root, |o| {
         o.dict()
             .insert(Name(b"Kids"))
             .array()
             .items(leaves.iter().map(|l| l.1));
     });
     for (ids, r) in &leaves {
-        w.packable(*r, |o| {
+        w.packable_one(*r, |o| {
             let mut d = o.dict();
             d.insert(Name(b"Limits"))
                 .array()
@@ -471,7 +471,7 @@ pub(super) fn write_tree(
     };
     let per_leaf = profile.max_array().map_or(n, |m| m / 2).max(1);
     if n <= per_leaf {
-        w.packable(parent_tree, |o| {
+        w.packable_one(parent_tree, |o| {
             let mut d = o.dict();
             let mut nums = d.insert(Name(b"Nums")).array();
             (0..n).for_each(|i| put(&mut nums, i));
@@ -481,14 +481,14 @@ pub(super) fn write_tree(
             .step_by(per_leaf)
             .map(|start| (start, (start + per_leaf).min(n), w.alloc.next()))
             .collect();
-        w.packable(parent_tree, |o| {
+        w.packable_one(parent_tree, |o| {
             o.dict()
                 .insert(Name(b"Kids"))
                 .array()
                 .items(leaves.iter().map(|l| l.2));
         });
         for &(start, end, r) in &leaves {
-            w.packable(r, |o| {
+            w.packable_one(r, |o| {
                 let mut d = o.dict();
                 d.insert(Name(b"Limits"))
                     .array()
@@ -558,7 +558,7 @@ pub(super) fn write_tree(
             }
             _ => e.kind,
         };
-        w.packable(r, |o| {
+        w.packable_one(r, |o| {
             let mut d = o.dict();
             d.pair(Name(b"Type"), Name(b"StructElem"));
             d.pair(Name(b"S"), Name(kind.name()));

@@ -605,8 +605,8 @@ fn an_image_in_text_with_an_empty_alt_is_an_artifact() {
         .unwrap();
     let artifact = page.find("/Artifact BMC").expect(page);
     let image = page.find(" Do").expect(page);
-    let first = page.find("/P <<\n  /MCID 0").expect(page);
-    let second = page.find("/P <<\n  /MCID 1").expect(page);
+    let first = page.find("/P <</MCID 0").expect(page);
+    let second = page.find("/P <</MCID 1").expect(page);
     assert!(
         first < artifact && artifact < image && image < second,
         "{page}"
@@ -653,8 +653,8 @@ fn images_and_links_in_text_have_elements_in_place() {
     verapdf("ua1", &[write("run-elements", &pdf)]);
 }
 
-/// Marked content and save levels nest (ISO 32000-1, 14.6): no `q` … `Q`
-/// pair holds the start or the end of a sequence without the other, on any
+/// Marked content, text objects and save levels nest (ISO 32000-1, 14.6):
+/// no `q` … `Q` or `BT` … `ET` pair holds the start or the end of a sequence without the other, on any
 /// page of the fixture, tagged.
 #[test]
 fn marked_content_nests_with_save_levels() {
@@ -682,7 +682,9 @@ fn marked_content_nests_with_save_levels() {
         let mut stack: Vec<&str> = Vec::new();
         for token in body.split_ascii_whitespace() {
             match token {
-                "q" | "BDC" | "BMC" => stack.push(if token == "q" { "q" } else { "mc" }),
+                "q" | "BT" => stack.push(token),
+                "BDC" | "BMC" => stack.push("mc"),
+                "ET" => assert_eq!(stack.pop(), Some("BT"), "an ET inside a sequence"),
                 "Q" => assert_eq!(stack.pop(), Some("q"), "a Q inside a sequence"),
                 "EMC" => assert_eq!(stack.pop(), Some("mc"), "an EMC inside a save level"),
                 _ => {}
@@ -969,7 +971,7 @@ fn named_parts_of_an_svg_are_figures_of_their_own() {
     let text = String::from_utf8_lossy(&o.stdout);
     assert_eq!(text.matches("/Artifact BMC").count(), 3, "the grid");
     assert!(
-        text.contains("/ActualText (Boxed chart)"),
+        text.contains("/ActualText(Boxed chart)"),
         "the chart in a paragraph"
     );
     assert_eq!(text.matches("/Subtype /Form").count(), 4);

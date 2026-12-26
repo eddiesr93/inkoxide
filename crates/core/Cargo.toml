@@ -19,11 +19,11 @@ workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-serde_path_to_error.workspace = true
+serde_path_to_error = { workspace = true, optional = true }
 thiserror.workspace = true
 tracing.workspace = true
 pdf-writer.workspace = true
-hayro-syntax.workspace = true
+hayro-syntax = { workspace = true, optional = true }
 taffy.workspace = true
 harfrust.workspace = true
 read-fonts.workspace = true
@@ -31,33 +31,63 @@ unicode-linebreak.workspace = true
 unicode-bidi.workspace = true
 unicode-properties.workspace = true
 flate2.workspace = true
-image.workspace = true
+sirocco.workspace = true
+image = { workspace = true, optional = true }
 xxhash-rust.workspace = true
 aes.workspace = true
 sha2.workspace = true
-stringprep.workspace = true
-rayon.workspace = true
+stringprep = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
 subsetter.workspace = true
 usvg.workspace = true
 simplecss.workspace = true
 svgtypes.workspace = true
 data-url.workspace = true
 rmp-serde = { workspace = true, optional = true }
-wuff.workspace = true
+wuff = { workspace = true, optional = true }
 
 [features]
-default = ["msgpack", "embedded-hyphenation"]
+default = ["msgpack", "embedded-hyphenation", "parallel", "full"]
+# Every part a small build leaves out (`parts.rs`): a document that needs one
+# this build has not got fails with `NotLoaded` before it renders.
+full = [
+  "svg",
+  "pdf-pages",
+  "woff",
+  "color-glyphs",
+  "variable-fonts",
+  "gif",
+  "webp",
+  "cmyk-to-rgb",
+  "encryption",
+]
+svg = []
+pdf-pages = ["dep:hayro-syntax"]
+woff = ["dep:wuff"]
+# Colour glyphs are drawn as SVG.
+color-glyphs = ["svg"]
+# The instancer, which embeds variable fonts as static instances.
+variable-fonts = ["subsetter/variable-fonts"]
+gif = ["dep:image", "image/gif"]
+webp = ["dep:image", "image/webp"]
+cmyk-to-rgb = ["dep:image", "image/jpeg"]
+encryption = ["dep:stringprep"]
 # The built-in hyphenation patterns in the binary (1.2 MB). Without it,
 # `HyphenationStore::register_builtin` gives them at run time.
 embedded-hyphenation = []
 # `InputFormat::MessagePack`. Without it, MessagePack input is a parse error.
-msgpack = ["dep:rmp-serde"]
+msgpack = ["dep:rmp-serde", "dep:serde_path_to_error"]
+# Renders on the threads of a pool (`RenderOptions::threads`). Without it, a
+# render runs on the calling thread.
+parallel = ["dep:rayon"]
 
 [dev-dependencies]
+image = { workspace = true, features = ["png"] }
 criterion.workspace = true
 # The matching of `text/builtin.rs` is tested against it.
 hypher.workspace = true
 rmp-serde.workspace = true
+serde_path_to_error.workspace = true
 
 [[bench]]
 name = "render"

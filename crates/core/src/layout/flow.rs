@@ -27,7 +27,7 @@
 use std::sync::Arc;
 
 use super::float::{FloatContext, Insets, LineBoxes, Placed, Side, EPS};
-use super::{AvailableSpace, Geometry, LayoutCtx, NodeIdx, Part, RootMode, Size, Tree};
+use super::{AvailableSpace, Geometries, Geometry, LayoutCtx, NodeIdx, Part, RootMode, Size, Tree};
 use crate::schema::{
     AlignItems, AlignSelf, Clear, Display, Edges, Float, JustifyContent, Length, LengthPercent,
     NodeKind, Overflow, Position, Style, VerticalAlign,
@@ -275,7 +275,7 @@ impl Container<'_, '_> {
             height: None,
             parent_h: self.parent_h,
         };
-        Ok(ctx.layout_subtree(self.tree, c, mode, false)?.size)
+        ctx.layout_subtree(self.tree, c, mode, None)
     }
 
     /// The width of child `c` (style `s`, `a` across) with `avail` of room
@@ -917,8 +917,9 @@ fn layout_in(
             height: Some(g.h),
             parent_h,
         };
-        let sub = ctx.layout_subtree(tree, c, mode, true)?;
-        for (n, ng) in sub.geos {
+        let mut geos = Geometries::new();
+        ctx.layout_subtree(tree, c, mode, Some(&mut geos))?;
+        for (n, ng) in geos {
             if n == c {
                 out.geos.push((
                     c,
@@ -990,10 +991,7 @@ fn absolute(
         height: None,
         parent_h: Some(pct_h),
     };
-    let mut h = ctx
-        .layout_subtree(container.tree, c, mode, false)?
-        .size
-        .height;
+    let mut h = ctx.layout_subtree(container.tree, c, mode, None)?.height;
     if s.height.is_none() {
         if let (Some(t), Some(b)) = (top, bottom) {
             h = (ph - t - b - mt - mb).max(0.0);

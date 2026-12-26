@@ -53,7 +53,7 @@ impl PdfWriterSink {
         if let Some((major, minor)) = self.profile.version() {
             w.pdf.set_version(major, minor);
         }
-        if let Some(level) = self.compression.filter(|_| doc.plan.is_some()) {
+        if let Some(level) = self.compression {
             if self.profile.object_streams() {
                 w.pack(level);
             }
@@ -165,7 +165,7 @@ impl PdfWriterSink {
         for (key, r) in &mut opacities {
             *r = w.alloc.next();
             let a = key_alpha(*key);
-            w.pdf
+            w.packable()
                 .ext_graphics(*r)
                 .non_stroking_alpha(a)
                 .stroking_alpha(a);
@@ -183,6 +183,10 @@ impl PdfWriterSink {
     ) -> Result<(BTreeMap<FontKey, Ref>, svg::VerticalFonts), InkoxideError> {
         let mut font_refs: BTreeMap<FontKey, Ref> = BTreeMap::new();
         let mut vertical = svg::VerticalFonts::new();
+        let mut maps = font::CodeMaps::default();
+        for (key, glyphs) in &fonts.used {
+            maps.note(doc.fonts.get(*key).codes(), glyphs);
+        }
         for ((key, glyphs), program) in fonts.used.iter().zip(&fonts.programs) {
             let mut unicode = doc.unicode.font_with(*key, &fonts.field_text);
             if doc.plan.is_some() {
@@ -201,7 +205,7 @@ impl PdfWriterSink {
                 unicode: unicode.as_deref(),
                 vertical: fonts.vertical.contains(key),
             };
-            let refs = font::write_font(w, &embedded, self.profile)?;
+            let refs = font::write_font(w, &embedded, &mut maps, self.profile)?;
             font_refs.insert(*key, refs.horizontal);
             if let Some(v) = refs.vertical {
                 vertical.insert(*key, v);
@@ -602,7 +606,7 @@ fn write_pages(
         .enumerate()
     {
         let parent = tree.leaf_parents[i / PAGE_TREE_FANOUT];
-        let mut p = w.pdf.page(*page_ref);
+        let mut p = w.packable().page(*page_ref);
         p.parent(parent)
             .media_box(PdfRect::new(
                 0.0,
@@ -746,7 +750,8 @@ pub(super) fn pdf_date(t: Timestamp) -> String {
 }
 
 /// Page tree: flat when small, otherwise intermediate nodes of at most
-/// [`PAGE_TREE_FANOUT`] kids.
+/// [`PAGE_TREE_FANOUT`] kids. The root stays out of the object streams: the
+/// JavaScript packages read the page count from it.
 pub(super) struct PageTree {
     root: Ref,
     /// Parent of pages `[i * FANOUT, (i + 1) * FANOUT)`.
@@ -754,10 +759,10 @@ pub(super) struct PageTree {
 }
 
 pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
-    let Writer { pdf, alloc, .. } = w;
-    let root = alloc.next();
+    let root = w.alloc.next();
     if pages.len() <= PAGE_TREE_FANOUT {
-        pdf.pages(root)
+        w.pdf
+            .pages(root)
             .kids(pages.iter().copied())
             .count(pages.len() as i32);
         return PageTree {
@@ -768,7 +773,7 @@ pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
 
     let mut level: Vec<(Ref, Vec<Ref>, usize)> = pages
         .chunks(PAGE_TREE_FANOUT)
-        .map(|c| (alloc.next(), c.to_vec(), c.len()))
+        .map(|c| (w.alloc.next(), c.to_vec(), c.len()))
         .collect();
     let leaf_parents: Vec<Ref> = level.iter().map(|n| n.0).collect();
     let mut parent_of = std::collections::HashMap::<Ref, Ref>::new();
@@ -777,7 +782,7 @@ pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
         let next: Vec<(Ref, Vec<Ref>, usize)> = level
             .chunks(PAGE_TREE_FANOUT)
             .map(|c| {
-                let r = alloc.next();
+                let r = w.alloc.next();
                 (
                     r,
                     c.iter().map(|n| n.0).collect(),
@@ -798,10 +803,14 @@ pub(super) fn write_page_tree(w: &mut Writer, pages: &[Ref]) -> PageTree {
     }
     nodes.extend(level.iter().cloned());
     let total = pages.len() as i32;
-    pdf.pages(root).kids(level.iter().map(|n| n.0)).count(total);
+    w.pdf
+        .pages(root)
+        .kids(level.iter().map(|n| n.0))
+        .count(total);
+    let dicts = w.packable();
     for (r, kids, count) in nodes {
         let parent = parent_of.get(&r).copied().unwrap_or(root);
-        pdf.pages(r).parent(parent).kids(kids).count(count as i32);
+        dicts.pages(r).parent(parent).kids(kids).count(count as i32);
     }
     PageTree { root, leaf_parents }
 }

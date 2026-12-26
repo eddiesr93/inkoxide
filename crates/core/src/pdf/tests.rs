@@ -339,14 +339,19 @@ fn a_span_carries_its_actual_text_around_what_it_draws() {
     assert!(matches!(page.ops[1], Op::FillRect { .. }));
     assert!(matches!(page.ops[2], Op::InvisibleText(_)));
     assert!(matches!(page.ops[3], Op::EndSpan));
-    let text =
-        String::from_utf8(content_stream(&page, &fonts, Profile::default()).unwrap()).unwrap();
-    let mut hex = String::from("FEFF");
-    for u in "a (b) \\ ☃".encode_utf16() {
-        std::fmt::Write::write_fmt(&mut hex, format_args!("{u:04X}")).unwrap();
+    let bytes = content_stream(&page, &fonts, Profile::default()).unwrap();
+    let mut span = b"/Span <</ActualText(\xFE\xFF".to_vec();
+    for unit in "a (b) \\ ☃".encode_utf16() {
+        let [high, low] = unit.to_be_bytes();
+        span.push(high);
+        if matches!(low, b'(' | b')' | b'\\') {
+            span.push(b'\\');
+        }
+        span.push(low);
     }
-    let span = format!("/Span <<\n  /ActualText <{hex}>\n>> BDC\n1 0 0 rg\n20 10 30 30 re\nf\n");
-    assert!(text.contains(&span), "{span} in:\n{text}");
+    span.extend(b")>> BDC\n1 0 0 rg\n20 10 30 30 re\nf\n");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(bytes.windows(span.len()).any(|w| w == span), "{text}");
     let font = fonts.get(fonts.key("Inter-Regular").unwrap());
     let space = font.glyph(' ').unwrap();
     let scaling = round_pt(100.0 * 30.0 / (font.advance(space) * font.scale(10.0)));

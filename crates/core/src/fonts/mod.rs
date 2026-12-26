@@ -15,9 +15,13 @@
 //! (harfrust) reads fonts through it.
 
 mod cff;
+mod codes;
 mod color;
 mod layout;
+mod truetype;
 mod woff;
+
+pub(crate) use codes::{Codes, ASCII};
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -145,6 +149,10 @@ pub struct FontData {
     /// A variable font's axes; empty for a static font.
     pub(crate) axes: Box<[Axis]>,
     pub(crate) outlines: Outlines,
+    codes: Codes,
+    /// Its subsets keep their instructions: without them its glyphs are
+    /// not right.
+    hinted: bool,
     /// Compressed whole font program and its length (see
     /// [`FontData::compressed_program`]), computed on first use and shared
     /// by every later render.
@@ -240,6 +248,9 @@ impl FontData {
     fn parse(id: &str, bytes: Arc<[u8]>) -> Result<Self, InkoxideError> {
         let err = |msg: &str| InkoxideError::Font(format!("font `{id}`: {msg}"));
         let invalid = |why: &str| err(&format!("not a valid TrueType/OpenType font ({why})"));
+        if !crate::parts::Part::Woff.built() && woff::is_woff(&bytes) {
+            return Err(crate::parts::Part::Woff.not_loaded());
+        }
         let bytes = match woff::decode(&bytes).map_err(|m| err(&m))? {
             Some(sfnt) => sfnt.into(),
             None => bytes,
@@ -292,7 +303,17 @@ impl FontData {
             })
             .collect();
         let metrics = read_metrics(&font, id, color);
+        let codes = Codes::new(glyph_count(&font), |c| {
+            u16::try_from(font.charmap().map_unicode(c)?.to_u32()).ok()
+        });
+        let hinted = [name(&font, NameId::FAMILY_NAME).as_deref()]
+            .into_iter()
+            .flatten()
+            .chain([&*metrics.post_script_name])
+            .any(truetype::needs_instructions);
         Ok(Self {
+            codes,
+            hinted,
             digest: <sha2::Sha256 as sha2::Digest>::digest(&bytes).into(),
             bytes,
             font,
@@ -412,7 +433,7 @@ impl FontData {
                 })?
                 .into()
         } else if self.outlines == Outlines::Cff {
-            cff::full_program(&self.bytes)
+            cff::full_program(&self.bytes, |g| self.codes.code(g))
                 .ok_or_else(|| InkoxideError::Internal("CFF conversion failed".into()))?
                 .into()
         } else {
@@ -420,6 +441,11 @@ impl FontData {
         };
         let data = (compress(&program)?.into(), program.len());
         Ok(cell.get_or_init(|| data).clone())
+    }
+
+    /// Whether what is embedded is an instance of the font.
+    pub(crate) fn is_variable(&self) -> bool {
+        self.outlines == Outlines::Variable
     }
 
     /// Number of glyphs in the font.
@@ -431,6 +457,7 @@ impl FontData {
 impl FontData {
     /// The glyphs `remapper` keeps of variable font instance `instance`
     /// (`None`: the default one), as a static TrueType program.
+    #[cfg(feature = "variable-fonts")]
     fn instance_program(
         &self,
         instance: Option<&Instance>,
@@ -442,6 +469,18 @@ impl FontData {
             .map(|(tag, v)| (subsetter::Tag::new(tag), *v))
             .collect();
         subsetter::subset_with_variations(&self.bytes, 0, &coords, remapper)
+    }
+
+    /// A render with a variable font fails before this, in
+    /// [`crate::parts::lacking`].
+    #[cfg(not(feature = "variable-fonts"))]
+    #[allow(clippy::unused_self)]
+    fn instance_program(
+        &self,
+        _: Option<&Instance>,
+        _: &subsetter::GlyphRemapper,
+    ) -> Result<Vec<u8>, subsetter::Error> {
+        Err(subsetter::Error::Unimplemented)
     }
 }
 
@@ -576,7 +615,7 @@ fn outlines(
         if !has(b"CFF ") {
             return Ok(Outlines::None);
         }
-        if cff::full_program(bytes).is_some() {
+        if cff::full_program(bytes, |g| g).is_some() {
             return Ok(Outlines::Cff);
         }
         if !bitmaps && cff::reals_fit(bytes) == Some(false) {
@@ -602,6 +641,16 @@ fn outlines(
     if raw(b"avar").is_some_and(|t| t.as_bytes().get(..2) != Some(&[0, 1])) {
         return Err("only version 1.0 of the avar table is supported (this font has another)");
     }
+    if !instances_read(&axes, bytes) {
+        return Err("the outlines of the variable font cannot be read");
+    }
+    Ok(Outlines::Variable)
+}
+
+/// Whether the instancer reads the variable font `bytes`, at the far end
+/// of each of its `axes`.
+#[cfg(feature = "variable-fonts")]
+fn instances_read(axes: &model::variation::Axes<'_>, bytes: &[u8]) -> bool {
     let coords: Vec<(subsetter::Tag, f32)> = axes
         .iter()
         .filter_map(|a| {
@@ -611,10 +660,14 @@ fn outlines(
         })
         .collect();
     let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(&[0]);
-    if subsetter::subset_with_variations(bytes, 0, &coords, &remapper).is_err() {
-        return Err("the outlines of the variable font cannot be read");
-    }
-    Ok(Outlines::Variable)
+    subsetter::subset_with_variations(bytes, 0, &coords, &remapper).is_ok()
+}
+
+/// Told at the render, which such a font fails in this build
+/// ([`crate::parts::lacking`]).
+#[cfg(not(feature = "variable-fonts"))]
+fn instances_read(_: &model::variation::Axes<'_>, _: &[u8]) -> bool {
+    true
 }
 
 /// Whether an instance at `ital` and `slnt` is italic: from `ital` 0.5,
@@ -644,12 +697,12 @@ fn instance_name(base: &str, coords: &[Coord]) -> String {
 }
 
 /// A font program cut down to some glyphs, uncompressed. Its CIDs are
-/// the original glyph ids.
+/// those of [`Codes::code`].
 pub(crate) struct Subset {
     /// The `FontFile2` program, or the CID-keyed CFF for `FontFile3`.
     pub program: Vec<u8>,
-    /// TrueType: the `CIDToGIDMap`, the new glyph id of each original one
-    /// up to the largest used (two bytes each, big-endian). `None` for CFF,
+    /// TrueType: the `CIDToGIDMap`, the new glyph id of each CID up to the
+    /// largest used (two bytes each, big-endian). `None` for CFF,
     /// whose charset maps the CIDs.
     pub cid_to_gid: Option<Vec<u8>>,
 }
@@ -659,29 +712,48 @@ impl FontData {
     /// `glyphs` (sorted); `None` when the subsetter rejects the font. A
     /// variable font's is a static TrueType instance.
     pub(crate) fn subset(&self, instance: Option<&Instance>, glyphs: &[u16]) -> Option<Subset> {
+        let mut order = glyphs.to_vec();
+        order.sort_by_key(|&g| self.codes.code(g));
         if self.outlines == Outlines::Cff {
             return Some(Subset {
-                program: cff::subset_program(&self.bytes, glyphs)?,
+                program: cff::subset_program(&self.bytes, &order, |g| self.codes.code(g))?,
                 cid_to_gid: None,
             });
         }
-        let remapper = subsetter::GlyphRemapper::new_from_glyphs_sorted(glyphs);
+        let remapper = subsetter::GlyphRemapper::new_from_glyphs(&order);
         let program = if self.outlines == Outlines::Variable {
             self.instance_program(instance, &remapper)
         } else {
             subsetter::subset(&self.bytes, 0, &remapper)
         }
         .ok()?;
-        let max = glyphs.last().copied().unwrap_or(0);
-        let mut map = vec![0u8; 2 * (usize::from(max) + 1)];
-        for &g in glyphs {
-            let new = remapper.get(g).unwrap_or(0);
-            map[2 * usize::from(g)..][..2].copy_from_slice(&new.to_be_bytes());
-        }
+        let program = truetype::compact(&program, self.hinted).unwrap_or(program);
+        let map = self.cid_to_gid(glyphs.iter().map(|&g| (g, remapper.get(g).unwrap_or(0))));
         Some(Subset {
             program,
             cid_to_gid: Some(map),
         })
+    }
+
+    /// A `CIDToGIDMap` for `glyphs`: each and its glyph id in the embedded
+    /// program.
+    fn cid_to_gid(&self, glyphs: impl Iterator<Item = (u16, u16)>) -> Vec<u8> {
+        let mut map = Vec::new();
+        for (glyph, new) in glyphs {
+            let at = 2 * usize::from(self.codes.code(glyph));
+            if map.len() < at + 2 {
+                map.resize(at + 2, 0);
+            }
+            map[at..at + 2].copy_from_slice(&new.to_be_bytes());
+        }
+        map
+    }
+
+    /// The `CIDToGIDMap` of the whole font (see
+    /// [`FontData::compressed_program`]); `None` when it needs none.
+    pub(crate) fn whole_cid_to_gid(&self) -> Option<Vec<u8>> {
+        (self.outlines != Outlines::Cff && self.codes.compact())
+            .then(|| self.cid_to_gid((0..self.glyph_count()).map(|g| (g, g))))
     }
 }
 
@@ -838,6 +910,11 @@ impl LoadedFont<'_> {
         if let Some(needed) = &self.deferred {
             needed.note(self.source);
         }
+    }
+
+    /// The character codes of its glyphs.
+    pub fn codes(&self) -> &Codes {
+        &self.data.codes
     }
 
     /// See [`FontData::has_color`].
@@ -1133,7 +1210,7 @@ impl<'a> FontSet<'a> {
                     }
                     InkoxideError::NotLoaded(crate::NotLoaded {
                         fonts,
-                        hyphenation: Vec::new(),
+                        ..crate::NotLoaded::default()
                     })
                 })?
             } else {
@@ -1818,8 +1895,8 @@ mod tests {
                 font.id
             );
             for g in glyphs {
-                let new =
-                    u16::from_be_bytes([map[2 * usize::from(g)], map[2 * usize::from(g) + 1]]);
+                let at = 2 * usize::from(font.codes().code(g));
+                let new = u16::from_be_bytes([map[at], map[at + 1]]);
                 let embedded = program.glyph_metrics().h_advance(GlyphId::from(new));
                 assert_eq!(embedded, font.advance(g).round(), "{} glyph {g}", font.id);
             }
@@ -1870,7 +1947,7 @@ mod tests {
     type Outline = Vec<(char, Vec<f32>)>;
 
     /// Every glyph's advance and outline.
-    fn glyphs(bytes: &Arc<[u8]>) -> Vec<(f32, Outline)> {
+    pub(super) fn glyphs(bytes: &Arc<[u8]>) -> Vec<(f32, Outline)> {
         use read_fonts::model::glyph::outline::{DrawMemory, DrawOptions, PathSink};
         struct Path(Outline);
         impl PathSink for Path {

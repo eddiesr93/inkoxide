@@ -86,8 +86,10 @@ function normalised(pdf) {
       return `stream\n${data}\nendstream`;
     }
   };
+  const table = text.lastIndexOf('\nxref\n');
+  const end = table < 0 ? text.lastIndexOf(' 0 obj', text.lastIndexOf('/Type /XRef')) : table;
   return text
-    .slice(0, text.lastIndexOf('\nxref\n'))
+    .slice(0, end)
     .replace(/stream\n([\s\S]*?)\nendstream/g, inflate)
     .replace(/\/ID \[<[0-9A-Fa-f]*> ?<[0-9A-Fa-f]*>\]/g, '/ID []')
     .replace(/\/Length \d+/g, '/Length _');

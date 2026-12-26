@@ -11,7 +11,6 @@ use std::sync::Arc;
 
 use pdf_writer::types::{FunctionShadingType, MaskType};
 use pdf_writer::{Content, Filter, Finish, Name, Rect, Ref};
-use rayon::prelude::*;
 
 use super::{content_bytes, deflate, number, EncodedPage, Profile, Writer};
 use crate::paint::{FillStop, GradientFill, GradientOp, ShadowMask};
@@ -130,17 +129,7 @@ pub(super) fn write(
         let data = deflate(&image.alpha, flate::LEVEL)?;
         Ok((*mask, image.width, image.height, data))
     };
-    let images: Vec<_> = if parallel {
-        masks
-            .par_iter()
-            .map(draw)
-            .collect::<Result<_, InkoxideError>>()?
-    } else {
-        masks
-            .iter()
-            .map(draw)
-            .collect::<Result<_, InkoxideError>>()?
-    };
+    let images = crate::pool::try_map(parallel, &masks, draw)?;
     let mut written = BTreeMap::new();
     for (mask, width, height, data) in images {
         let id = w.alloc.next();

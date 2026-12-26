@@ -9,22 +9,25 @@
 //!
 //! With `subset_fonts` (the default), programs are subset to the glyphs
 //! used (`fonts` does the subsetting; this module compresses and writes).
-//! CIDs stay the original glyph ids, so content streams are encoded before
-//! the glyph set is known: a TrueType subset gets a `CIDToGIDMap` stream
-//! that maps them to the renumbered glyphs, and a CFF subset's charset maps
-//! them. Without subsetting, or when the subsetter rejects a font, the
-//! whole font is embedded, with CID = glyph id. Under PDF/A-1 a subset's
+//! Text is in the codes of [`Codes`], which depend on the font alone, so
+//! content streams are encoded before the glyph set is known. Each code is
+//! its glyph's CID, but `Identity-H` has codes of two bytes only, so the
+//! fonts of a document share an embedded `CMap`. A TrueType program gets a
+//! `CIDToGIDMap` stream that maps the CIDs to its glyphs, and a CFF one's
+//! charset maps them. Without subsetting, or when the subsetter rejects a
+//! font, the whole font is embedded. Under PDF/A-1 a subset's
 //! descriptor also lists its CIDs in a `CIDSet` stream.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
+use pdf_writer::types::{CidFontType, FontFlags, SystemInfo};
 use pdf_writer::{Filter, Finish, Name, Rect, Ref, Str};
 
+use super::cmap::{to_cids, to_unicode, CodeSpace};
 use super::{deflate, Out, Profile, Writer};
 use crate::flate;
-use crate::fonts::LoadedFont;
+use crate::fonts::{Codes, LoadedFont};
 use crate::lru::SharedLru;
 use crate::InkoxideError;
 
@@ -36,13 +39,13 @@ pub(super) const IDENTITY: SystemInfo<'static> = SystemInfo {
     supplement: 0,
 };
 
+/// [`IDENTITY`]'s registry and ordering.
+const IDENTITY_STRINGS: [&[u8]; 2] = [IDENTITY.registry.0, IDENTITY.ordering.0];
+
 /// [`IDENTITY`]'s registry and ordering strings, as `out` writes them in a
 /// dictionary.
 pub(super) fn identity(out: &mut Out) -> [Vec<u8>; 2] {
-    [
-        out.bytes(IDENTITY.registry.0),
-        out.bytes(IDENTITY.ordering.0),
-    ]
+    IDENTITY_STRINGS.map(|s| out.bytes(s))
 }
 
 /// Writes a `CIDSystemInfo` dictionary of [`identity`]'s strings into `obj`,
@@ -61,7 +64,7 @@ pub(crate) struct Program {
     data: Arc<[u8]>,
     /// Uncompressed length (`Length1`).
     length: usize,
-    /// Flate-compressed `CIDToGIDMap` for a subset; `None`: identity.
+    /// Flate-compressed `CIDToGIDMap`; `None`: identity, or a CFF program.
     cid_to_gid: Option<Arc<[u8]>>,
     /// `ABCDEF+` subset tag; empty for a full font.
     tag: Arc<str>,
@@ -117,10 +120,14 @@ pub(crate) fn program(
         }
         Err(e) => return Err(e),
     };
+    let cid_to_gid = match font.data.whole_cid_to_gid() {
+        Some(map) => Some(deflate(&map, flate::LEVEL)?.into()),
+        None => None,
+    };
     Ok(Program {
         data,
         length,
-        cid_to_gid: None,
+        cid_to_gid,
         tag: "".into(),
     })
 }
@@ -170,6 +177,50 @@ pub(crate) fn letters_tag(mut v: u64) -> String {
     tag
 }
 
+/// The `CMap`s from the codes of [`Codes`] to CIDs, which the fonts of a
+/// document share, written when a font first needs one.
+#[derive(Debug, Default)]
+pub(crate) struct CodeMaps {
+    /// The first bytes of the codes of two bytes in the document.
+    leads: BTreeSet<u8>,
+    /// For text across, and for text that goes down.
+    shared: [Option<Ref>; 2],
+}
+
+impl CodeMaps {
+    /// Notes the codes of `glyphs`.
+    pub fn note(&mut self, codes: &Codes, glyphs: &BTreeSet<u16>) {
+        if codes.compact() {
+            let codes = glyphs.iter().map(|&g| codes.code(g));
+            self.leads.extend(
+                codes
+                    .filter(|&c| CodeSpace::Compact.width(c) == 2)
+                    .map(|c| c.to_be_bytes()[0]),
+            );
+        }
+    }
+
+    /// The `CMap` for text across, or down when `vertical`.
+    fn map(&mut self, w: &mut Writer, vertical: bool) -> Result<Ref, InkoxideError> {
+        let shared = &mut self.shared[usize::from(vertical)];
+        if let Some(r) = shared {
+            return Ok(*r);
+        }
+        let r = *shared.insert(w.alloc.next());
+        let data = deflate(&to_cids(&self.leads, vertical), flate::LEVEL)?;
+        let info = identity(&mut w.out);
+        w.out.cmap(&mut w.pdf, r, &data, |c| {
+            c.filter(Filter::FlateDecode);
+            c.name(Name(b"Custom"));
+            system_info(c.insert(Name(b"CIDSystemInfo")), &info);
+            if vertical {
+                c.pair(Name(b"WMode"), 1);
+            }
+        });
+        Ok(r)
+    }
+}
+
 /// One font as a document embeds it.
 pub(crate) struct Embedded<'f, 'a> {
     pub font: &'f LoadedFont<'a>,
@@ -184,13 +235,13 @@ pub(crate) struct Embedded<'f, 'a> {
 
 /// The Type0 fonts of one embedded font.
 pub(crate) struct FontRefs {
-    /// `Identity-H`.
+    /// For text across.
     pub horizontal: Ref,
-    /// `Identity-V`, for glyphs drawn upright in a column.
+    /// For glyphs drawn upright in a column.
     pub vertical: Option<VerticalFont>,
 }
 
-/// A font's `Identity-V` Type0 font. A glyph's origin is half its width
+/// A font's Type0 font for text that goes down. A glyph's origin is half its width
 /// (`W`) left of its point in the column and `vy` below it; the next
 /// point is `advance` down. Thousandths of the font size.
 #[derive(Debug, Clone, Copy)]
@@ -213,11 +264,9 @@ pub(crate) fn pdf_width(font: &LoadedFont<'_>, g: u16) -> f32 {
 pub(crate) fn write_font(
     w: &mut Writer,
     embedded: &Embedded<'_, '_>,
+    maps: &mut CodeMaps,
     profile: Profile,
 ) -> Result<FontRefs, InkoxideError> {
-    let Writer {
-        pdf, alloc, out, ..
-    } = w;
     let Embedded {
         font,
         program,
@@ -225,49 +274,65 @@ pub(crate) fn write_font(
         unicode,
         vertical,
     } = *embedded;
+    let codes = font.codes();
+    let subset = !program.tag.is_empty();
+    let encodings = if codes.compact() {
+        let across = maps.map(w, false)?;
+        let down = vertical.then(|| maps.map(w, true));
+        Some((across, down.transpose()?))
+    } else {
+        None
+    };
+    let alloc = &mut w.alloc;
     let type0 = alloc.next();
     let cid = alloc.next();
     let descriptor = alloc.next();
     let file = alloc.next();
     let cmap_ref = alloc.next();
     let map_ref = program.cid_to_gid.as_ref().map(|_| alloc.next());
-    let cid_set_ref = (profile.cid_set() && !program.tag.is_empty()).then(|| alloc.next());
+    let cid_set_ref = (profile.cid_set() && subset).then(|| alloc.next());
     let vtype0 = vertical.then(|| alloc.next());
 
     let m = font.metrics();
     let to_1000 = 1000.0 / m.units_per_em;
-    let tag = out.subset_tag(&program.tag, &m.post_script_name);
+    let tag = w.out.subset_tag(&program.tag, &m.post_script_name);
     let full_name = format!("{tag}{}", m.post_script_name);
     let name = full_name.as_bytes();
 
-    pdf.type0_font(type0)
-        .base_font(Name(name))
-        .encoding_predefined(Name(b"Identity-H"))
-        .descendant_font(cid)
-        .to_unicode(cmap_ref);
-    if let Some(r) = vtype0 {
-        pdf.type0_font(r)
-            .base_font(Name(name))
-            .encoding_predefined(Name(b"Identity-V"))
-            .descendant_font(cid)
-            .to_unicode(cmap_ref);
+    let down = encodings.and_then(|(_, down)| down);
+    for (r, map, identity) in [
+        (Some(type0), encodings.map(|e| e.0), &b"Identity-H"[..]),
+        (vtype0, down, b"Identity-V"),
+    ] {
+        let Some(r) = r else { continue };
+        let mut f = w.packable().type0_font(r);
+        f.base_font(Name(name));
+        match map {
+            Some(map) => f.encoding_cmap(map),
+            None => f.encoding_predefined(Name(identity)),
+        };
+        f.descendant_font(cid).to_unicode(cmap_ref);
     }
 
     let cff = font.data.outlines == crate::fonts::Outlines::Cff;
-    let mut c = pdf.cid_font(cid);
+    let info = IDENTITY_STRINGS.map(|s| w.packable_bytes(s));
+    let encrypted = w.out.is_encrypted();
+    let mut c = w.packable().cid_font(cid);
     c.subtype(if cff {
         CidFontType::Type0
     } else {
         CidFontType::Type2
     })
     .base_font(Name(name));
-    system_info(c.insert(Name(b"CIDSystemInfo")), &identity(out));
-    let width = |g: u16| pdf_width(font, g);
-    let (default_width, widths) = if out.is_encrypted() {
-        let all: Vec<f32> = (0..font.glyph_count()).map(width).collect();
+    system_info(c.insert(Name(b"CIDSystemInfo")), &info);
+    let cids: BTreeSet<u16> = used.iter().map(|&g| codes.code(g)).collect();
+    let width = |cid: u16| pdf_width(font, codes.glyph(cid).unwrap_or(0));
+    let (default_width, widths) = if encrypted {
+        let last = (0..font.glyph_count()).map(|g| codes.code(g)).max();
+        let all: Vec<f32> = (0..=last.unwrap_or(0)).map(width).collect();
         whole_font_widths(&all)
     } else {
-        let entries = width_runs(used, profile.max_array())
+        let entries = width_runs(&cids, profile.max_array())
             .into_iter()
             .map(|run| WidthEntry::Each(*run.start(), run.map(width).collect()))
             .collect();
@@ -328,7 +393,7 @@ pub(crate) fn write_font(
     } else {
         m.bbox
     };
-    let mut d = pdf.font_descriptor(descriptor);
+    let mut d = w.packable().font_descriptor(descriptor);
     d.name(Name(name))
         .flags(flags)
         .bbox(Rect::new(s(bbox[0]), s(bbox[1]), s(bbox[2]), s(bbox[3])))
@@ -347,6 +412,7 @@ pub(crate) fn write_font(
     }
     d.finish();
 
+    let Writer { pdf, out, .. } = w;
     out.stream(pdf, file, &program.data, |stream| {
         stream.filter(Filter::FlateDecode);
         if cff {
@@ -362,22 +428,28 @@ pub(crate) fn write_font(
     }
     if let Some(r) = cid_set_ref {
         let mapped = program.cid_to_gid.is_some();
-        let set = deflate(&cid_set_bits(used, mapped), flate::LEVEL)?;
+        let set = deflate(&cid_set_bits(&cids, mapped), flate::LEVEL)?;
         out.stream(pdf, r, &set, |s| {
             s.filter(Filter::FlateDecode);
         });
     }
 
-    let mut cmap = UnicodeCmap::new(Name(b"Custom"), IDENTITY);
-    if let Some(map) = unicode {
-        for (&gid, text) in map {
-            if used.contains(&gid) && !text.is_empty() {
-                cmap.pair_with_multiple(gid, text.chars());
-            }
-        }
-    }
+    let mut texts: Vec<(u16, &str)> = unicode
+        .into_iter()
+        .flatten()
+        .filter(|(gid, text)| used.contains(gid) && !text.is_empty())
+        .map(|(&gid, text)| (codes.code(gid), text.as_str()))
+        .collect();
+    texts.sort_unstable_by_key(|t| t.0);
+    let space = if codes.compact() {
+        CodeSpace::Compact
+    } else {
+        CodeSpace::Two
+    };
+    let cmap = deflate(&to_unicode(texts, space), flate::LEVEL)?;
     let info = identity(out);
-    out.cmap(pdf, cmap_ref, &cmap.finish(), |c| {
+    out.cmap(pdf, cmap_ref, &cmap, |c| {
+        c.filter(Filter::FlateDecode);
         c.name(Name(b"Custom"));
         system_info(c.insert(Name(b"CIDSystemInfo")), &info);
     });
@@ -439,7 +511,7 @@ fn whole_font_widths(widths: &[f32]) -> (f32, Vec<WidthEntry>) {
     (f32::from_bits(default), entries)
 }
 
-/// The glyph id ranges of a `W` array for the glyphs `used`: each run of
+/// The CID ranges of a `W` array for the CIDs `used`: each run of
 /// consecutive ids shares one `consecutive` entry. With `max_array`
 /// (PDF/A-1), no array has more entries: a run is split into pieces of at
 /// most that many glyphs, and when the runs would take more entries than
@@ -476,8 +548,7 @@ fn width_runs(
 }
 
 /// A `CIDSet`: bit `c` (high bit first) is set for each CID `c` the
-/// subset holds. A subset holds the glyphs `used`, under their original
-/// ids, and `.notdef`. A TrueType subset's `CIDToGIDMap` (`mapped`) maps
+/// subset holds: the CIDs `used`, and that of `.notdef`. A TrueType subset's `CIDToGIDMap` (`mapped`) maps
 /// every CID up to the last used one, an unused one to `.notdef`, so it
 /// holds all of them (ISO 14289-1, 7.21.4.2).
 fn cid_set_bits(used: &BTreeSet<u16>, mapped: bool) -> Vec<u8> {

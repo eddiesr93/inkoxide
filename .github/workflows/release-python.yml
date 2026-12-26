@@ -108,12 +108,15 @@ jobs:
           python-version: '3.10'
       - name: Build
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # macOS cannot load the library rustc strips there ("mis-aligned LINKEDIT string pool").
+          CARGO_PROFILE_DIST_STRIP: ${{ startsWith(matrix.runner, 'macos') && 'false' || 'true' }}
         with:
           maturin-version: v1.16.0
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           working-directory: packages/python
-          args: --release --locked --out dist
+          args: --profile dist --locked --out dist
       - name: Test the wheel
         # On the oldest Python it supports. The comparison with Node needs the workspace, and runs in
         # the ci workflow.

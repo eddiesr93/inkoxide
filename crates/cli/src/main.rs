@@ -13,6 +13,9 @@ use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
 
 use clap::{Args, Parser, Subcommand};
+
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 use inkoxide::{
     AttachmentStore, FontStore, HyphenationStore, ImageStore, InkoxideError, InputFormat,
     PdfALevel, PdfUaPart, RenderOptions, ValidationError,

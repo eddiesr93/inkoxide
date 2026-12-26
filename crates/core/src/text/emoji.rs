@@ -105,11 +105,22 @@ fn element(chars: &[(usize, char)], i: usize) -> Option<(usize, bool)> {
     Some((len, emoji))
 }
 
+/// Whether `c` may be a part of an emoji sequence that makes the text one:
+/// an emoji character, or what turns a digit, `#` or `*` into a keycap. A
+/// text without any has no sequences.
+pub(super) fn in_sequence(c: char) -> bool {
+    match c {
+        '\u{A9}' | '\u{AE}' | VS16 | KEYCAP => true,
+        '\0'..='\u{203B}' => false,
+        _ => c.is_emoji_char(),
+    }
+}
+
 /// The emoji sequences of `text`, in order. Text presentation sequences
 /// (`©`, `☺︎`) are sequences too: they still keep their selector with
 /// their base.
 pub(crate) fn sequences(text: &str) -> Vec<Sequence> {
-    if text.is_ascii() {
+    if text.is_ascii() || !text.chars().any(in_sequence) {
         return Vec::new();
     }
     let chars: Vec<(usize, char)> = text.char_indices().collect();
@@ -166,6 +177,21 @@ mod tests {
             .into_iter()
             .map(|q| (&s[q.range], q.emoji))
             .collect()
+    }
+
+    /// Every character that starts a sequence, alone or before a selector,
+    /// a keycap or another regional indicator, is one [`in_sequence`] finds.
+    #[test]
+    fn characters_of_sequences_are_found() {
+        for c in '\0'..=char::MAX {
+            for next in ['\u{FE0F}', '\u{20E3}', '\u{1F1E6}', 'x'] {
+                let chars = [(0, c), (1, next), (2, KEYCAP)];
+                if element(&chars[..2], 0).is_some() || element(&chars, 0).is_some() {
+                    assert!(in_sequence(c) || in_sequence(next), "{c:?} {next:?}");
+                }
+            }
+            assert!(in_sequence(c) || element(&[(0, c)], 0).is_none(), "{c:?}");
+        }
     }
 
     #[test]

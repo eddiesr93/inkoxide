@@ -1,11 +1,10 @@
 //! Parsing: JSON or `MessagePack` into [`Document`], with serde errors
 //! mapped to validation errors that keep their path and code.
 
-use std::fmt::Write as _;
-
 use serde::de::{Deserializer, Visitor};
 use serde::Deserialize;
 
+use super::read::{Problem, Reader, Text};
 use crate::error::{ValidationCode as Code, ValidationError};
 use crate::schema::{Document, SCHEMA_VERSION};
 use crate::InputFormat;
@@ -94,51 +93,52 @@ fn parse_msgpack(_: &[u8]) -> Result<Document, ValidationError> {
 }
 
 fn parse_json(doc: &[u8]) -> Result<Document, ValidationError> {
-    if let Ok(d) = serde_json::from_slice::<Document>(doc) {
-        return Ok(d);
+    let mut text = Text::new(doc);
+    let read = Document::deserialize(Reader::Text(&mut text));
+    if read.is_ok() && text.end().is_err() {
+        return Err(syntax_error(doc));
     }
-    let mut de = serde_json::Deserializer::from_slice(doc);
-    let result: Result<Document, _> = serde_path_to_error::deserialize(&mut de);
-    let err = match result {
-        Ok(d) => {
-            return de.end().map(|()| d).map_err(|e| ValidationError {
-                code: Code::ParseError,
-                path: String::new(),
-                message: e.to_string(),
-            })
-        }
+    let err = match read {
+        Ok(d) => return Ok(d),
         Err(e) => e,
     };
-
-    if let Some(e) = version_error(&mut serde_json::Deserializer::from_slice(doc)) {
+    if let Some(e) = version_error(Reader::Text(&mut Text::new(doc))) {
         return Err(e);
     }
+    let (path, problem) = err.into_parts();
+    Err(match problem {
+        Problem::Data(message) => classify(path, &message),
+        Problem::TooMany if !path.is_empty() => too_many_items(path),
+        Problem::TooMany | Problem::Syntax => syntax_error(doc),
+        Problem::NotAName(at) => {
+            let lines = doc[..at].split(|&b| b == b'\n');
+            let column = lines.clone().next_back().map_or(0, <[u8]>::len) + 1;
+            let line = lines.count();
+            parse_error(format!("expected value at line {line} column {column}"))
+        }
+    })
+}
 
-    let path = format_path(err.path());
-    let inner = err.into_inner();
-    let raw = inner.to_string();
-    let msg = match raw.rfind(" at line ") {
-        Some(i) if !inner.is_syntax() && !inner.is_eof() => raw[..i].to_string(),
-        _ => raw,
-    };
-    if inner.is_syntax() && !path.is_empty() && msg.starts_with("trailing characters") {
-        return Err(too_many_items(path));
+fn parse_error(message: String) -> ValidationError {
+    ValidationError {
+        code: Code::ParseError,
+        path: String::new(),
+        message,
     }
-    if inner.is_syntax() || inner.is_eof() || inner.is_io() {
-        return Err(ValidationError {
-            code: Code::ParseError,
-            path: String::new(),
-            message: msg,
-        });
-    }
-    Err(classify(path, &msg))
+}
+
+/// What `serde_json` says of a text that is not JSON.
+#[cold]
+fn syntax_error(doc: &[u8]) -> ValidationError {
+    let read = serde_json::from_slice::<serde_json::Value>(doc);
+    parse_error(read.map_or_else(|e| e.to_string(), |_| "not valid JSON".into()))
 }
 
 /// A document from another schema version usually fails structurally;
 /// report the version, not the symptoms. Reads `version` alone, the same
 /// way from either format: a number other than 1 is unsupported. Another
 /// type is left to the structural error (`INVALID_TYPE`).
-fn version_error<'de, D: Deserializer<'de>>(de: D) -> Option<ValidationError> {
+pub(super) fn version_error<'de, D: Deserializer<'de>>(de: D) -> Option<ValidationError> {
     /// A `version` that is a number; any other type fails the probe.
     struct Number(f64);
     impl<'de> Deserialize<'de> for Number {
@@ -174,7 +174,7 @@ fn version_error<'de, D: Deserializer<'de>>(de: D) -> Option<ValidationError> {
 pub(crate) const UPGRADE_GUIDE: &str =
     "https://github.com/eddiesr93/inkoxide/blob/main/UPGRADING.md#from-1x-to-20";
 
-fn too_many_items(path: String) -> ValidationError {
+pub(super) fn too_many_items(path: String) -> ValidationError {
     ValidationError {
         code: Code::InvalidValue,
         path,
@@ -199,7 +199,10 @@ pub(super) fn unsupported_version(found: &str) -> ValidationError {
     }
 }
 
-pub(crate) fn format_path(path: &serde_path_to_error::Path) -> String {
+#[cfg(any(test, feature = "msgpack"))]
+pub(super) fn format_path(path: &serde_path_to_error::Path) -> String {
+    use std::fmt::Write as _;
+
     use serde_path_to_error::Segment;
     let mut out = String::new();
     for seg in path {

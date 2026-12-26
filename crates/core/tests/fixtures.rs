@@ -492,17 +492,35 @@ fn mapped_text(input: &[u8]) -> String {
     let (fonts, images) = stores();
     let options = RenderOptions::default().with_compress(false);
     let pdf = inkoxide::render(input, InputFormat::Json, &options, &fonts, &images).unwrap();
-    let pdf = String::from_utf8_lossy(&pdf);
+    let code = |hex: &str| u16::from_str_radix(hex, 16).unwrap();
     let mut mapped = String::new();
-    for block in pdf.split("beginbfchar").skip(1) {
-        let block = block.split("endbfchar").next().unwrap_or("");
-        for target in block.lines().filter_map(|l| l.split_whitespace().nth(1)) {
-            let hex = target.trim_matches(['<', '>']);
-            let units: Vec<u16> = (0..hex.len())
+    for at in 0..pdf.len() {
+        let Some(data) = pdf[at..].strip_prefix(b"stream\n") else {
+            continue;
+        };
+        let mut map = String::new();
+        let mut inflated = flate2::read::ZlibDecoder::new(data);
+        if std::io::Read::read_to_string(&mut inflated, &mut map).is_err()
+            || !map.contains("beginbf")
+        {
+            continue;
+        }
+        let entries = map.split("endcodespacerange").nth(1).unwrap();
+        for entry in entries.lines().filter(|l| l.starts_with('<')) {
+            let hex: Vec<&str> = entry.split(['<', '>']).filter(|h| !h.is_empty()).collect();
+            let mut units: Vec<u16> = (0..hex[hex.len() - 1].len())
                 .step_by(4)
-                .filter_map(|i| u16::from_str_radix(hex.get(i..i + 4)?, 16).ok())
+                .map(|i| code(&hex[hex.len() - 1][i..i + 4]))
                 .collect();
-            mapped.push_str(&String::from_utf16_lossy(&units));
+            let more = if hex.len() == 3 {
+                code(hex[1]) - code(hex[0])
+            } else {
+                0
+            };
+            for _ in 0..=more {
+                mapped.push_str(&String::from_utf16_lossy(&units));
+                *units.last_mut().unwrap() += 1;
+            }
         }
     }
     mapped

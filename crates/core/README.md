@@ -36,6 +36,19 @@ returns a partial PDF.
 - `msgpack` (default): MessagePack input, with the same structure as the JSON.
 - `embedded-hyphenation` (default): the built-in TeX hyphenation patterns (1.2 MB). Without it,
   `HyphenationStore::register_builtin` gives them at run time.
+- `parallel` (default): renders on the threads of a pool. Without it, a render runs on the thread
+  that calls it.
+- `full` (default): the parts of the engine many documents do not need, each a feature of its own:
+  `svg`, `pdf-pages` (pages of other PDFs), `woff`, `color-glyphs` (emoji), `variable-fonts`,
+  `gif`, `webp`, `cmyk-to-rgb` (CMYK JPEGs in PDF/A) and `encryption`. A document that needs a part
+  the build has not got fails with `InkoxideError::NotLoaded`, which names it, before anything is
+  drawn.
+
+For a smaller binary, take the defaults out and name the features you use:
+
+```toml
+inkoxide = { version = "2", default-features = false, features = ["parallel", "svg"] }
+```
 
 ## Documentation
 

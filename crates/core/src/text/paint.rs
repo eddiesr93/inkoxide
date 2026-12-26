@@ -145,7 +145,15 @@ impl<S: TextShaper> TextPainter<'_, '_, '_, '_, S> {
             });
             let content = Rect::new(cx + ctx.dx + b.left, top - line.top + ctx.dy, b.width, ch);
             let first_op = ops.len();
-            let painted = paint_line(line, &para, content, ink, ctx.opacity, ops);
+            let painted = paint_line(
+                line,
+                &para,
+                content,
+                ink,
+                ctx.opacity,
+                outline.is_some(),
+                ops,
+            );
             if ctx.window.is_some_and(|w| !w.starts(top)) {
                 let line_ops = ops.split_off(first_op);
                 ops.extend(line_ops.into_iter().filter(|op| !matches!(op, Op::Icon(_))));
@@ -194,7 +202,7 @@ struct Piece<'t> {
 }
 
 /// Where a line was painted: its baseline, and each piece's run and box,
-/// in visual order.
+/// in visual order, when the line is outlined.
 struct PaintedLine {
     top: f32,
     baseline: f32,
@@ -267,12 +275,14 @@ fn run_extent(r: &TextRun, fonts: &FontSet<'_>) -> (f32, f32) {
 
 /// Paints one line of `para`. `content` is the paragraph's content box on
 /// the page, placed for this line (a split paragraph shifts its lines).
+/// With `outlined`, returns where its pieces are too.
 fn paint_line(
     line: &Line,
     para: &Para<'_>,
     content: Rect,
     ink: Ink<'_>,
     opacity: f32,
+    outlined: bool,
     ops: &mut Vec<Op>,
 ) -> PaintedLine {
     let Para {
@@ -302,7 +312,11 @@ fn paint_line(
         a => a,
     };
 
-    let space_count = p.glyphs[s..e].iter().filter(|g| g.is_space()).count();
+    let space_count = if align == TextAlign::Justify {
+        p.glyphs[s..e].iter().filter(|g| g.is_space()).count()
+    } else {
+        0
+    };
     let led = p
         .segments_in(s, e)
         .any(|seg| runs[seg.run as usize].leader.is_some());
@@ -327,25 +341,26 @@ fn paint_line(
         0.0
     };
 
-    let mut items: Vec<(&super::Segment, usize, usize)> = p
-        .segments_in(s, e)
-        .filter_map(|seg| {
-            let (gs, ge) = (seg.glyphs.start as usize, seg.glyphs.end as usize);
-            let (a, b) = (gs.max(s), ge.min(e));
-            (a < b).then_some((seg, a, b))
-        })
-        .collect();
-    if p.bidi {
+    let logical = p.segments_in(s, e).filter_map(|seg| {
+        let (gs, ge) = (seg.glyphs.start as usize, seg.glyphs.end as usize);
+        let (a, b) = (gs.max(s), ge.min(e));
+        (a < b).then_some((seg, a, b))
+    });
+    let (logical, visual) = if p.bidi {
+        let mut items: Vec<(&super::Segment, usize, usize)> = logical.collect();
         reorder(&mut items, |it| it.0.level);
-    }
-    let last = items
-        .iter()
-        .position(|it| it.2 == e)
-        .map(|i| (i, items[i].0.level % 2 == 1));
+        (None, items)
+    } else {
+        (Some(logical), Vec::new())
+    };
 
-    let mut pieces: Vec<Piece> = Vec::new();
+    let mut last = None;
+    let mut pieces: Vec<Piece> = Vec::with_capacity(1);
     let mut width = 0.0f32;
-    for (seg, a, b) in items {
+    for (seg, a, b) in logical.into_iter().flatten().chain(visual) {
+        if b == e && last.is_none() {
+            last = Some((pieces.len(), seg.level % 2 == 1));
+        }
         let run = &runs[seg.run as usize];
         let color = fonts.get(seg.font).has_color();
         let mut piece = Piece {
@@ -376,12 +391,9 @@ fn paint_line(
             }
             piece.count = piece.glyphs.len();
         } else {
-            let visual: Box<dyn Iterator<Item = usize>> = if seg.level % 2 == 1 {
-                Box::new((a..b).rev())
-            } else {
-                Box::new(a..b)
-            };
-            for k in visual {
+            let backwards = seg.level % 2 == 1;
+            for i in 0..b - a {
+                let k = if backwards { b - 1 - i } else { a + i };
                 let g = &p.glyphs[k];
                 if !g.is_invisible() && !g.is_object() {
                     piece.glyphs.push(TextGlyph {
@@ -455,7 +467,7 @@ fn paint_line(
     let mut painted = PaintedLine {
         top: cy + line.top,
         baseline,
-        pieces: Vec::with_capacity(pieces.len()),
+        pieces: Vec::new(),
     };
 
     let mut tag = ink.tags.map(|(id, _)| id);
@@ -493,7 +505,9 @@ fn paint_line(
             let object = &p.objects[o as usize];
             let line_box = (cy + line.top, line.height);
             let rect = object_rect(object, run, fonts, (x, baseline), line_box);
-            painted.pieces.push((piece.run, rect));
+            if outlined {
+                painted.pieces.push((piece.run, rect));
+            }
             if let Some(owner) = run_tag.content.filter(|&c| Some(c) != run_tag.link) {
                 ops.push(Op::FigureArea { owner, rect });
             }
@@ -501,9 +515,11 @@ fn paint_line(
             x += piece.width;
             continue;
         }
-        let (above, below) = run_extent(run, fonts);
-        let rect = Rect::new(x, baseline - above, piece.width, above + below);
-        painted.pieces.push((piece.run, rect));
+        if outlined {
+            let (above, below) = run_extent(run, fonts);
+            let rect = Rect::new(x, baseline - above, piece.width, above + below);
+            painted.pieces.push((piece.run, rect));
+        }
         let color = run.color.unwrap_or(BLACK);
         let alpha = color[3] * opacity;
         let baseline = baseline - baseline_shift(run, fonts);

@@ -2,23 +2,27 @@
 //! decoder, which keeps decoded samples compressed. Neither depends on the
 //! other for it.
 
-use std::io::{Read as _, Write as _};
+use std::io::Read as _;
 
 use flate2::read::ZlibDecoder;
-use flate2::write::ZlibEncoder;
-use flate2::Compression;
+use sirocco::deflate::Level;
+use sirocco::Format;
 
 /// Level for embedded objects (font programs, image samples, SVG forms):
 /// fonts and images are compressed once and cached, so favour size.
 pub(crate) const LEVEL: u32 = 6;
 
+/// `data` as a zlib stream, at `level` from 0 (stored) to 9.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "its callers report a compressor that can fail"
+)]
 pub(crate) fn deflate(data: &[u8], level: u32) -> std::io::Result<Vec<u8>> {
-    let mut enc = ZlibEncoder::new(
-        Vec::with_capacity(data.len() / 3 + 64),
-        Compression::new(level),
-    );
-    enc.write_all(data)?;
-    enc.finish()
+    Ok(sirocco::compress(
+        Format::Zlib,
+        Level::new(level.min(9) as u8),
+        data,
+    ))
 }
 
 /// The `len` bytes `data` holds, which [`deflate`] compressed: data that

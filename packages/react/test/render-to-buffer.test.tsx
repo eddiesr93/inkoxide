@@ -8,6 +8,7 @@ import { inflateSync } from 'node:zlib';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 import {
   Canvas,
   countPages,
@@ -177,7 +178,7 @@ describe('renderToBuffer', () => {
         </Page>
       </Document>,
     );
-    const bytes = Buffer.from(pdf).toString('latin1');
+    const bytes = expandPdf(pdf).toString('latin1');
     expect(bytes.match(/\/Subtype ?\/Link/g)).toHaveLength(2);
     expect(bytes).toContain('https://example.com/inline');
   });
@@ -193,7 +194,7 @@ describe('renderToBuffer', () => {
         </Page>
       </Document>,
     );
-    const bytes = Buffer.from(pdf).toString('latin1');
+    const bytes = expandPdf(pdf).toString('latin1');
     expect(bytes).toContain('/T (address)');
     expect(bytes).toContain('/T (street)');
     expect(bytes).toContain('/T (city)');
@@ -211,7 +212,7 @@ describe('renderToBuffer', () => {
         </Page>
       </Document>
     );
-    const bytes = Buffer.from(await renderToBuffer(list(['Wed', 'Mon']))).toString('latin1');
+    const bytes = expandPdf(await renderToBuffer(list(['Wed', 'Mon']))).toString('latin1');
     expect(bytes).toContain('/FT /Ch');
     expect(bytes).toContain('/V [(Wed) (Mon)]');
     expect(bytes).toContain('/I [0 2]');
@@ -228,10 +229,10 @@ describe('renderToBuffer', () => {
         </Page>
       </Document>
     );
-    const bytes = Buffer.from(await renderToBuffer(doc)).toString('latin1');
+    const bytes = expandPdf(await renderToBuffer(doc)).toString('latin1');
     expect(bytes).toContain('/V (1250)');
     expect(bytes).toContain('AFNumber_Format(2, 0, 0, 0, "$", true);');
-    const pdfA = Buffer.from(await renderToBuffer(doc, { pdfA: true })).toString('latin1');
+    const pdfA = expandPdf(await renderToBuffer(doc, { pdfA: true })).toString('latin1');
     expect(pdfA).toContain('/V (1250)');
     expect(pdfA).not.toContain('AFNumber_Format');
   });
@@ -246,7 +247,7 @@ describe('renderToBuffer', () => {
         </Page>
       </Document>,
     );
-    const bytes = Buffer.from(pdf).toString('latin1');
+    const bytes = expandPdf(pdf).toString('latin1');
     expect(bytes).toMatch(/\/Subtype ?\/Text/);
     expect(bytes).toContain('/Contents (Check the totals)');
     expect(bytes).toContain('/T (Ana)');
@@ -274,7 +275,7 @@ describe('renderToBuffer', () => {
       { compress: false },
     );
     expect(countPages(pdf)).toBe(3);
-    const bytes = Buffer.from(pdf).toString('latin1');
+    const bytes = expandPdf(pdf).toString('latin1');
     expect(bytes.match(/https:\/\/example\.com\/stamp/g)).toHaveLength(3);
     expect(bytes.match(/\/Subtype ?\/Link/g)).toHaveLength(4);
     expect(bytes.match(/\/Title ?\((Stamp|Body)\)/g)).toEqual(['/Title (Stamp)', '/Title (Body)']);
@@ -350,7 +351,7 @@ describe('renderToBuffer', () => {
     const debug = await renderToBuffer(doc(true));
     expect(Buffer.compare(debug, plain)).not.toBe(0);
     expect(countPages(debug)).toBe(countPages(plain));
-    const text = (pdf: Uint8Array) => Buffer.from(pdf).toString('latin1');
+    const text = (pdf: Uint8Array) => expandPdf(pdf).toString('latin1');
     expect(text(debug).match(/\/Subtype ?\/Link/g)).toHaveLength(1);
     const fonts = (pdf: Uint8Array) => text(pdf).match(/\/Type ?\/Font\b/g)?.length;
     expect(fonts(debug)).toBe(fonts(plain));
@@ -394,7 +395,7 @@ describe('renderToBuffer', () => {
       </Document>,
     );
     expect(countPages(pdf)).toBe(1);
-    expect(Buffer.from(pdf).toString('latin1')).toMatch(/\/ShadingType ?2/);
+    expect(expandPdf(pdf).toString('latin1')).toMatch(/\/ShadingType ?2/);
   });
 
   it('draws SVG text as PDF text with the faces it uses', async () => {
@@ -413,7 +414,7 @@ describe('renderToBuffer', () => {
       </Document>
     );
     const fonts = (pdf: Uint8Array) =>
-      Buffer.from(pdf)
+      expandPdf(pdf)
         .toString('latin1')
         .match(/\/FontFile2/g)?.length;
     expect(fonts(await renderToBuffer(doc(true)))).toBe(2);
@@ -459,7 +460,7 @@ describe('renderToBuffer', () => {
       </Document>,
       { compress: false },
     );
-    const raw = Buffer.from(pdf).toString('latin1');
+    const raw = expandPdf(pdf).toString('latin1');
     const forms = [...raw.matchAll(/FlateDecode[^]*?stream\r?\n/g)].map((m) => {
       const start = (m.index ?? 0) + m[0].length;
       const bytes = Buffer.from(raw.slice(start, raw.indexOf('endstream', start)), 'latin1');
@@ -640,7 +641,7 @@ describe('renderToBuffer', () => {
 
   it('writes the PDF/A level asked for', async () => {
     const part = async (pdfA: RenderToBufferOptions['pdfA']) => {
-      const pdf = Buffer.from(await renderToBuffer(<Receipt customer="Ada" lines={[]} />, { pdfA })).toString(
+      const pdf = expandPdf(await renderToBuffer(<Receipt customer="Ada" lines={[]} />, { pdfA })).toString(
         'latin1',
       );
       return /<pdfaid:part>(\d)<\/pdfaid:part>/.exec(pdf)?.[1];
@@ -661,7 +662,7 @@ describe('renderToBuffer', () => {
           </Page>
         </Document>
       );
-      const pdf = Buffer.from(await renderToBuffer(doc, opts)).toString('latin1');
+      const pdf = expandPdf(await renderToBuffer(doc, opts)).toString('latin1');
       return /<pdfaid:part>(\d)<\/pdfaid:part>/.exec(pdf)?.[1];
     };
     expect(await part('1b')).toBe('1');
@@ -791,7 +792,7 @@ describe('renderToBuffer', () => {
       await renderToBuffer(doc(true), opts),
       await renderToBuffer(doc(), { ...opts, flattenAlpha: true }),
     ]) {
-      expect(Buffer.from(pdf).toString('latin1')).not.toContain('/SMask');
+      expect(expandPdf(pdf).toString('latin1')).not.toContain('/SMask');
     }
     const kept = renderToBuffer(doc(true), { ...opts, flattenAlpha: false });
     await expect(kept).rejects.toMatchObject({ engineCode: 'PDFA_CONFLICT' });
@@ -799,7 +800,7 @@ describe('renderToBuffer', () => {
 
   it('tags as <Document tagged pdfUA> say, unless the tagged and pdfUA options say otherwise', async () => {
     const pdf = async (props: Partial<DocumentProps>, opts: RenderToBufferOptions = {}) =>
-      Buffer.from(
+      expandPdf(
         await renderToBuffer(
           <Document title="Tagged" lang="en" {...props}>
             <Page>

@@ -219,12 +219,7 @@ pub(crate) fn prepare(
             hash: xxhash_rust::xxh3::xxh3_64(bytes),
         })
     };
-    if parallel {
-        use rayon::prelude::*;
-        decls.par_iter().map(one).collect()
-    } else {
-        decls.iter().map(one).collect()
-    }
+    crate::pool::try_map(parallel, decls, one)
 }
 
 #[cfg(test)]

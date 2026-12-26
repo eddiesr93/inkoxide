@@ -166,7 +166,7 @@ fn column_run(
     }
     cv.c.set_text_matrix([cos * size, sin * size, sin * size, -cos * size, x0, y0].map(number));
     let end = i + run.len();
-    super::show_kerned(&mut cv.c, 0.0, size, number, run);
+    super::show_kerned(&mut cv.c, loaded.codes(), 0.0, size, number, run);
     end
 }
 
@@ -932,7 +932,7 @@ impl Svg<'_> {
             return Ok(r);
         }
         let r = self.next();
-        let mut gs = self.w.pdf.ext_graphics(r);
+        let mut gs = self.w.packable().ext_graphics(r);
         gs.non_stroking_alpha(key_alpha(key.0))
             .stroking_alpha(key_alpha(key.1));
         if blend != usvg::BlendMode::Normal {
@@ -1589,7 +1589,7 @@ impl Svg<'_> {
                 .map_or(glyphs.len(), |n| i + 1 + n);
             let run = glyphs[i..end].iter();
             let run = run.map(|g| (g.id, g.x, loaded.advance(g.id) * loaded.scale(em)));
-            super::show_kerned(&mut cv.c, g0.x, em, number, run);
+            super::show_kerned(&mut cv.c, loaded.codes(), g0.x, em, number, run);
             i = end;
         }
         cv.c.end_text();
@@ -1671,7 +1671,7 @@ impl Svg<'_> {
         match alpha_mask {
             Some(form) => {
                 let r = self.next();
-                let mut gs = self.w.pdf.ext_graphics(r);
+                let mut gs = self.w.packable().ext_graphics(r);
                 gs.non_stroking_alpha(f).stroking_alpha(s);
                 gs.soft_mask().subtype(MaskType::Luminosity).group(form);
                 gs.finish();
@@ -1990,8 +1990,8 @@ mod tests {
         inflated(&pdf)
     }
 
-    /// The text matrices of `form`, and the glyphs each shows (two bytes a
-    /// glyph, in the literal strings of the `TJ` that follows).
+    /// The text matrices of `form`, and the glyphs each shows (in the
+    /// strings of the `TJ` that follows).
     fn shown(form: &str) -> Vec<([f32; 6], usize)> {
         let lines: Vec<&str> = form.lines().collect();
         lines
@@ -2004,33 +2004,57 @@ mod tests {
                     .map(|v| v.parse().unwrap())
                     .collect();
                 let tj = lines[i + 1].strip_suffix(" TJ").unwrap();
-                Some(([m[0], m[1], m[2], m[3], m[4], m[5]], string_bytes(tj) / 2))
+                Some(([m[0], m[1], m[2], m[3], m[4], m[5]], glyph_count(tj)))
             })
             .collect()
     }
 
-    /// The bytes of the literal strings in `tj`: an escape is one byte,
-    /// `\ddd` included.
-    fn string_bytes(tj: &str) -> usize {
-        let (mut bytes, mut inside) = (0, false);
+    /// The glyphs of the strings in `tj`: a byte of printable ASCII is one,
+    /// and any other starts one of two bytes. An escape is one byte, `\ddd`
+    /// included.
+    fn glyph_count(tj: &str) -> usize {
+        let (mut glyphs, mut inside, mut second) = (0, false, false);
         let mut chars = tj.chars().peekable();
         while let Some(c) = chars.next() {
-            match c {
-                '(' if !inside => inside = true,
-                ')' if inside => inside = false,
+            let ascii = match c {
+                '<' if !inside => {
+                    let hex: String = chars.by_ref().take_while(|&c| c != '>').collect();
+                    let mut codes = hex.as_str();
+                    while !codes.is_empty() {
+                        let digits = if ("20".."7F").contains(&codes) { 2 } else { 4 };
+                        codes = &codes[digits..];
+                        glyphs += 1;
+                    }
+                    continue;
+                }
+                '(' if !inside => {
+                    inside = true;
+                    continue;
+                }
+                ')' if inside => {
+                    inside = false;
+                    continue;
+                }
                 '\\' if inside => {
-                    bytes += 1;
-                    if chars.next().is_some_and(|d| d.is_digit(8)) {
+                    let first = chars.next().unwrap();
+                    if first.is_digit(8) {
                         for _ in 0..2 {
                             chars.next_if(|d| d.is_digit(8));
                         }
                     }
+                    "()\\".contains(first)
                 }
-                _ if inside => bytes += 1,
-                _ => {}
+                _ if inside => c.is_ascii(),
+                _ => continue,
+            };
+            if second {
+                second = false;
+            } else {
+                glyphs += 1;
+                second = !ascii;
             }
         }
-        bytes
+        glyphs
     }
 
     /// Text on a path: each glyph alone, turned by the path's tangent,
@@ -2131,12 +2155,12 @@ mod tests {
             [([10.0, 0.0, 0.0, -10.0, 50.0, 5.0], 3)],
             "{form}"
         );
-        assert!(form.contains(") 300 ("), "{form}");
-        assert!(out.contains("/Encoding /Identity-V"), "{out}");
+        assert!(form.contains("> 300 <"), "{form}");
+        assert!(out.contains("/WMode 1\n"), "{out}");
         assert!(out.contains("/DW2 [880 -1000]"), "{out}");
         assert!(!out.contains("/W2"), "{out}");
         let encrypted = rendered_pdf(&svg(body), true);
-        assert!(encrypted.contains("/Identity-V"));
+        assert!(encrypted.contains("/WMode 1\n"));
     }
 
     /// Horizontal text reads as drawn: no span, one run.
@@ -2313,7 +2337,7 @@ mod tests {
         );
         assert!(out.contains("/SMask"), "{out}");
         assert!(out.contains("0 g\n"), "{out}");
-        assert_eq!(out.matches("] TJ").count(), 3, "{out}");
+        assert_eq!(out.matches("] TJ").count(), 2, "{out}");
         let tm = out.find("16 0 0 -16 5 20 Tm").unwrap();
         let before = &out[..tm];
         assert!(before.ends_with("h\nf\nBT\n/F0 1 Tf\n"), "{before}");
@@ -2330,7 +2354,8 @@ mod tests {
         let svg = svg("<text x='5' y='20'>\u{0E01}</text>");
         assert!(rendered(&svg, false).contains("] TJ"));
         let a = rendered(&svg, true);
-        assert_eq!(a.matches("] TJ").count(), 1, "only the page's text: {a}");
+        assert_eq!(a.matches("] TJ").count(), 0, "{a}");
+        assert_eq!(a.matches("]TJ").count(), 1, "the page's text: {a}");
     }
 
     #[test]

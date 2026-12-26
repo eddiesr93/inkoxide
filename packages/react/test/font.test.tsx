@@ -12,6 +12,7 @@ import { fonts } from '@inkoxide/tree';
 import type { ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { expandPdf } from '../../../fixtures/expand-pdf.mjs';
 import { assetsDir } from '../../render/src/node-host.ts';
 import { renderTemplate } from '../src/index.ts';
 import {
@@ -97,7 +98,7 @@ describe('Font.register', () => {
     );
     const { pdf, warnings } = await renderToResult(el);
     expect(warnings).toEqual([]);
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     for (const name of ['Inter-Bold', 'NotoSansHebrew', 'RobotoMono']) expect(text).toContain(name);
     expect(treeFonts(el).fonts).toMatchObject([
       { id: 'Split-700', fallbackFonts: ['Split-700+2'] },
@@ -150,7 +151,7 @@ describe('Font.register', () => {
       </Document>
     );
     const pdf = await renderToBuffer(el);
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     for (const name of ['VarTest_300wght', 'VarTest_700wght', 'VarTest_60wdth_650wght']) {
       expect(text).toContain(name);
     }
@@ -200,7 +201,7 @@ describe('Font.register', () => {
       </Document>
     );
     const pdf = await renderToBuffer(el);
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     for (const name of ['VarTest_75wdth_700wght', 'VarTest_62.5wdth']) expect(text).toContain(name);
     const t = treeFonts(el);
     expect(t.warnings).toEqual([]);
@@ -326,11 +327,11 @@ describe('Font.register', () => {
       </Document>,
       { compress: false },
     );
-    const text = Buffer.from(pdf).toString('latin1');
+    const text = expandPdf(pdf).toString('latin1');
     expect(text.match(/\/Subtype \/Image/g)).toHaveLength(4);
     expect(text).toContain('/Name /EmojiTestCBDT-Regular-Color0');
     expect(text.match(/\/FontFile/g)).toHaveLength(1);
-    expect(text).toContain('/ActualText ( )');
+    expect(text).toMatch(/\/ActualText ?\( \)/);
   });
 
   it('reads a font from a data: URL, and names one it cannot read without its text', async () => {
