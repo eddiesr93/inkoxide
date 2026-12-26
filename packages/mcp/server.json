@@ -2,8 +2,12 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.eddiesr93/inkoxide",
   "title": "Inkoxide PDF",
-  "description": "Makes PDFs on your computer: invoices, reports, forms and tickets, with Tailwind classes.",
-  "websiteUrl": "https://inkoxide.dev",
+  "description": "Generates PDFs on your computer: invoices, reports, forms and tickets, with Tailwind classes.",
+  "websiteUrl": "https://inkoxide.dev/docs/mcp",
+  "icons": [
+    { "src": "https://inkoxide.dev/apple-touch-icon.png", "mimeType": "image/png" },
+    { "src": "https://inkoxide.dev/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }
+  ],
   "repository": {
     "url": "https://github.com/eddiesr93/inkoxide",
     "source": "github",
@@ -22,6 +26,20 @@
           "name": "--out",
           "description": "The folder PDFs are written to",
           "format": "filepath",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--images",
+          "description": "A folder whose images documents may use, by path",
+          "format": "filepath",
+          "isRequired": false,
+          "isRepeated": true
+        },
+        {
+          "type": "named",
+          "name": "--remote-images",
+          "description": "Hosts documents may use images from, separated by commas",
           "isRequired": false
         }
       ]

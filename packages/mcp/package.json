@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "An MCP server that gives AI assistants a PDF tool: documents with Tailwind classes, tables, forms and barcodes, rendered locally with the Inkoxide engine.",
+  "description": "MCP server that generates PDFs on your computer: Claude, Cursor and other AI assistants write invoices, reports, letters and forms. No browser, no account.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -14,9 +14,11 @@
     "ai",
     "claude",
     "llm",
-    "tailwindcss"
+    "tailwindcss",
+    "pdf-mcp",
+    "invoice"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/mcp",
   "mcpName": "io.github.eddiesr93/inkoxide",
   "bin": {
     "inkoxide-mcp": "./src/cli.ts"

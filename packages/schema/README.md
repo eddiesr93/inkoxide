@@ -1,7 +1,7 @@
 # @inkoxide/schema
 
 TypeScript types and the JSON Schema for Inkoxide documents, schema
-version 1. The types are generated from `document.v2.json` by
+version 2. The types are generated from `document.v2.json` by
 `scripts/gen-schema-types.mjs`; do not edit `index.d.ts` by hand.
 
 ```sh

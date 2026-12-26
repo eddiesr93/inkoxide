@@ -9,7 +9,7 @@
     "typescript-types",
     "inkoxide"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/schema",
   "license": "MIT",
   "repository": {
     "type": "git",

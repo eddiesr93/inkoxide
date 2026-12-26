@@ -54,6 +54,11 @@ Python package `inkoxide`. The document schema has its own version and
 - **`@inkoxide/react/browser` in Node:** importing it beside `@inkoxide/react`, as a server does with
   a page that shows a PDF, no longer moves the server's renders to WebAssembly. The other front ends
   and `@inkoxide/render` had the same fault.
+- **zod** is 4.6.7, without [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5),
+  which `npm install` reported as a high severity vulnerability of the front ends.
+- **`@inkoxide/dev`:** Vite is 8.3.7, without
+  [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), which `npm install`
+  reported as critical.
 
 ## 2.0.0 - 2026-12-22
 

@@ -9,7 +9,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT AND OFL-1.1"
 license-files = ["LICENSE", "src/inkoxide/assets/fonts/*-OFL.txt"]
-keywords = ["pdf", "pdf-generation", "invoice", "report", "tailwindcss", "rust"]
+keywords = ["pdf", "pdf-generation", "pdf-generator", "invoice", "report", "tailwindcss", "rust"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -25,8 +25,10 @@ dynamic = ["version"]
 
 [project.urls]
 Homepage = "https://inkoxide.dev"
+Documentation = "https://inkoxide.dev/docs/python"
 Repository = "https://github.com/eddiesr93/inkoxide"
 Changelog = "https://github.com/eddiesr93/inkoxide/blob/main/CHANGELOG.md"
+Issues = "https://github.com/eddiesr93/inkoxide/issues"
 
 [tool.maturin]
 manifest-path = "../../crates/python/Cargo.toml"

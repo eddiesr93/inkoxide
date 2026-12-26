@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "PDFs from JSON documents with the Inkoxide engine: elements, Tailwind classes, every problem at once, a JSON Schema and tools for AI models.",
+  "description": "Generate PDFs from JSON: elements with Tailwind classes, a JSON Schema, every problem of a document at once, and tools for AI models. A Rust layout engine for Node.js.",
   "keywords": [
     "pdf",
     "pdf-generation",
@@ -14,9 +14,11 @@
     "ai-tools",
     "structured-output",
     "tailwindcss",
-    "rust"
+    "rust",
+    "json-to-pdf",
+    "pdf-template"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/json",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",
@@ -29,7 +31,7 @@
     "@inkoxide/render": "workspace:*",
     "@inkoxide/schema": "workspace:*",
     "@inkoxide/tree": "workspace:*",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@inkoxide/tailwind": "workspace:*",

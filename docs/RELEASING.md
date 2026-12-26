@@ -54,7 +54,11 @@ A run that fails part way can be dispatched again: every step skips what is alre
      `@inkoxide/angular`, `@inkoxide/json`, `@inkoxide/preview`, `@inkoxide/sign`, `@inkoxide/mcp` and `@inkoxide/dev`.
 4. **`crates`**, alongside `publish`, publishes `inkoxide` and then `inkoxide-cli` to crates.io,
    skipping a version already there.
-5. **`github-release`** tags the commit and creates the GitHub release from the newest
+5. **`mcp-registry`**, after `publish`, publishes `packages/mcp/server.json` to the
+   [MCP registry](https://registry.modelcontextprotocol.io) as `io.github.eddiesr93/inkoxide`. A
+   dry run only validates it. A published version cannot be changed. The GitHub release does not
+   wait for this job; if it fails, run it again.
+6. **`github-release`** tags the commit and creates the GitHub release from the newest
    changelog section: `v0.2.0` for a heading `## 0.2.0 - <date>`, `@inkoxide/render@0.1.1` for
    `## @inkoxide/render 0.1.1 - <date>`.
 
@@ -72,6 +76,9 @@ npm, crates.io and PyPI trust the workflows, so no publishing token is stored:
 - **PyPI:** the project `inkoxide` has a trusted publisher for `release-python.yml` and the
   `release` environment. For the first release it is added as a *pending* publisher, before the
   project exists.
+- **MCP registry:** it accepts the workflow's OIDC identity for names under
+  `io.github.eddiesr93/`, so there is nothing to set up. `mcp-publisher` is pinned in the workflow
+  by version and SHA-256; change both together.
 
 A real release publishes from the `release` environment, which admits only `main`. A dry run
 uses no environment and may come from any branch.

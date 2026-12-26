@@ -11,7 +11,7 @@
     "pdf-generation",
     "css"
   ],
-  "homepage": "https://inkoxide.dev",
+  "homepage": "https://inkoxide.dev/docs/tailwind",
   "exports": {
     ".": {
       "browser": "./src/browser.ts",
@@ -30,7 +30,7 @@
     "@inkoxide/schema": "workspace:*",
     "@rspack/core": "2.2.6",
     "esbuild": "0.28.2",
-    "vite": "8.3.4",
+    "vite": "8.3.7",
     "webpack": "5.111.1"
   }
 }
