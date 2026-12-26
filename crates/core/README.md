@@ -47,7 +47,7 @@ returns a partial PDF.
 For a smaller binary, take the defaults out and name the features you use:
 
 ```toml
-inkoxide = { version = "2", default-features = false, features = ["parallel", "svg"] }
+inkoxide = { version = "2.1", default-features = false, features = ["parallel", "svg"] }
 ```
 
 ## Documentation

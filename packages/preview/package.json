@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/preview",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "PDF pages as PNG images, in Node and in browsers: one WebAssembly module, no native dependency.",
