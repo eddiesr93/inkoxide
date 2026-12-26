@@ -6,7 +6,7 @@ const BUDGET = DIST ? 1_600_000 : 1_850_000;
 
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
 let failed = false;
-const args = process.argv.slice(2).filter((a) => a !== '--dist');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const names = args.length > 0 ? args : ['inkoxide.wasm', 'inkoxide-threads.wasm'];
 for (const name of names) {
   const path = new URL(`../packages/wasm/${name}`, import.meta.url);

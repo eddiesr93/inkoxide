@@ -10,7 +10,7 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 Python package `inkoxide`. The document schema has its own version and
 [changelog](packages/schema/CHANGELOG.md).
 
-## Unreleased
+## 2.1.0 - 2026-12-26
 
 ### Added
 
@@ -20,7 +20,6 @@ Python package `inkoxide`. The document schema has its own version and
   `@inkoxide/wasm`, `renderReport` gives them with the PDF, and in Rust `render_report`.
 - **`Link`:** its types have `role` and `alt`, which a link outside a `Text` already took, and
   `@inkoxide/json` accepts them.
-
 - **Rust:** the parts of the engine many documents do not need are cargo features (`svg`,
   `pdf-pages`, `woff`, `color-glyphs`, `variable-fonts`, `gif`, `webp`, `cmyk-to-rgb`,
   `encryption`), all in `full`, which is on by default, and so is `parallel`, the pool of threads. A
@@ -40,6 +39,8 @@ Python package `inkoxide`. The document schema has its own version and
   change.
 - **Smaller downloads:** the native library is about 40% smaller installed (19.2 to 11.2 MB on macOS), and
   the engine for browsers is 1.51 MB with brotli, from 1.82 MB.
+- **Rust, with `default-features = false`:** add the features `full` and `parallel` to keep what 2.0.0
+  had. Without them the parts above are left out, and a render uses one thread.
 - `clearCaches` in `@inkoxide/wasm`, and `clear_caches` in Rust, empty the words kept from one
   render to the next too.
 
