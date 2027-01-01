@@ -5,7 +5,8 @@ use std::ops::Range;
 
 use super::debug::{DebugBox, DebugBoxes, DebugLine};
 use super::shapes::{
-    corner_radii, inset_radii, line, polygon, rounded_rect, uniform_radii, Radii, NO_RADII,
+    border_sides, corner_radii, inset_radii, line, polygon, rounded_rect, uniform_radii, Radii,
+    NO_RADII,
 };
 use super::{effects, with_alpha, Dash, FillRule, Op, Path};
 use crate::geom::{mul, Rect};
@@ -1005,17 +1006,9 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         }
         let colors: [Color; 4] = s.border_color.map_or([BLACK; 4], |c| c.get(BLACK));
         let [bt, br, bb, bl] = side_w;
-        let inner_radii = inset_radii(radii, widths);
-        let inner = rect.inset(widths);
-        let Rect {
-            x: ix,
-            y: iy,
-            w: iw,
-            h: ih,
-        } = inner;
-
         let mut ring = rounded_rect(rect, radii);
-        ring.segs.extend(rounded_rect(inner, &inner_radii).segs);
+        ring.segs
+            .extend(rounded_rect(rect.inset(widths), &inset_radii(radii, widths)).segs);
 
         let active: Vec<usize> = (0..4).filter(|&k| side_w[k] > 0.0).collect();
         let same_color = active.windows(2).all(|p| colors[p[0]] == colors[p[1]]);
@@ -1026,13 +1019,7 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         let style = styles[active[0]];
 
         let (r, b) = (x + w, y + h);
-        let (ir, ib) = (ix + iw, iy + ih);
-        let sides = [
-            [(x, y), (r, y), (ir, iy), (ix, iy)],
-            [(r, y), (r, b), (ir, ib), (ir, iy)],
-            [(r, b), (x, b), (ix, ib), (ir, ib)],
-            [(x, b), (x, y), (ix, iy), (ix, ib)],
-        ];
+        let sides = border_sides(rect, widths, radii);
         let mid = |k: usize| match k {
             0 => line(x, y + bt / 2.0, r, y + bt / 2.0),
             1 => line(r - br / 2.0, y, r - br / 2.0, b),
@@ -1041,27 +1028,11 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
         };
         let square = crate::paint::shapes::is_square(radii);
 
-        if mixed {
-            self.ops.push(Op::Save);
-            self.ops.push(Op::ClipPath {
-                path: ring,
-                rule: FillRule::EvenOdd,
-            });
-            for &k in &active {
-                if styles[k] == BorderStyle::Solid {
-                    self.fill(polygon(&sides[k]), colors[k]);
-                } else {
-                    self.stroke(mid(k), colors[k], side_w[k], styles[k]);
-                }
-            }
-            self.ops.push(Op::Restore);
-            return;
-        }
-        if style == BorderStyle::Solid && same_color && (active.len() == 4 || !square) {
+        if !mixed && style == BorderStyle::Solid && same_color && (active.len() == 4 || !square) {
             self.fill_with(ring, colors[active[0]], FillRule::EvenOdd);
             return;
         }
-        if style == BorderStyle::Solid && square {
+        if !mixed && style == BorderStyle::Solid && square {
             for &k in &active {
                 self.fill(polygon(&sides[k]), colors[k]);
             }
@@ -1073,22 +1044,26 @@ impl<'p> BoxPainter<'_, '_, '_, 'p> {
             path: ring,
             rule: FillRule::EvenOdd,
         });
-        if style == BorderStyle::Solid {
-            for &k in &active {
-                self.fill(polygon(&sides[k]), colors[k]);
-            }
+        let half = Edges::from(side_w.map(|w| w / 2.0));
+        let middle = || rounded_rect(rect.inset(half), &inset_radii(radii, half));
+        let uniform =
+            !mixed && active.len() == 4 && side_w.windows(2).all(|p| p[0] == p[1]) && same_color;
+        if uniform && !square {
+            self.stroke(middle(), colors[0], bt, style);
         } else {
-            let uniform =
-                active.len() == 4 && side_w.windows(2).all(|p| p[0] == p[1]) && same_color;
-            if uniform && !square {
-                let half = bt / 2.0;
-                let mid_radii = inset_radii(radii, Edges::all(half));
-                let middle = Rect::new(x + half, y + half, w - bt, h - bt);
-                let path = rounded_rect(middle, &mid_radii);
-                self.stroke(path, colors[0], bt, style);
-            } else {
-                for &k in &active {
-                    self.stroke(mid(k), colors[k], side_w[k], style);
+            for &k in &active {
+                if styles[k] == BorderStyle::Solid {
+                    self.fill(polygon(&sides[k]), colors[k]);
+                } else if square {
+                    self.stroke(mid(k), colors[k], side_w[k], styles[k]);
+                } else {
+                    self.ops.push(Op::Save);
+                    self.ops.push(Op::ClipPath {
+                        path: polygon(&sides[k]),
+                        rule: FillRule::NonZero,
+                    });
+                    self.stroke(middle(), colors[k], side_w[k], styles[k]);
+                    self.ops.push(Op::Restore);
                 }
             }
         }

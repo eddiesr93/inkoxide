@@ -10,6 +10,14 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 Python package `inkoxide`. The document schema has its own version and
 [changelog](packages/schema/CHANGELOG.md).
 
+## Unreleased
+
+### Fixed
+
+- **Rounded borders:** a box with `borderRadius` whose sides have different colours or styles, or
+  dashed or dotted sides of different widths, has its border whole at the corners. Parts of the
+  curves were missing.
+
 ## 2.1.0 - 2026-12-26
 
 ### Added
