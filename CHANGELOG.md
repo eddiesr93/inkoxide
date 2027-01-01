@@ -10,7 +10,7 @@ together, and so does `@inkoxide/wasm` from its first release. From 1.0.0, so do
 Python package `inkoxide`. The document schema has its own version and
 [changelog](packages/schema/CHANGELOG.md).
 
-## Unreleased
+## 2.1.1 - 2027-01-02
 
 ### Fixed
 

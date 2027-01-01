@@ -1,6 +1,6 @@
 {
   "name": "inkoxide",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "PDF layout engine for Node.js, written in Rust: a JSON document tree in, PDF bytes out. No headless browser.",
   "keywords": [
     "pdf",
