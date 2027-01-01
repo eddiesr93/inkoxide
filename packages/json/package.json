@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/json",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "description": "Generate PDFs from JSON: elements with Tailwind classes, a JSON Schema, every problem of a document at once, and tools for AI models. A Rust layout engine for Node.js.",

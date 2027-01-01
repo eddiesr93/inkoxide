@@ -1,6 +1,6 @@
 {
   "name": "@inkoxide/mcp",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "description": "MCP server that generates PDFs on your computer: Claude, Cursor and other AI assistants write invoices, reports, letters and forms. No browser, no account.",
