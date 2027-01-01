@@ -58,6 +58,33 @@ pub(crate) fn inset_radii(radii: &Radii, inset: Edges<f32>) -> Radii {
     ]
 }
 
+/// The area of each side of a border (top, right, bottom, left): a
+/// quadrilateral from the outer edge to the inner one, cut from its
+/// neighbours along the line through the outer and inner corners. At a
+/// rounded corner the line goes on to the chord of the inner arc, so that
+/// the four areas hold the whole ring.
+pub(crate) fn border_sides(rect: Rect, widths: Edges<f32>, radii: &Radii) -> [[(f32, f32); 4]; 4] {
+    let inner = rect.inset(widths);
+    let inner_radii = inset_radii(radii, widths);
+    let corners = |q: Rect| {
+        let (r, b) = (q.x + q.w, q.y + q.h);
+        [(q.x, q.y), (r, q.y), (r, b), (q.x, b)]
+    };
+    let outer = corners(rect);
+    let mut cut = corners(inner);
+    for ((cut, &(ox, oy)), &(rx, ry)) in cut.iter_mut().zip(&outer).zip(&inner_radii) {
+        let (dx, dy) = (cut.0 - ox, cut.1 - oy);
+        if rx > 0.0 && ry > 0.0 && (dx != 0.0 || dy != 0.0) {
+            let t = 1.0 / (dx.abs() / rx + dy.abs() / ry);
+            *cut = (cut.0 + t * dx, cut.1 + t * dy);
+        }
+    }
+    std::array::from_fn(|k| {
+        let next = (k + 1) % 4;
+        [outer[k], outer[next], cut[next], cut[k]]
+    })
+}
+
 /// Appends a clockwise (in y-down space) rounded rectangle.
 pub(crate) fn push_rounded_rect(p: &mut Path, rect: Rect, radii: &Radii) {
     let Rect { x, y, w, h } = rect;
@@ -169,6 +196,74 @@ mod tests {
             .filter(|s| matches!(s, PathSeg::CubicTo(..)))
             .count();
         assert_eq!(arcs, 4);
+    }
+
+    fn inside(quad: &[(f32, f32); 4], (px, py): (f32, f32)) -> bool {
+        let mut odd = false;
+        for i in 0..4 {
+            let ((ax, ay), (bx, by)) = (quad[i], quad[(i + 1) % 4]);
+            let (dx, dy) = (bx - ax, by - ay);
+            let along = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy).max(1e-9);
+            let t = along.clamp(0.0, 1.0);
+            if (ax + t * dx - px).hypot(ay + t * dy - py) < 1e-3 {
+                return true;
+            }
+            if (ay > py) != (by > py) && px < ax + (py - ay) / dy * dx {
+                odd = !odd;
+            }
+        }
+        odd
+    }
+
+    #[test]
+    fn border_sides_hold_the_whole_ring_of_a_rounded_box() {
+        let rect = Rect::new(10.0, 20.0, 100.0, 50.0);
+        let all = [
+            [1.0, 1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0, 4.0],
+            [0.0, 2.0, 6.0, 1.0],
+            [12.0, 1.0, 3.0, 8.0],
+        ];
+        for sides in all {
+            let widths = Edges::from(sides);
+            for radius in [0.0, 2.0, 8.0, 25.0] {
+                let radii = uniform_radii(radius, rect.w, rect.h);
+                let sides = border_sides(rect, widths, &radii);
+                let edges = [
+                    rounded_rect(rect, &radii),
+                    rounded_rect(rect.inset(widths), &inset_radii(&radii, widths)),
+                ];
+                for seg in edges.iter().flat_map(|p| p.segs.windows(2)) {
+                    let (from, to) = (&seg[0], &seg[1]);
+                    let (PathSeg::LineTo(ax, ay), PathSeg::CubicTo(bx, by, cx, cy, dx, dy)) =
+                        (from, to)
+                    else {
+                        continue;
+                    };
+                    for i in 0..=20u8 {
+                        let t = f32::from(i) / 20.0;
+                        let u = 1.0 - t;
+                        let at = |a: f32, b: f32, c: f32, d: f32| {
+                            u * u * u * a
+                                + 3.0 * u * u * t * b
+                                + 3.0 * u * t * t * c
+                                + t * t * t * d
+                        };
+                        let p = (at(*ax, *bx, *cx, *dx), at(*ay, *by, *cy, *dy));
+                        assert!(
+                            sides.iter().any(|q| inside(q, p)),
+                            "{p:?} of radius {radius} and widths {widths:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn border_sides_of_a_square_box_meet_at_the_inner_corners() {
+        let sides = border_sides(Rect::new(0.0, 0.0, 10.0, 10.0), Edges::all(1.0), &NO_RADII);
+        assert_eq!(sides[0], [(0.0, 0.0), (10.0, 0.0), (9.0, 1.0), (1.0, 1.0)]);
     }
 
     #[test]
